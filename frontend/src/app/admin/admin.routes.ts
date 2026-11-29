@@ -62,6 +62,31 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./produits/fiche-produit-admin').then((m) => m.FicheProduitAdmin),
       },
       {
+        path: 'stock',
+        canActivate: [gardeRoles('GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./stock/stock-admin').then((m) => m.StockAdmin),
+      },
+      {
+        path: 'categories',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./catalogue/categories-admin').then((m) => m.CategoriesAdmin),
+      },
+      {
+        path: 'marques',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./catalogue/marques-admin').then((m) => m.MarquesAdmin),
+      },
+      {
+        path: 'caracteristiques',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./catalogue/definitions-admin').then((m) => m.DefinitionsAdmin),
+      },
+      {
+        path: 'collections',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./catalogue/collections-admin').then((m) => m.CollectionsAdmin),
+      },
+      {
         path: 'paiements',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./commandes/paiements-a-rembourser').then((m) => m.PaiementsARembourser),

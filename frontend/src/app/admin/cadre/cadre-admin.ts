@@ -40,8 +40,13 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
         <a class="cadre__lien" routerLink="/admin/commandes" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Commandes</a>
         @if (gestionCatalogue()) {
           <a class="cadre__lien" routerLink="/admin/produits" routerLinkActive="actif">Produits</a>
+          <a class="cadre__lien" routerLink="/admin/stock" routerLinkActive="actif">Stock</a>
         }
         @if (administration()) {
+          <a class="cadre__lien" routerLink="/admin/categories" routerLinkActive="actif">Catégories</a>
+          <a class="cadre__lien" routerLink="/admin/marques" routerLinkActive="actif">Marques</a>
+          <a class="cadre__lien" routerLink="/admin/caracteristiques" routerLinkActive="actif">Caractéristiques</a>
+          <a class="cadre__lien" routerLink="/admin/collections" routerLinkActive="actif">Collections</a>
           <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
           <a class="cadre__lien" routerLink="/admin/remises" routerLinkActive="actif">À remettre</a>
