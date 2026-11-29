@@ -138,7 +138,7 @@ public class JournalAdministration {
         return sortie;
     }
 
-    static Acteur acteurCourant() {
+    public static Acteur acteurCourant() {
         Authentication authentification = SecurityContextHolder.getContext().getAuthentication();
         if (authentification != null && authentification.getPrincipal() instanceof Jwt jwt) {
             List<String> roles = jwt.getClaimAsStringList(JetonAccesService.REVENDICATION_ROLES);
