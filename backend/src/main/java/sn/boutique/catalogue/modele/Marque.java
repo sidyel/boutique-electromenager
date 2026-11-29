@@ -2,6 +2,7 @@ package sn.boutique.catalogue.modele;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,15 @@ public class Marque extends EntiteAuditee {
 
     @Column(length = 170)
     private String metaDescription;
+
+    /** Verrou optimiste (V29) : le formulaire du back-office renvoie la version lue, un écart donne un 409. */
+    @Version
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private long version;
+
+    @Column(length = 200)
+    private String logoIdPublic;
 
     public Marque(String nom, String slug) {
         this.nom = nom;

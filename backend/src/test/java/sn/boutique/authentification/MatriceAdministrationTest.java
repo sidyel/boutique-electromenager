@@ -58,7 +58,12 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || (methode == HttpMethod.DELETE && chemin.matches("/api/admin/produits/[^/]+"))) {
             return ADMINISTRATION;
         }
-        if (chemin.startsWith("/api/admin/produits") || chemin.startsWith("/api/admin/medias")) {
+        if (chemin.startsWith("/api/admin/categories") || chemin.startsWith("/api/admin/marques")
+                || chemin.startsWith("/api/admin/definitions-caracteristiques") || chemin.startsWith("/api/admin/collections")) {
+            return ADMINISTRATION;
+        }
+        if (chemin.startsWith("/api/admin/produits") || chemin.startsWith("/api/admin/medias")
+                || chemin.startsWith("/api/admin/stock")) {
             return MEDIAS;
         }
         return EQUIPE;

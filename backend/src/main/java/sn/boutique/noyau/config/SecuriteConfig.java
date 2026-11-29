@@ -94,6 +94,13 @@ public class SecuriteConfig {
                         .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers(HttpMethod.GET, "/api/admin/produits/*/remplacants", "/api/admin/produits/*/retrait/apercu")
                         .hasAnyRole(ROLES_ADMINISTRATION)
+                        // Structure du catalogue (catégories, marques, caractéristiques) et collections : administration seulement
+                        .requestMatchers("/api/admin/categories", "/api/admin/categories/**", "/api/admin/marques",
+                                "/api/admin/marques/**", "/api/admin/definitions-caracteristiques",
+                                "/api/admin/definitions-caracteristiques/**", "/api/admin/collections", "/api/admin/collections/**")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
+                        // Stock : la gestion du stock reçoit, ajuste et inventorie (mobile, en entrepôt)
+                        .requestMatchers("/api/admin/stock", "/api/admin/stock/**").hasAnyRole(ROLES_MEDIAS)
                         // Fiches produits et médias : la gestion du stock peut les corriger, pas le service client
                         .requestMatchers("/api/admin/produits", "/api/admin/produits/**", "/api/admin/medias/**")
                         .hasAnyRole(ROLES_MEDIAS)

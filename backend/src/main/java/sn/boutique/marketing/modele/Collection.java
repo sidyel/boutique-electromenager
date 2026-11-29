@@ -10,6 +10,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -66,6 +67,12 @@ public class Collection extends EntiteAuditee {
 
     @Column(length = 170)
     private String metaDescription;
+
+    /** Verrou optimiste (V29) : le formulaire du back-office renvoie la version lue, un écart donne un 409. */
+    @Version
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private long version;
 
     public Collection(String titre, String slug) {
         this.titre = titre;

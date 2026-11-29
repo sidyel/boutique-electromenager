@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Version;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import lombok.AccessLevel;
@@ -70,6 +71,12 @@ public class DefinitionCaracteristique extends EntiteAuditee {
     /** Libellé de la carte, plus court que {@link #libelle} : « RAM » pour « Mémoire vive ». */
     @Column(length = 20)
     private String libelleCourt;
+
+    /** Verrou optimiste (V29) : le formulaire du back-office renvoie la version lue, un écart donne un 409. */
+    @Version
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private long version;
 
     public DefinitionCaracteristique(
             Categorie categorie, String cle, String libelle, TypeCaracteristique type, String groupe) {
