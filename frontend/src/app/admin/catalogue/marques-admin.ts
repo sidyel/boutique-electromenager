@@ -35,6 +35,7 @@ const URL = '/api/admin/marques';
     .mono { font-family: var(--police-mono); overflow-wrap: anywhere; }
     .logo { display: flex; gap: var(--espace-3); align-items: center; flex-wrap: wrap; }
     .logo img { max-width: 8rem; max-height: 4rem; object-fit: contain; background: var(--couleur-fond); border-radius: var(--rayon-sm); }
+    input[type='file'] { min-height: 2.75rem; padding-block: var(--espace-2); font-size: 1rem; max-width: 100%; }
     textarea.adm-saisie { min-height: 5rem; resize: vertical; }
   `,
   template: `

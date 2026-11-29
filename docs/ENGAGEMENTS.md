@@ -169,7 +169,8 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 
 - [ ] 6c — **Vidéos envoyées directement à Cloudinary** (signature puis déclaration) : l'API existe, l'écran des photos ne propose
   que les images et les liens YouTube. À ajouter avant la validation de la 6c si la boutique filme ses produits.
-- [ ] 6c — Choix du **produit remplaçant** dans la fenêtre « Retirer du catalogue » (l'API accepte `remplacantId`).
+- [x] 6c — Choix du **produit remplaçant** dans la fenêtre « Retirer du catalogue » : recherche, aperçu 301/410 donné par le serveur,
+  refus de soi-même et des boucles — **fait en 6d** (`d22f85c`).
 - [ ] 6c — La liste ne distingue pas un **brouillon** d'un produit **masqué** (même état en base : `actif = false`). Ajouter un
   indicateur « jamais publié » (variante `deja_publiee`) si l'équipe en a besoin.
 - [x] 6c — **Import CSV et code TOTP** : l'aperçu n'en demande jamais ; l'application l'exige seulement si l'import change (ou crée avec)
@@ -190,7 +191,30 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   existait déjà en base locale avec un autre mot de passe, et l'import de démo ne l'écrase pas.
 - [ ] 6c — Lignes de journal détaillées pour les **médias produit** (toujours la ligne générique) ; celles des produits et variantes
   (avant/après) sont faites.
-- [ ] 6d — Le **stock** n'est pas modifiable dans la fiche produit (422 `STOCK_NON_MODIFIABLE`) : passe par les mouvements de stock.
+- [x] 6d — Le **stock** n'est pas modifiable dans la fiche produit (422 `STOCK_NON_MODIFIABLE`) : passe par les mouvements de stock
+  (réception, ajustement motivé, inventaire) — **fait en 6d**.
+
+### Ajoutés pendant la 6d (catalogue et stock)
+
+- [x] 6d — Test Angular instable de la page catégorie : timing retiré (`pomperJusquAuRepos`), suite complète rejouée plusieurs fois — **fait**.
+  La cause exacte de l'échec sous charge n'a jamais pu être reproduite : le test ne parie plus sur aucun délai.
+- [ ] 6d — **Collections** : l'administration existe, mais la **page publique** `/promo/{slug}` n'est pas encore construite (elle doit
+  ignorer les produits masqués, respecter la période et poser `noindex` si `indexable = false`) ; pas de bannière envoyée depuis l'écran ;
+  pas de redirection 301 quand l'adresse change (aucune adresse publique à protéger tant que la page n'existe pas).
+- [ ] 6d — Stock : un mouvement **RETOUR** manuel n'est pas proposé. Il exige une commande (contrainte en base) : il naît du geste
+  « retour client » de la 6b. Une entrée sans commande se fait par une réception, une correction par un ajustement.
+- [ ] 6d — Stock : le **code-barres (GTIN) appartient au produit**, pas à la variante : un code lu peut renvoyer plusieurs variantes
+  (la personne choisit). Un GTIN par variante demanderait une migration (et le flux Merchant Center de la phase 7 le réclamera).
+- [ ] 6d — Stock : la lecture par l'appareil photo (`BarcodeDetector`) n'est testée qu'avec un faux navigateur ; à essayer sur un vrai
+  Android avec Chrome avant le lancement. Sans cette API, le champ de recherche accepte le code saisi.
+- [ ] 6d — Stock : l'inventaire se fait **variante par variante** (pas de session d'inventaire avec liste de lignes ni rapport d'écarts).
+- [ ] 6d — Stock : la liste des statuts qui réservent du stock est écrite en SQL dans `StockAdminService` : la centraliser avec
+  `StatutCommande` si un statut est ajouté.
+- [ ] 6d — Catégories : l'ordre se règle par boutons **monter / descendre** (utilisables au doigt), pas par glisser-déposer.
+- [ ] 6d — Images de catégories et de marques : seule la ligne générique du journal est écrite (comme les médias produit en 6c).
+- [ ] 6d — Caractéristiques : la clé technique est **immuable** (les fichiers d'import s'en servent) ; renommer = créer puis supprimer.
+- [ ] 6d — `CachesPublics.VERSION_FORMAT` reste à 3 : aucun DTO public mis en cache n'a changé en 6d.
+- [x] 6d — Captures et mesures mobiles de la 6d à 360, 390, 768 et 1440 px (`parcours-catalogue-stock.mjs`) — voir le rapport.
 
 ## Phase 7 — flux produits, Merchant Center, Meta
 

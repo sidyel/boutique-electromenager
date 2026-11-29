@@ -49,6 +49,7 @@ const URL = '/api/admin/categories';
     .image { display: flex; gap: var(--espace-3); align-items: center; flex-wrap: wrap; }
     .image img { width: 6rem; height: 4rem; object-fit: cover; background: var(--couleur-fond); border-radius: var(--rayon-sm); }
     .mono { font-family: var(--police-mono); overflow-wrap: anywhere; }
+    input[type='file'] { min-height: 2.75rem; padding-block: var(--espace-2); font-size: 1rem; max-width: 100%; }
     textarea.adm-saisie { min-height: 6rem; resize: vertical; }
   `,
   template: `

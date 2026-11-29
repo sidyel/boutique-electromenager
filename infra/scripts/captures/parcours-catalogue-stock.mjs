@@ -1,0 +1,207 @@
+// Catalogue et stock de l'administration (phase 6d) contre la pile locale : stock (réception, inventaire, ajustement, stocks
+// faibles, recherche d'un code), catégories, marques, caractéristiques, collections. Captures à 360, 390, 768 et 1440 px ;
+// contrôle de l'absence de défilement horizontal, des zones tactiles (44 px) et des champs (16 px) sur mobile.
+// Le parcours de stock à 360 px modifie le stock d'une variante puis le remet exactement comme avant (réception +1 puis
+// ajustement −1 motivé, inventaire sans écart).
+//
+// Mêmes prérequis et variables que parcours-produits.mjs.
+import { chromium } from 'playwright-core';
+import { createHmac } from 'node:crypto';
+import { mkdirSync } from 'node:fs';
+
+const BASE = process.env.BASE ?? 'http://localhost';
+const SORTIE = process.env.SORTIE ?? './sorties';
+const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
+const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@exemple.sn';
+const MDP = process.env.ADMIN_MOT_DE_PASSE ?? '';
+const SECRET = process.env.ADMIN_TOTP_SECRET ?? '';
+if (!MDP || !SECRET) throw new Error('ADMIN_MOT_DE_PASSE et ADMIN_TOTP_SECRET sont requis');
+mkdirSync(SORTIE, { recursive: true });
+
+let echecs = 0;
+const ok = (condition, nom) => {
+  console.log(`${condition ? 'OK ' : 'KO '} ${nom}`);
+  if (!condition) echecs++;
+};
+
+function base32(texte) {
+  const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+  let bits = '';
+  for (const c of texte.replace(/=+$/, '').toUpperCase()) bits += alphabet.indexOf(c).toString(2).padStart(5, '0');
+  const octets = [];
+  for (let i = 0; i + 8 <= bits.length; i += 8) octets.push(parseInt(bits.slice(i, i + 8), 2));
+  return Buffer.from(octets);
+}
+
+let dernierPas = 0;
+async function codeTotp() {
+  let pas = Math.floor(Date.now() / 30000);
+  if (pas <= dernierPas) {
+    await new Promise((r) => setTimeout(r, (dernierPas + 1) * 30000 - Date.now() + 500));
+    pas = Math.floor(Date.now() / 30000);
+  }
+  dernierPas = pas;
+  const compteur = Buffer.alloc(8);
+  compteur.writeBigUInt64BE(BigInt(pas));
+  const h = createHmac('sha1', base32(SECRET)).update(compteur).digest();
+  const o = h[h.length - 1] & 0x0f;
+  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
+}
+
+const navigateur = await chromium.launch({ executablePath: CHROME, headless: true });
+const LARGEURS = [
+  { nom: '360', largeur: 360, hauteur: 740, mobile: true },
+  { nom: '390', largeur: 390, hauteur: 844, mobile: true },
+  { nom: '768', largeur: 768, hauteur: 1024, mobile: false },
+  { nom: '1440', largeur: 1440, hauteur: 900, mobile: false },
+];
+const ECRANS = [
+  { nom: 'stock', chemin: '/admin/stock', titre: 'Stock' },
+  { nom: 'categories', chemin: '/admin/categories', titre: 'Catégories' },
+  { nom: 'marques', chemin: '/admin/marques', titre: 'Marques' },
+  { nom: 'caracteristiques', chemin: '/admin/caracteristiques', titre: 'Caractéristiques techniques' },
+  { nom: 'collections', chemin: '/admin/collections', titre: 'Collections' },
+];
+
+for (const v of LARGEURS) {
+  const contexte = await navigateur.newContext({
+    viewport: { width: v.largeur, height: v.hauteur },
+    isMobile: v.mobile,
+    hasTouch: v.mobile,
+  });
+  const page = await contexte.newPage();
+  const capturer = (nom) => page.screenshot({ path: `${SORTIE}/catalogue-${nom}-${v.nom}.png`, fullPage: false });
+  const verifier = async (nom) => {
+    const deborde = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    ok(!deborde, `${v.nom} px — ${nom} : aucun défilement horizontal`);
+    if (!v.mobile) return;
+    const defauts = await page.evaluate(() => {
+      const visibles = (e) => {
+        const r = e.getBoundingClientRect();
+        const s = getComputedStyle(e);
+        return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
+      };
+      const dansTiroir = (e) => !!e.closest('main, [role=dialog]');
+      const trop_petits = [...document.querySelectorAll('main button, [role=dialog] button, main a[biBouton], main input:not([type=checkbox]), [role=dialog] input:not([type=checkbox]), main select, [role=dialog] select, main textarea')]
+        .filter((e) => visibles(e) && dansTiroir(e))
+        .filter((e) => e.getBoundingClientRect().height < 43.5)
+        .map((e) => e.outerHTML.slice(0, 90));
+      const polices = [...document.querySelectorAll('main input, [role=dialog] input, main select, [role=dialog] select, main textarea')]
+        .filter(visibles)
+        .filter((e) => e.type !== 'file' && parseFloat(getComputedStyle(e).fontSize) < 16)
+        .map((e) => e.outerHTML.slice(0, 90));
+      return { trop_petits, polices };
+    });
+    ok(defauts.trop_petits.length === 0, `${v.nom} px — ${nom} : zones tactiles ≥ 44 px ${defauts.trop_petits.join(' | ')}`);
+    ok(defauts.polices.length === 0, `${v.nom} px — ${nom} : champs en 16 px minimum ${defauts.polices.join(' | ')}`);
+  };
+
+  await page.goto(`${BASE}/admin/connexion`, { waitUntil: 'networkidle' });
+  await page.getByLabel(/Adresse e-mail/).fill(EMAIL);
+  await page.getByLabel(/Mot de passe/).fill(MDP);
+  await page.getByRole('button', { name: /continuer/i }).click();
+  await page.getByLabel(/Code de votre application/).waitFor();
+  await page.getByLabel(/Code de votre application/).fill(await codeTotp());
+  await page.getByRole('button', { name: /se connecter/i }).click();
+  await page.waitForURL(`${BASE}/admin`);
+
+  for (const e of ECRANS) {
+    await page.goto(`${BASE}${e.chemin}`, { waitUntil: 'networkidle' });
+    ok(await page.getByRole('heading', { name: e.titre, exact: true }).isVisible(), `${v.nom} px — ${e.nom} : écran affiché`);
+    if (e.nom === 'caracteristiques') {
+      // Une catégorie qui a des caractéristiques (la première de la liste qui en propose au moins une)
+      const options = await page.locator('select[name=categorie] option').all();
+      for (const option of options.slice(1)) {
+        await page.locator('select[name=categorie]').selectOption({ value: await option.getAttribute('value') });
+        await page.waitForLoadState('networkidle');
+        if ((await page.locator('.def').count()) > 0) break;
+      }
+    }
+    await capturer(e.nom);
+    await verifier(e.nom);
+  }
+
+  // Fiches ouvertes : catégorie, marque, collection (premier élément de chaque liste)
+  await page.goto(`${BASE}/admin/categories`, { waitUntil: 'networkidle' });
+  if (await page.locator('.noeud__ouvrir').count()) {
+    await page.locator('.noeud__ouvrir').first().click();
+    await page.getByRole('heading', { name: /Modifier/ }).waitFor();
+    await capturer('categorie-fiche');
+    await verifier('fiche catégorie');
+  }
+  await page.goto(`${BASE}/admin/marques`, { waitUntil: 'networkidle' });
+  if (await page.locator('.marque').count()) {
+    await page.locator('.marque').first().click();
+    await page.getByRole('heading', { name: /Modifier/ }).waitFor();
+    await capturer('marque-fiche');
+    await verifier('fiche marque');
+  }
+  await page.goto(`${BASE}/admin/collections`, { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'Nouvelle collection' }).click();
+  await page.getByRole('heading', { name: 'Nouvelle collection', level: 2 }).waitFor();
+  await capturer('collection-fiche');
+  await verifier('fiche collection');
+
+  // Parcours de stock au téléphone : réception, ajustement motivé, inventaire, puis retour à l'état d'origine
+  if (v.nom === '360') {
+    await page.goto(`${BASE}/admin/stock`, { waitUntil: 'networkidle' });
+    const premiere = page.locator('.ligne').first();
+    ok(await premiere.isVisible(), '360 px — stock : une variante est listée');
+    const avant = Number((await premiere.locator('.ligne__stock').innerText()).split('\n')[0]);
+    await premiere.click();
+    const tiroir = page.getByRole('dialog');
+    await tiroir.waitFor();
+    await capturer('stock-tiroir');
+    await verifier('stock — tiroir');
+
+    // Réception de 1
+    await tiroir.locator('input[name=quantite]').fill('1');
+    await tiroir.getByRole('button', { name: 'Enregistrer la réception' }).click();
+    await tiroir.getByText('Entrée enregistrée').waitFor();
+    ok(true, '360 px — stock : réception enregistrée');
+    await capturer('stock-reception');
+
+    // Ajustement de −1 avec motif
+    await tiroir.getByRole('button', { name: 'Ajustement', exact: true }).click();
+    await tiroir.locator('input[name=quantite]').fill('1');
+    await tiroir.getByRole('button', { name: 'Retirer', exact: true }).click();
+    ok(await tiroir.getByRole('button', { name: "Enregistrer l'ajustement" }).isDisabled(), '360 px — stock : sans motif, le bouton reste inactif');
+    await tiroir.getByRole('button', { name: 'Erreur de saisie' }).click();
+    await tiroir.getByRole('button', { name: "Enregistrer l'ajustement" }).click();
+    await tiroir.getByText('Ajustement enregistré').waitFor();
+    ok(true, '360 px — stock : ajustement motivé enregistré');
+
+    // Inventaire sans écart : on compte exactement ce que le système attend sur l'étagère
+    await tiroir.getByRole('button', { name: 'Inventaire', exact: true }).click();
+    const physique = Number((await tiroir.locator('.chiffres dd').nth(2).innerText()).trim());
+    await tiroir.locator('input[name=quantite]').fill(String(physique));
+    await tiroir.getByText('Aucun écart').waitFor();
+    await capturer('stock-inventaire');
+    await tiroir.getByRole('button', { name: 'Enregistrer le comptage' }).click();
+    await tiroir.getByText('rien à corriger').waitFor();
+    ok(true, '360 px — stock : inventaire sans écart, aucun mouvement créé');
+
+    // Historique et retour à l'état d'origine
+    await tiroir.getByRole('button', { name: "Voir l'historique" }).click();
+    await tiroir.locator('.histo li').first().waitFor();
+    await capturer('stock-historique');
+    await tiroir.getByRole('button', { name: 'Fermer', exact: true }).click();
+    const apres = Number((await page.locator('.ligne').first().locator('.ligne__stock').innerText()).split('\n')[0]);
+    ok(apres === avant, `360 px — stock : retour à l'état d'origine (${avant} → ${apres})`);
+
+    // Filtre « stock faible » et recherche d'un code
+    await page.getByRole('button', { name: /^Stock faible/ }).click();
+    await page.waitForLoadState('networkidle');
+    await capturer('stock-faible');
+    await verifier('stock — stock faible');
+    await page.locator('input[name=recherche]').fill('0000000000000');
+    await page.getByRole('button', { name: 'Chercher' }).click();
+    await page.getByText('Aucune variante ne correspond').waitFor();
+    ok(true, '360 px — stock : un code inconnu donne un message clair');
+  }
+  await contexte.close();
+}
+
+await navigateur.close();
+console.log(echecs === 0 ? 'Tous les contrôles sont passés.' : `${echecs} contrôle(s) en échec.`);
+process.exit(echecs === 0 ? 0 : 1);
