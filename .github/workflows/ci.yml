@@ -135,7 +135,7 @@ jobs:
               -v "$RUNNER_TEMP/certificats:/etc/nginx/certificats:ro" \
               -e NGINX_CERTIFICAT=/etc/nginx/certificats/fullchain.pem -e NGINX_CLE_CERTIFICAT=/etc/nginx/certificats/privkey.pem \
               -e NGINX_DEBIT_API=20r/s -e NGINX_RAFALE_API=100 -e NGINX_DEBIT_RECHERCHE=5r/s -e NGINX_RAFALE_RECHERCHE=40 \
-              -e NGINX_DEBIT_PAGES=5r/s -e NGINX_RAFALE_PAGES=40 nginx:1.29-alpine nginx -t
+              -e NGINX_DEBIT_PAGES=5r/s -e NGINX_RAFALE_PAGES=40 -e NGINX_TAILLE_MAX_IMPORT=6m nginx:1.29-alpine nginx -t
           done
 
       # Aucun jeton secret (suivi de commande, e-mails de compte) dans les journaux nginx, Referer compris
