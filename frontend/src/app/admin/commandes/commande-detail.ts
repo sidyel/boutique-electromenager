@@ -1,45 +1,82 @@
 import { DatePipe } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
+import { SessionService } from '../../noyau/auth/session.service';
 import { SeoService } from '../../noyau/seo/seo.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { DetailCommande, LIBELLES_STATUTS, MOTIFS_ANNULATION, MotifAnnulation, StatutCommande } from './modeles-commande';
+import { RetourClient } from './retour-client';
 
 const ANNULABLES: StatutCommande[] = ['EN_ATTENTE_PAIEMENT', 'EN_ATTENTE_CONFIRMATION', 'CONFIRMEE'];
 const LIVRABLES: StatutCommande[] = ['CONFIRMEE', 'PAYEE', 'EN_PREPARATION', 'EXPEDIEE'];
 
-/** Fiche d'une commande et ses actions : confirmer, préparer, expédier, livrer et encaisser, annuler, renvoyer le lien. */
+type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
+
+/**
+ * Fiche d'une commande et ses actions : confirmer, préparer, expédier, livrer et encaisser, annuler, renvoyer le lien,
+ * et, pour l'administration, retour client et régularisation d'un écart d'encaissement. Pensée pour 360 px : une seule
+ * colonne, actions pleine largeur et zones tactiles de 44 px.
+ */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
+  styles: `
+    .fiche { display: flex; flex-direction: column; gap: var(--espace-4); }
+    .fiche h1, .fiche h2 { margin: 0; }
+    .fiche h2 { font-size: var(--taille-lg); }
+    .fiche p { margin: 0; overflow-wrap: anywhere; }
+    .fiche__actions { display: grid; grid-template-columns: 1fr; gap: var(--espace-2); }
+    .fiche__lien { display: inline-flex; align-items: center; min-height: 2.75rem; }
+    .fiche__pieces { margin: 0; padding: 0; list-style: none; }
+    .fiche__pieces li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--espace-2); padding-block: var(--espace-2); border-bottom: 1px solid var(--couleur-bordure); }
+    .fiche__pieces small { color: var(--couleur-texte-secondaire); }
+    .fiche__histo { margin: 0; padding: 0; list-style: none; }
+    .fiche__histo li { padding-block: var(--espace-2); border-bottom: 1px solid var(--couleur-bordure); overflow-wrap: anywhere; }
+    @media (min-width: 48rem) {
+      .fiche__actions { grid-template-columns: repeat(auto-fit, minmax(12rem, max-content)); }
+    }
+  `,
   template: `
-    <section class="conteneur adm-page">
-      <p><a routerLink="/admin/commandes">← Commandes</a></p>
+    <section class="conteneur adm-page fiche">
+      <a class="fiche__lien" routerLink="/admin/commandes">← Commandes</a>
       @if (message()) { <p class="adm-info" role="status">{{ message() }}</p> }
       @if (erreur()) { <p class="adm-erreur" role="alert">{{ erreur() }}</p> }
 
       @if (d(); as c) {
         <h1 class="adm-titre"><span class="adm-mono">{{ c.numero }}</span> · {{ libelle(c.statut) }}</h1>
         <div class="adm-carte">
-          <p style="margin: 0">{{ c.nomClient || 'Client sans nom' }} · <a [href]="c.contact.lienAppel" class="adm-mono">{{ c.contact.telephone }}</a>
+          <p>{{ c.nomClient || 'Client sans nom' }} · <a [href]="c.contact.lienAppel" class="adm-mono">{{ c.contact.telephone }}</a>
             · <a [href]="c.contact.lienWhatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a></p>
-          @if (c.emailClient) { <p style="margin: 0">{{ c.emailClient }}</p> }
-          @if (c.adresse) { <p style="margin: 0">Livraison : {{ c.adresse }}</p> }
-          <p style="margin-bottom: 0">Passée le {{ c.dateCreation | date: 'dd/MM/yyyy HH:mm' }} ·
+          @if (c.emailClient) { <p>{{ c.emailClient }}</p> }
+          @if (c.adresse) { <p>Livraison : {{ c.adresse }}</p> }
+          <p>Passée le {{ c.dateCreation | date: 'dd/MM/yyyy HH:mm' }} ·
             {{ c.modePaiement === 'A_LA_LIVRAISON' ? 'paiement à la livraison' : 'paiement en ligne' }}</p>
           @if (c.motifAnnulation) {
-            <p class="adm-alerte" style="margin-top: var(--espace-3)">Annulée : {{ c.motifAnnulation }}{{ c.precisionAnnulation ? ' — ' + c.precisionAnnulation : '' }}</p>
+            <p class="adm-alerte">Annulée : {{ c.motifAnnulation }}{{ c.precisionAnnulation ? ' — ' + c.precisionAnnulation : '' }}</p>
           }
         </div>
 
-        <h2 style="font-size: var(--taille-lg)">Articles</h2>
+        @if (c.ecart.montant > 0) {
+          <p class="adm-alerte" role="status">
+            <strong>Écart d'encaissement : {{ c.ecart.montant | prixFcfa }} à régulariser.</strong>
+            @if (administration()) { &ngsp;<a routerLink="/admin/ecarts">Voir les écarts</a> }
+          </p>
+        }
+        @for (p of aRembourser(); track p.id) {
+          <p class="adm-alerte" role="status">
+            <strong>{{ (p.montantARembourser ?? p.montant) | prixFcfa }} à rembourser au client</strong>
+            ({{ p.fournisseur }}). Le service financier le marque remboursé dans « Remboursements ».
+          </p>
+        }
+
+        <h2>Articles</h2>
         <div class="adm-tableau-conteneur">
           <table class="adm-tableau adm-tableau--fiches">
             <thead><tr><th>Article</th><th>Quantité</th><th>Prix</th><th>Total</th></tr></thead>
@@ -58,8 +95,8 @@ const LIVRABLES: StatutCommande[] = ['CONFIRMEE', 'PAYEE', 'EN_PREPARATION', 'EX
         <p>Sous-total {{ c.sousTotal | prixFcfa }} · livraison {{ c.fraisLivraison | prixFcfa }}
           @if (c.remise) { · remise −{{ c.remise | prixFcfa }} } · <strong>total {{ c.total | prixFcfa }}</strong></p>
 
-        <h2 style="font-size: var(--taille-lg)">Actions</h2>
-        <div class="adm-actions">
+        <h2>Actions</h2>
+        <div class="fiche__actions">
           @if (c.statut === 'EN_ATTENTE_CONFIRMATION') {
             <button biBouton type="button" [disabled]="envoi()" (click)="simple('confirmer', 'Commande confirmée.')">Confirmer</button>
           }
@@ -70,16 +107,27 @@ const LIVRABLES: StatutCommande[] = ['CONFIRMEE', 'PAYEE', 'EN_PREPARATION', 'EX
             <button biBouton type="button" variante="secondaire" [disabled]="envoi()" (click)="simple('expedier', 'Commande expédiée, le client est prévenu.')">Expédier</button>
           }
           @if (livrable(c.statut)) {
-            <button biBouton type="button" [disabled]="envoi()" (click)="formulaire.set(formulaire() === 'livraison' ? null : 'livraison')">Livrer et encaisser</button>
+            <button biBouton type="button" [disabled]="envoi()" (click)="basculer('livraison')">Livrer et encaisser</button>
+          }
+          @if (peutRetourner()) {
+            <button biBouton type="button" variante="secondaire" [disabled]="envoi()" (click)="basculer('retour')">Retour client</button>
+          }
+          @if (peutRegulariser()) {
+            <button biBouton type="button" variante="secondaire" [disabled]="envoi()" (click)="basculer('ecart')">Régulariser l'écart par un avoir</button>
           }
           @if (annulable(c.statut)) {
-            <button biBouton type="button" variante="danger" [disabled]="envoi()" (click)="formulaire.set(formulaire() === 'annulation' ? null : 'annulation')">Annuler</button>
+            <button biBouton type="button" variante="danger" [disabled]="envoi()" (click)="basculer('annulation')">Annuler</button>
           }
           <button biBouton type="button" variante="fantome" [disabled]="envoi()" (click)="simple('renvoyer-lien-suivi', 'Nouveau lien de suivi envoyé au client.')">Renvoyer le lien de suivi</button>
         </div>
 
+        @if (formulaire() === 'retour' || formulaire() === 'ecart') {
+          <bi-retour-client [detail]="c" [mode]="formulaire() === 'ecart' ? 'ecart' : 'retour'"
+                            (termine)="apresRetour($event)" (fermer)="formulaire.set(null)" />
+        }
+
         @if (formulaire() === 'annulation') {
-          <form class="adm-carte adm-formulaire" style="margin-top: var(--espace-4)" (ngSubmit)="annuler()">
+          <form class="adm-carte adm-formulaire" (ngSubmit)="annuler()">
             <h3 style="margin: 0">Motif</h3>
             @for (m of motifs; track m.code) {
               <label class="adm-case"><input type="radio" name="motif" [value]="m.code" [(ngModel)]="motif" /><span>{{ m.libelle }}</span></label>
@@ -94,7 +142,7 @@ const LIVRABLES: StatutCommande[] = ['CONFIRMEE', 'PAYEE', 'EN_PREPARATION', 'EX
         }
 
         @if (formulaire() === 'livraison') {
-          <form class="adm-carte adm-formulaire" style="margin-top: var(--espace-4)" (ngSubmit)="livrer(c)">
+          <form class="adm-carte adm-formulaire" (ngSubmit)="livrer(c)">
             <h3 style="margin: 0">Livraison</h3>
             @if (c.modePaiement === 'A_LA_LIVRAISON') {
               <label class="adm-etiquette">Montant encaissé (FCFA)
@@ -128,8 +176,24 @@ const LIVRABLES: StatutCommande[] = ['CONFIRMEE', 'PAYEE', 'EN_PREPARATION', 'EX
           </form>
         }
 
-        <h2 style="font-size: var(--taille-lg)">Historique</h2>
-        <ul style="padding-inline-start: var(--espace-4)">
+        @if (c.facture) {
+          <h2>Facture et avoirs</h2>
+          <ul class="fiche__pieces">
+            <li>
+              <span><span class="adm-mono">{{ c.facture.numero }}</span><br /><small>Facture · {{ c.facture.totalTtc | prixFcfa }}</small></span>
+              <button biBouton type="button" variante="secondaire" (click)="telecharger('/api/admin/factures/' + c.facture.numero + '/pdf', c.facture.numero + '.pdf')">Télécharger le PDF</button>
+            </li>
+            @for (a of c.avoirs; track a.numero) {
+              <li>
+                <span><span class="adm-mono">{{ a.numero }}</span><br /><small>Avoir · {{ a.totalTtc | prixFcfa }} · {{ a.date | date: 'dd/MM/yyyy' }} · {{ a.motif }}</small></span>
+                <button biBouton type="button" variante="secondaire" (click)="telecharger('/api/admin/avoirs/' + a.numero + '/pdf', a.numero + '.pdf')">Télécharger le PDF</button>
+              </li>
+            }
+          </ul>
+        }
+
+        <h2>Historique</h2>
+        <ul class="fiche__histo">
           @for (h of c.historique; track h.date) {
             <li>{{ h.date | date: 'dd/MM HH:mm' }} · {{ libelle(h.nouveauStatut) }} · {{ h.auteur }}{{ h.commentaire ? ' — ' + h.commentaire : '' }}</li>
           }
@@ -141,14 +205,29 @@ const LIVRABLES: StatutCommande[] = ['CONFIRMEE', 'PAYEE', 'EN_PREPARATION', 'EX
 export class CommandeDetail implements OnInit {
   /** Numéro de la route `/admin/commandes/:numero` (liaison des paramètres de route). */
   readonly numero = input.required<string>();
+  /** `?mode=ecart` ouvre directement la régularisation de l'écart par un avoir (lien depuis la liste des écarts). */
+  readonly mode = input<string>();
 
   private readonly api = inject(ApiAdminService);
+  private readonly session = inject(SessionService);
   protected readonly motifs = MOTIFS_ANNULATION;
   protected readonly d = signal<DetailCommande | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
   protected readonly envoi = signal(false);
-  protected readonly formulaire = signal<'annulation' | 'livraison' | null>(null);
+  protected readonly formulaire = signal<Formulaire>(null);
+
+  protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
+  /** Retour client : commande livrée et facturée qui a encore quelque chose à créditer (administration seulement). */
+  protected readonly peutRetourner = computed(() => {
+    const c = this.d();
+    return this.administration() && c?.statut === 'LIVREE' && !!c.facture && c.facture.lignes.some((l) => l.restante > 0);
+  });
+  protected readonly peutRegulariser = computed(() => {
+    const c = this.d();
+    return this.administration() && !!c?.facture && c.ecart.montant > 0 && c.facture.lignes.some((l) => l.restante > 0);
+  });
+  protected readonly aRembourser = computed(() => (this.d()?.paiements ?? []).filter((p) => p.statut === 'A_REMBOURSER'));
 
   protected motif: MotifAnnulation | '' = '';
   protected precision = '';
@@ -161,8 +240,9 @@ export class CommandeDetail implements OnInit {
     inject(SeoService).definirPage({ titre: 'Commande', indexable: false });
   }
 
-  ngOnInit(): void {
-    void this.charger();
+  async ngOnInit(): Promise<void> {
+    await this.charger();
+    if (this.mode() === 'ecart' && this.peutRegulariser()) this.formulaire.set('ecart');
   }
 
   protected libelle(s: StatutCommande): string {
@@ -175,6 +255,10 @@ export class CommandeDetail implements OnInit {
 
   protected livrable(s: StatutCommande): boolean {
     return LIVRABLES.includes(s);
+  }
+
+  protected basculer(f: Exclude<Formulaire, null>): void {
+    this.formulaire.set(this.formulaire() === f ? null : f);
   }
 
   protected ecart(c: DetailCommande): number {
@@ -214,6 +298,24 @@ export class CommandeDetail implements OnInit {
       : null;
     await this.executer(() => this.api.post(`/api/admin/commandes/${this.numero()}/livrer`, corps ?? undefined), 'Livraison enregistrée.');
     this.formulaire.set(null);
+  }
+
+  /** Retour ou avoir de régularisation enregistré : on referme le formulaire et on relit la fiche. */
+  protected async apresRetour(resume: string): Promise<void> {
+    this.formulaire.set(null);
+    this.erreur.set(null);
+    this.message.set(resume);
+    await this.charger();
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  }
+
+  protected async telecharger(url: string, nom: string): Promise<void> {
+    this.erreur.set(null);
+    try {
+      await this.api.telecharger(url, undefined, nom);
+    } catch (e) {
+      this.erreur.set(lireErreur(e).message);
+    }
   }
 
   private async executer(action: () => Promise<unknown>, succes: string): Promise<void> {

@@ -55,4 +55,21 @@ describe('ApiAdminService — réauthentification', () => {
     ).rejects.toBeInstanceOf(HttpErrorResponse);
     expect(api.reauthentificationOuverte()).toBe(false);
   });
+
+  it('un téléchargement refusé pour réauthentification ouvre la fenêtre de code (l’erreur arrive en Blob)', async () => {
+    const resultat = api.telecharger('/api/admin/factures/export.csv', { du: '2026-11-01', au: '2026-11-30' }, 'x.csv').catch((e) => e);
+    const requete = http.expectOne((r) => r.url === '/api/admin/factures/export.csv');
+    expect(requete.request.params.get('du')).toBe('2026-11-01');
+    requete.flush(new Blob([JSON.stringify({ code: 'REAUTHENTIFICATION_REQUISE' })], { type: 'application/json' }), {
+      status: 403,
+      statusText: 'Forbidden',
+    });
+    for (let i = 0; i < 10 && !api.reauthentificationOuverte(); i++) await new Promise((r) => setTimeout(r));
+    expect(api.reauthentificationOuverte()).toBe(true);
+
+    api.annulerCode();
+    const erreur = await resultat;
+    expect(erreur).toBeInstanceOf(HttpErrorResponse);
+    expect((erreur as HttpErrorResponse).error).toEqual({ code: 'REAUTHENTIFICATION_REQUISE' });
+  });
 });

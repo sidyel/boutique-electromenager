@@ -94,6 +94,75 @@ export interface DetailCommande {
   historique: { date: string; ancienStatut: StatutCommande | null; nouveauStatut: StatutCommande; auteur: string; commentaire: string | null }[];
   client: HistoriqueClient;
   contact: { telephone: string; lienAppel: string; lienWhatsapp: string; messageWhatsapp: string };
+  facture: FactureFiche | null;
+  avoirs: { numero: string; date: string; motif: string; totalTtc: number }[];
+  /** `montant` : écart d'encaissement restant à régulariser (0 : rien). */
+  ecart: { montant: number; regulariseLe: string | null };
+  paiements: { id: number; fournisseur: string; statut: string; montant: number; montantARembourser: number | null }[];
+}
+
+/** Ligne de facture avec ce qui a déjà été crédité (la livraison est une ligne de type `LIVRAISON`, sans stock). */
+export interface LigneFacture {
+  rang: number;
+  type: 'ARTICLE' | 'LIVRAISON';
+  designation: string;
+  sku: string | null;
+  quantite: number;
+  deja: number;
+  restante: number;
+  prixUnitaireTtc: number;
+  totalTtc: number;
+}
+
+export interface FactureFiche {
+  numero: string;
+  totalTtc: number;
+  lignes: LigneFacture[];
+}
+
+/** Réponse d'un retour client (`POST …/retour-client`). */
+export interface ResultatRetour {
+  avoir: { numero: string; totalTtc: number };
+  remisEnStock: boolean;
+  argentARendre: number;
+  remboursement: 'AUCUN' | 'PAIEMENT_A_REMBOURSER' | 'A_REMETTRE_AU_CLIENT';
+  paiementId: number | null;
+  ecartRestant: number;
+}
+
+export interface ResultatRegularisation {
+  numero: string;
+  ecartRestant: number;
+  regularise: boolean;
+  avoir: { numero: string; totalTtc: number } | null;
+  surplusARendre: number;
+}
+
+export interface LigneRetour {
+  rang: number;
+  quantite: number;
+}
+
+/**
+ * Corps d'un retour : seules les lignes dont la quantité est positive sont envoyées ; `total` crédite tout le restant.
+ * Fonction pure, testée : c'est elle qui décide de ce qui part au serveur.
+ */
+export function corpsRetour(
+  motif: string,
+  quantites: Record<number, number>,
+  remettreEnStock: boolean | null,
+  toutCrediter = false,
+): { motif: string; total?: boolean; lignes?: LigneRetour[]; remettreEnStock?: boolean } {
+  const corps: { motif: string; total?: boolean; lignes?: LigneRetour[]; remettreEnStock?: boolean } = { motif: motif.trim() };
+  if (toutCrediter) {
+    corps.total = true;
+  } else {
+    corps.lignes = Object.entries(quantites)
+      .map(([rang, quantite]) => ({ rang: Number(rang), quantite }))
+      .filter((l) => l.quantite > 0);
+  }
+  if (remettreEnStock !== null) corps.remettreEnStock = remettreEnStock;
+  return corps;
 }
 
 /** Un numéro déjà annulé pour « injoignable » ou « faux numéro » mérite d'être signalé avant de confirmer. */
@@ -102,3 +171,46 @@ export function niveauAlerte(h: HistoriqueClient): 'aucun' | 'prudence' | 'risqu
   if (h.injoignables > 0 || h.annulees > h.livrees) return 'prudence';
   return 'aucun';
 }
+
+/** Pièce de la liste des factures et avoirs (les avoirs sont en négatif). */
+export interface PieceComptable {
+  type: 'FACTURE' | 'AVOIR';
+  numero: string;
+  dateEmission: string;
+  numeroCommande: string;
+  factureOrigine: string | null;
+  client: string;
+  totalTtc: number;
+  totalHt: number;
+  totalTva: number;
+  modePaiement: string;
+}
+
+export interface PagePieces {
+  elements: PieceComptable[];
+  page: number;
+  taille: number;
+  totalElements: number;
+  totalPages: number;
+  totalFactures: number;
+  totalAvoirs: number;
+}
+
+export interface EcartAFaire {
+  numero: string;
+  nomClient: string | null;
+  total: number;
+  montantRecu: number;
+  ecart: number;
+  motif: string | null;
+  motifPrecision: string | null;
+  encaissePar: string | null;
+  dateEncaissement: string | null;
+}
+
+export const LIBELLES_MOTIFS_ECART: Record<string, string> = {
+  MONNAIE_MANQUANTE: 'Monnaie manquante',
+  ARTICLE_CONTESTE: 'Article contesté',
+  REMISE_ACCORDEE: 'Remise accordée',
+  AUTRE: 'Autre',
+};

@@ -40,11 +40,14 @@ public class AdminPaiementControleur {
     private final JournalAdministration journal;
 
     public record PaiementAdmin(long id, String numeroCommande, TypeFournisseurPaiement fournisseur,
-                                String referenceExterne, long montant, StatutPaiement statut, Instant dateCreation) {
+                                String referenceExterne, long montant, long montantARembourser, StatutPaiement statut,
+                                Instant dateCreation) {
 
         static PaiementAdmin de(Paiement p) {
             return new PaiementAdmin(p.getId(), p.getCommande().getNumero(), p.getFournisseur(),
-                    p.getReferenceExterne(), p.getMontant(), p.getStatut(), p.getDateCreation());
+                    p.getReferenceExterne(), p.getMontant(),
+                    p.getMontantARembourser() != null ? p.getMontantARembourser() : p.getMontant(), p.getStatut(),
+                    p.getDateCreation());
         }
     }
 

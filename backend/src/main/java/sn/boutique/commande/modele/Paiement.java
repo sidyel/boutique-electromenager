@@ -52,6 +52,13 @@ public class Paiement extends EntiteAuditee {
     @Column(length = 64)
     private String empreinteJetonRetour;
 
+    /**
+     * Montant à rendre au client quand le paiement est « à rembourser » après un retour (V26). Null : le montant entier
+     * du paiement.
+     */
+    @Column(name = "montant_a_rembourser")
+    private Long montantARembourser;
+
     /** Corps JSON brut du dernier webhook reçu (audit). */
     @JdbcTypeCode(SqlTypes.JSON)
     private String donneesBrutes;

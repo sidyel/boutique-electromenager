@@ -14,6 +14,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.commande.depot.CommandeDepot;
+import sn.boutique.commande.facture.AvoirDepot;
+import sn.boutique.commande.facture.FactureDepot;
 import sn.boutique.commande.modele.Commande;
 import sn.boutique.commande.modele.MotifAnnulation;
 import sn.boutique.commande.modele.StatutCommande;
@@ -33,6 +35,8 @@ public class DetailCommandeAdminService {
 
     private final CommandeDepot commandeDepot;
     private final ParametresSiteDepot parametresDepot;
+    private final FactureDepot factureDepot;
+    private final AvoirDepot avoirDepot;
 
     public record Ligne(String nom, String variante, String sku, int quantite, long prixUnitaire, long total) {
     }
@@ -54,11 +58,30 @@ public class DetailCommandeAdminService {
     public record Contact(String telephone, String lienAppel, String lienWhatsapp, String messageWhatsapp) {
     }
 
+    /** Ligne de facture avec ce qui a déjà été crédité : de quoi composer un retour (la livraison est une ligne de type LIVRAISON). */
+    public record LigneFacture(int rang, String type, String designation, String sku, int quantite, int deja, int restante,
+                               long prixUnitaireTtc, long totalTtc) {
+    }
+
+    public record FactureFiche(String numero, long totalTtc, List<LigneFacture> lignes) {
+    }
+
+    public record AvoirFiche(String numero, Instant date, String motif, long totalTtc) {
+    }
+
+    /** Écart d'encaissement : {@code montant} restant à régulariser (0 : rien), {@code regulariseLe} si soldé. */
+    public record EcartFiche(long montant, Instant regulariseLe) {
+    }
+
+    public record PaiementFiche(long id, String fournisseur, String statut, long montant, Long montantARembourser) {
+    }
+
     public record Detail(String numero, Instant dateCreation, Instant expireLe, StatutCommande statut, String nomClient,
                          String emailClient, String modeLivraison, String modePaiement, String adresse, long sousTotal,
                          long fraisLivraison, long remise, long total, String codePromo, MotifAnnulation motifAnnulation,
                          String precisionAnnulation, List<Ligne> lignes, List<EtapeHistorique> historique,
-                         HistoriqueClient client, Contact contact) {
+                         HistoriqueClient client, Contact contact, FactureFiche facture, List<AvoirFiche> avoirs,
+                         EcartFiche ecart, List<PaiementFiche> paiements) {
     }
 
     @Transactional(readOnly = true)
@@ -73,7 +96,30 @@ public class DetailCommandeAdminService {
                         l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne())).toList(),
                 c.getHistorique().stream().map(h -> new EtapeHistorique(h.getDateCreation(), h.getAncienStatut(),
                         h.getNouveauStatut(), h.getAuteur(), h.getCommentaire())).toList(),
-                historiqueClient(c), contact(c));
+                historiqueClient(c), contact(c), factureFiche(c), avoirs(c),
+                new EcartFiche(c.getEcartRegulariseLe() == null ? c.getEcartEncaissement() : 0, c.getEcartRegulariseLe()),
+                c.getPaiements().stream().map(p -> new PaiementFiche(p.getId(), p.getFournisseur().name(),
+                        p.getStatut().name(), p.getMontant(), p.getMontantARembourser())).toList());
+    }
+
+    private FactureFiche factureFiche(Commande c) {
+        return factureDepot.trouverParCommande(c.getId()).map(f -> {
+            var credites = avoirDepot.creditesParLigne(f.id());
+            List<LigneFacture> lignes = factureDepot.lignes(f.id()).stream().map(l -> {
+                var credit = credites.get(l.id());
+                int deja = credit == null ? 0 : credit.quantite();
+                return new LigneFacture(l.rang(), l.type().name(), l.designation(), l.sku(), l.quantite(), deja,
+                        l.quantite() - deja, l.prixUnitaireTtc(), l.totalTtc());
+            }).toList();
+            return new FactureFiche(f.numero(), f.totalTtc(), lignes);
+        }).orElse(null);
+    }
+
+    private List<AvoirFiche> avoirs(Commande c) {
+        return factureDepot.trouverParCommande(c.getId())
+                .map(f -> avoirDepot.parFacture(f.id()).stream()
+                        .map(a -> new AvoirFiche(a.numero(), a.dateEmission(), a.motif(), a.totalTtc())).toList())
+                .orElse(List.of());
     }
 
     private HistoriqueClient historiqueClient(Commande c) {

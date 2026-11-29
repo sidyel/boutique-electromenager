@@ -78,6 +78,11 @@ public class SecuriteConfig {
                         // Comptes de l'équipe et journal des actions : super-administrateur seulement (ADR 0009 §6)
                         .requestMatchers("/api/admin/utilisateurs/**", "/api/admin/utilisateurs", "/api/admin/journal/**",
                                 "/api/admin/journal").hasRole(Role.SUPER_ADMIN.name())
+                        // Retour client, écarts d'encaissement, liste et export des pièces comptables : administration
+                        .requestMatchers(HttpMethod.GET, "/api/admin/factures", "/api/admin/factures/export.csv",
+                                "/api/admin/ecarts-encaissement").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/retour-client",
+                                "/api/admin/commandes/*/ecart/*").hasAnyRole(ROLES_ADMINISTRATION)
                         // Un avoir est une pièce comptable : réservé à l'administration
                         .requestMatchers(HttpMethod.POST, "/api/admin/factures/*/avoirs")
                         .hasAnyRole(ROLES_ADMINISTRATION)

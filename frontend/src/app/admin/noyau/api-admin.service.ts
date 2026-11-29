@@ -70,6 +70,36 @@ export class ApiAdminService {
     return this.appeler(() => firstValueFrom(this.http.patch<T>(url, corps)));
   }
 
+  /**
+   * Télécharge un fichier (PDF, CSV) avec le jeton d'accès, puis le propose à l'enregistrement. Une route qui exige un code
+   * TOTP ouvre la fenêtre de réauthentification, comme les autres appels. Navigateur uniquement.
+   */
+  async telecharger(url: string, params: Record<string, string> | undefined, nomParDefaut: string): Promise<void> {
+    const lire = () =>
+      firstValueFrom(this.http.get(url, { params, responseType: 'blob', observe: 'response' })).catch(async (e: unknown) => {
+        // Une erreur d'un téléchargement arrive en Blob : on la relit en JSON pour reconnaître REAUTHENTIFICATION_REQUISE
+        if (e instanceof HttpErrorResponse && e.error instanceof Blob) {
+          let corps: unknown = null;
+          try {
+            corps = JSON.parse(await e.error.text());
+          } catch {
+            // corps non JSON : l'erreur garde alors un corps vide
+          }
+          throw new HttpErrorResponse({ error: corps, status: e.status, statusText: e.statusText, url: e.url ?? undefined, headers: e.headers });
+        }
+        throw e;
+      });
+    const reponse = await this.appeler(lire);
+    const disposition = reponse.headers.get('Content-Disposition') ?? '';
+    const nom = /filename="?([^";]+)"?/.exec(disposition)?.[1] ?? nomParDefaut;
+    const adresse = URL.createObjectURL(reponse.body as Blob);
+    const lien = document.createElement('a');
+    lien.href = adresse;
+    lien.download = nom;
+    lien.click();
+    setTimeout(() => URL.revokeObjectURL(adresse), 10_000);
+  }
+
   /** Ouvre la fenêtre de réauthentification ; `true` si un code juste a été saisi. */
   demanderCode(): Promise<boolean> {
     this.reauthentificationOuverte.set(true);

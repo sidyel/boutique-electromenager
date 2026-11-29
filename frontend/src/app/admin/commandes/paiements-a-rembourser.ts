@@ -40,7 +40,7 @@ interface PaiementAdmin {
                 <td data-libelle="Montant">{{ p.montant | prixFcfa }}</td>
                 <td data-libelle="Reçu le">{{ p.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
                 <td>
-                  <button biBouton type="button" variante="secondaire" taille="sm" [disabled]="envoi()" (click)="marquer(p)">Marquer remboursé</button>
+                  <button biBouton type="button" variante="secondaire" [disabled]="envoi()" (click)="marquer(p)">Marquer remboursé</button>
                 </td>
               </tr>
             } @empty {

@@ -114,6 +114,40 @@ public class StockService {
         return true;
     }
 
+    /**
+     * Retour client : remet en vente les quantités rendues (mouvement RETOUR lié à la commande), ligne par ligne.
+     *
+     * @param quantites quantité rendue par identifiant de ligne de commande ; les lignes inconnues sont ignorées
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void remettreEnVente(Commande commande, java.util.Map<Long, Integer> quantites, String auteur, String motif) {
+        boolean modifie = false;
+        for (LigneCommande ligne : lignesParVariante(commande)) {
+            Integer quantite = quantites.get(ligne.getId());
+            if (quantite == null || quantite <= 0) {
+                continue;
+            }
+            VarianteProduit variante = ligne.getVariante();
+            int stockApres = jdbc.sql("""
+                            update variante_produit
+                               set stock = stock + :quantite, version = version + 1, date_modification = :maintenant
+                             where id = :id
+                            returning stock
+                            """)
+                    .param("quantite", quantite)
+                    .param("maintenant", maintenant())
+                    .param("id", variante.getId())
+                    .query(Integer.class)
+                    .single();
+            mouvementDepot.save(new MouvementStock(variante, quantite, stockApres, TypeMouvementStock.RETOUR, motif,
+                    commande, auteur));
+            modifie = true;
+        }
+        if (modifie) {
+            relire(commande);
+        }
+    }
+
     private static List<LigneCommande> lignesParVariante(Commande commande) {
         return commande.getLignes().stream()
                 .sorted(Comparator.comparing(ligne -> ligne.getVariante().getId()))

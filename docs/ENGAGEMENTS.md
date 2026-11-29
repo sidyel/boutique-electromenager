@@ -59,9 +59,9 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Phase 4d — **Comptable** : valider le régime de TVA (défaut « TVA non applicable »), la méthode d'arrondi (ADR 0008 §11), les mentions et le gabarit PDF ; passer le régime à « assujetti » le cas échéant (le « TTC » du site apparaît alors). — *décision 2 de la 4d*
 - [ ] Phase 4d — Renseigner raison sociale, NINEA, RCCM et siège (`PUT /api/admin/parametres/facturation`) avant le lancement : le démarrage en production est refusé sinon. — *décision 1 de la 4d*
 - [x] Phase 5 — Écran « Mes factures » du compte client : facture et avoirs depuis le détail de commande. — *4d, 5c*
-- [ ] Phase 6 — Écrans admin : mentions de facturation, liste des factures et avoirs, bouton « Livrer et encaisser » (montant, moyen, motif d'écart), émission d'un avoir. — *4d*
-- [ ] Phase 6 — Geste « **retour client** » : crée l'avoir ET la remise en stock en une seule action (aujourd'hui l'avoir est une pièce comptable seule). — *décision 3 de la 4d*
-- [ ] Phase 6 — Écran de régularisation des **écarts d'encaissement** (`commande.ecart_encaissement`) : encaissement complémentaire ou avoir, puis `ecart_regularise_le`. — *décision 4 de la 4d*
+- [ ] Phase 6 — Écrans admin : mentions de facturation (**6e**, avec les autres paramètres). Faits en 6b : liste des factures et avoirs, bouton « Livrer et encaisser », émission d'un avoir (par le retour client ou la régularisation). — *4d*
+- [x] Phase 6 — Geste « **retour client** » : crée l'avoir ET la remise en stock en une seule action (aujourd'hui l'avoir est une pièce comptable seule). — *décision 3 de la 4d* — **fait en 6b (suite)**
+- [x] Phase 6 — Écran de régularisation des **écarts d'encaissement** (`commande.ecart_encaissement`) : encaissement complémentaire ou avoir, puis `ecart_regularise_le`. — *décision 4 de la 4d* — **fait en 6b (suite)**
 - [x] Fin de la phase 4 — Captures mobile (360/390/768/1440) du panier, du tunnel, de la confirmation, du suivi avec facture et du retour de paiement (`docs/captures/phase-4/`, hors Git) ; accueil mobile 364 Ko ; Lighthouse lu. — *CLAUDE.md* (bilan 4)
 - [x] Phase 4 (bilan) — Pied de page : les pastilles Wave, Orange Money, Free Money et Carte bancaire s'affichent
   même quand le mode n'est pas activé. Corrigé : `modesPaiement` dans les paramètres publics (mobile money seulement
@@ -127,9 +127,15 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   mon compte), nginx `/admin`, `robots.txt`, Lighthouse admin, captures.
 - [x] 6b — E-mail à l'équipe pour chaque nouvelle commande (priorité à celles à confirmer, paiement à la livraison),
   destinataires configurables dans les paramètres ; actualisation de la liste toutes les 30 s avec ETag/If-None-Match. — *décision 6a* — **fait en 6b**
-- [ ] 6b (reste) — Écrans de **retour client** (avoir + remise en stock cochée par défaut), de **régularisation des écarts
-  d'encaissement**, des **mentions de facturation** et de la **liste des factures et avoirs** : les routes existent, il manque
-  les écrans. Le bouton « Livrer et encaisser » est fait. — *4d, reporté de la 6b*
+- [x] 6b (suite) — Écrans de **retour client**, de **régularisation des écarts d'encaissement** et de la **liste des factures et
+  avoirs** (recherche, période, PDF, export CSV réauthentifié). Les **mentions de facturation** passent en 6e.
+- [ ] 6b (suite) — Régularisation d'un écart **sans avoir ni encaissement** (abandon de créance, geste commercial d'un montant
+  libre) : un avoir se calcule par ligne et quantité, il ne peut pas valoir « 500 FCFA » ; à décider avec le comptable
+  (écriture d'abandon journalisée ?). — *limite connue de la 6b (suite)*
+- [ ] 6b (suite) — Retour client sur un paiement **à la livraison** : le remboursement en main propre n'a pas de suivi (le montant
+  à remettre figure dans la réponse et le journal, pas dans une liste). À revoir si le volume le justifie.
+- [ ] 6b (suite) — Un paiement en ligne remboursé en partie (plusieurs retours) est suivi par un seul montant « à rembourser » :
+  si un second retour arrive après le remboursement du premier, le paiement repasse « à rembourser » pour le seul nouveau montant.
 - [ ] 6b — Statistiques des motifs d'annulation : le endpoint `GET /api/admin/commandes/statistiques-annulation` existe, son
   affichage est prévu dans le tableau de bord (6g). — *décision 6b*
 - [ ] 6b — Seuils de `niveauAlerte` (historique du numéro : risque / prudence) à ajuster après quelques semaines de données réelles.
@@ -209,6 +215,10 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 
 ## Phase 9 — mise en production
 
+- [ ] **Recette sur un vrai téléphone, sur le serveur de préproduction** : tester l'ouverture réelle de **WhatsApp** (lien `wa.me`
+  avec le message prérempli, modifiable) et de **l'appel** (lien `tel:`) depuis l'écran « À confirmer » et la fiche d'une commande,
+  sur Android d'entrée de gamme et sur iPhone. Les liens ont été vérifiés (format, 360 px, zones de 44 px), pas l'ouverture
+  des applications. — *demande 6b*
 - [ ] Passe de performance : CLS du panier (0,036 dans Lighthouse, seuil « bon » 0,1). Cause identifiée : le contenu du
   panier est chargé dans le navigateur (données personnelles, pas de rendu serveur) ; une ligne d'article fait 159 px,
   mais 204 px avec « Plus que quelques exemplaires » (MacBook de la CI), et le récapitulatif en dessous descend à

@@ -45,7 +45,11 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
         }
         if (chemin.startsWith("/api/admin/variantes") || chemin.startsWith("/api/admin/parametres")
                 || chemin.startsWith("/api/admin/bannieres")
-                || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))) {
+                || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))
+                || (methode == HttpMethod.GET && (chemin.equals("/api/admin/factures")
+                        || chemin.equals("/api/admin/factures/export.csv")
+                        || chemin.equals("/api/admin/ecarts-encaissement")))
+                || (methode == HttpMethod.POST && chemin.matches("/api/admin/commandes/[^/]+/(retour-client|ecart/[^/]+)"))) {
             return ADMINISTRATION;
         }
         if (chemin.matches("/api/admin/produits/[^/]+/medias.*") || chemin.startsWith("/api/admin/medias")) {
@@ -59,7 +63,9 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminUtilisateurControleur#inviter", "AdminUtilisateurControleur#renvoyerInvitation",
             "AdminUtilisateurControleur#changerRole", "AdminUtilisateurControleur#desactiver",
             "AdminUtilisateurControleur#activer", "AdminUtilisateurControleur#reinitialiserSecondFacteur",
-            "AdminAvoirControleur#emettre", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
+            "AdminAvoirControleur#emettre",
+            "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
+            "AdminRetourClientControleur#encaisserComplement", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
             "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {
