@@ -52,10 +52,12 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                         || chemin.equals("/api/admin/ecarts-encaissement/clotures")
                         || chemin.equals("/api/admin/remises-client")))
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/commandes/[^/]+/(retour-client|ecart/[^/]+)"))
-                || (methode == HttpMethod.POST && chemin.matches("/api/admin/remises-client/[^/]+/marquer-remis"))) {
+                || (methode == HttpMethod.POST && chemin.matches("/api/admin/remises-client/[^/]+/marquer-remis"))
+                || (methode == HttpMethod.POST && chemin.matches("/api/admin/produits/[^/]+/(retirer|variantes)"))
+                || (methode == HttpMethod.DELETE && chemin.matches("/api/admin/produits/[^/]+"))) {
             return ADMINISTRATION;
         }
-        if (chemin.matches("/api/admin/produits/[^/]+/medias.*") || chemin.startsWith("/api/admin/medias")) {
+        if (chemin.startsWith("/api/admin/produits") || chemin.startsWith("/api/admin/medias")) {
             return MEDIAS;
         }
         return EQUIPE;
@@ -69,7 +71,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminAvoirControleur#emettre",
             "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
             "AdminRetourClientControleur#encaisserComplement", "AdminRetourClientControleur#cloturerEnPerte",
-            "AdminRemisesControleur#marquerRemis", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
+            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
             "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {

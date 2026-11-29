@@ -8,4 +8,6 @@ import sn.boutique.catalogue.modele.DefinitionCaracteristique;
 public interface DefinitionCaracteristiqueDepot extends JpaRepository<DefinitionCaracteristique, Long> {
 
     List<DefinitionCaracteristique> findByCategorieIdOrderByGroupeAscOrdreAsc(Long categorieId);
+
+    List<DefinitionCaracteristique> findByCategorieIdIn(java.util.Collection<Long> categorieIds);
 }

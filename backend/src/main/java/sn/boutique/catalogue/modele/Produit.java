@@ -14,6 +14,7 @@ import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
+import jakarta.persistence.Version;
 import jakarta.persistence.OrderBy;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -78,6 +79,12 @@ public class Produit extends EntiteAuditee {
     @Column(nullable = false)
     private boolean misEnAvant;
 
+    /** Verrou optimiste (V28) : le formulaire du back-office renvoie la version lue, un écart donne un 409. */
+    @Version
+    @Setter(AccessLevel.NONE)
+    @Column(nullable = false)
+    private long version;
+
     /**
      * Retrait définitif (ADR 0007) : renseignée, le produit n'est plus vendu (301 vers le remplaçant publié,
      * sinon 410) ; null avec {@code actif = false} : simplement masqué (404). Modifiée par {@link #retirer}.
@@ -97,10 +104,11 @@ public class Produit extends EntiteAuditee {
     @Column(length = 170)
     private String metaDescription;
 
-    @Column(nullable = false, precision = 3, scale = 2)
+    @Column(nullable = false, precision = 3, scale = 2, updatable = false)
     private BigDecimal noteMoyenne = BigDecimal.ZERO;
 
-    @Column(nullable = false)
+    /** Comme la note : recalculés par les avis, jamais réécrits par une modification de la fiche. */
+    @Column(nullable = false, updatable = false)
     private int nombreAvis;
 
     /**
@@ -166,6 +174,13 @@ public class Produit extends EntiteAuditee {
         this.actif = false;
         this.dateRetrait = date;
         this.produitRemplacant = remplacant;
+    }
+
+    /** Remet en vente : publié, sans date de retrait ni remplaçant. */
+    public void remettreEnVente() {
+        this.actif = true;
+        this.dateRetrait = null;
+        this.produitRemplacant = null;
     }
 
     public boolean estRetire() {

@@ -7,6 +7,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -60,6 +62,10 @@ public class DefinitionCaracteristique extends EntiteAuditee {
      * Position sur la carte produit (1 à 4, unique dans la catégorie) ; {@code null} : fiche produit seulement.
      */
     private Short ordreCarte;
+
+    /** Valeurs permises d'une caractéristique de type LISTE ; absent : texte libre (suggestions tirées du catalogue). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private java.util.List<String> options;
 
     /** Libellé de la carte, plus court que {@link #libelle} : « RAM » pour « Mémoire vive ». */
     @Column(length = 20)

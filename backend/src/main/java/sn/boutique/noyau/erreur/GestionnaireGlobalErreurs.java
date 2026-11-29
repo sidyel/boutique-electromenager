@@ -83,6 +83,21 @@ public class GestionnaireGlobalErreurs extends ResponseEntityExceptionHandler {
         return construire(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), requete);
     }
 
+    /** Refus de rôle décidé dans un service (ex. prix d'une variante) : 403, comme les règles de route. */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    ProblemDetail gererAccesRefuse(org.springframework.security.access.AccessDeniedException ex, HttpServletRequest requete) {
+        return construire(HttpStatus.FORBIDDEN, "ACCES_REFUSE", ex.getMessage(), requete);
+    }
+
+    /** Écriture concurrente d'une ligne versionnée (produit, variante) : l'autre modification a gagné, rien n'est écrasé. */
+    @ExceptionHandler(org.springframework.orm.ObjectOptimisticLockingFailureException.class)
+    ProblemDetail gererVerrouOptimiste(org.springframework.orm.ObjectOptimisticLockingFailureException ex,
+                                       HttpServletRequest requete) {
+        return construire(HttpStatus.CONFLICT, "MODIFICATION_CONCURRENTE",
+                "Une modification a eu lieu en même temps que la vôtre. Rechargez la page puis recommencez : rien n'a été écrasé.",
+                requete);
+    }
+
     @ExceptionHandler(RegleMetierException.class)
     ProblemDetail gererRegleMetier(RegleMetierException ex, HttpServletRequest requete) {
         return construire(HttpStatus.UNPROCESSABLE_CONTENT, ex.getCode(), ex.getMessage(), requete);

@@ -1,0 +1,172 @@
+package sn.boutique.catalogue.web;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import sn.boutique.administration.journal.JournalAdministration;
+import sn.boutique.administration.securite.ReauthentificationRequise;
+import sn.boutique.catalogue.dto.ProduitAdmin.Definition;
+import sn.boutique.catalogue.dto.ProduitAdmin.Detail;
+import sn.boutique.catalogue.dto.ProduitAdmin.DuplicationRequete;
+import sn.boutique.catalogue.dto.ProduitAdmin.Page;
+import sn.boutique.catalogue.dto.ProduitAdmin.Referentiel;
+import sn.boutique.catalogue.dto.ProduitAdmin.RetraitRequete;
+import sn.boutique.catalogue.dto.ProduitAdminResumeReponse;
+import sn.boutique.catalogue.service.ProduitAdminService;
+import sn.boutique.catalogue.service.ProduitAdminService.Resultat;
+import sn.boutique.catalogue.service.VarianteAdminService;
+import tools.jackson.databind.JsonNode;
+
+/**
+ * Produits dans le back-office. GESTIONNAIRE_STOCK, ADMIN et SUPER_ADMIN peuvent lire et modifier les fiches ; le prix, la
+ * publication des variantes, la création de variante, le retrait et la suppression sont réservés à l'administration (règles
+ * dans SecuriteConfig, et contrôle du rôle dans {@link VarianteAdminService#mettreAJour} pour le prix). Réponses {@code no-store}.
+ */
+@RestController
+@RequestMapping("/api/admin/produits")
+@RequiredArgsConstructor
+public class AdminProduitControleur {
+
+    private final ProduitAdminService produits;
+    private final VarianteAdminService variantes;
+    private final JournalAdministration journal;
+
+    @GetMapping
+    public ResponseEntity<Page> lister(@RequestParam(required = false) String q,
+                                       @RequestParam(required = false) Long categorieId,
+                                       @RequestParam(required = false) Long marqueId,
+                                       @RequestParam(required = false) String statut,
+                                       @RequestParam(defaultValue = "0") int page,
+                                       @RequestParam(defaultValue = "25") int taille) {
+        return sansCache(produits.lister(q, categorieId, marqueId, statut, page, taille));
+    }
+
+    @GetMapping("/referentiel")
+    public ResponseEntity<Referentiel> referentiel() {
+        return sansCache(produits.referentiel());
+    }
+
+    @GetMapping("/definitions")
+    public ResponseEntity<List<Definition>> definitions(@RequestParam Long categorieId) {
+        return sansCache(produits.definitions(categorieId));
+    }
+
+    @GetMapping("/{id}")
+    public ResponseEntity<Detail> lire(@PathVariable Long id) {
+        return sansCache(produits.lire(id));
+    }
+
+    @Transactional
+    @PostMapping
+    public ResponseEntity<Detail> creer(@Valid @RequestBody sn.boutique.catalogue.dto.ProduitAdmin.Requete requete) {
+        Resultat resultat = produits.creer(requete);
+        journal.enregistrer("PRODUIT_CREE", "Produit", resultat.detail().id(), null, resultat.apres());
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(resultat.detail());
+    }
+
+    @Transactional
+    @PutMapping("/{id}")
+    public ResponseEntity<Detail> modifier(@PathVariable Long id,
+                                           @Valid @RequestBody sn.boutique.catalogue.dto.ProduitAdmin.Requete requete) {
+        Resultat resultat = produits.modifier(id, requete);
+        journal.enregistrer("PRODUIT_MODIFIE", "Produit", id, resultat.avant(), resultat.apres());
+        return sansCache(resultat.detail());
+    }
+
+    @Transactional
+    @PostMapping("/{id}/publier")
+    public ResponseEntity<Detail> publier(@PathVariable Long id) {
+        Detail detail = produits.publier(id);
+        journal.enregistrer("PRODUIT_PUBLIE", "Produit", id, Map.of("actif", false), Map.of("actif", true));
+        return sansCache(detail);
+    }
+
+    @Transactional
+    @PostMapping("/{id}/masquer")
+    public ResponseEntity<Detail> masquer(@PathVariable Long id) {
+        Detail detail = produits.masquer(id);
+        journal.enregistrer("PRODUIT_MASQUE", "Produit", id, Map.of("actif", true), Map.of("actif", false));
+        return sansCache(detail);
+    }
+
+    @Transactional
+    @PostMapping("/{id}/retirer")
+    public ResponseEntity<Detail> retirer(@PathVariable Long id, @RequestBody(required = false) RetraitRequete requete) {
+        Detail detail = produits.retirer(id, requete == null ? null : requete.remplacantId());
+        Map<String, Object> apres = new LinkedHashMap<>();
+        apres.put("retire", true);
+        apres.put("remplacantId", detail.remplacantId());
+        journal.enregistrer("PRODUIT_RETIRE", "Produit", id, null, apres);
+        return sansCache(detail);
+    }
+
+    /** Suppression définitive d'un produit jamais commandé : code d'authentification demandé. */
+    @Transactional
+    @ReauthentificationRequise
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> supprimer(@PathVariable Long id) {
+        Map<String, Object> resume = produits.supprimer(id);
+        journal.enregistrer("PRODUIT_SUPPRIME", "Produit", id, resume, null);
+        return ResponseEntity.noContent().cacheControl(CacheControl.noStore()).build();
+    }
+
+    @Transactional
+    @PostMapping("/{id}/dupliquer")
+    public ResponseEntity<Detail> dupliquer(@PathVariable Long id, @Valid @RequestBody DuplicationRequete requete) {
+        Detail detail = produits.dupliquer(id, requete);
+        journal.enregistrer("PRODUIT_DUPLIQUE", "Produit", detail.id(), Map.of("sourceId", id),
+                Map.of("slug", detail.slug(), "variantes", detail.variantes().size()));
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(detail);
+    }
+
+    /** Création d'une variante (masquée, stock à 0) : administration seulement. */
+    @Transactional
+    @PostMapping("/{id}/variantes")
+    public ResponseEntity<ProduitAdminResumeReponse> creerVariante(@PathVariable Long id, @RequestBody JsonNode corps) {
+        ProduitAdminResumeReponse reponse = variantes.creer(id, corps);
+        journal.enregistrer("VARIANTE_CREEE", "Produit", id, null, Map.of("champs", resume(corps)));
+        return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(reponse);
+    }
+
+    /** Modification partielle d'une variante : le prix et la publication exigent l'administration. */
+    @Transactional
+    @PatchMapping("/{id}/variantes/{varianteId}")
+    public ResponseEntity<ProduitAdminResumeReponse> modifierVariante(Authentication authentification, @PathVariable Long id,
+                                                                      @PathVariable Long varianteId,
+                                                                      @RequestBody JsonNode corps) {
+        ProduitAdminResumeReponse reponse = variantes.mettreAJour(id, varianteId, corps, estAdministration(authentification));
+        journal.enregistrer("VARIANTE_MODIFIEE", "VarianteProduit", varianteId, null, Map.of("champs", resume(corps)));
+        return sansCache(reponse);
+    }
+
+    static boolean estAdministration(Authentication authentification) {
+        return authentification != null && authentification.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+    }
+
+    /** Noms et valeurs des champs reçus, sans le stock ni donnée personnelle : tel quel dans le journal. */
+    private static String resume(JsonNode corps) {
+        return corps.toString();
+    }
+
+    private static <T> ResponseEntity<T> sansCache(T corps) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(corps);
+    }
+}

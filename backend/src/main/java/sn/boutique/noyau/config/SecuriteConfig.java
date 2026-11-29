@@ -88,7 +88,12 @@ public class SecuriteConfig {
                         // Un avoir est une pièce comptable : réservé à l'administration
                         .requestMatchers(HttpMethod.POST, "/api/admin/factures/*/avoirs")
                         .hasAnyRole(ROLES_ADMINISTRATION)
-                        .requestMatchers("/api/admin/produits/*/medias/**", "/api/admin/medias/**")
+                        // Retrait, suppression et création de variante (prix obligatoire) : administration seulement
+                        .requestMatchers(HttpMethod.DELETE, "/api/admin/produits/*").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/produits/*/retirer", "/api/admin/produits/*/variantes")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
+                        // Fiches produits et médias : la gestion du stock peut les corriger, pas le service client
+                        .requestMatchers("/api/admin/produits", "/api/admin/produits/**", "/api/admin/medias/**")
                         .hasAnyRole(ROLES_MEDIAS)
                         .requestMatchers("/api/admin/**").hasAnyRole(ROLES_INTERNES)
                         .requestMatchers("/api/compte/**").authenticated()

@@ -64,6 +64,11 @@ public class VarianteProduit extends EntiteAuditee {
     @Column(nullable = false)
     private boolean actif = true;
 
+    /** Active au moins une fois dans un produit actif (V28, tenu par déclencheur) : le SKU est alors figé. */
+    @Setter(AccessLevel.NONE)
+    @Column(name = "deja_publiee", insertable = false, updatable = false)
+    private boolean dejaPubliee;
+
     @Version
     @Setter(AccessLevel.NONE)
     @Column(nullable = false)
