@@ -8,6 +8,7 @@ import { Router, provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 
 import { Categorie, Filtres, Page, ProduitResume } from '../../noyau/api/modeles';
+import { pomperJusquAuRepos } from '../../test-utils/pomper-jusqu-au-repos';
 import { PageCategorie, paragraphes } from './page-categorie';
 
 @Component({ template: '' })
@@ -66,20 +67,36 @@ function filtres(selection: string[]): Filtres {
   };
 }
 
+/** Réponse imposée par un test pour une URL (undefined : la réponse habituelle du faux backend). */
+type Surcharge = (url: URL) => object | undefined;
+
+const LISTE_VIDE: Page<ProduitResume> = { elements: [], page: 1, taille: 24, totalElements: 0, totalPages: 0 };
+
 /** Réponses du faux backend ; chaque URL de produits demandée est notée. */
 class FauxBackend {
   readonly produitsDemandes: string[] = [];
 
-  constructor(private readonly http: HttpTestingController) {}
+  constructor(
+    private readonly http: HttpTestingController,
+    private readonly surcharge?: Surcharge,
+  ) {}
 
-  repondre(): void {
-    for (const requete of this.http.match(() => true)) {
+  /** Répond à tous les appels en attente ; renvoie leur nombre. */
+  repondre(): number {
+    const enAttente = this.http.match(() => true);
+    for (const requete of enAttente) {
       requete.flush(this.reponse(requete.request));
     }
+    return enAttente.length;
   }
 
   private reponse(requete: HttpRequest<unknown>): object {
     const url = new URL(requete.urlWithParams, 'http://test');
+    const imposee = this.surcharge?.(url);
+    if (imposee !== undefined) {
+      if (url.pathname === '/api/produits') this.produitsDemandes.push(url.search);
+      return imposee;
+    }
     if (url.pathname === '/api/categories/pc-portables') return CATEGORIE;
     if (url.pathname === '/api/categories/pc-portables/filtres') return filtres(url.searchParams.getAll('marque'));
     if (url.pathname === '/api/produits') {
@@ -98,7 +115,7 @@ class FauxBackend {
   }
 }
 
-async function preparer() {
+async function preparer(surcharge?: Surcharge) {
   TestBed.configureTestingModule({
     providers: [
       provideRouter([
@@ -115,19 +132,13 @@ async function preparer() {
   // Hors d'une application amorcée, le routeur n'écoute pas l'historique (retour arrière) : on l'y branche
   TestBed.inject(Router).initialNavigation();
   await harness.fixture.whenStable();
-  const backend = new FauxBackend(TestBed.inject(HttpTestingController));
+  const backend = new FauxBackend(TestBed.inject(HttpTestingController), surcharge);
   const location = TestBed.inject(Location);
   /**
-   * Répond aux appels au fil du rendu, puis attend la stabilité (les requêtes en attente empêchent
-   * l'application d'être stable : il faut y répondre avant d'attendre).
+   * Répond aux appels au fil du rendu jusqu'au repos (plus d'appel en attente, application stable) : pas de nombre de
+   * tours fixé, le résultat ne dépend pas de la vitesse de la machine.
    */
-  const stabiliser = async () => {
-    for (let i = 0; i < 8; i++) {
-      await new Promise((r) => setTimeout(r));
-      backend.repondre();
-    }
-    await harness.fixture.whenStable();
-  };
+  const stabiliser = () => pomperJusquAuRepos({ fixture: harness.fixture, repondre: () => backend.repondre() });
   /** Navigation sans attendre la stabilité (elle dépend des réponses du faux backend). */
   const naviguer = async (url: string) => {
     void harness.navigateByUrl(url);
@@ -198,18 +209,14 @@ describe('PageCategorie', () => {
   });
 
   it('propose de retirer le dernier filtre et WhatsApp quand la liste filtrée est vide', async () => {
-    const { harness, element, stabiliser } = await preparer();
-    void harness.navigateByUrl('/categorie/pc-portables?marque=hp&prixMin=1&prixMax=2');
-    // Réponse vide pour cette combinaison
-    const http = TestBed.inject(HttpTestingController);
-    await new Promise((r) => setTimeout(r));
-    for (const r of http.match((req) => req.url.startsWith('/api/produits'))) {
-      r.flush({ elements: [], page: 1, taille: 24, totalElements: 0, totalPages: 0 });
-    }
-    for (const r of http.match((req) => req.url.startsWith('/api/parametres'))) {
-      r.flush({ nomSite: 'Boutique', whatsapp: '+221770000000', elementsConfiance: [], liensReseauxSociaux: {} });
-    }
-    await stabiliser();
+    const { element, naviguer } = await preparer((url) => {
+      if (url.pathname === '/api/produits') return LISTE_VIDE;
+      if (url.pathname.startsWith('/api/parametres')) {
+        return { nomSite: 'Boutique', whatsapp: '+221770000000', elementsConfiance: [], liensReseauxSociaux: {} };
+      }
+      return undefined;
+    });
+    await naviguer('/categorie/pc-portables?marque=hp&prixMin=1&prixMax=2');
 
     expect(element().querySelector('.vide__titre')?.textContent).toContain('Aucun produit ne correspond');
     expect(element().querySelector('.vide__actions button')?.textContent).toContain('Retirer');

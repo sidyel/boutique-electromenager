@@ -619,6 +619,130 @@ class AdminProduitTest extends CatalogueTestBase {
                 .andExpect(jsonPath("$.remplacantId").doesNotExist());
     }
 
+    // ------------------------------------------------------------------------------------------ remplaçant d'un retrait
+
+    private String slugDe(Produit produit) {
+        return jdbc.sql("select slug from produit where id = :i").param("i", produit.getId()).query(String.class).single();
+    }
+
+    private Produit produitMasque(String sku) {
+        return produit("Masque admin", marque, portables, p -> {
+            p.ajouterVariante(sku, "8 Go", 100_000, 1);
+            p.setActif(false);
+        });
+    }
+
+    private ResultActions apercuRetrait(Produit produit, Long remplacantId, String role) throws Exception {
+        var requete = get("/api/admin/produits/{id}/retrait/apercu", produit.getId());
+        if (remplacantId != null) {
+            requete.param("remplacantId", String.valueOf(remplacantId));
+        }
+        return appel(requete, null, role);
+    }
+
+    @Test
+    void laRechercheDuRemplacantNeProposeQueDesProduitsPublies() throws Exception {
+        Produit retire = produitPublie(unique("RET"));
+        Produit candidat = produitPublie(unique("CAN"));
+        String skuMasque = unique("MAS");
+        produitMasque(skuMasque);
+
+        appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", sku(candidat, 0)), null, "ADMIN")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].id").value(candidat.getId()))
+                .andExpect(jsonPath("$[0].slug").value(slugDe(candidat)));
+        // Le produit lui-même, un produit masqué et une saisie trop courte ne donnent rien
+        for (String saisie : new String[] {sku(retire, 0), skuMasque, "a"}) {
+            appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", saisie), null, "ADMIN")
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        }
+        // Un produit retiré n'est plus proposé
+        appel(post("/api/admin/produits/{id}/retirer", candidat.getId()), "{}", "ADMIN").andExpect(status().isOk());
+        appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", sku(candidat, 0)), null, "ADMIN")
+                .andExpect(jsonPath("$.length()").value(0));
+        // La gestion du stock ne retire pas de produit : elle ne cherche pas de remplaçant non plus
+        appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", "vivobook"), null, "GESTIONNAIRE_STOCK")
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void lApercuDuRetraitAnnonceLaRedirectionSansRienEnregistrer() throws Exception {
+        Produit retire = produitPublie(unique("APE"));
+        Produit candidat = produitPublie(unique("CND"));
+        String adresse = "/produit/" + slugDe(retire);
+
+        apercuRetrait(retire, candidat.getId(), "ADMIN").andExpect(status().isOk())
+                .andExpect(jsonPath("$.statutHttp").value(301))
+                .andExpect(jsonPath("$.ancienneAdresse").value(adresse))
+                .andExpect(jsonPath("$.adresseCible").value("/produit/" + slugDe(candidat)))
+                .andExpect(jsonPath("$.remplacant.id").value(candidat.getId()))
+                .andExpect(jsonPath("$.explication").value(containsString("301")));
+        apercuRetrait(retire, null, "ADMIN").andExpect(status().isOk()).andExpect(jsonPath("$.statutHttp").value(410))
+                .andExpect(jsonPath("$.adresseCible").doesNotExist()).andExpect(jsonPath("$.remplacant").doesNotExist());
+        apercuRetrait(retire, null, "GESTIONNAIRE_STOCK").andExpect(status().isForbidden());
+
+        // Rien n'a été retiré
+        assertThat(jdbc.sql("select actif and date_retrait is null and produit_remplacant_id is null from produit where id = :i")
+                .param("i", retire.getId()).query(Boolean.class).single()).isTrue();
+    }
+
+    @Test
+    void leRemplacantNePeutEtreNiLeProduitLuiMemeNiUnProduitNonPublieNiInconnu() throws Exception {
+        Produit retire = produitPublie(unique("INV"));
+        Produit masque = produitMasque(unique("MSQ"));
+
+        for (var essai : List.of(Map.entry(retire.getId(), "REMPLACANT_INVALIDE"), Map.entry(masque.getId(), "REMPLACANT_NON_PUBLIE"),
+                Map.entry(987_654_321L, "REMPLACANT_INTROUVABLE"))) {
+            apercuRetrait(retire, essai.getKey(), "ADMIN").andExpect(status().isUnprocessableContent())
+                    .andExpect(jsonPath("$.code").value(essai.getValue()));
+            appel(post("/api/admin/produits/{id}/retirer", retire.getId()), Map.of("remplacantId", essai.getKey()), "ADMIN")
+                    .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value(essai.getValue()));
+        }
+        assertThat(jdbc.sql("select actif from produit where id = :i").param("i", retire.getId()).query(Boolean.class).single())
+                .isTrue();
+    }
+
+    @Test
+    void unRetraitNePeutPasCreerUneBoucleDeRedirections() throws Exception {
+        Produit a = produitPublie(unique("BCA"));
+        Produit b = produitPublie(unique("BCB"));
+        Produit c = produitPublie(unique("BCC"));
+        appel(post("/api/admin/produits/{id}/retirer", a.getId()), Map.of("remplacantId", b.getId()), "ADMIN")
+                .andExpect(status().isOk());
+
+        // A renvoie déjà vers B : retirer B au profit de A ferait tourner les visiteurs en rond
+        apercuRetrait(b, a.getId(), "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("REMPLACANT_CIRCULAIRE"));
+        appel(post("/api/admin/produits/{id}/retirer", b.getId()), Map.of("remplacantId", a.getId()), "ADMIN")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("REMPLACANT_CIRCULAIRE"));
+        assertThat(jdbc.sql("select actif from produit where id = :i").param("i", b.getId()).query(Boolean.class).single())
+                .isTrue();
+
+        // L'aperçu de B prévient que A renvoie vers lui ; le retrait de B vers C est une chaîne A → B → C, sans boucle
+        apercuRetrait(b, c.getId(), "ADMIN").andExpect(status().isOk())
+                .andExpect(jsonPath("$.produitsRedirigesVersCeluiCi").value(1))
+                .andExpect(jsonPath("$.explication").value(containsString("1 produit(s) déjà retiré(s)")));
+        appel(post("/api/admin/produits/{id}/retirer", b.getId()), Map.of("remplacantId", c.getId()), "ADMIN")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.remplacantId").value(c.getId()));
+    }
+
+    @Test
+    void changerLeRemplacantDUnProduitRetireGardeSaDateDeRetrait() throws Exception {
+        Produit retire = produitPublie(unique("CHG"));
+        Produit premier = produitPublie(unique("PRE"));
+        Produit second = produitPublie(unique("SEC"));
+        appel(post("/api/admin/produits/{id}/retirer", retire.getId()), Map.of("remplacantId", premier.getId()), "ADMIN")
+                .andExpect(status().isOk());
+        var avant = jdbc.sql("select date_retrait from produit where id = :i").param("i", retire.getId())
+                .query(java.time.OffsetDateTime.class).single();
+
+        horloge.avancer(java.time.Duration.ofDays(3));
+        appel(post("/api/admin/produits/{id}/retirer", retire.getId()), Map.of("remplacantId", second.getId()), "ADMIN")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.remplacantId").value(second.getId()));
+        assertThat(jdbc.sql("select date_retrait from produit where id = :i").param("i", retire.getId())
+                .query(java.time.OffsetDateTime.class).single()).isEqualTo(avant);
+    }
+
     // ------------------------------------------------------------------------------------------ liste et journal
 
     @Test

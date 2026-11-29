@@ -10,6 +10,7 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { EditeurRiche } from './editeur-riche';
+import { RetraitProduit } from './retrait-produit';
 import {
   DefinitionCaracteristique,
   EtatProduit,
@@ -83,7 +84,7 @@ function entierOuNull(texte: string): number | null {
  */
 @Component({
   selector: 'bi-fiche-produit-admin',
-  imports: [FormsModule, RouterLink, Bouton, EditeurRiche, PrixFcfaPipe],
+  imports: [FormsModule, RouterLink, Bouton, EditeurRiche, PrixFcfaPipe, RetraitProduit],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -354,21 +355,21 @@ function entierOuNull(texte: string): number | null {
         }
       }
 
-      @if (confirmation(); as c) {
+      @if (confirmation() === 'supprimer') {
         <div class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-confirmation">
           <div class="adm-carte modale__boite">
-            <h2 id="titre-confirmation">{{ c === 'supprimer' ? 'Supprimer définitivement ?' : 'Retirer du catalogue ?' }}</h2>
-            @if (c === 'supprimer') {
-              <p>Le produit, ses variantes, ses caractéristiques et ses photos (y compris sur Cloudinary) seront effacés. Un code d'authentification vous sera demandé. Cette action est irréversible.</p>
-            } @else {
-              <p>Le produit disparaît du site et ses anciennes adresses redirigent vers sa catégorie. Les commandes passées restent intactes.</p>
-            }
+            <h2 id="titre-confirmation">Supprimer définitivement ?</h2>
+            <p>Le produit, ses variantes, ses caractéristiques et ses photos (y compris sur Cloudinary) seront effacés. Un code d'authentification vous sera demandé. Cette action est irréversible.</p>
             <div class="adm-actions">
-              <button biBouton type="button" [variante]="c === 'supprimer' ? 'danger' : 'principal'" [chargement]="envoi()" (click)="confirmer(c)">Confirmer</button>
+              <button biBouton type="button" variante="danger" [chargement]="envoi()" (click)="confirmer('supprimer')">Confirmer</button>
               <button biBouton type="button" variante="fantome" (click)="confirmation.set(null)">Annuler</button>
             </div>
           </div>
         </div>
+      }
+
+      @if (confirmation() === 'retirer') {
+        <bi-retrait-produit [produitId]="produit()!.id" [nom]="produit()!.nom" (retire)="apresRetrait($event)" (annule)="confirmation.set(null)" />
       }
 
       @if (duplication(); as d) {
@@ -633,27 +634,30 @@ export class FicheProduitAdmin {
     }
   }
 
-  protected async confirmer(action: 'retirer' | 'supprimer'): Promise<void> {
+  protected async confirmer(_action: 'supprimer'): Promise<void> {
     const p = this.produit();
     if (!p || this.envoi()) return;
     this.envoi.set(true);
     this.erreur.set(null);
     try {
-      if (action === 'supprimer') {
-        await this.api.supprimer(`/api/admin/produits/${p.id}`);
-        this.confirmation.set(null);
-        await this.routeur.navigate(['/admin/produits']);
-      } else {
-        this.appliquer(await this.api.post<ProduitDetail>(`/api/admin/produits/${p.id}/retirer`, {}));
-        this.message.set('Produit retiré du catalogue.');
-        this.confirmation.set(null);
-      }
+      await this.api.supprimer(`/api/admin/produits/${p.id}`);
+      this.confirmation.set(null);
+      await this.routeur.navigate(['/admin/produits']);
     } catch (e) {
       this.confirmation.set(null);
       this.signalerErreur(e);
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  /** Le produit vient d'être retiré depuis la fenêtre de retrait (avec ou sans remplaçant). */
+  protected apresRetrait(detail: ProduitDetail): void {
+    this.appliquer(detail);
+    this.message.set(detail.remplacantId === null
+      ? 'Produit retiré du catalogue.'
+      : 'Produit retiré du catalogue : ses adresses redirigent vers son remplaçant.');
+    this.confirmation.set(null);
   }
 
   // ------------------------------------------------------------------------------------------ variantes

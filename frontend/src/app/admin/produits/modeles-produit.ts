@@ -25,6 +25,27 @@ export interface VarianteDetail {
   raisonSkuFige: string | null;
 }
 
+/** Produit publié proposé comme remplaçant lors d'un retrait. */
+export interface Remplacant {
+  id: number;
+  slug: string;
+  nom: string;
+  marque: string;
+  prixMinimum: number | null;
+  vignette: string | null;
+}
+
+/** Ce que le retrait donnera sur le site : 301 vers le remplaçant ou 410 (voir `ProduitAdmin.ApercuRetrait`). */
+export interface ApercuRetrait {
+  ancienneAdresse: string;
+  autresAdresses: number;
+  statutHttp: 301 | 410;
+  adresseCible: string | null;
+  remplacant: Remplacant | null;
+  produitsRedirigesVersCeluiCi: number;
+  explication: string;
+}
+
 export interface ValeurDetail {
   definitionId: number;
   valeur: string;

@@ -92,6 +92,8 @@ public class SecuriteConfig {
                         .requestMatchers(HttpMethod.DELETE, "/api/admin/produits/*").hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers(HttpMethod.POST, "/api/admin/produits/*/retirer", "/api/admin/produits/*/variantes")
                         .hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.GET, "/api/admin/produits/*/remplacants", "/api/admin/produits/*/retrait/apercu")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
                         // Fiches produits et médias : la gestion du stock peut les corriger, pas le service client
                         .requestMatchers("/api/admin/produits", "/api/admin/produits/**", "/api/admin/medias/**")
                         .hasAnyRole(ROLES_MEDIAS)

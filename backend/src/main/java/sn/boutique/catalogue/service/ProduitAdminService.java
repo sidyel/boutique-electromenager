@@ -32,7 +32,9 @@ import sn.boutique.catalogue.dto.ProduitAdmin.Detail;
 import sn.boutique.catalogue.dto.ProduitAdmin.DuplicationRequete;
 import sn.boutique.catalogue.dto.ProduitAdmin.Ligne;
 import sn.boutique.catalogue.dto.ProduitAdmin.MarqueRef;
+import sn.boutique.catalogue.dto.ProduitAdmin.ApercuRetrait;
 import sn.boutique.catalogue.dto.ProduitAdmin.Page;
+import sn.boutique.catalogue.dto.ProduitAdmin.Remplacant;
 import sn.boutique.catalogue.dto.ProduitAdmin.Referentiel;
 import sn.boutique.catalogue.dto.ProduitAdmin.Requete;
 import sn.boutique.catalogue.dto.ProduitAdmin.SkuDuplique;
@@ -72,6 +74,9 @@ public class ProduitAdminService {
 
     static final int LONGUEUR_SLUG = 220;
     private static final int TAILLE_MAX = 100;
+    /** Garde-fou contre une chaîne de remplaçants trop longue ou circulaire (même valeur que {@code RedirectionService}). */
+    private static final int CHAINE_MAX = 10;
+    private static final int REMPLACANTS_MAX = 10;
 
     /** Résultat d'une modification : la fiche relue et les champs changés (journal avant/après). */
     public record Resultat(Detail detail, Map<String, Object> avant, Map<String, Object> apres) {
@@ -93,8 +98,7 @@ public class ProduitAdminService {
     public Page lister(String recherche, Long categorieId, Long marqueId, String statut, int page, int taille) {
         int tailleUtile = Math.max(1, Math.min(taille, TAILLE_MAX));
         int pageUtile = Math.max(0, page);
-        String motif = recherche == null || recherche.isBlank() ? null
-                : "%" + recherche.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        String motif = motifLike(recherche);
         String condition = """
                  where (cast(:motif as varchar) is null
                         or sans_accents(lower(p.nom)) like sans_accents(lower(cast(:motif as varchar)))
@@ -255,20 +259,113 @@ public class ProduitAdminService {
         return detail(produit);
     }
 
-    /** Retrait définitif : plus vendu, 301 vers le remplaçant publié s'il y en a un, sinon 410 (ADR 0007). */
+    /**
+     * Retrait définitif : plus vendu, 301 vers le remplaçant publié s'il y en a un, sinon 410 (ADR 0007).
+     * Un produit déjà retiré peut changer de remplaçant : sa date de retrait d'origine est conservée.
+     */
     public Detail retirer(Long id, Long remplacantId) {
         Produit produit = trouver(id);
-        Produit remplacant = null;
-        if (remplacantId != null) {
-            if (remplacantId.equals(id)) {
-                throw new RegleMetierException("REMPLACANT_INVALIDE", "Un produit ne peut pas se remplacer lui-même.");
-            }
-            remplacant = trouver(remplacantId);
-        }
+        Produit remplacant = remplacantValide(produit, remplacantId);
         long version = produit.getVersion();
-        produit.retirer(horloge.instant(), remplacant);
+        produit.retirer(produit.estRetire() ? produit.getDateRetrait() : horloge.instant(), remplacant);
         terminer(produit, version, "retrait de " + produit.getSlug());
         return detail(produit);
+    }
+
+    /**
+     * Contrôle du remplaçant choisi : pas le produit lui-même, pas de chaîne circulaire (le candidat renvoie, de proche
+     * en proche, vers ce produit), et un produit publié (un remplaçant masqué ou retiré ne mènerait nulle part).
+     */
+    private Produit remplacantValide(Produit produit, Long remplacantId) {
+        if (remplacantId == null) {
+            return null;
+        }
+        if (remplacantId.equals(produit.getId())) {
+            throw new RegleMetierException("REMPLACANT_INVALIDE", "Un produit ne peut pas se remplacer lui-même.");
+        }
+        Produit candidat = produitDepot.findById(remplacantId).orElseThrow(() -> new RegleMetierException(
+                "REMPLACANT_INTROUVABLE", "Le produit remplaçant n° " + remplacantId + " n'existe pas."));
+        Set<Long> vus = new HashSet<>();
+        Produit courant = candidat.getProduitRemplacant();
+        for (int i = 0; courant != null && i < CHAINE_MAX && vus.add(courant.getId()); i++) {
+            if (courant.getId().equals(produit.getId())) {
+                throw new RegleMetierException("REMPLACANT_CIRCULAIRE", "« " + candidat.getNom()
+                        + " » renvoie déjà vers « " + produit.getNom()
+                        + " » : choisir ce remplaçant créerait une boucle de redirections.");
+            }
+            courant = courant.getProduitRemplacant();
+        }
+        if (!candidat.isActif()) {
+            throw new RegleMetierException("REMPLACANT_NON_PUBLIE",
+                    "« " + candidat.getNom() + " » n'est pas publié : un remplaçant doit être en vente.");
+        }
+        return candidat;
+    }
+
+    /** Produits publiés qui peuvent remplacer celui-ci (nom, slug ou SKU), sans lui-même ; 2 caractères au moins. */
+    @Transactional(readOnly = true)
+    public List<Remplacant> rechercherRemplacants(Long id, String recherche) {
+        trouver(id);
+        if (recherche == null || recherche.strip().length() < 2) {
+            return List.of();
+        }
+        return jdbc.sql("""
+                        select p.id, p.slug, p.nom, m.nom as marque, p.prix_minimum,
+                               (select coalesce(mp.url_miniature, mp.url) from media_produit mp
+                                 where mp.produit_id = p.id and mp.principal and mp.type = 'IMAGE' limit 1) as vignette
+                          from produit p join marque m on m.id = p.marque_id
+                         where p.actif and p.date_retrait is null and p.id <> :id
+                           and (sans_accents(lower(p.nom)) like sans_accents(lower(cast(:motif as varchar)))
+                                or lower(p.slug) like lower(cast(:motif as varchar))
+                                or exists (select 1 from variante_produit v where v.produit_id = p.id
+                                            and lower(v.sku) like lower(cast(:motif as varchar))))
+                         order by p.nom, p.id
+                         limit :limite
+                        """)
+                .param("id", id).param("motif", motifLike(recherche)).param("limite", REMPLACANTS_MAX)
+                .query((rs, i) -> new Remplacant(rs.getLong("id"), rs.getString("slug"), rs.getString("nom"),
+                        rs.getString("marque"), (Long) rs.getObject("prix_minimum"), rs.getString("vignette")))
+                .list();
+    }
+
+    /** Ce que le retrait donnera sur le site, sans rien enregistrer (mêmes contrôles que {@link #retirer}). */
+    @Transactional(readOnly = true)
+    public ApercuRetrait apercuRetrait(Long id, Long remplacantId) {
+        Produit produit = trouver(id);
+        Produit remplacant = remplacantValide(produit, remplacantId);
+        int anciennesAdresses = jdbc.sql(
+                        "select count(*) from historique_slug where type_entite = 'PRODUIT' and entite_id = :id")
+                .param("id", id).query(Integer.class).single();
+        int dejaRediriges = jdbc.sql(
+                        "select count(*) from produit where produit_remplacant_id = :id and date_retrait is not null")
+                .param("id", id).query(Integer.class).single();
+        String ancienne = "/produit/" + produit.getSlug();
+        String suite = (anciennesAdresses > 0
+                ? " Les " + anciennesAdresses + " ancienne(s) adresse(s) de ce produit suivent la même redirection." : "")
+                + (dejaRediriges > 0 ? " " + dejaRediriges
+                + " produit(s) déjà retiré(s) renvoyaient vers celui-ci : ils suivront la même redirection." : "");
+        if (remplacant == null) {
+            return new ApercuRetrait(ancienne, anciennesAdresses, 410, null, null, dejaRediriges,
+                    "Sans remplaçant, la page répondra « produit retiré » (410) avec un lien vers le rayon « "
+                            + produit.getCategorie().getNom() + " »." + suite);
+        }
+        String cible = "/produit/" + remplacant.getSlug();
+        return new ApercuRetrait(ancienne, anciennesAdresses, 301, cible, versRemplacant(remplacant), dejaRediriges,
+                "L'adresse " + ancienne + " redirigera définitivement (301) vers " + cible + "." + suite);
+    }
+
+    private static Remplacant versRemplacant(Produit p) {
+        String vignette = p.getMedias().stream()
+                .filter(m -> m.isPrincipal() && m.getType() == TypeMedia.IMAGE)
+                .map(m -> m.getUrlMiniature() != null ? m.getUrlMiniature() : m.getUrl())
+                .findFirst().orElse(null);
+        return new Remplacant(p.getId(), p.getSlug(), p.getNom(), p.getMarque().getNom(), p.getPrixMinimum(), vignette);
+    }
+
+    /** Motif {@code like} d'une recherche libre (caractères spéciaux échappés), ou null si elle est vide. */
+    private static String motifLike(String recherche) {
+        return recherche == null || recherche.isBlank() ? null
+                : "%" + recherche.strip().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
     }
 
     /**

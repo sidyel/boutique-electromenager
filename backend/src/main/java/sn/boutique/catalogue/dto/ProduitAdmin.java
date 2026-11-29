@@ -63,6 +63,18 @@ public final class ProduitAdmin {
     public record RetraitRequete(Long remplacantId) {
     }
 
+    /** Produit publié proposé comme remplaçant lors d'un retrait. */
+    public record Remplacant(Long id, String slug, String nom, String marque, Long prixMinimum, String vignette) {
+    }
+
+    /**
+     * Ce que le retrait donnera sur le site, avant de le confirmer : réponse HTTP de l'ancienne adresse
+     * (301 vers le remplaçant ou 410), nombre d'anciennes adresses qui suivent, produits déjà redirigés vers celui-ci.
+     */
+    public record ApercuRetrait(String ancienneAdresse, int autresAdresses, int statutHttp, String adresseCible,
+                                Remplacant remplacant, int produitsRedirigesVersCeluiCi, String explication) {
+    }
+
     // ------------------------------------------------------------------------------------------ réponses
 
     public record VarianteDetail(Long id, String sku, String libelle, Map<String, String> attributs, long prix,

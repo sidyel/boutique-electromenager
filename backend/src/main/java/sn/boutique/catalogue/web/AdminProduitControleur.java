@@ -22,11 +22,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.securite.ReauthentificationRequise;
+import sn.boutique.catalogue.dto.ProduitAdmin.ApercuRetrait;
 import sn.boutique.catalogue.dto.ProduitAdmin.Definition;
 import sn.boutique.catalogue.dto.ProduitAdmin.Detail;
 import sn.boutique.catalogue.dto.ProduitAdmin.DuplicationRequete;
 import sn.boutique.catalogue.dto.ProduitAdmin.Page;
 import sn.boutique.catalogue.dto.ProduitAdmin.Referentiel;
+import sn.boutique.catalogue.dto.ProduitAdmin.Remplacant;
 import sn.boutique.catalogue.dto.ProduitAdmin.RetraitRequete;
 import sn.boutique.catalogue.dto.ProduitAdminResumeReponse;
 import sn.boutique.catalogue.service.ProduitAdminService;
@@ -150,6 +152,19 @@ public class AdminProduitControleur {
         Detail detail = produits.masquer(id);
         journal.enregistrer("PRODUIT_MASQUE", "Produit", id, Map.of("actif", true), Map.of("actif", false));
         return sansCache(detail);
+    }
+
+    /** Produits publiés qui peuvent remplacer celui-ci (recherche par nom, slug ou SKU) : administration seulement. */
+    @GetMapping("/{id}/remplacants")
+    public ResponseEntity<List<Remplacant>> remplacants(@PathVariable Long id, @RequestParam(required = false) String q) {
+        return sansCache(produits.rechercherRemplacants(id, q));
+    }
+
+    /** Ce que le retrait donnera sur le site (301 ou 410), sans rien enregistrer : administration seulement. */
+    @GetMapping("/{id}/retrait/apercu")
+    public ResponseEntity<ApercuRetrait> apercuRetrait(@PathVariable Long id,
+                                                       @RequestParam(required = false) Long remplacantId) {
+        return sansCache(produits.apercuRetrait(id, remplacantId));
     }
 
     @Transactional

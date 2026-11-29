@@ -54,6 +54,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/commandes/[^/]+/(retour-client|ecart/[^/]+)"))
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/remises-client/[^/]+/marquer-remis"))
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/produits/[^/]+/(retirer|variantes)"))
+                || (methode == HttpMethod.GET && chemin.matches("/api/admin/produits/[^/]+/(remplacants|retrait/apercu)"))
                 || (methode == HttpMethod.DELETE && chemin.matches("/api/admin/produits/[^/]+"))) {
             return ADMINISTRATION;
         }

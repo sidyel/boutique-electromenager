@@ -6,6 +6,7 @@ import { RouterTestingHarness } from '@angular/router/testing';
 
 import { ProduitResume, ResultatRecherche } from '../../noyau/api/modeles';
 import { SuiviService } from '../../noyau/suivi/suivi.service';
+import { pomperJusquAuRepos } from '../../test-utils/pomper-jusqu-au-repos';
 import { PageMarque } from '../marque/page-marque';
 import { PageRecherche } from './page-recherche';
 
@@ -63,14 +64,18 @@ async function preparer(reponse: (requete: HttpRequest<unknown>) => object) {
   const urls: string[] = [];
   const naviguer = async (url: string) => {
     void harness.navigateByUrl(url);
-    for (let i = 0; i < 8; i++) {
-      await new Promise((r) => setTimeout(r));
-      for (const requete of http.match(() => true)) {
-        urls.push(requete.request.urlWithParams);
-        requete.flush(reponse(requete.request));
-      }
-    }
-    await harness.fixture.whenStable();
+    // Réponses au fil du rendu jusqu'au repos : pas de nombre de tours fixé
+    await pomperJusquAuRepos({
+      fixture: harness.fixture,
+      repondre: () => {
+        const enAttente = http.match(() => true);
+        for (const requete of enAttente) {
+          urls.push(requete.request.urlWithParams);
+          requete.flush(reponse(requete.request));
+        }
+        return enAttente.length;
+      },
+    });
   };
   return { naviguer, urls, element: () => harness.routeNativeElement as HTMLElement };
 }
