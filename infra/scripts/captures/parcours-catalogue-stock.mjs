@@ -48,6 +48,16 @@ async function codeTotp() {
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }
 
+// Chaque chargement de page renouvelle la session (jeton de rafraîchissement), limité à 30 par minute et par IP
+// (`limitation.rafraichir-ip`) : on espace les chargements au lieu de vider Redis.
+let dernierChargement = 0;
+async function aller(url, options) {
+  const attente = dernierChargement + 2200 - Date.now();
+  if (attente > 0) await new Promise((r) => setTimeout(r, attente));
+  dernierChargement = Date.now();
+  return page.goto(url, options);
+}
+
 const navigateur = await chromium.launch({ executablePath: CHROME, headless: true });
 const LARGEURS = [
   { nom: '360', largeur: 360, hauteur: 740, mobile: true },
@@ -63,13 +73,35 @@ const ECRANS = [
   { nom: 'collections', chemin: '/admin/collections', titre: 'Collections' },
 ];
 
+// Une seule connexion pour tout le script : la session (cookie de rafraîchissement) est reprise d'un contexte au suivant.
+// Le jeton de rafraîchissement tourne à chaque usage : on reprend toujours l'état du contexte qui vient de finir, jamais
+// l'état d'origine (un ancien jeton serait pris pour un rejeu et révoquerait la session).
+let session = null;
+let connecte = false;
+
+// Deux contextes seulement (mobile, puis ordinateur) : les largeurs d'un même type changent par setViewportSize, ce qui
+// limite les relais de session (chacun fait tourner le jeton de rafraîchissement).
+let contexte = null;
+let page = null;
+let typeCourant = null;
+
 for (const v of LARGEURS) {
-  const contexte = await navigateur.newContext({
-    viewport: { width: v.largeur, height: v.hauteur },
-    isMobile: v.mobile,
-    hasTouch: v.mobile,
-  });
-  const page = await contexte.newPage();
+  if (typeCourant !== v.mobile) {
+    if (contexte) {
+      session = await contexte.storageState();
+      await contexte.close();
+    }
+    contexte = await navigateur.newContext({
+      viewport: { width: v.largeur, height: v.hauteur },
+      isMobile: v.mobile,
+      hasTouch: v.mobile,
+      ...(session ? { storageState: session } : {}),
+    });
+    page = await contexte.newPage();
+    typeCourant = v.mobile;
+  } else {
+    await page.setViewportSize({ width: v.largeur, height: v.hauteur });
+  }
   const capturer = (nom) => page.screenshot({ path: `${SORTIE}/catalogue-${nom}-${v.nom}.png`, fullPage: false });
   const verifier = async (nom) => {
     const deborde = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
@@ -102,18 +134,26 @@ for (const v of LARGEURS) {
     ok(defauts.polices.length === 0, `${v.nom} px — ${nom} : champs en 16 px minimum ${defauts.polices.join(' | ')}`);
   };
 
-  await page.goto(`${BASE}/admin/connexion`, { waitUntil: 'networkidle' });
-  await page.getByLabel(/Adresse e-mail/).fill(EMAIL);
-  await page.getByLabel(/Mot de passe/).fill(MDP);
-  await page.getByRole('button', { name: /continuer/i }).click();
-  await page.getByLabel(/Code de votre application/).waitFor();
-  await page.getByLabel(/Code de votre application/).fill(await codeTotp());
-  await page.getByRole('button', { name: /se connecter/i }).click();
-  await page.waitForURL(`${BASE}/admin`);
+  if (!session && !connecte) {
+    await aller(`${BASE}/admin/connexion`, { waitUntil: 'networkidle' });
+    await page.getByLabel(/Adresse e-mail/).fill(EMAIL);
+    await page.getByLabel(/Mot de passe/).fill(MDP);
+    await page.getByRole('button', { name: /continuer/i }).click();
+    await page.getByLabel(/Code de votre application/).waitFor();
+    await page.getByLabel(/Code de votre application/).fill(await codeTotp());
+    await page.getByRole('button', { name: /se connecter/i }).click();
+    await page.waitForURL(`${BASE}/admin`);
+    connecte = true;
+  } else {
+    await aller(`${BASE}/admin`, { waitUntil: 'networkidle' });
+    ok(!page.url().includes('/connexion'), `${v.nom} px — session reprise sans nouvelle connexion`);
+  }
 
   for (const e of ECRANS) {
-    await page.goto(`${BASE}${e.chemin}`, { waitUntil: 'networkidle' });
-    ok(await page.getByRole('heading', { name: e.titre, exact: true }).isVisible(), `${v.nom} px — ${e.nom} : écran affiché`);
+    await aller(`${BASE}${e.chemin}`, { waitUntil: 'networkidle' });
+    const affiche = await page.getByRole('heading', { name: e.titre, exact: true }).isVisible();
+    if (!affiche) console.log(`   page actuelle : ${page.url()}`);
+    ok(affiche, `${v.nom} px — ${e.nom} : écran affiché`);
     if (e.nom === 'caracteristiques') {
       // Une catégorie qui a des caractéristiques (la première de la liste qui en propose au moins une)
       const options = await page.locator('select[name=categorie] option').all();
@@ -128,21 +168,21 @@ for (const v of LARGEURS) {
   }
 
   // Fiches ouvertes : catégorie, marque, collection (premier élément de chaque liste)
-  await page.goto(`${BASE}/admin/categories`, { waitUntil: 'networkidle' });
+  await aller(`${BASE}/admin/categories`, { waitUntil: 'networkidle' });
   if (await page.locator('.noeud__ouvrir').count()) {
     await page.locator('.noeud__ouvrir').first().click();
     await page.getByRole('heading', { name: /Modifier/ }).waitFor();
     await capturer('categorie-fiche');
     await verifier('fiche catégorie');
   }
-  await page.goto(`${BASE}/admin/marques`, { waitUntil: 'networkidle' });
+  await aller(`${BASE}/admin/marques`, { waitUntil: 'networkidle' });
   if (await page.locator('.marque').count()) {
     await page.locator('.marque').first().click();
     await page.getByRole('heading', { name: /Modifier/ }).waitFor();
     await capturer('marque-fiche');
     await verifier('fiche marque');
   }
-  await page.goto(`${BASE}/admin/collections`, { waitUntil: 'networkidle' });
+  await aller(`${BASE}/admin/collections`, { waitUntil: 'networkidle' });
   await page.getByRole('button', { name: 'Nouvelle collection' }).click();
   await page.getByRole('heading', { name: 'Nouvelle collection', level: 2 }).waitFor();
   await capturer('collection-fiche');
@@ -150,7 +190,7 @@ for (const v of LARGEURS) {
 
   // Parcours de stock au téléphone : réception, ajustement motivé, inventaire, puis retour à l'état d'origine
   if (v.nom === '360') {
-    await page.goto(`${BASE}/admin/stock`, { waitUntil: 'networkidle' });
+    await aller(`${BASE}/admin/stock`, { waitUntil: 'networkidle' });
     const premiere = page.locator('.ligne').first();
     ok(await premiere.isVisible(), '360 px — stock : une variante est listée');
     const avant = Number((await premiere.locator('.ligne__stock').innerText()).split('\n')[0]);
@@ -205,8 +245,8 @@ for (const v of LARGEURS) {
     await page.getByText('Aucune variante ne correspond').waitFor();
     ok(true, '360 px — stock : un code inconnu donne un message clair');
   }
-  await contexte.close();
 }
+await contexte.close();
 
 await navigateur.close();
 console.log(echecs === 0 ? 'Tous les contrôles sont passés.' : `${echecs} contrôle(s) en échec.`);
