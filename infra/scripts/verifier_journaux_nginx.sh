@@ -30,7 +30,7 @@ docker run -d --name "$nom" --network "$reseau" -p 127.0.0.1::80 \
   -v "$nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro" \
   -v "$nginx/commun/emplacements.conf.template:/etc/nginx/templates/commun/emplacements.conf.template:ro" \
   -v "$nginx/modes/http.conf.template:/etc/nginx/templates/mode/serveurs.conf.template:ro" \
-  -e NGINX_DEBIT_API=1000r/s -e NGINX_RAFALE_API=1000 -e NGINX_DEBIT_RECHERCHE=1000r/s -e NGINX_RAFALE_RECHERCHE=1000 \
+  -e NGINX_DEBIT_API=1000r/s -e NGINX_TAILLE_MAX_IMPORT=6m -e NGINX_RAFALE_API=1000 -e NGINX_DEBIT_RECHERCHE=1000r/s -e NGINX_RAFALE_RECHERCHE=1000 \
   -e NGINX_DEBIT_PAGES=1000r/s -e NGINX_RAFALE_PAGES=1000 \
   nginx:1.29-alpine >/dev/null
 

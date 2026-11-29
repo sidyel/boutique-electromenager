@@ -10,5 +10,13 @@ public interface VarianteProduitDepot extends JpaRepository<VarianteProduit, Lon
 
     Optional<VarianteProduit> findBySku(String sku);
 
+    Optional<VarianteProduit> findBySkuIgnoreCase(String sku);
+
+    /** Export CSV : variantes avec leur produit, marque et catégorie, dans un ordre stable. */
+    @org.springframework.data.jpa.repository.Query("""
+            select v from VarianteProduit v join fetch v.produit p join fetch p.marque join fetch p.categorie
+            order by p.slug, v.sku""")
+    List<VarianteProduit> listerPourExport(org.springframework.data.domain.Pageable page);
+
     List<VarianteProduit> findByProduitIdAndActifTrueOrderByPrixAscIdAsc(Long produitId);
 }

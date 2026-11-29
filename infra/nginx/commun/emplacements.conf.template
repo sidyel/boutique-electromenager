@@ -75,6 +75,13 @@ location ~ ^/api/admin/(produits/[0-9]+/medias|parametres/[a-z-]+|bannieres/imag
     proxy_pass http://$backend;
 }
 
+# Import CSV du catalogue (authentifié, rôles vérifiés par le backend) : fichier de 5 Mo au plus, aperçu puis application.
+location ~ ^/api/admin/produits/import/(apercu|appliquer)$ {
+    client_max_body_size ${NGINX_TAILLE_MAX_IMPORT};
+    limit_req zone=api burst=${NGINX_RAFALE_API} nodelay;
+    proxy_pass http://$backend;
+}
+
 location = /sitemap.xml {
     proxy_pass http://$backend;
 }

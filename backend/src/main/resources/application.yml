@@ -124,6 +124,11 @@ boutique:
     seuil-meilleures-ventes: 8
     anciennete-nouveautes: 90d
   cors-origines: ${CORS_ORIGINES:http://localhost:4200}
+  # Import CSV du catalogue (6c) : taille du fichier et nombre de lignes, par envoi (nginx : NGINX_TAILLE_MAX_IMPORT)
+  import-catalogue:
+    taille-max: ${IMPORT_CATALOGUE_TAILLE_MAX:5MB}
+    lignes-max: ${IMPORT_CATALOGUE_LIGNES_MAX:2000}
+    lignes-max-export: ${EXPORT_CATALOGUE_LIGNES_MAX:20000}
   # Les mentions légales des factures sont en base (parametres_site, réglées par l'admin). Vides, elles donnent un
   # avertissement en développement ; le démarrage est refusé en production (INDEXATION_AUTORISEE=true ou profil prod).
   facture:

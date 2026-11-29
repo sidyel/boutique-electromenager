@@ -98,6 +98,13 @@ public class GestionnaireGlobalErreurs extends ResponseEntityExceptionHandler {
                 requete);
     }
 
+    /** Envoi de fichier mal formé (pas en multipart, fichier absent) : 400 plutôt qu'une erreur serveur. */
+    @ExceptionHandler(org.springframework.web.multipart.MultipartException.class)
+    ProblemDetail gererEnvoiInvalide(org.springframework.web.multipart.MultipartException ex, HttpServletRequest requete) {
+        return construire(HttpStatus.BAD_REQUEST, "ENVOI_INVALIDE",
+                "Envoyez le fichier dans un formulaire de type multipart (champ « fichier »).", requete);
+    }
+
     @ExceptionHandler(RegleMetierException.class)
     ProblemDetail gererRegleMetier(RegleMetierException ex, HttpServletRequest requete) {
         return construire(HttpStatus.UNPROCESSABLE_CONTENT, ex.getCode(), ex.getMessage(), requete);

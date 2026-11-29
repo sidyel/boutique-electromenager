@@ -453,7 +453,9 @@ public class ProduitAdminService {
         produit.setSlug(nouveau);
     }
 
-    private void verifierSlugLibre(String slug, Long produitId) {
+    @org.springframework.transaction.annotation.Transactional(noRollbackFor = {sn.boutique.noyau.erreur.RegleMetierException.class,
+            sn.boutique.noyau.erreur.ConflitException.class})
+    void verifierSlugLibre(String slug, Long produitId) {
         Optional<Produit> pris = produitDepot.findBySlug(slug);
         if (pris.isPresent() && !pris.get().getId().equals(produitId)) {
             throw new ConflitException("SLUG_DEJA_UTILISE", "L'adresse « " + slug + " » est déjà celle d'un autre produit.");

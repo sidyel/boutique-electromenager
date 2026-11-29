@@ -47,6 +47,8 @@ public class AdminProduitControleur {
     private final ProduitAdminService produits;
     private final VarianteAdminService variantes;
     private final JournalAdministration journal;
+    private final sn.boutique.catalogue.service.ImportCatalogueService importCatalogue;
+    private final sn.boutique.catalogue.service.ExportCatalogueService exportCatalogue;
 
     @GetMapping
     public ResponseEntity<Page> lister(@RequestParam(required = false) String q,
@@ -66,6 +68,37 @@ public class AdminProduitControleur {
     @GetMapping("/definitions")
     public ResponseEntity<List<Definition>> definitions(@RequestParam Long categorieId) {
         return sansCache(produits.definitions(categorieId));
+    }
+
+    /** Export CSV du catalogue (une ligne par variante), rechargeable par l'import. */
+    @GetMapping("/export.csv")
+    public ResponseEntity<byte[]> exporter() {
+        byte[] octets = exportCatalogue.exporter();
+        journal.enregistrer("CATALOGUE_EXPORTE", "Produit", null, null, Map.of("octets", octets.length));
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Disposition", "attachment; filename=\"catalogue.csv\"")
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv; charset=UTF-8")).body(octets);
+    }
+
+    /** Aperçu d'un import : rien n'est écrit. */
+    @PostMapping("/import/apercu")
+    public ResponseEntity<sn.boutique.catalogue.service.ImportCatalogueService.Rapport> apercu(
+            Authentication authentification, @RequestParam("fichier") org.springframework.web.multipart.MultipartFile fichier)
+            throws java.io.IOException {
+        return sansCache(importCatalogue.traiter(fichier.getBytes(), false, null, estAdministration(authentification)));
+    }
+
+    /** Application d'un import : même fichier que l'aperçu (empreinte vérifiée), une transaction par produit. */
+    @PostMapping("/import/appliquer")
+    public ResponseEntity<sn.boutique.catalogue.service.ImportCatalogueService.Rapport> appliquer(
+            Authentication authentification, @RequestParam("fichier") org.springframework.web.multipart.MultipartFile fichier,
+            @RequestParam("empreinte") String empreinte) throws java.io.IOException {
+        var rapport = importCatalogue.traiter(fichier.getBytes(), true, empreinte, estAdministration(authentification));
+        journal.enregistrer("CATALOGUE_IMPORTE", "Produit", null, null, Map.of("empreinte", rapport.empreinte(),
+                "lignes", rapport.lignes(), "creees", rapport.creees(), "modifiees", rapport.modifiees(),
+                "inchangees", rapport.inchangees(), "erreurs", rapport.erreurs()));
+        return sansCache(rapport);
     }
 
     @GetMapping("/{id}")

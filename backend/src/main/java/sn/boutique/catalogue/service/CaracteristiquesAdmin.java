@@ -124,6 +124,48 @@ public class CaracteristiquesAdmin {
         });
     }
 
+    /** Valeur changée par une fusion : libellé de la caractéristique, ancienne et nouvelle valeur (texte brut). */
+    public record ChangementValeur(String libelle, String avant, String apres) {
+    }
+
+    /**
+     * Fusionne des valeurs identifiées par la clé de leur définition (import CSV) : seules les valeurs données changent,
+     * les autres restent. Une clé inconnue pour la catégorie est une erreur. Rend les valeurs réellement modifiées.
+     */
+    public List<ChangementValeur> fusionner(Produit produit, Map<String, String> parCle,
+                                            List<DefinitionCaracteristique> applicables) {
+        Map<String, DefinitionCaracteristique> definitions = new HashMap<>();
+        applicables.forEach(d -> definitions.put(d.getCle(), d));
+        List<String> inconnues = parCle.keySet().stream().filter(cle -> !definitions.containsKey(cle)).toList();
+        if (!inconnues.isEmpty()) {
+            throw new RegleMetierException("CARACTERISTIQUE_INCONNUE",
+                    "Caractéristique inconnue pour la catégorie du produit : " + String.join(", ", inconnues) + ".");
+        }
+        Map<Long, ValeurCaracteristique> existantes = new HashMap<>();
+        produit.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
+                .forEach(v -> existantes.put(v.getDefinition().getId(), v));
+        List<ChangementValeur> changements = new ArrayList<>();
+        parCle.forEach((cle, brut) -> {
+            DefinitionCaracteristique definition = definitions.get(cle);
+            Valeur valeur = valider(definition, brut);
+            String apres = valeur.texte() != null ? valeur.texte()
+                    : valeur.nombre() != null ? MiseEnFormeCatalogue.nombreBrut(valeur.nombre()) : valeur.booleen().toString();
+            ValeurCaracteristique cible = existantes.get(definition.getId());
+            String avant = cible == null ? null : MiseEnFormeCatalogue.valeurBrute(cible);
+            if (apres.equals(avant)) {
+                return;
+            }
+            if (cible == null) {
+                cible = produit.ajouterCaracteristique(definition);
+            }
+            cible.setValeurTexte(valeur.texte());
+            cible.setValeurNombre(valeur.nombre());
+            cible.setValeurBooleen(valeur.booleen());
+            changements.add(new ChangementValeur(definition.getLibelle(), avant, apres));
+        });
+        return changements;
+    }
+
     private static String texteCourt(String etiquette, String texte) {
         if (texte.length() > LONGUEUR_TEXTE) {
             throw invalide(etiquette + " : %d caractères au plus.".formatted(LONGUEUR_TEXTE));

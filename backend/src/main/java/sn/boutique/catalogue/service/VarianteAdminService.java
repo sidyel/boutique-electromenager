@@ -127,6 +127,8 @@ public class VarianteAdminService {
     }
 
     /** Change le SKU si la règle le permet (utilisé aussi par l'import CSV) ; 422 explicite sinon. */
+    @org.springframework.transaction.annotation.Transactional(noRollbackFor = {sn.boutique.noyau.erreur.RegleMetierException.class,
+            sn.boutique.noyau.erreur.ConflitException.class})
     public void changerSku(VarianteProduit variante, String nouveau) {
         if (nouveau.equals(variante.getSku())) {
             return;
