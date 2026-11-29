@@ -131,6 +131,17 @@ public class Commande extends EntiteAuditee {
     /** Date de la régularisation de l'écart (phase 6). */
     private Instant ecartRegulariseLe;
 
+    /** Écart clôturé en perte (V27) : montant perdu, motif, auteur et date. Null si l'écart n'a pas été clôturé ainsi. */
+    private Long ecartPerteMontant;
+
+    @Column(length = 500)
+    private String ecartPerteMotif;
+
+    @Column(length = 120)
+    private String ecartPertePar;
+
+    private Instant ecartPerteLe;
+
     /** Événement « achat » des régies publicitaires déjà émis. */
     private Instant achatSuiviLe;
 

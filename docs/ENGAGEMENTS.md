@@ -129,11 +129,11 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   destinataires configurables dans les paramètres ; actualisation de la liste toutes les 30 s avec ETag/If-None-Match. — *décision 6a* — **fait en 6b**
 - [x] 6b (suite) — Écrans de **retour client**, de **régularisation des écarts d'encaissement** et de la **liste des factures et
   avoirs** (recherche, période, PDF, export CSV réauthentifié). Les **mentions de facturation** passent en 6e.
-- [ ] 6b (suite) — Régularisation d'un écart **sans avoir ni encaissement** (abandon de créance, geste commercial d'un montant
-  libre) : un avoir se calcule par ligne et quantité, il ne peut pas valoir « 500 FCFA » ; à décider avec le comptable
-  (écriture d'abandon journalisée ?). — *limite connue de la 6b (suite)*
-- [ ] 6b (suite) — Retour client sur un paiement **à la livraison** : le remboursement en main propre n'a pas de suivi (le montant
-  à remettre figure dans la réponse et le journal, pas dans une liste). À revoir si le volume le justifie.
+- [x] 6b (compléments) — **Clôture d'un écart en perte** (motif, code TOTP, journal, sortie de la liste active, liste des
+  clôturés, ligne dans l'export CSV) et liste **« À remettre au client »** avec « Marquer remis » (montant, qui, quand, moyen).
+- [ ] 6b (compléments) — **Traitement comptable de la perte** (compte de charge, TVA sur l'écart) : à valider avec le comptable ;
+  la ligne « Écart clôturé en perte » du CSV est un montant négatif sans HT ni TVA en attendant. — *demande 6b*
+- [x] 6b (suite) — Retour client sur un paiement à la livraison : suivi par la liste « À remettre au client » (voir ci-dessus).
 - [ ] 6b (suite) — Un paiement en ligne remboursé en partie (plusieurs retours) est suivi par un seul montant « à rembourser » :
   si un second retour arrive après le remboursement du premier, le paiement repasse « à rembourser » pour le seul nouveau montant.
 - [ ] 6b — Statistiques des motifs d'annulation : le endpoint `GET /api/admin/commandes/statistiques-annulation` existe, son

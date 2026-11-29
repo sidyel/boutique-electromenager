@@ -29,7 +29,7 @@ public class PiecesComptablesService {
     public enum Type { TOUS, FACTURE, AVOIR }
 
     public record Piece(String type, String numero, Instant dateEmission, String numeroCommande, String factureOrigine,
-                        String client, long totalTtc, long totalHt, long totalTva, String modePaiement) {
+                        String client, long totalTtc, long totalHt, long totalTva, String modePaiement, String motif) {
     }
 
     public record Resultat(List<Piece> elements, int page, int taille, long totalElements, int totalPages,
@@ -105,20 +105,41 @@ public class PiecesComptablesService {
                 .param("type", "TOUS").param("du", java.sql.Timestamp.from(debut(du)))
                 .param("au", java.sql.Timestamp.from(fin(au))).param("motif", null)
                 .query((rs, i) -> piece(rs)).list();
+        // Écarts d'encaissement clôturés en perte pendant la période (traitement comptable à valider avec le comptable)
+        List<Piece> toutes = new java.util.ArrayList<>(pieces);
+        toutes.addAll(jdbc.sql("""
+                        select c.ecart_perte_le, c.numero as commande, f.numero as facture, f.client_nom,
+                               c.ecart_perte_montant, f.mode_paiement, c.ecart_perte_motif
+                          from commande c join facture f on f.commande_id = c.id
+                         where c.ecart_perte_montant is not null and c.ecart_perte_le >= :du and c.ecart_perte_le < :au
+                        """)
+                .param("du", java.sql.Timestamp.from(debut(du))).param("au", java.sql.Timestamp.from(fin(au)))
+                .query((rs, i) -> new Piece("PERTE", rs.getString("facture"), rs.getTimestamp("ecart_perte_le").toInstant(),
+                        rs.getString("commande"), rs.getString("facture"), rs.getString("client_nom"),
+                        -rs.getLong("ecart_perte_montant"), 0, 0, rs.getString("mode_paiement"),
+                        rs.getString("ecart_perte_motif")))
+                .list());
+        toutes.sort(java.util.Comparator.comparing(Piece::dateEmission).thenComparing(Piece::numero));
         StringBuilder csv = new StringBuilder(
-                "Type;Numéro;Date;Commande;Facture d'origine;Client;Total TTC;Total HT;TVA;Mode de paiement\r\n");
-        for (Piece p : pieces) {
-            csv.append(String.join(";", cellule(p.type().equals("FACTURE") ? "Facture" : "Avoir"), cellule(p.numero()),
+                "Type;Numéro;Date;Commande;Facture d'origine;Client;Total TTC;Total HT;TVA;Mode de paiement;Motif\r\n");
+        for (Piece p : toutes) {
+            boolean perte = p.type().equals("PERTE");
+            csv.append(String.join(";", cellule(switch (p.type()) {
+                        case "FACTURE" -> "Facture";
+                        case "AVOIR" -> "Avoir";
+                        default -> "Écart clôturé en perte";
+                    }), perte ? "" : cellule(p.numero()),
                             p.dateEmission().atOffset(ZoneOffset.UTC).toLocalDate().toString(), cellule(p.numeroCommande()),
                             cellule(p.factureOrigine()), cellule(p.client()), String.valueOf(p.totalTtc()),
-                            String.valueOf(p.totalHt()), String.valueOf(p.totalTva()), cellule(p.modePaiement())))
+                            perte ? "" : String.valueOf(p.totalHt()), perte ? "" : String.valueOf(p.totalTva()),
+                            cellule(p.modePaiement()), cellule(p.motif())))
                     .append("\r\n");
         }
         byte[] texte = csv.toString().getBytes(StandardCharsets.UTF_8);
         byte[] octets = new byte[BOM.length + texte.length];
         System.arraycopy(BOM, 0, octets, 0, BOM.length);
         System.arraycopy(texte, 0, octets, BOM.length, texte.length);
-        return new ExportCsv("pieces-comptables-%s-%s.csv".formatted(du, au), octets, pieces.size());
+        return new ExportCsv("pieces-comptables-%s-%s.csv".formatted(du, au), octets, toutes.size());
     }
 
     public record ExportCsv(String nomFichier, byte[] octets, int lignes) {
@@ -127,7 +148,7 @@ public class PiecesComptablesService {
     private static Piece piece(java.sql.ResultSet rs) throws java.sql.SQLException {
         return new Piece(rs.getString("type"), rs.getString("numero"), rs.getTimestamp("date_emission").toInstant(),
                 rs.getString("commande"), rs.getString("origine"), rs.getString("client_nom"), rs.getLong("ttc"),
-                rs.getLong("ht"), rs.getLong("tva"), rs.getString("mode_paiement"));
+                rs.getLong("ht"), rs.getLong("tva"), rs.getString("mode_paiement"), null);
     }
 
     /**

@@ -47,6 +47,11 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./commandes/ecarts').then((m) => m.Ecarts),
       },
       {
+        path: 'remises',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./commandes/remises').then((m) => m.Remises),
+      },
+      {
         path: 'factures',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./commandes/factures').then((m) => m.Factures),

@@ -39,6 +39,7 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
         @if (administration()) {
           <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
+          <a class="cadre__lien" routerLink="/admin/remises" routerLinkActive="actif">À remettre</a>
           <a class="cadre__lien" routerLink="/admin/factures" routerLinkActive="actif">Factures</a>
           <a class="cadre__lien" routerLink="/admin/reglages-commandes" routerLinkActive="actif">Réglages</a>
         }

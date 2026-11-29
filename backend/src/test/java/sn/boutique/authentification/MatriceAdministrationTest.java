@@ -48,8 +48,11 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))
                 || (methode == HttpMethod.GET && (chemin.equals("/api/admin/factures")
                         || chemin.equals("/api/admin/factures/export.csv")
-                        || chemin.equals("/api/admin/ecarts-encaissement")))
-                || (methode == HttpMethod.POST && chemin.matches("/api/admin/commandes/[^/]+/(retour-client|ecart/[^/]+)"))) {
+                        || chemin.equals("/api/admin/ecarts-encaissement")
+                        || chemin.equals("/api/admin/ecarts-encaissement/clotures")
+                        || chemin.equals("/api/admin/remises-client")))
+                || (methode == HttpMethod.POST && chemin.matches("/api/admin/commandes/[^/]+/(retour-client|ecart/[^/]+)"))
+                || (methode == HttpMethod.POST && chemin.matches("/api/admin/remises-client/[^/]+/marquer-remis"))) {
             return ADMINISTRATION;
         }
         if (chemin.matches("/api/admin/produits/[^/]+/medias.*") || chemin.startsWith("/api/admin/medias")) {
@@ -65,7 +68,8 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminUtilisateurControleur#activer", "AdminUtilisateurControleur#reinitialiserSecondFacteur",
             "AdminAvoirControleur#emettre",
             "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
-            "AdminRetourClientControleur#encaisserComplement", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
+            "AdminRetourClientControleur#encaisserComplement", "AdminRetourClientControleur#cloturerEnPerte",
+            "AdminRemisesControleur#marquerRemis", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
             "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {

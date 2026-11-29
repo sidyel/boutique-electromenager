@@ -80,9 +80,11 @@ public class SecuriteConfig {
                                 "/api/admin/journal").hasRole(Role.SUPER_ADMIN.name())
                         // Retour client, écarts d'encaissement, liste et export des pièces comptables : administration
                         .requestMatchers(HttpMethod.GET, "/api/admin/factures", "/api/admin/factures/export.csv",
-                                "/api/admin/ecarts-encaissement").hasAnyRole(ROLES_ADMINISTRATION)
+                                "/api/admin/ecarts-encaissement", "/api/admin/ecarts-encaissement/clotures",
+                                "/api/admin/remises-client").hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/retour-client",
-                                "/api/admin/commandes/*/ecart/*").hasAnyRole(ROLES_ADMINISTRATION)
+                                "/api/admin/commandes/*/ecart/*", "/api/admin/remises-client/*/marquer-remis")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
                         // Un avoir est une pièce comptable : réservé à l'administration
                         .requestMatchers(HttpMethod.POST, "/api/admin/factures/*/avoirs")
                         .hasAnyRole(ROLES_ADMINISTRATION)

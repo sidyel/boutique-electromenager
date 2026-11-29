@@ -78,6 +78,7 @@ public class RetourClientService {
     private final CommandeDepot commandeDepot;
     private final StockService stock;
     private final EcartEncaissementService ecarts;
+    private final RemiseClientService remises;
     private final Clock horloge;
 
     @Transactional
@@ -112,6 +113,7 @@ public class RetourClientService {
         if (aRendre > 0) {
             if (commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON) {
                 mode = ModeRemboursement.A_REMETTRE_AU_CLIENT;
+                remises.creer(commande.getId(), avoir.numero(), aRendre);
             } else {
                 Paiement paiement = paiementConcerne(commande);
                 if (paiement != null) {
@@ -120,6 +122,7 @@ public class RetourClientService {
                     mode = ModeRemboursement.PAIEMENT_A_REMBOURSER;
                 } else {
                     mode = ModeRemboursement.A_REMETTRE_AU_CLIENT;
+                    remises.creer(commande.getId(), avoir.numero(), aRendre);
                 }
             }
         }

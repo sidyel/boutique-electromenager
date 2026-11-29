@@ -23,7 +23,9 @@ import sn.boutique.authentification.service.JetonAccesService;
 import sn.boutique.commande.facture.AvoirService.AvoirRequete;
 import sn.boutique.commande.facture.EcartEncaissementService;
 import sn.boutique.commande.facture.EcartEncaissementService.ComplementRequete;
+import sn.boutique.commande.facture.EcartEncaissementService.CloturePerteRequete;
 import sn.boutique.commande.facture.EcartEncaissementService.EcartAFaire;
+import sn.boutique.commande.facture.EcartEncaissementService.EcartCloture;
 import sn.boutique.commande.facture.EcartEncaissementService.Regularisation;
 import sn.boutique.commande.facture.RetourClientService;
 import sn.boutique.commande.facture.RetourClientService.RetourRequete;
@@ -63,6 +65,27 @@ public class AdminRetourClientControleur {
     @Transactional(readOnly = true)
     public ResponseEntity<List<EcartAFaire>> lister() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ecarts.lister());
+    }
+
+    /** Écarts clôturés en perte : consultables, et repris dans l'export comptable de leur période. */
+    @GetMapping("/ecarts-encaissement/clotures")
+    @Transactional(readOnly = true)
+    public ResponseEntity<List<EcartCloture>> listerClotures() {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ecarts.listerClotures());
+    }
+
+    /** Clôture l'écart en perte, sans avoir (petit écart de monnaie) : motif obligatoire, code TOTP, journalisé. */
+    @Transactional
+    @ReauthentificationRequise
+    @PostMapping("/commandes/{numero}/ecart/perte")
+    public ResponseEntity<Regularisation> cloturerEnPerte(@AuthenticationPrincipal Jwt jwt, @PathVariable String numero,
+                                                          @Valid @RequestBody CloturePerteRequete requete) {
+        long montant = ecarts.lister().stream().filter(e -> e.numero().equals(numero)).mapToLong(e -> e.ecart()).findFirst()
+                .orElse(0);
+        Regularisation r = ecarts.cloturerEnPerte(numero, auteur(jwt), requete);
+        journal.enregistrer("ECART_CLOTURE_PERTE", "Commande", numero, Map.of("ecart", montant),
+                Map.of("perte", montant, "ecartRestant", r.ecartRestant()), requete.motif());
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(r);
     }
 
     /** Régularisation par un avoir (sans remise en stock) : l'écart diminue du montant de l'avoir. */

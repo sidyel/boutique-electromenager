@@ -47,7 +47,7 @@ const detail = (): DetailCommande =>
   ({
     numero: 'CMD-1',
     statut: 'LIVREE',
-    ecart: { montant: 2000, regulariseLe: null },
+    ecart: { montant: 2000, regulariseLe: null, perteMontant: null, perteMotif: null, perteLe: null },
     facture: {
       numero: 'FAC-1',
       totalTtc: 12000,

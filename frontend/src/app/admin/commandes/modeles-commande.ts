@@ -97,9 +97,45 @@ export interface DetailCommande {
   facture: FactureFiche | null;
   avoirs: { numero: string; date: string; motif: string; totalTtc: number }[];
   /** `montant` : écart d'encaissement restant à régulariser (0 : rien). */
-  ecart: { montant: number; regulariseLe: string | null };
+  ecart: { montant: number; regulariseLe: string | null; perteMontant: number | null; perteMotif: string | null; perteLe: string | null };
   paiements: { id: number; fournisseur: string; statut: string; montant: number; montantARembourser: number | null }[];
+  remises: { id: number; avoir: string; montant: number; statut: string }[];
 }
+
+/** Écart clôturé en perte : consultable, repris dans l'export comptable. */
+export interface EcartCloture {
+  numero: string;
+  nomClient: string | null;
+  total: number;
+  montantRecu: number;
+  perte: number;
+  motif: string;
+  cloturePar: string;
+  clotureLe: string;
+}
+
+/** Argent à remettre (ou déjà remis) au client en main propre. */
+export interface RemiseClient {
+  id: number;
+  numeroCommande: string;
+  nomClient: string | null;
+  avoir: string;
+  montant: number;
+  statut: 'A_REMETTRE' | 'REMIS';
+  dateCreation: string;
+  montantRemis: number | null;
+  moyen: string | null;
+  moyenPrecision: string | null;
+  remisPar: string | null;
+  dateRemise: string | null;
+}
+
+export const LIBELLES_MOYENS_REMISE: Record<string, string> = {
+  ESPECES: 'Espèces',
+  WAVE: 'Wave',
+  ORANGE_MONEY: 'Orange Money',
+  AUTRE: 'Autre',
+};
 
 /** Ligne de facture avec ce qui a déjà été crédité (la livraison est une ligne de type `LIVRAISON`, sans stock). */
 export interface LigneFacture {

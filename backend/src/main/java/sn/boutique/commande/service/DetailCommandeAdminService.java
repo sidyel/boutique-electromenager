@@ -37,6 +37,7 @@ public class DetailCommandeAdminService {
     private final ParametresSiteDepot parametresDepot;
     private final FactureDepot factureDepot;
     private final AvoirDepot avoirDepot;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     public record Ligne(String nom, String variante, String sku, int quantite, long prixUnitaire, long total) {
     }
@@ -70,7 +71,11 @@ public class DetailCommandeAdminService {
     }
 
     /** Écart d'encaissement : {@code montant} restant à régulariser (0 : rien), {@code regulariseLe} si soldé. */
-    public record EcartFiche(long montant, Instant regulariseLe) {
+    public record EcartFiche(long montant, Instant regulariseLe, Long perteMontant, String perteMotif, Instant perteLe) {
+    }
+
+    /** Argent à remettre (ou déjà remis) au client en main propre. */
+    public record RemiseFiche(long id, String avoir, long montant, String statut) {
     }
 
     public record PaiementFiche(long id, String fournisseur, String statut, long montant, Long montantARembourser) {
@@ -81,7 +86,7 @@ public class DetailCommandeAdminService {
                          long fraisLivraison, long remise, long total, String codePromo, MotifAnnulation motifAnnulation,
                          String precisionAnnulation, List<Ligne> lignes, List<EtapeHistorique> historique,
                          HistoriqueClient client, Contact contact, FactureFiche facture, List<AvoirFiche> avoirs,
-                         EcartFiche ecart, List<PaiementFiche> paiements) {
+                         EcartFiche ecart, List<PaiementFiche> paiements, List<RemiseFiche> remises) {
     }
 
     @Transactional(readOnly = true)
@@ -97,9 +102,11 @@ public class DetailCommandeAdminService {
                 c.getHistorique().stream().map(h -> new EtapeHistorique(h.getDateCreation(), h.getAncienStatut(),
                         h.getNouveauStatut(), h.getAuteur(), h.getCommentaire())).toList(),
                 historiqueClient(c), contact(c), factureFiche(c), avoirs(c),
-                new EcartFiche(c.getEcartRegulariseLe() == null ? c.getEcartEncaissement() : 0, c.getEcartRegulariseLe()),
+                new EcartFiche(c.getEcartRegulariseLe() == null ? c.getEcartEncaissement() : 0, c.getEcartRegulariseLe(),
+                        c.getEcartPerteMontant(), c.getEcartPerteMotif(), c.getEcartPerteLe()),
                 c.getPaiements().stream().map(p -> new PaiementFiche(p.getId(), p.getFournisseur().name(),
-                        p.getStatut().name(), p.getMontant(), p.getMontantARembourser())).toList());
+                        p.getStatut().name(), p.getMontant(), p.getMontantARembourser())).toList(),
+                remises(c));
     }
 
     private FactureFiche factureFiche(Commande c) {
@@ -113,6 +120,13 @@ public class DetailCommandeAdminService {
             }).toList();
             return new FactureFiche(f.numero(), f.totalTtc(), lignes);
         }).orElse(null);
+    }
+
+    private List<RemiseFiche> remises(Commande c) {
+        return jdbc.sql("select id, avoir_numero, montant, statut from remise_client where commande_id = :c order by id")
+                .param("c", c.getId())
+                .query((rs, i) -> new RemiseFiche(rs.getLong("id"), rs.getString("avoir_numero"), rs.getLong("montant"),
+                        rs.getString("statut"))).list();
     }
 
     private List<AvoirFiche> avoirs(Commande c) {

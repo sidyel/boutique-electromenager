@@ -45,12 +45,23 @@ public class EcartEncaissementService {
             @Size(max = 120) String encaissePar) {
     }
 
+    /** Écart clôturé en perte : consultable, et repris dans l'export comptable de la période. */
+    public record EcartCloture(String numero, String nomClient, long total, long montantRecu, long perte, String motif,
+                               String cloturePar, Instant clotureLe) {
+    }
+
+    public record CloturePerteRequete(
+            @jakarta.validation.constraints.NotBlank(message = "Le motif est obligatoire")
+            @Size(max = 500, message = "Le motif ne doit pas dépasser 500 caractères") String motif) {
+    }
+
     /** {@code surplusARendre} : part de l'avoir qui dépasse l'écart (le client doit récupérer cet argent). */
     public record Regularisation(String numero, long ecartRestant, boolean regularise, AvoirArchive avoir,
                                  long surplusARendre) {
     }
 
     private final CommandeDepot commandeDepot;
+    private final RemiseClientService remises;
     private final AvoirService avoirService;
     private final FactureDepot factureDepot;
     private final JdbcClient jdbc;
@@ -102,8 +113,12 @@ public class EcartEncaissementService {
                 () -> new ConflitException("FACTURE_ABSENTE", "Cette commande n'a pas de facture."));
         AvoirArchive avoir = avoirService.emettre(facture.numero(), auteur, requete);
         long absorbe = absorber(commande, avoir.totalTtc(), horloge.instant());
+        long surplus = avoir.totalTtc() - absorbe;
+        if (surplus > 0) {
+            remises.creer(commande.getId(), avoir.numero(), surplus);
+        }
         log.info("Écart de {} régularisé par l'avoir {} ({} FCFA absorbés)", numero, avoir.numero(), absorbe);
-        return resultat(commande, avoir, avoir.totalTtc() - absorbe);
+        return resultat(commande, avoir, surplus);
     }
 
     @Transactional
@@ -134,6 +149,40 @@ public class EcartEncaissementService {
         diminuer(commande, requete.montant(), maintenant);
         log.info("Écart de {} : encaissement complémentaire de {} FCFA par {}", numero, requete.montant(), auteur);
         return resultat(commande, null, 0);
+    }
+
+    /**
+     * Clôture l'écart en perte, sans avoir : pour un petit écart de monnaie qu'on ne récupérera pas. Le montant perdu, le
+     * motif, l'auteur et la date sont conservés ; l'écart actif retombe à zéro.
+     */
+    @Transactional
+    public Regularisation cloturerEnPerte(String numero, String auteur, CloturePerteRequete requete) {
+        Commande commande = commandeAvecEcart(numero);
+        Instant maintenant = horloge.instant();
+        long perte = ecartOuvert(commande);
+        commande.setEcartPerteMontant(perte);
+        commande.setEcartPerteMotif(requete.motif().strip());
+        commande.setEcartPertePar(auteur);
+        commande.setEcartPerteLe(maintenant);
+        diminuer(commande, perte, maintenant);
+        log.info("Écart de {} clôturé en perte ({} FCFA) par {}", numero, perte, auteur);
+        return resultat(commande, null, 0);
+    }
+
+    @Transactional(readOnly = true)
+    public List<EcartCloture> listerClotures() {
+        return jdbc.sql("""
+                        select c.numero, c.nom_client, c.total, c.ecart_perte_montant, c.ecart_perte_motif,
+                               c.ecart_perte_par, c.ecart_perte_le,
+                               (select coalesce(sum(e.montant), 0) from encaissement e where e.commande_id = c.id) as recu
+                          from commande c
+                         where c.ecart_perte_montant is not null
+                         order by c.ecart_perte_le desc limit 200
+                        """)
+                .query((rs, i) -> new EcartCloture(rs.getString("numero"), rs.getString("nom_client"), rs.getLong("total"),
+                        rs.getLong("recu"), rs.getLong("ecart_perte_montant"), rs.getString("ecart_perte_motif"),
+                        rs.getString("ecart_perte_par"), rs.getTimestamp("ecart_perte_le").toInstant()))
+                .list();
     }
 
     private Commande commandeAvecEcart(String numero) {

@@ -69,6 +69,19 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
             @if (administration()) { &ngsp;<a routerLink="/admin/ecarts">Voir les écarts</a> }
           </p>
         }
+        @if (c.ecart.perteMontant) {
+          <p class="adm-info" role="status">
+            Écart de {{ c.ecart.perteMontant | prixFcfa }} clôturé en perte ({{ c.ecart.perteMotif }}).
+          </p>
+        }
+        @for (r of c.remises; track r.id) {
+          @if (r.statut === 'A_REMETTRE') {
+            <p class="adm-alerte" role="status">
+              <strong>{{ r.montant | prixFcfa }} à remettre au client en main propre</strong> (avoir {{ r.avoir }}).
+              @if (administration()) { &ngsp;<a routerLink="/admin/remises">Marquer remis</a> }
+            </p>
+          }
+        }
         @for (p of aRembourser(); track p.id) {
           <p class="adm-alerte" role="status">
             <strong>{{ (p.montantARembourser ?? p.montant) | prixFcfa }} à rembourser au client</strong>

@@ -354,4 +354,120 @@ class RetourClientTest extends CommandeTestBase {
         assertThat(jdbc.sql("select count(*) from journal_administration where action = 'EXPORT_PIECES_COMPTABLES'")
                 .query(Long.class).single()).isGreaterThanOrEqualTo(1);
     }
+
+    // ------------------------------------------------------------------ clôture en perte
+
+    @Test
+    void unEcartSeClotureEnPerteAvecMotifEtCodeSansAvoirPuisSortDeLaListeActive() throws Exception {
+        String numero = livreeALaLivraison(variante(10_000, 10), 10_000); // 2 000 FCFA non encaissés
+        String admin = acces(utilisateur(Role.ADMIN));
+        String aujourdhui = LocalDate.ofInstant(horloge.instant(), ZoneOffset.UTC).toString();
+
+        action(numero, "ecart/perte", accesSansReauthentification(utilisateur(Role.ADMIN)), "{\"motif\":\"Monnaie\"}")
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("REAUTHENTIFICATION_REQUISE"));
+        action(numero, "ecart/perte", acces(utilisateur(Role.SERVICE_CLIENT)), "{\"motif\":\"Monnaie\"}")
+                .andExpect(status().isForbidden());
+        action(numero, "ecart/perte", admin, "{\"motif\":\"  \"}").andExpect(status().isBadRequest());
+        action(numero, "ecart/perte", admin, "{\"motif\":\"Petite monnaie, client fidèle\"}").andExpect(status().isOk())
+                .andExpect(jsonPath("$.ecartRestant").value(0)).andExpect(jsonPath("$.regularise").value(true));
+
+        assertThat(ecart(numero)).isZero();
+        assertThat(jdbc.sql("select count(*) from avoir a join facture f on f.id = a.facture_id "
+                + "join commande c on c.id = f.commande_id where c.numero = :n").param("n", numero)
+                .query(Long.class).single()).as("aucun avoir").isZero();
+        assertThat(lignesDuJournal("ECART_CLOTURE_PERTE", numero)).isEqualTo(1);
+        for (JsonNode l : corps(mockMvc.perform(get("/api/admin/ecarts-encaissement")
+                .header(HttpHeaders.AUTHORIZATION, admin)).andExpect(status().isOk()))) {
+            assertThat(l.path("numero").asString()).isNotEqualTo(numero);
+        }
+        JsonNode cloture = null;
+        for (JsonNode l : corps(mockMvc.perform(get("/api/admin/ecarts-encaissement/clotures")
+                .header(HttpHeaders.AUTHORIZATION, admin)).andExpect(status().isOk()))) {
+            if (l.path("numero").asString().equals(numero)) {
+                cloture = l;
+            }
+        }
+        assertThat(cloture).as("l'écart clôturé reste consultable").isNotNull();
+        assertThat(cloture.path("perte").asLong()).isEqualTo(2_000);
+        assertThat(cloture.path("motif").asString()).contains("fidèle");
+
+        action(numero, "ecart/perte", admin, "{\"motif\":\"Encore\"}").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("AUCUN_ECART"));
+
+        String csv = new String(mockMvc.perform(get("/api/admin/factures/export.csv").param("du", aujourdhui)
+                .param("au", aujourdhui).header(HttpHeaders.AUTHORIZATION, admin)).andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsByteArray(), StandardCharsets.UTF_8);
+        assertThat(csv).contains("Écart clôturé en perte").contains("-2000").contains("Petite monnaie, client fidèle");
+    }
+
+    // ------------------------------------------------------------------ remises en main propre
+
+    private long remiseDe(String numeroCommande) {
+        return jdbc.sql("select r.id from remise_client r join commande c on c.id = r.commande_id where c.numero = :n")
+                .param("n", numeroCommande).query(Long.class).single();
+    }
+
+    @Test
+    void unRetourSurUneCommandeALaLivraisonCreeUneRemiseQuOnMarqueRemiseAvecCode() throws Exception {
+        String numero = livreeALaLivraison(variante(10_000, 10), 12_000);
+        String admin = acces(utilisateur(Role.ADMIN));
+        action(numero, "retour-client", admin, "{\"motif\":\"Ne convient pas\",\"lignes\":[{\"rang\":1,\"quantite\":1}]}")
+                .andExpect(status().isCreated());
+        long id = remiseDe(numero);
+
+        mockMvc.perform(get("/api/admin/commandes/{n}", numero).header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(jsonPath("$.remises[0].montant").value(10_000))
+                .andExpect(jsonPath("$.remises[0].statut").value("A_REMETTRE"));
+        JsonNode liste = corps(mockMvc.perform(get("/api/admin/remises-client").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk()).andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store"))));
+        boolean presente = false;
+        for (JsonNode r : liste) {
+            presente |= r.path("id").asLong() == id;
+        }
+        assertThat(presente).isTrue();
+
+        String corps = "{\"montant\":%d,\"moyen\":\"ESPECES\",\"remisPar\":\"Awa (caisse)\"}";
+        String url = "/api/admin/remises-client/{id}/marquer-remis";
+        envoyer(post(url, id), null, acces(utilisateur(Role.SERVICE_CLIENT)), corps.formatted(10_000))
+                .andExpect(status().isForbidden());
+        envoyer(post(url, id), null, accesSansReauthentification(utilisateur(Role.ADMIN)), corps.formatted(10_000))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("REAUTHENTIFICATION_REQUISE"));
+        envoyer(post(url, id), null, admin, corps.formatted(9_000)).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("MONTANT_DIFFERENT"));
+        envoyer(post(url, id), null, admin, "{\"montant\":10000,\"moyen\":\"AUTRE\",\"remisPar\":\"Awa\"}")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("MOYEN_A_PRECISER"));
+        envoyer(post(url, id), null, admin,
+                "{\"montant\":10000,\"moyen\":\"WAVE\",\"remisPar\":\"Awa\",\"remisLe\":\"2999-01-01T00:00:00Z\"}")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("DATE_FUTURE"));
+
+        envoyer(post(url, id), null, admin, corps.formatted(10_000)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.statut").value("REMIS")).andExpect(jsonPath("$.montantRemis").value(10_000))
+                .andExpect(jsonPath("$.moyen").value("ESPECES")).andExpect(jsonPath("$.remisPar").value("Awa (caisse)"));
+        envoyer(post(url, id), null, admin, corps.formatted(10_000)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DEJA_REMISE"));
+        assertThat(lignesDuJournal("REMISE_CLIENT_FAITE", String.valueOf(id))).isEqualTo(1);
+
+        for (JsonNode r : corps(mockMvc.perform(get("/api/admin/remises-client").header(HttpHeaders.AUTHORIZATION, admin))
+                .andExpect(status().isOk()))) {
+            assertThat(r.path("id").asLong()).isNotEqualTo(id);
+        }
+        boolean trouvee = false;
+        for (JsonNode r : corps(mockMvc.perform(get("/api/admin/remises-client").param("etat", "REMIS")
+                .header(HttpHeaders.AUTHORIZATION, admin)).andExpect(status().isOk()))) {
+            trouvee |= r.path("id").asLong() == id;
+        }
+        assertThat(trouvee).as("la remise faite reste consultable").isTrue();
+        mockMvc.perform(get("/api/admin/remises-client")
+                .header(HttpHeaders.AUTHORIZATION, acces(utilisateur(Role.SERVICE_CLIENT)))).andExpect(status().isForbidden());
+    }
+
+    @Test
+    void unAvoirDeRegularisationQuiDepasseLEcartCreeUneRemiseDuSurplus() throws Exception {
+        String numero = livreeALaLivraison(variante(10_000, 10), 10_000); // écart de 2 000
+        String admin = acces(utilisateur(Role.ADMIN));
+        action(numero, "ecart/avoir", admin, "{\"motif\":\"Article offert\",\"lignes\":[{\"rang\":1,\"quantite\":1}]}")
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.surplusARendre").value(8_000));
+        assertThat(jdbc.sql("select montant from remise_client where id = :i").param("i", remiseDe(numero))
+                .query(Long.class).single()).isEqualTo(8_000);
+    }
 }
