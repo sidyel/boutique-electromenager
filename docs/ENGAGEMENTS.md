@@ -172,16 +172,22 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] 6c — Choix du **produit remplaçant** dans la fenêtre « Retirer du catalogue » (l'API accepte `remplacantId`).
 - [ ] 6c — La liste ne distingue pas un **brouillon** d'un produit **masqué** (même état en base : `actif = false`). Ajouter un
   indicateur « jamais publié » (variante `deja_publiee`) si l'équipe en a besoin.
-- [ ] 6c — **Import CSV : pas de code TOTP à l'application** (l'aperçu est obligatoire et lié au fichier par empreinte ; les prix ne
-  passent que pour l'administration). À durcir (`@ReauthentificationRequise` sur `/import/appliquer`) si l'équipe grandit.
+- [x] 6c — **Import CSV et code TOTP** : l'aperçu n'en demande jamais ; l'application l'exige seulement si l'import change (ou crée avec)
+  un prix, un prix barré ou l'activation d'une variante (contrôle avant toute écriture, sur un aperçu du même fichier). Les imports de
+  textes, caractéristiques, GTIN et MPN n'en demandent pas. — *demande 6c* — **fait**
 - [ ] 6c — Import CSV : la création de variante et le changement de prix sont **réservés à l'administration** ; un
   GESTIONNAIRE_STOCK importe seulement les textes, caractéristiques, GTIN/MPN et renommages de SKU autorisés.
 - [ ] 6c — Réglages : `boutique.import-catalogue.*` (5 Mo, 2 000 lignes, 20 000 lignes d'export) et `NGINX_TAILLE_MAX_IMPORT`
   (6 m, marge d'encodage multipart). Les deux limites doivent rester cohérentes si on les change.
 - [ ] 6c — Éditeur de description : `document.execCommand` (déprécié mais pris en charge partout). À remplacer si un navigateur le
   retire ; le serveur nettoie de toute façon le HTML (OWASP).
-- [ ] 6c — **Captures et mesures mobiles** (`infra/scripts/captures/parcours-produits.mjs` : 360, 390, 768, 1440 px, débordement,
-  zones tactiles, champs en 16 px) à exécuter contre la pile locale avant la validation.
+- [x] 6c — **Captures et mesures mobiles** (`parcours-produits.mjs` : 360, 390, 768, 1440 px, débordement, zones tactiles, champs en 16 px ;
+  `parcours-correction-rapide.mjs` : prix, texte alternatif, masquer/publier à 360 px avec contrôle du site public ; `mesure-poids.mjs` :
+  accueil mobile 358 Ko) — **faits**, à rejouer à chaque phase qui touche l'administration.
+- [ ] 6c — Les champs de variante du formulaire n'ont pas d'attribut `name` dans le DOM (`[name]` va à `ngModel`) : sans effet pour
+  l'usage, mais l'autocomplétion du navigateur ne les reconnaît pas. À régler avec `[attr.name]` si besoin.
+- [ ] 6c — Le compte de démonstration des captures est `captures@exemple.sn` (`DEMO_ADMIN_EMAIL` du `.env` local) : `admin@exemple.sn`
+  existait déjà en base locale avec un autre mot de passe, et l'import de démo ne l'écrase pas.
 - [ ] 6c — Lignes de journal détaillées pour les **médias produit** (toujours la ligne générique) ; celles des produits et variantes
   (avant/après) sont faites.
 - [ ] 6d — Le **stock** n'est pas modifiable dans la fiche produit (422 `STOCK_NON_MODIFIABLE`) : passe par les mouvements de stock.

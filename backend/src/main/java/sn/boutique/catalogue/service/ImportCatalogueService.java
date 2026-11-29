@@ -152,6 +152,19 @@ public class ImportCatalogueService {
                 avertissements, details);
     }
 
+    private static final Set<String> CHAMPS_SENSIBLES = Set.of("prix", "prix_barre", "variante_active");
+
+    /**
+     * Vrai si l'import change (ou crée avec) un prix, un prix barré ou l'activation d'une variante : l'application exige alors
+     * un code TOTP récent. Un import de textes, de caractéristiques, de GTIN ou de MPN n'en demande pas.
+     */
+    public static boolean toucheLesPrixOuLaPublication(Rapport apercu) {
+        return apercu.details().stream()
+                .filter(ligne -> ligne.statut() == Statut.CREE || ligne.statut() == Statut.MODIFIE)
+                .flatMap(ligne -> ligne.changements().stream())
+                .anyMatch(changement -> CHAMPS_SENSIBLES.contains(changement.champ()));
+    }
+
     // ------------------------------------------------------------------------------------------ colonnes
 
     private static Map<String, Integer> colonnes(List<String> entetes, List<String> avertissements) {

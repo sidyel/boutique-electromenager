@@ -24,6 +24,8 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
     .cadre__lien { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: var(--espace-3); color: inherit; text-decoration: none; border-radius: var(--rayon-sm); }
     .cadre__lien.actif { background: var(--couleur-accent); }
     .cadre__espace { flex: 1; }
+    /* Dès la tablette, le menu passe sur plusieurs lignes : aucun lien caché derrière un défilement horizontal */
+    @media (min-width: 48rem) { .cadre__nav { flex-wrap: wrap; overflow-x: visible; } }
     .cadre__sortie { color: inherit; border-color: currentColor; }
     .cadre__alertes { padding-block: var(--espace-1) 0; }
     .cadre__alertes .adm-alerte { margin-block: var(--espace-2); }

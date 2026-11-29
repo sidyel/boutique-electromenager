@@ -51,9 +51,13 @@ class ImportCatalogueTest extends CatalogueTestBase {
     }
 
     private ResultActions envoyer(String route, String csv, String role, String empreinte) throws Exception {
+        return envoyer(route, csv, role, empreinte, false);
+    }
+
+    private ResultActions envoyer(String route, String csv, String role, String empreinte, boolean reauthentifie) throws Exception {
         var requete = multipart(route)
                 .file(new MockMultipartFile("fichier", "catalogue.csv", "text/csv", csv.getBytes(StandardCharsets.UTF_8)))
-                .with(JwtEquipe.pour(jdbc, role));
+                .with(reauthentifie ? JwtEquipe.avecReauthentification(jdbc, role) : JwtEquipe.pour(jdbc, role));
         if (empreinte != null) {
             requete.param("empreinte", empreinte);
         }
@@ -64,9 +68,15 @@ class ImportCatalogueTest extends CatalogueTestBase {
         return corps(envoyer("/api/admin/produits/import/apercu", csv, role, null).andExpect(status().isOk()));
     }
 
+    /** Aperçu puis application, avec une fenêtre de code TOTP ouverte (les tests de la règle l'omettent exprès). */
     private JsonNode appliquer(String csv, String role) throws Exception {
         String empreinte = apercu(csv, role).get("empreinte").asString();
-        return corps(envoyer("/api/admin/produits/import/appliquer", csv, role, empreinte).andExpect(status().isOk()));
+        return corps(envoyer("/api/admin/produits/import/appliquer", csv, role, empreinte, true).andExpect(status().isOk()));
+    }
+
+    private ResultActions appliquerSansCode(String csv, String role) throws Exception {
+        String empreinte = apercu(csv, role).get("empreinte").asString();
+        return envoyer("/api/admin/produits/import/appliquer", csv, role, empreinte, false);
     }
 
     private String nouveau(String slug, String sku) {
@@ -108,7 +118,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
     @Test
     void unFichierDifferentDeLApercuEstRefuse() throws Exception {
         String empreinte = apercu(nouveau("import-" + jeton(), "IMP-" + jeton()), "ADMIN").get("empreinte").asString();
-        envoyer("/api/admin/produits/import/appliquer", nouveau("import-" + jeton(), "IMP-" + jeton()), "ADMIN", empreinte)
+        envoyer("/api/admin/produits/import/appliquer", nouveau("import-" + jeton(), "IMP-" + jeton()), "ADMIN", empreinte, true)
                 .andExpect(status().isUnprocessableEntity());
     }
 
@@ -189,6 +199,69 @@ class ImportCatalogueTest extends CatalogueTestBase {
                 .isEqualTo(350_000L);
         String html = jdbc.sql("select description_longue from produit where slug = :s").param("s", slug).query(String.class).single();
         assertThat(html).contains("<b>PC</b>").doesNotContain("script").doesNotContain("onerror");
+    }
+
+    // ------------------------------------------------------------------------------------------ code TOTP à l'application
+
+    private Produit produitExistant() {
+        // Deux variantes actives : désactiver la première reste permis, donc c'est bien le code qui est en jeu
+        return produit("Vivobook import", marque, portables, p -> {
+            p.ajouterVariante("IMP-" + jeton(), "8 Go", 389_000, 5);
+            p.ajouterVariante("IMP-" + jeton(), "16 Go", 449_000, 5);
+        });
+    }
+
+    private String slugDe(Produit produit) {
+        return jdbc.sql("select slug from produit where id = :i").param("i", produit.getId()).query(String.class).single();
+    }
+
+    private String skuDe(Produit produit) {
+        return jdbc.sql("select sku from variante_produit where produit_id = :i order by id limit 1").param("i", produit.getId())
+                .query(String.class).single();
+    }
+
+    @Test
+    void unImportDePrixExigeLeCodeTotpALApplicationMaisPasALApercu() throws Exception {
+        String slug = "import-" + jeton();
+        String sku = "IMP-" + jeton();
+        long avant = compter("produit");
+
+        // L'aperçu n'en demande jamais ; l'application sans code est refusée avant toute écriture
+        appliquerSansCode(nouveau(slug, sku), "ADMIN").andExpect(status().isForbidden())
+                .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.code")
+                        .value("REAUTHENTIFICATION_REQUISE"));
+        assertThat(compter("produit")).isEqualTo(avant);
+
+        // Avec une fenêtre de code ouverte, l'import passe
+        assertThat(appliquer(nouveau(slug, sku), "ADMIN").get("creees").asInt()).isEqualTo(1);
+    }
+
+    @Test
+    void changerUnPrixUnPrixBarreOuLActivationExigeLeCode() throws Exception {
+        Produit existant = produitExistant();
+        String slug = slugDe(existant);
+        String sku = skuDe(existant);
+        for (String[] c : new String[][] {{"prix", "350000"}, {"prix_barre", "500000"}, {"variante_active", "non"}}) {
+            String csv = "sku;produit_slug;" + c[0] + "\n" + sku + ";" + slug + ";" + c[1] + "\n";
+            appliquerSansCode(csv, "ADMIN").andExpect(status().isForbidden());
+        }
+        assertThat(jdbc.sql("select prix from variante_produit where sku = :s").param("s", sku).query(Long.class).single())
+                .isEqualTo(389_000L);
+    }
+
+    @Test
+    void unImportDeTextesDeCaracteristiquesEtDeGtinNeDemandePasDeCode() throws Exception {
+        Produit existant = produitExistant();
+        String slug = slugDe(existant);
+        String sku = skuDe(existant);
+        String csv = "sku;produit_slug;description_courte;gtin;mpn;car_ram_go\n" + sku + ";" + slug
+                + ";Texte à jour;12345678;FA507;16\n";
+        JsonNode reponse = corps(appliquerSansCode(csv, "ADMIN").andExpect(status().isOk()));
+        assertThat(reponse.get("modifiees").asInt()).isEqualTo(1);
+
+        // Un prix identique à l'actuel n'est pas un changement : pas de code non plus
+        String memePrix = "sku;produit_slug;prix\n" + sku + ";" + slug + ";389000\n";
+        appliquerSansCode(memePrix, "ADMIN").andExpect(status().isOk());
     }
 
     // ------------------------------------------------------------------------------------------ SKU figé

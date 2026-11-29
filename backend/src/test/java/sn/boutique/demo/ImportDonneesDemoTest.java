@@ -30,7 +30,7 @@ import sn.boutique.contenu.depot.ParametresSiteDepot;
  * Le profil « demo » charge le catalogue au démarrage (ChargeurDonneesDemo) ; ces tests vérifient
  * le résultat, l'idempotence et la cohérence des données.
  */
-@SpringBootTest(properties = {"boutique.demo.admin-mot-de-passe=MotDePasseDemo-2026",
+@SpringBootTest(properties = {"boutique.demo.admin-email=admin@exemple.sn", "boutique.demo.admin-mot-de-passe=MotDePasseDemo-2026",
         "boutique.demo.client-mot-de-passe=MotDePasseClient-2026"})
 @ActiveProfiles({"dev", "demo"})
 @Import(TestcontainersConfiguration.class)

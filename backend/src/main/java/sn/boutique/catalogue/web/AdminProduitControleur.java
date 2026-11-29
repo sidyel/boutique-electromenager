@@ -49,6 +49,7 @@ public class AdminProduitControleur {
     private final JournalAdministration journal;
     private final sn.boutique.catalogue.service.ImportCatalogueService importCatalogue;
     private final sn.boutique.catalogue.service.ExportCatalogueService exportCatalogue;
+    private final sn.boutique.administration.securite.ReauthentificationService reauthentification;
 
     @GetMapping
     public ResponseEntity<Page> lister(@RequestParam(required = false) String q,
@@ -94,7 +95,19 @@ public class AdminProduitControleur {
     public ResponseEntity<sn.boutique.catalogue.service.ImportCatalogueService.Rapport> appliquer(
             Authentication authentification, @RequestParam("fichier") org.springframework.web.multipart.MultipartFile fichier,
             @RequestParam("empreinte") String empreinte) throws java.io.IOException {
-        var rapport = importCatalogue.traiter(fichier.getBytes(), true, empreinte, estAdministration(authentification));
+        byte[] contenu = fichier.getBytes();
+        boolean administration = estAdministration(authentification);
+        // Un code TOTP récent est exigé seulement si l'import touche un prix, un prix barré ou l'activation d'une variante.
+        // Le contrôle se fait avant toute écriture, sur un aperçu du même fichier.
+        var apercu = importCatalogue.traiter(contenu, false, null, administration);
+        if (sn.boutique.catalogue.service.ImportCatalogueService.toucheLesPrixOuLaPublication(apercu)
+                && !reauthentificationValide(authentification)) {
+            journal.enregistrer("REAUTHENTIFICATION_MANQUANTE", "Produit", null, null,
+                    Map.of("route", "POST /api/admin/produits/import/appliquer"));
+            throw new sn.boutique.administration.securite.ReauthentificationRequiseException(
+                    "import de prix ou de publication sans réauthentification");
+        }
+        var rapport = importCatalogue.traiter(contenu, true, empreinte, administration);
         journal.enregistrer("CATALOGUE_IMPORTE", "Produit", null, null, Map.of("empreinte", rapport.empreinte(),
                 "lignes", rapport.lignes(), "creees", rapport.creees(), "modifiees", rapport.modifiees(),
                 "inchangees", rapport.inchangees(), "erreurs", rapport.erreurs()));
@@ -187,6 +200,12 @@ public class AdminProduitControleur {
         ProduitAdminResumeReponse reponse = variantes.mettreAJour(id, varianteId, corps, estAdministration(authentification));
         journal.enregistrer("VARIANTE_MODIFIEE", "VarianteProduit", varianteId, null, Map.of("champs", resume(corps)));
         return sansCache(reponse);
+    }
+
+    private boolean reauthentificationValide(Authentication authentification) {
+        return authentification != null && authentification.getPrincipal() instanceof org.springframework.security.oauth2.jwt.Jwt jwt
+                && reauthentification.estValide(
+                        sn.boutique.administration.securite.ReauthentificationInterceptor.famille(jwt));
     }
 
     static boolean estAdministration(Authentication authentification) {
