@@ -23,7 +23,9 @@ const URL = '/api/admin/marques';
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
-    .mise-en-page { display: grid; gap: var(--espace-4); }
+    .mise-en-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-4); }
+    .mise-en-page > * { min-width: 0; }
+    input, select, textarea { max-width: 100%; }
     @media (min-width: 64rem) { .mise-en-page { grid-template-columns: minmax(0, 1fr) minmax(0, 26rem); align-items: start; } }
     .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-1); }
     .marque { display: flex; align-items: center; gap: var(--espace-3); width: 100%; min-height: 2.75rem; padding: var(--espace-2) var(--espace-3); font: inherit; text-align: start; color: inherit; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); cursor: pointer; }

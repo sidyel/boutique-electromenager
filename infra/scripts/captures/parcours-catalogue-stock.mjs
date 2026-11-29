@@ -73,6 +73,12 @@ for (const v of LARGEURS) {
   const capturer = (nom) => page.screenshot({ path: `${SORTIE}/catalogue-${nom}-${v.nom}.png`, fullPage: false });
   const verifier = async (nom) => {
     const deborde = await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth);
+    if (deborde) {
+      const fautifs = await page.evaluate(() => [...document.querySelectorAll('body *')]
+        .filter((e) => !e.closest('.cadre__nav') && e.getBoundingClientRect().right > document.documentElement.clientWidth + 0.5)
+        .slice(0, 5).map((e) => `${e.tagName}.${e.className} droite=${Math.round(e.getBoundingClientRect().right)}`));
+      console.log(`   éléments qui dépassent : ${fautifs.join(' ; ')}`);
+    }
     ok(!deborde, `${v.nom} px — ${nom} : aucun défilement horizontal`);
     if (!v.mobile) return;
     const defauts = await page.evaluate(() => {
