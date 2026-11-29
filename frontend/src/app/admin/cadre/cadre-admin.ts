@@ -51,7 +51,7 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
           <a class="cadre__lien" routerLink="/admin/remises" routerLinkActive="actif">À remettre</a>
           <a class="cadre__lien" routerLink="/admin/factures" routerLinkActive="actif">Factures</a>
-          <a class="cadre__lien" routerLink="/admin/reglages-commandes" routerLinkActive="actif">Réglages</a>
+          <a class="cadre__lien" routerLink="/admin/parametres" routerLinkActive="actif">Paramètres</a>
         }
         @if (estSuperAdmin()) {
           <a class="cadre__lien" routerLink="/admin/utilisateurs" routerLinkActive="actif">Équipe</a>

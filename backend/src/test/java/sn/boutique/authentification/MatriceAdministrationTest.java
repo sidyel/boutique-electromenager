@@ -44,7 +44,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             return SUPER;
         }
         if (chemin.startsWith("/api/admin/variantes") || chemin.startsWith("/api/admin/parametres")
-                || chemin.startsWith("/api/admin/bannieres")
+                || chemin.startsWith("/api/admin/bannieres") || chemin.startsWith("/api/admin/zones-livraison")
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))
                 || (methode == HttpMethod.GET && (chemin.equals("/api/admin/factures")
                         || chemin.equals("/api/admin/factures/export.csv")
@@ -77,7 +77,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminAvoirControleur#emettre",
             "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
             "AdminRetourClientControleur#encaisserComplement", "AdminRetourClientControleur#cloturerEnPerte",
-            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminPaiementControleur#marquerRembourse",
+            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
             "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {

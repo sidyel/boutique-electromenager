@@ -9,7 +9,7 @@ import static org.mockito.Mockito.when;
 import org.junit.jupiter.api.Test;
 import org.springframework.cache.Cache;
 import org.springframework.cache.CacheManager;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 
 class InvalidationCachesTest {
 
@@ -33,7 +33,7 @@ class InvalidationCachesTest {
         when(cacheManager.getCache(anyString())).thenReturn(cache);
         when(cache.invalidate()).thenThrow(new IllegalStateException("Redis indisponible")).thenReturn(true);
 
-        invalidation.vider(new CatalogueModifie("essai"));
+        invalidation.vider(new DonneesPubliquesModifiees("essai"));
 
         verify(cache, times(CachesPublics.TOUS.size())).invalidate();
     }

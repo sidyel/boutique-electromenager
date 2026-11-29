@@ -188,6 +188,42 @@ for (const v of LARGEURS) {
   await capturer('collection-fiche');
   await verifier('fiche collection');
 
+  // Paramètres (6e) : chaque section sans débordement, puis un enregistrement réel (délai de livraison) remis en l'état
+  await aller(`${BASE}/admin/parametres`, { waitUntil: 'networkidle' });
+  ok(await page.getByRole('heading', { name: 'Paramètres du site', exact: true }).isVisible(), `${v.nom} px — paramètres : écran affiché`);
+  ok(await page.getByRole('heading', { name: "Avant l'ouverture en production" }).isVisible(), `${v.nom} px — paramètres : ce qui manque pour la production est affiché`);
+  await capturer('parametres');
+  await verifier('paramètres');
+  const SECTIONS = [
+    ['identite', 'Identité'], ['coordonnees', 'Coordonnées'], ['boutique-physique', 'Boutique physique'], ['facturation', 'Facturation et TVA'],
+    ['retours', 'Politique de retour'], ['livraison', 'Livraison (délai affiché)'], ['zones', 'Zones et tarifs'],
+    ['paiement-livraison', 'Paiement à la livraison'], ['promesses', 'Promesses et confiance'], ['fiche-produit', 'Fiche produit'],
+    ['messages', "Messages de l'équipe"], ['suivi', 'Suivi publicitaire'],
+  ];
+  const allerSection = async ([cle, libelle]) => {
+    const choix = page.locator('select[name=section]');
+    if (await choix.isVisible()) await choix.selectOption(cle);
+    else await page.locator('.menu button', { hasText: libelle }).click();
+    await page.waitForLoadState('networkidle');
+  };
+  for (const section of SECTIONS) {
+    await allerSection(section);
+    await page.locator('.section').evaluate((e) => e.scrollIntoView());
+    await capturer(`parametres-${section[0]}`);
+    await verifier(`paramètres — ${section[1]}`);
+  }
+  await allerSection(SECTIONS[5]);
+  const delai = page.locator('input[name=delai]');
+  const ancien = await delai.inputValue();
+  await delai.fill('Livré à Dakar en 24 h (essai)');
+  await page.getByRole('button', { name: 'Enregistrer le délai' }).click();
+  await page.getByText('Paramètres enregistrés.').waitFor();
+  ok(true, `${v.nom} px — paramètres : enregistrement d'une section`);
+  await allerSection(SECTIONS[5]);
+  await page.locator('input[name=delai]').fill(ancien);
+  await page.getByRole('button', { name: 'Enregistrer le délai' }).click();
+  await page.getByText('Paramètres enregistrés.').waitFor();
+
   // Parcours de stock au téléphone : réception, ajustement motivé, inventaire, puis retour à l'état d'origine
   if (v.nom === '360') {
     await aller(`${BASE}/admin/stock`, { waitUntil: 'networkidle' });

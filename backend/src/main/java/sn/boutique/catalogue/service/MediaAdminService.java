@@ -19,7 +19,7 @@ import sn.boutique.catalogue.depot.MediaProduitDepot;
 import sn.boutique.catalogue.depot.ProduitDepot;
 import sn.boutique.catalogue.dto.MediasProduitAdminReponse;
 import sn.boutique.catalogue.dto.ModificationMediaRequete;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.MediaProduit;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.TypeMedia;
@@ -293,7 +293,7 @@ public class MediaAdminService {
     }
 
     private void publierModification(Produit produit) {
-        evenements.publishEvent(new CatalogueModifie("médias du produit " + produit.getSlug()));
+        evenements.publishEvent(new DonneesPubliquesModifiees("médias du produit " + produit.getSlug()));
     }
 
     private MediasProduitAdminReponse reponse(Produit produit) {

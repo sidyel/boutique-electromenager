@@ -65,7 +65,7 @@ abstract class CatalogueTestBase {
     }
 
     /**
-     * Les jeux de données sont écrits directement en base, sans événement {@code CatalogueModifie} : les
+     * Les jeux de données sont écrits directement en base, sans événement {@code DonneesPubliquesModifiees} : les
      * caches sont vidés avant chaque test et après chaque écriture pour ne jamais lire une réponse périmée.
      */
     void viderLesCaches() {

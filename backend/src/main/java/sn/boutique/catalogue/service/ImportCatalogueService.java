@@ -26,7 +26,7 @@ import sn.boutique.catalogue.depot.CategorieDepot;
 import sn.boutique.catalogue.depot.MarqueDepot;
 import sn.boutique.catalogue.depot.ProduitDepot;
 import sn.boutique.catalogue.depot.VarianteProduitDepot;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.EtatProduit;
 import sn.boutique.catalogue.modele.Marque;
@@ -144,7 +144,7 @@ public class ImportCatalogueService {
         int inchangees = (int) details.stream().filter(d -> d.statut() == Statut.INCHANGE).count();
         int erreurs = (int) details.stream().filter(d -> d.statut() == Statut.ERREUR).count();
         if (appliquer && creees + modifiees > 0) {
-            evenements.publishEvent(new CatalogueModifie("import CSV du catalogue"));
+            evenements.publishEvent(new DonneesPubliquesModifiees("import CSV du catalogue"));
         }
         log.info("Import CSV du catalogue ({}) : {} lignes, {} créées, {} modifiées, {} inchangées, {} erreurs",
                 appliquer ? "appliqué" : "aperçu", table.lignes().size(), creees, modifiees, inchangees, erreurs);

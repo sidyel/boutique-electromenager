@@ -5,7 +5,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.multipart.MultipartFile;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.contenu.dto.ParametresPublicsReponse;
 import sn.boutique.contenu.modele.ImageParametre;
@@ -42,7 +42,7 @@ public class ParametresAdminService {
                             "remplacement de l'image « " + image.chemin() + " » des paramètres"));
                 }
                 // Vide aussi le cache des paramètres publics, après la validation
-                evenements.publishEvent(new CatalogueModifie("paramètres du site : " + image.chemin()));
+                evenements.publishEvent(new DonneesPubliquesModifiees("paramètres du site : " + image.chemin()));
                 return ParametresPublicsReponse.depuis(parametres, parametresService.site(),
                         parametresService.modesPaiement(parametres));
             });

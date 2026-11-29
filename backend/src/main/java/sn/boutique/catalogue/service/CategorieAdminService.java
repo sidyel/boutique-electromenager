@@ -22,7 +22,7 @@ import sn.boutique.catalogue.dto.CategorieAdmin.Detail;
 import sn.boutique.catalogue.dto.CategorieAdmin.Noeud;
 import sn.boutique.catalogue.dto.CategorieAdmin.OrdreRequete;
 import sn.boutique.catalogue.dto.CategorieAdmin.Requete;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.TypeEntiteSlug;
 import sn.boutique.media.EnvoiImages;
@@ -44,7 +44,7 @@ import sn.boutique.noyau.texte.Slugs;
  *   <li>Suppression : impossible tant que la catégorie contient des produits ou des sous-catégories.</li>
  *   <li>Une catégorie modifiée entre-temps par quelqu'un d'autre n'est jamais écrasée (409).</li>
  * </ul>
- * Toute écriture publie {@link CatalogueModifie} (caches publics vidés).
+ * Toute écriture publie {@link DonneesPubliquesModifiees} (caches publics vidés).
  */
 @Service
 @RequiredArgsConstructor
@@ -379,7 +379,7 @@ public class CategorieAdminService {
     }
 
     private void publier(String origine) {
-        evenements.publishEvent(new CatalogueModifie(origine));
+        evenements.publishEvent(new DonneesPubliquesModifiees(origine));
     }
 
     private int nombre(String requete, Long id) {

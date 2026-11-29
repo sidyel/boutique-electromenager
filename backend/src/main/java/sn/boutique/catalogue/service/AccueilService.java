@@ -16,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.catalogue.dto.AccueilReponse;
 import sn.boutique.catalogue.dto.AccueilReponse.Section;
 import sn.boutique.catalogue.dto.ProduitResumeReponse;
+import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.noyau.cache.CachesPublics;
 
 /**
@@ -41,6 +42,13 @@ public class AccueilService {
     private final ResumesProduits resumesProduits;
     private final ProprietesAccueil proprietes;
     private final Clock horloge;
+    private final ParametresSiteDepot parametresDepot;
+
+    /** Seuil réglé dans l'admin (paramètres du site), sinon valeur de la configuration. */
+    int seuilMeilleuresVentes() {
+        Integer reglage = parametresDepot.lire().getSeuilMeilleuresVentes();
+        return reglage != null ? reglage : proprietes.seuilMeilleuresVentes();
+    }
 
     @Cacheable(cacheNames = CachesPublics.ACCUEIL, key = "'sections'")
     public AccueilReponse sections() {
@@ -48,7 +56,7 @@ public class AccueilService {
         Timestamp depuis = Timestamp.from(horloge.instant().minus(proprietes.ancienneteNouveautes()));
         ajouter(sections, NOUVEAUTES, "Nouveautés",
                 selectionner(false, "p.date_creation >= :depuis", Map.of("depuis", depuis), TriProduits.NOUVEAUTE));
-        if (produitsVendus() >= proprietes.seuilMeilleuresVentes()) {
+        if (produitsVendus() >= seuilMeilleuresVentes()) {
             ajouter(sections, MEILLEURES_VENTES, "Meilleures ventes",
                     selectionner(false, "p.nombre_ventes > 0", Map.of(), TriProduits.POPULARITE));
         } else {

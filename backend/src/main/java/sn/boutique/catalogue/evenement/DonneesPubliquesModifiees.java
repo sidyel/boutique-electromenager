@@ -8,5 +8,5 @@ package sn.boutique.catalogue.evenement;
  *
  * @param origine ce qui a changé, pour les journaux (« variante 42 », « import démo »)
  */
-public record CatalogueModifie(String origine) {
+public record DonneesPubliquesModifiees(String origine) {
 }

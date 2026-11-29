@@ -40,7 +40,7 @@ import sn.boutique.catalogue.dto.ProduitAdmin.Requete;
 import sn.boutique.catalogue.dto.ProduitAdmin.SkuDuplique;
 import sn.boutique.catalogue.dto.ProduitAdmin.ValeurDetail;
 import sn.boutique.catalogue.dto.ProduitAdmin.VarianteDetail;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.DefinitionCaracteristique;
 import sn.boutique.catalogue.modele.HistoriqueSlug;
@@ -63,7 +63,7 @@ import sn.boutique.noyau.texte.Slugs;
  * publication, retrait, suppression d'un produit jamais commandé et duplication.
  * <p>
  * Le prix et le stock ne passent jamais par ici : prix et publication des variantes par {@link VarianteAdminService},
- * stock par les mouvements de stock. Toute écriture publie {@link CatalogueModifie} (caches publics vidés) et relit le
+ * stock par les mouvements de stock. Toute écriture publie {@link DonneesPubliquesModifiees} (caches publics vidés) et relit le
  * produit avant de répondre (ADR 0004 §2 : {@code prixMinimum} et {@code stockTotal} viennent d'un trigger).
  */
 @Slf4j
@@ -189,7 +189,7 @@ public class ProduitAdminService {
         caracteristiques.remplacer(produit, saisies(requete.caracteristiques()), caracteristiques.applicables(categorie));
         produitDepot.saveAndFlush(produit);
         entityManager.refresh(produit);
-        evenements.publishEvent(new CatalogueModifie("création du produit " + slug));
+        evenements.publishEvent(new DonneesPubliquesModifiees("création du produit " + slug));
         log.info("Produit {} créé en brouillon", slug);
         return new Resultat(detail(produit), Map.of(), instantane(produit));
     }
@@ -393,7 +393,7 @@ public class ProduitAdminService {
         produitDepot.delete(produit);
         produitDepot.flush();
         jdbc.sql("delete from historique_slug where type_entite = 'PRODUIT' and entite_id = :id").param("id", id).update();
-        evenements.publishEvent(new CatalogueModifie("suppression du produit " + resume.get("slug")));
+        evenements.publishEvent(new DonneesPubliquesModifiees("suppression du produit " + resume.get("slug")));
         log.info("Produit {} supprimé définitivement", resume.get("slug"));
         return resume;
     }
@@ -475,7 +475,7 @@ public class ProduitAdminService {
         }
         produitDepot.saveAndFlush(copie);
         entityManager.refresh(copie);
-        evenements.publishEvent(new CatalogueModifie("duplication de " + source.getSlug() + " en " + slug));
+        evenements.publishEvent(new DonneesPubliquesModifiees("duplication de " + source.getSlug() + " en " + slug));
         return detail(copie);
     }
 
@@ -534,7 +534,7 @@ public class ProduitAdminService {
             }
         }
         entityManager.refresh(produit);
-        evenements.publishEvent(new CatalogueModifie(origine));
+        evenements.publishEvent(new DonneesPubliquesModifiees(origine));
     }
 
     private void changerSlug(Produit produit, String nouveau) {

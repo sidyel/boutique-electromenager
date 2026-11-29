@@ -17,7 +17,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.catalogue.depot.ProduitDepot;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.marketing.depot.CollectionDepot;
 import sn.boutique.marketing.dto.CollectionAdmin.Detail;
@@ -34,7 +34,7 @@ import sn.boutique.noyau.texte.Slugs;
 /**
  * Collections (pages de campagne, 6d) : produits dans l'ordre choisi, période de visibilité, indexation.
  * <p>
- * Les écritures ne vident pas seulement le cache de la collection : tout changement publie {@link CatalogueModifie}.
+ * Les écritures ne vident pas seulement le cache de la collection : tout changement publie {@link DonneesPubliquesModifiees}.
  * Un produit retiré du catalogue ne peut pas être ajouté (il redirige ailleurs) ; un produit masqué ensuite reste dans la
  * liste, signalé, et la page publique l'ignore.
  */
@@ -254,7 +254,7 @@ public class CollectionAdminService {
     }
 
     private void publier(String origine) {
-        evenements.publishEvent(new CatalogueModifie(origine));
+        evenements.publishEvent(new DonneesPubliquesModifiees(origine));
     }
 
     private static String vide(String texte) {

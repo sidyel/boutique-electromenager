@@ -14,7 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.ApplicationEventPublisher;
 import org.testcontainers.DockerClientFactory;
 import org.testcontainers.containers.GenericContainer;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.DefinitionCaracteristique;
 import sn.boutique.catalogue.modele.Marque;
@@ -138,7 +138,7 @@ class CacheCatalogueTest extends CatalogueTestBase {
     @Test
     void sansTransactionLeVidageEstImmediat() throws Exception {
         lire("/api/marques");
-        evenements.publishEvent(new CatalogueModifie("test hors transaction"));
+        evenements.publishEvent(new DonneesPubliquesModifiees("test hors transaction"));
 
         assertThat(lireEnComptant("/api/marques").requetesSql()).isPositive();
     }
@@ -168,6 +168,6 @@ class CacheCatalogueTest extends CatalogueTestBase {
         VarianteProduit variante = em.createQuery("select v from VarianteProduit v where v.sku = :sku",
                 VarianteProduit.class).setParameter("sku", sku).getSingleResult();
         variante.setPrix(prix);
-        evenements.publishEvent(new CatalogueModifie("variante " + variante.getId()));
+        evenements.publishEvent(new DonneesPubliquesModifiees("variante " + variante.getId()));
     }
 }

@@ -17,7 +17,7 @@ import sn.boutique.catalogue.depot.MarqueDepot;
 import sn.boutique.catalogue.dto.MarqueAdmin.Detail;
 import sn.boutique.catalogue.dto.MarqueAdmin.Ligne;
 import sn.boutique.catalogue.dto.MarqueAdmin.Requete;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Marque;
 import sn.boutique.catalogue.modele.TypeEntiteSlug;
 import sn.boutique.media.EnvoiImages;
@@ -199,7 +199,7 @@ public class MarqueAdminService {
     }
 
     private void publier(String origine) {
-        evenements.publishEvent(new CatalogueModifie(origine));
+        evenements.publishEvent(new DonneesPubliquesModifiees(origine));
     }
 
     private int nombreProduits(Long id) {

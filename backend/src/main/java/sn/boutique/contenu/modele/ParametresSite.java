@@ -13,6 +13,7 @@ import jakarta.persistence.EntityListeners;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -42,6 +43,10 @@ public class ParametresSite {
     @Id
     @Setter(AccessLevel.NONE)
     private Long id = ID_UNIQUE;
+
+    /** Verrou optimiste : deux administrateurs ne s'écrasent jamais. */
+    @Version
+    private Long version;
 
     @Column(nullable = false, length = 80)
     private String nomSite;
@@ -166,6 +171,9 @@ public class ParametresSite {
     /** Un paiement mobile money non réglé annule la commande (stock libéré) après ce délai. */
     @Column(nullable = false)
     private int delaiPaiementMobileMinutes = 30;
+
+    /** Nombre de produits vendus à partir duquel l'accueil affiche « Meilleures ventes » ; null : valeur de la configuration. */
+    private Integer seuilMeilleuresVentes;
 
     /** Bouton d'achat mis en avant sur la fiche produit (V14). */
     @Enumerated(EnumType.STRING)

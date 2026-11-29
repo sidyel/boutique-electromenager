@@ -59,7 +59,7 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Phase 4d — **Comptable** : valider le régime de TVA (défaut « TVA non applicable »), la méthode d'arrondi (ADR 0008 §11), les mentions et le gabarit PDF ; passer le régime à « assujetti » le cas échéant (le « TTC » du site apparaît alors). — *décision 2 de la 4d*
 - [ ] Phase 4d — Renseigner raison sociale, NINEA, RCCM et siège (`PUT /api/admin/parametres/facturation`) avant le lancement : le démarrage en production est refusé sinon. — *décision 1 de la 4d*
 - [x] Phase 5 — Écran « Mes factures » du compte client : facture et avoirs depuis le détail de commande. — *4d, 5c*
-- [ ] Phase 6 — Écrans admin : mentions de facturation (**6e**, avec les autres paramètres). Faits en 6b : liste des factures et avoirs, bouton « Livrer et encaisser », émission d'un avoir (par le retour client ou la régularisation). — *4d*
+- [x] Phase 6 — Écrans admin : mentions de facturation (**6e**, section « Facturation et TVA » des paramètres, avec aperçu « APERÇU » et réauthentification TOTP). Faits en 6b : liste des factures et avoirs, bouton « Livrer et encaisser », émission d'un avoir (par le retour client ou la régularisation). — *4d*
 - [x] Phase 6 — Geste « **retour client** » : crée l'avoir ET la remise en stock en une seule action (aujourd'hui l'avoir est une pièce comptable seule). — *décision 3 de la 4d* — **fait en 6b (suite)**
 - [x] Phase 6 — Écran de régularisation des **écarts d'encaissement** (`commande.ecart_encaissement`) : encaissement complémentaire ou avoir, puis `ecart_regularise_le`. — *décision 4 de la 4d* — **fait en 6b (suite)**
 - [x] Fin de la phase 4 — Captures mobile (360/390/768/1440) du panier, du tunnel, de la confirmation, du suivi avec facture et du retour de paiement (`docs/captures/phase-4/`, hors Git) ; accueil mobile 364 Ko ; Lighthouse lu. — *CLAUDE.md* (bilan 4)
@@ -158,7 +158,7 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Formulaires : avertissements de format des bannières, rattachement des images aux bannières. — *ADR 0005, bilan 2*
   (texte alternatif prérempli : **fait en 6c** pour les photos produit ; suppression d'une variante : voir plus haut)
 - [ ] Formulaires des promesses commerciales (`messageBarreSuperieure`, `elementsConfiance`). — *ADR 0004 §6*
-- [ ] Renommer `CatalogueModifie` (il vide aussi le cache des paramètres). — *bilan 2*
+- [x] Renommer `CatalogueModifie` (il vide aussi le cache des paramètres) → `DonneesPubliquesModifiees`. — *bilan 2* — **fait en 6e**
 - [ ] Back-office des commandes : liste et détail (`/api/admin/commandes` ne propose aujourd'hui que la file
   « à confirmer » et les routes confirmer/annuler), historique, filtres. — *ADR 0008 §5, bilan 4b*
 - [ ] Saisie des réglages de commande dans `ParametresSite` : paiement à la livraison (activé, plafond,
@@ -386,3 +386,27 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   consentement. — *5b*
 - [ ] Limite du carnet d'adresses fixée à 10 (`AdresseService.MAXIMUM`) : à revoir si des clients professionnels en
   demandent davantage. — *5b*
+
+## Phase 6e — Paramètres du site
+
+- [x] Écran `/admin/parametres` (ADMIN, SUPER_ADMIN) : 12 sections (identité, coordonnées, boutique physique, facturation et
+  TVA, retours, délai de livraison, zones et tarifs, paiement à la livraison, promesses, fiche produit, messages, suivi
+  publicitaire). `GET /api/admin/parametres/site` renvoie les sections, la version et les points de préparation ;
+  un `PUT` par section avec `?version=` (verrou optimiste, 409 `MODIFICATION_CONCURRENTE`), journal avant/après, caches vidés.
+- [x] « Ce qui manque pour la production » en tête de l'écran : bloquant (mentions légales, aucun moyen de paiement actif,
+  aucune zone active), recommandé (contacts, logo, favicon, image de partage, destinataires des e-mails), à savoir (régime
+  de TVA à confirmer, suivi publicitaire vide, indexation non autorisée).
+- [x] Réauthentification TOTP : mentions légales/TVA (déjà en 4d) et réglages du paiement à la livraison.
+- [x] Aperçus avant enregistrement : bandeau et barre de confiance, phrases de retour, de paiement à la livraison et de fiche
+  produit, en-tête d'une facture exemple « APERÇU » sans numéro (`POST /api/admin/parametres/facturation/apercu`).
+- [x] Avertissement non bloquant (409 `AVERTISSEMENT`, « Enregistrer quand même » = `confirmer=true`) quand la barre, le
+  bandeau ou le délai de livraison citent un moyen de paiement inactif (détection par mots-clés : Wave, Orange Money, carte,
+  paiement à la livraison…).
+- [x] Zones de livraison : `/api/admin/zones-livraison` ; suppression refusée si des commandes l'utilisent (409 `ZONE_UTILISEE`),
+  désactivation à la place ; un tarif modifié ne touche pas les commandes passées (frais copiés sur la commande).
+- [x] Seuil des meilleures ventes réglable (colonne `seuil_meilleures_ventes`, NULL = valeur de la configuration).
+- [x] `VERSION_FORMAT` des caches publics inchangée (3) : aucun DTO public en cache n'a changé.
+- [ ] Le message WhatsApp de confirmation (`/parametres/commandes`) n'a pas l'avertissement « moyen de paiement inactif » ni
+  le verrou de version : il garde sa route d'origine. — *6e*
+- [ ] Identifiants de suivi publicitaire : stockés et validés, **non utilisés avant la phase 7**. — *6e*
+- [ ] Détection des moyens de paiement par mots-clés : liste à élargir si de nouveaux moyens sont ajoutés. — *6e*

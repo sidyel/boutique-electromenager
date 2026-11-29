@@ -12,7 +12,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.contenu.modele.ParametresSite;
 import sn.boutique.contenu.modele.RegimeTva;
@@ -52,17 +52,21 @@ public class MentionsFactureService {
 
     /** Mentions encore vides (obligatoires sur une facture en production). */
     public static List<String> manquantes(ParametresSite p) {
+        return manquantes(p.getFactureRaisonSociale(), p.getFactureNinea(), p.getFactureRccm(), p.getFactureAdresseSiege());
+    }
+
+    static List<String> manquantes(String raisonSociale, String ninea, String rccm, String adresseSiege) {
         List<String> manquantes = new ArrayList<>();
-        if (vide(p.getFactureRaisonSociale())) {
+        if (vide(raisonSociale)) {
             manquantes.add("raison sociale");
         }
-        if (vide(p.getFactureNinea())) {
+        if (vide(ninea)) {
             manquantes.add("NINEA");
         }
-        if (vide(p.getFactureRccm())) {
+        if (vide(rccm)) {
             manquantes.add("RCCM");
         }
-        if (vide(p.getFactureAdresseSiege())) {
+        if (vide(adresseSiege)) {
             manquantes.add("adresse du siège");
         }
         return manquantes;
@@ -84,8 +88,31 @@ public class MentionsFactureService {
         p.setFactureTauxTvaBp(requete.tauxTvaBp());
         p.setFactureMentionTva(requete.mentionTva().strip());
         parametresDepot.saveAndFlush(p);
-        evenements.publishEvent(new CatalogueModifie("paramètres du site : mentions légales des factures"));
+        evenements.publishEvent(new DonneesPubliquesModifiees("paramètres du site : mentions légales des factures"));
         return MentionsFactureReponse.de(p);
+    }
+
+    /**
+     * Aperçu de l'en-tête et des totaux d'une facture avec les mentions saisies, avant enregistrement. Marqué
+     * « APERÇU », sans numéro réel, avec un article fictif de 118 000 FCFA TTC : rien n'est émis ni enregistré.
+     */
+    public record ApercuFacture(String marque, String numero, String raisonSociale, String ninea, String rccm,
+                                String adresseSiege, RegimeTva regimeTva, int tauxTvaBp, String mentionTva,
+                                String libelleArticle, long totalTtc, long totalHt, long totalTva,
+                                List<String> manquantes) {
+    }
+
+    public ApercuFacture apercu(MentionsFactureRequete r) {
+        long ttc = 118_000L;
+        int tauxBp = r.regimeTva() == RegimeTva.ASSUJETTI ? r.tauxTvaBp() : 0;
+        long tva = CalculFacture.extraireTva(List.of(ttc), tauxBp).get(0).tva();
+        String raisonSociale = nettoyer(r.raisonSociale());
+        String ninea = nettoyer(r.ninea());
+        String rccm = nettoyer(r.rccm());
+        String adresse = nettoyer(r.adresseSiege());
+        return new ApercuFacture("APERÇU", "Aucun numéro : exemple non émis", raisonSociale, ninea, rccm, adresse,
+                r.regimeTva(), tauxBp, r.mentionTva().strip(), "Article d'exemple", ttc, ttc - tva, tva,
+                manquantes(raisonSociale, ninea, rccm, adresse));
     }
 
     private static boolean vide(String valeur) {

@@ -16,7 +16,7 @@ import sn.boutique.catalogue.depot.ProduitDepot;
 import sn.boutique.catalogue.depot.VarianteProduitDepot;
 import sn.boutique.catalogue.dto.ModificationVarianteRequete;
 import sn.boutique.catalogue.dto.ProduitAdminResumeReponse;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.noyau.erreur.ConflitException;
@@ -211,7 +211,7 @@ public class VarianteAdminService {
         // chargé garde les anciennes valeurs tant qu'il n'est pas relu (ADR 0004 §2)
         varianteDepot.saveAndFlush(variante);
         entityManager.refresh(produit);
-        evenements.publishEvent(new CatalogueModifie("variante " + variante.getSku()));
+        evenements.publishEvent(new DonneesPubliquesModifiees("variante " + variante.getSku()));
         return ProduitAdminResumeReponse.depuis(produit);
     }
 

@@ -15,7 +15,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.administration.journal.JournalAdministration;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -183,7 +183,7 @@ public class StockAdminService {
                 .orElseThrow(() -> new RessourceIntrouvableException("Variante", String.valueOf(varianteId)));
         jdbc.sql("update variante_produit set seuil_alerte = :seuil, version = version + 1, date_modification = :maintenant where id = :id")
                 .param("seuil", seuil).param("maintenant", maintenant()).param("id", varianteId).update();
-        evenements.publishEvent(new CatalogueModifie("seuil de stock"));
+        evenements.publishEvent(new DonneesPubliquesModifiees("seuil de stock"));
         return Map.of("seuilAlerte", ancien, "nouveau", seuil);
     }
 
@@ -214,7 +214,7 @@ public class StockAdminService {
                         """)
                 .param("maintenant", maintenant()).param("variante", varianteId).param("quantite", variation).param("apres", apres).param("type", type.name())
                 .param("motif", motif.length() > 255 ? motif.substring(0, 255) : motif).param("auteur", auteur()).update();
-        evenements.publishEvent(new CatalogueModifie("stock"));
+        evenements.publishEvent(new DonneesPubliquesModifiees("stock"));
         return apres;
     }
 

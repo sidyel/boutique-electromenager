@@ -23,7 +23,7 @@ import sn.boutique.catalogue.depot.DefinitionCaracteristiqueDepot;
 import sn.boutique.catalogue.dto.DefinitionAdmin.Ligne;
 import sn.boutique.catalogue.dto.DefinitionAdmin.OrdreRequete;
 import sn.boutique.catalogue.dto.DefinitionAdmin.Requete;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.DefinitionCaracteristique;
 import sn.boutique.catalogue.modele.TypeCaracteristique;
@@ -321,7 +321,7 @@ public class DefinitionAdminService {
     }
 
     private void publier(String origine) {
-        evenements.publishEvent(new CatalogueModifie(origine));
+        evenements.publishEvent(new DonneesPubliquesModifiees(origine));
     }
 
     private static ConflitException conflitConcurrent() {

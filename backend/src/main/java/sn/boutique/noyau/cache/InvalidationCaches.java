@@ -9,7 +9,7 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.event.TransactionPhase;
 import org.springframework.transaction.event.TransactionalEventListener;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 
 /**
  * Vide les caches publics au démarrage et <strong>après la validation</strong> de la transaction qui a
@@ -24,7 +24,7 @@ public class InvalidationCaches {
     private final CacheManager cacheManager;
 
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
-    public void vider(CatalogueModifie evenement) {
+    public void vider(DonneesPubliquesModifiees evenement) {
         viderTout(evenement.origine());
     }
 

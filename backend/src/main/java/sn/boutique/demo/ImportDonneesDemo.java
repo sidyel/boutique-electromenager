@@ -18,7 +18,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.catalogue.depot.CategorieDepot;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.depot.DefinitionCaracteristiqueDepot;
 import sn.boutique.catalogue.depot.MarqueDepot;
 import sn.boutique.catalogue.depot.ProduitDepot;
@@ -135,7 +135,7 @@ public class ImportDonneesDemo {
         log.info("Données de démonstration : {}", bilan.rienCree() ? "déjà présentes, rien à créer" : bilan);
         if (!bilan.rienCree()) {
             // Caches publics vidés après la validation : une liste vide mise en cache avant l'import disparaît
-            evenements.publishEvent(new CatalogueModifie("import des données de démonstration"));
+            evenements.publishEvent(new DonneesPubliquesModifiees("import des données de démonstration"));
         }
         return bilan;
     }

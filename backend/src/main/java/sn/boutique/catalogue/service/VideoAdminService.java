@@ -15,7 +15,7 @@ import sn.boutique.catalogue.dto.AjoutYoutubeRequete;
 import sn.boutique.catalogue.dto.DeclarationVideoRequete;
 import sn.boutique.catalogue.dto.MediasProduitAdminReponse;
 import sn.boutique.catalogue.dto.SignatureEnvoiVideoReponse;
-import sn.boutique.catalogue.evenement.CatalogueModifie;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.MediaProduit;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.TypeMedia;
@@ -224,6 +224,6 @@ public class VideoAdminService {
     }
 
     private void publierModification(Produit produit) {
-        evenements.publishEvent(new CatalogueModifie("vidéo du produit " + produit.getSlug()));
+        evenements.publishEvent(new DonneesPubliquesModifiees("vidéo du produit " + produit.getSlug()));
     }
 }

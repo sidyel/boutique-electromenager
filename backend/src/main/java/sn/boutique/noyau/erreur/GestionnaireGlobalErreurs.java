@@ -78,6 +78,14 @@ public class GestionnaireGlobalErreurs extends ResponseEntityExceptionHandler {
         return probleme;
     }
 
+    /** Avertissement à confirmer (« Enregistrer quand même ») : 409 avec la liste des points à vérifier. */
+    @ExceptionHandler(AvertissementRequisException.class)
+    ProblemDetail gererAvertissement(AvertissementRequisException ex, HttpServletRequest requete) {
+        ProblemDetail probleme = construire(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), requete);
+        probleme.setProperty("avertissements", ex.getAvertissements());
+        return probleme;
+    }
+
     @ExceptionHandler(ConflitException.class)
     ProblemDetail gererConflit(ConflitException ex, HttpServletRequest requete) {
         return construire(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), requete);

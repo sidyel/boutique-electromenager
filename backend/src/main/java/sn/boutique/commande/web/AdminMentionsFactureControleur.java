@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,6 +47,12 @@ public class AdminMentionsFactureControleur {
     @GetMapping
     public ResponseEntity<MentionsFactureReponse> lire() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.lire());
+    }
+
+    /** Aperçu en lecture seule : rien n'est enregistré ni émis, aucun numéro de facture n'est consommé. */
+    @PostMapping("/apercu")
+    public ResponseEntity<MentionsFactureService.ApercuFacture> apercu(@Valid @RequestBody MentionsFactureRequete requete) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(service.apercu(requete));
     }
 
     @Transactional
