@@ -25,6 +25,28 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./tableau-de-bord/tableau-de-bord').then((m) => m.TableauDeBord),
       },
       {
+        path: 'commandes',
+        loadComponent: () => import('./commandes/commandes').then((m) => m.Commandes),
+      },
+      {
+        path: 'commandes/a-confirmer',
+        loadComponent: () => import('./commandes/a-confirmer').then((m) => m.AConfirmer),
+      },
+      {
+        path: 'commandes/:numero',
+        loadComponent: () => import('./commandes/commande-detail').then((m) => m.CommandeDetail),
+      },
+      {
+        path: 'paiements',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./commandes/paiements-a-rembourser').then((m) => m.PaiementsARembourser),
+      },
+      {
+        path: 'reglages-commandes',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./commandes/reglages-commandes').then((m) => m.ReglagesCommandes),
+      },
+      {
         path: 'utilisateurs',
         canActivate: [gardeRoles('SUPER_ADMIN')],
         loadComponent: () => import('./utilisateurs/utilisateurs').then((m) => m.Utilisateurs),

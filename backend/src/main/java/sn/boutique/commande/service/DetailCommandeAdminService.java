@@ -1,0 +1,158 @@
+package sn.boutique.commande.service;
+
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.commande.depot.CommandeDepot;
+import sn.boutique.commande.modele.Commande;
+import sn.boutique.commande.modele.MotifAnnulation;
+import sn.boutique.commande.modele.StatutCommande;
+import sn.boutique.contenu.depot.ParametresSiteDepot;
+import sn.boutique.contenu.modele.ParametresSite;
+import sn.boutique.noyau.erreur.RessourceIntrouvableException;
+
+/**
+ * Fiche d'une commande pour le service client (écran de confirmation sur téléphone) : contenu, historique du numéro
+ * de téléphone pour repérer les fausses commandes, liens d'appel et WhatsApp avec le message prérempli des paramètres.
+ */
+@Service
+@RequiredArgsConstructor
+public class DetailCommandeAdminService {
+
+    private static final int AUTRES_COMMANDES_AFFICHEES = 10;
+
+    private final CommandeDepot commandeDepot;
+    private final ParametresSiteDepot parametresDepot;
+
+    public record Ligne(String nom, String variante, String sku, int quantite, long prixUnitaire, long total) {
+    }
+
+    public record EtapeHistorique(Instant date, StatutCommande ancienStatut, StatutCommande nouveauStatut, String auteur,
+                                  String commentaire) {
+    }
+
+    public record AutreCommande(String numero, Instant date, StatutCommande statut, long total,
+                                MotifAnnulation motifAnnulation) {
+    }
+
+    /** Ce que le numéro a déjà commandé : de quoi décider de confirmer ou non. */
+    public record HistoriqueClient(long autres, long livrees, long annulees, long injoignables, long faussesAdresses,
+                                   long enCours, List<AutreCommande> recentes) {
+    }
+
+    /** Liens {@code tel:} et {@code https://wa.me/…} : un toucher ouvre directement l'application. */
+    public record Contact(String telephone, String lienAppel, String lienWhatsapp, String messageWhatsapp) {
+    }
+
+    public record Detail(String numero, Instant dateCreation, Instant expireLe, StatutCommande statut, String nomClient,
+                         String emailClient, String modeLivraison, String modePaiement, String adresse, long sousTotal,
+                         long fraisLivraison, long remise, long total, String codePromo, MotifAnnulation motifAnnulation,
+                         String precisionAnnulation, List<Ligne> lignes, List<EtapeHistorique> historique,
+                         HistoriqueClient client, Contact contact) {
+    }
+
+    @Transactional(readOnly = true)
+    public Detail detail(String numero) {
+        Commande c = commandeDepot.findByNumero(numero)
+                .orElseThrow(() -> new RessourceIntrouvableException("Commande", numero));
+        return new Detail(c.getNumero(), c.getDateCreation(), c.getExpireLe(), c.getStatut(), c.getNomClient(),
+                c.getEmailClient(), c.getModeLivraison().name(), c.getModePaiement().name(), adresse(c), c.getSousTotal(),
+                c.getFraisLivraison(), c.getRemise(), c.getTotal(), c.getCodePromo(), c.getMotifAnnulation(),
+                c.getPrecisionAnnulation(),
+                c.getLignes().stream().map(l -> new Ligne(l.getNomProduit(), l.getLibelleVariante(), l.getSku(),
+                        l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne())).toList(),
+                c.getHistorique().stream().map(h -> new EtapeHistorique(h.getDateCreation(), h.getAncienStatut(),
+                        h.getNouveauStatut(), h.getAuteur(), h.getCommentaire())).toList(),
+                historiqueClient(c), contact(c));
+    }
+
+    private HistoriqueClient historiqueClient(Commande c) {
+        long livrees = 0;
+        long annulees = 0;
+        long injoignables = 0;
+        long faussesAdresses = 0;
+        long enCours = 0;
+        long autres = 0;
+        for (Object[] ligne : commandeDepot.repartitionDuTelephone(c.getTelephoneClient(), c.getNumero())) {
+            StatutCommande statut = (StatutCommande) ligne[0];
+            MotifAnnulation motif = (MotifAnnulation) ligne[1];
+            long nombre = (Long) ligne[2];
+            autres += nombre;
+            switch (statut) {
+                case LIVREE -> livrees += nombre;
+                case ANNULEE -> {
+                    annulees += nombre;
+                    if (motif == MotifAnnulation.CLIENT_INJOIGNABLE) {
+                        injoignables += nombre;
+                    } else if (motif == MotifAnnulation.FAUX_NUMERO) {
+                        faussesAdresses += nombre;
+                    }
+                }
+                case EN_ATTENTE_CONFIRMATION, EN_ATTENTE_PAIEMENT, CONFIRMEE, PAYEE, EN_PREPARATION, EXPEDIEE ->
+                        enCours += nombre;
+                default -> {
+                }
+            }
+        }
+        List<AutreCommande> recentes = commandeDepot
+                .autresCommandesDuTelephone(c.getTelephoneClient(), c.getNumero(),
+                        PageRequest.of(0, AUTRES_COMMANDES_AFFICHEES))
+                .stream().map(o -> new AutreCommande(o.getNumero(), o.getDateCreation(), o.getStatut(), o.getTotal(),
+                        o.getMotifAnnulation())).toList();
+        return new HistoriqueClient(autres, livrees, annulees, injoignables, faussesAdresses, enCours, recentes);
+    }
+
+    /** Message WhatsApp : le modèle des paramètres, avec [nom du site], [prenom] et [numero] remplacés. */
+    private Contact contact(Commande c) {
+        ParametresSite parametres = parametresDepot.findById(ParametresSite.ID_UNIQUE).orElse(null);
+        String modele = parametres == null ? "Bonjour, nous vous contactons pour confirmer votre commande n° [numero]."
+                : parametres.getMessageWhatsappConfirmation();
+        String nomSite = parametres == null ? "" : parametres.getNomSite();
+        String prenom = SuiviCommandeService.prenom(c.getNomClient());
+        String message = modele.replace("[nom du site]", nomSite).replace("[prenom]", prenom == null ? "" : prenom)
+                .replace("[numero]", c.getNumero());
+        String telephone = c.getTelephoneClient();
+        String texte = URLEncoder.encode(message, StandardCharsets.UTF_8).replace("+", "%20");
+        return new Contact(telephone, "tel:" + telephone, "https://wa.me/" + telephone.replace("+", "") + "?text=" + texte,
+                message);
+    }
+
+    private static String adresse(Commande c) {
+        var a = c.getAdresseLivraison();
+        if (a == null) {
+            return null;
+        }
+        return Stream.of(a.getAdresseLigne(), a.getQuartier(), a.getVille(), a.getPointDeRepere())
+                .filter(t -> t != null && !t.isBlank()).collect(Collectors.joining(", "));
+    }
+
+    /** Signature de la file d'un statut, pour l'ETag de la liste (actualisation toutes les 30 s sans retransférer). */
+    @Transactional(readOnly = true)
+    public String signature(StatutCommande statut) {
+        Object[] ligne = commandeDepot.signatureDuStatut(statut).get(0);
+        Instant derniere = (Instant) ligne[1];
+        long marque = derniere == null ? 0 : derniere.getEpochSecond() * 1_000_000L + derniere.getNano() / 1_000;
+        return ligne[0] + "-" + marque;
+    }
+
+    public Map<String, Long> statistiquesAnnulation(Instant depuis) {
+        Map<String, Long> resultat = new LinkedHashMap<>();
+        for (MotifAnnulation m : MotifAnnulation.values()) {
+            resultat.put(m.name(), 0L);
+        }
+        for (Object[] l : commandeDepot.annulationsParMotif(depuis)) {
+            resultat.put(((MotifAnnulation) l[0]).name(), (Long) l[1]);
+        }
+        return resultat;
+    }
+}

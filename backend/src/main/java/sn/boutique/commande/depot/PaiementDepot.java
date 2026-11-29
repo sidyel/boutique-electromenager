@@ -31,4 +31,11 @@ public interface PaiementDepot extends JpaRepository<Paiement, Long> {
     List<Long> idsAVerifier(String numero, java.util.Collection<StatutPaiement> statuts);
 
     Page<Paiement> findByStatutOrderByDateCreationAsc(StatutPaiement statut, Pageable pageable);
+
+    /** « À rembourser » devient « remboursé » (1 si c'était le cas : deux clics simultanés ne comptent qu'une fois). */
+    @org.springframework.data.jpa.repository.Modifying(flushAutomatically = true)
+    @org.springframework.data.jpa.repository.Query(
+            "update Paiement p set p.statut = sn.boutique.commande.modele.StatutPaiement.REMBOURSE "
+                    + "where p.id = :id and p.statut = sn.boutique.commande.modele.StatutPaiement.A_REMBOURSER")
+    int marquerRembourse(Long id);
 }

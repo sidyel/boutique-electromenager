@@ -119,6 +119,15 @@ public class Commande extends EntiteAuditee {
      */
     private long ecartEncaissement;
 
+    /** Motif structuré de l'annulation (statistiques), null si la commande n'est pas annulée. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 30)
+    private MotifAnnulation motifAnnulation;
+
+    /** Précision libre du service client (obligatoire pour le motif « Autre »). */
+    @Column(length = 500)
+    private String precisionAnnulation;
+
     /** Date de la régularisation de l'écart (phase 6). */
     private Instant ecartRegulariseLe;
 

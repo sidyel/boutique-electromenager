@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -50,8 +50,21 @@ export class ApiAdminService {
   get<T>(url: string, params?: Record<string, string>): Promise<T> {
     return firstValueFrom(this.http.get<T>(url, { params }));
   }
+  /**
+   * Lecture conditionnelle (ETag) : `corps` vaut `null` quand le serveur répond 304, c'est-à-dire rien de changé.
+   * Sert à l'actualisation périodique de la file des commandes sans retransférer la liste.
+   */
+  async lireSiModifie<T>(url: string, etag: string | null): Promise<{ corps: T | null; etag: string | null }> {
+    const entetes = etag ? new HttpHeaders({ 'If-None-Match': etag }) : undefined;
+    const reponse = await firstValueFrom(this.http.get<T>(url, { headers: entetes, observe: 'response' }));
+    if (reponse.status === 304) return { corps: null, etag };
+    return { corps: reponse.body, etag: reponse.headers.get('ETag') };
+  }
   post<T>(url: string, corps: unknown = {}): Promise<T> {
     return this.appeler(() => firstValueFrom(this.http.post<T>(url, corps)));
+  }
+  put<T>(url: string, corps: unknown): Promise<T> {
+    return this.appeler(() => firstValueFrom(this.http.put<T>(url, corps)));
   }
   patch<T>(url: string, corps: unknown): Promise<T> {
     return this.appeler(() => firstValueFrom(this.http.patch<T>(url, corps)));

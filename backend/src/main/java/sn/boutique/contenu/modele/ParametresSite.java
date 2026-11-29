@@ -131,6 +131,15 @@ public class ParametresSite {
      * Seuls les clients ayant reçu le produit (commande LIVREE) peuvent publier un avis
      * (ADR 0004 §5). Désactivable pour ouvrir les avis à tous les clients connectés.
      */
+    /** Message WhatsApp prérempli du service client ([nom du site], [prenom], [numero]). Jamais exposé au public. */
+    @Column(nullable = false, length = 500)
+    private String messageWhatsappConfirmation =
+            "Bonjour, ici [nom du site], nous vous contactons pour confirmer votre commande n° [numero].";
+
+    /** Adresses (séparées par des virgules) qui reçoivent un e-mail à chaque nouvelle commande. Jamais exposé au public. */
+    @Column(nullable = false, length = 1000)
+    private String emailsNouvellesCommandes = "";
+
     @Column(nullable = false)
     private boolean avisReservesAuxAcheteurs = true;
 

@@ -1,0 +1,10 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${aConfirmer}"><strong>Commande à confirmer par téléphone</strong> : <span th:text="${numero}">CMD-2026-000001</span>, <span th:text="${total}">12 000 FCFA</span>.</p>
+    <p th:if="${!aConfirmer}">Nouvelle commande <strong th:text="${numero}">CMD-2026-000001</strong>, <span th:text="${total}">12 000 FCFA</span>.</p>
+    <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Ouvrir la commande')}"></th:block>
+</div>
+</body>
+</html>

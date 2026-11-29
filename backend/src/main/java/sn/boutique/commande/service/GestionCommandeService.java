@@ -10,11 +10,13 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.modele.Commande;
+import sn.boutique.commande.modele.MotifAnnulation;
 import sn.boutique.commande.modele.Paiement;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.commande.modele.StatutPaiement;
 import sn.boutique.marketing.service.ReservationCodePromo;
 import sn.boutique.noyau.erreur.ConflitException;
+import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.stock.service.StockService;
 
@@ -55,34 +57,48 @@ public class GestionCommandeService {
         }
         commande.changerStatut(StatutCommande.CONFIRMEE, auteur, "Confirmée par téléphone");
         commande.setExpireLe(null);
+        evenements.publishEvent(new CommandeConfirmee(commande.getId()));
         log.info("Commande {} confirmée par {}", numero, auteur);
         return commande;
     }
 
     /**
-     * Annulation (service client, expiration) : stock remis en vente, utilisation du code promo rendue, paiements
-     * en attente abandonnés. Une commande déjà payée ne s'annule pas ici : elle se rembourse (avoir).
+     * Annulation par le service client : stock remis en vente, utilisation du code promo rendue, paiements en attente
+     * abandonnés. Une commande déjà payée ne s'annule pas ici : elle se rembourse (avoir).
      *
-     * @param motif texte libre gardé dans l'historique de la commande
+     * @param motif     motif choisi dans la liste (jamais {@link MotifAnnulation#DELAI_DEPASSE}, réservé au système)
+     * @param precision texte libre, obligatoire pour « Autre »
      */
     @Transactional
-    public Commande annuler(String numero, String auteur, String motif) {
+    public Commande annuler(String numero, String auteur, MotifAnnulation motif, String precision) {
+        if (!motif.manuel()) {
+            throw new RegleMetierException("MOTIF_INVALIDE", "Ce motif est réservé à l'annulation automatique.");
+        }
+        String precisionNettoyee = precision == null || precision.isBlank() ? null : precision.strip();
+        if (motif == MotifAnnulation.AUTRE && precisionNettoyee == null) {
+            throw new RegleMetierException("PRECISION_REQUISE", "Précisez le motif de l'annulation.");
+        }
         Commande commande = verrouiller(numero);
         if (!ANNULABLES.contains(commande.getStatut())) {
             throw new ConflitException("STATUT_INVALIDE", commande.getStatut() == StatutCommande.ANNULEE
                     ? "Cette commande est déjà annulée."
                     : "Cette commande ne peut plus être annulée (statut : %s).".formatted(commande.getStatut()));
         }
-        annulerVerrouillee(commande, auteur, motif);
+        annulerVerrouillee(commande, auteur, motif, precisionNettoyee);
         return commande;
     }
 
-    /** Annulation d'une commande déjà verrouillée et vérifiée (tâche d'expiration). */
+    /** Annulation d'une commande déjà verrouillée et vérifiée (tâche d'expiration : motif {@code DELAI_DEPASSE}). */
     @Transactional
-    public void annulerVerrouillee(Commande commande, String auteur, String motif) {
-        commande.changerStatut(StatutCommande.ANNULEE, auteur, motif);
+    public void annulerVerrouillee(Commande commande, String auteur, MotifAnnulation motif, String precision) {
+        // Annulation automatique : la précision est la phrase exacte (« Paiement non reçu… », « Commande non confirmée… »)
+        String texte = precision == null ? motif.libelle()
+                : motif == MotifAnnulation.DELAI_DEPASSE ? precision : motif.libelle() + " : " + precision;
+        commande.changerStatut(StatutCommande.ANNULEE, auteur, texte);
+        commande.setMotifAnnulation(motif);
+        commande.setPrecisionAnnulation(precision);
         commande.setExpireLe(null);
-        stockService.liberer(commande, auteur, "Commande " + commande.getNumero() + " annulée : " + motif);
+        stockService.liberer(commande, auteur, "Commande " + commande.getNumero() + " annulée : " + texte);
         if (commande.getCodePromo() != null) {
             reservationCodePromo.liberer(commande.getCodePromo());
         }
@@ -91,7 +107,51 @@ public class GestionCommandeService {
                 paiement.setStatut(StatutPaiement.ANNULE);
             }
         }
-        log.info("Commande {} annulée par {} : {}", commande.getNumero(), auteur, motif);
+        evenements.publishEvent(new CommandeAnnulee(commande.getId(), motif, precision, AUTEUR_SYSTEME.equals(auteur)));
+        log.info("Commande {} annulée par {} : {}", commande.getNumero(), auteur, texte);
+    }
+
+    /** Étapes de préparation et d'expédition, dans cet ordre ; on ne revient pas en arrière. */
+    private static final Set<StatutCommande> AVANT_PREPARATION = EnumSet.of(StatutCommande.PAYEE, StatutCommande.CONFIRMEE);
+    private static final Set<StatutCommande> AVANT_EXPEDITION = EnumSet.of(StatutCommande.PAYEE, StatutCommande.CONFIRMEE,
+            StatutCommande.EN_PREPARATION);
+
+    /** La commande (payée, ou confirmée à la livraison) passe en préparation. */
+    @Transactional
+    public Commande preparer(String numero, String auteur) {
+        Commande commande = verrouiller(numero);
+        exiger(commande, AVANT_PREPARATION, "mise en préparation");
+        commande.changerStatut(StatutCommande.EN_PREPARATION, auteur, "Mise en préparation");
+        return commande;
+    }
+
+    /** La commande part : le client à la livraison en est informé. */
+    @Transactional
+    public Commande expedier(String numero, String auteur) {
+        Commande commande = verrouiller(numero);
+        exiger(commande, AVANT_EXPEDITION, "expédition");
+        commande.changerStatut(StatutCommande.EXPEDIEE, auteur, "Expédiée");
+        evenements.publishEvent(new CommandeExpediee(commande.getId()));
+        return commande;
+    }
+
+    private static void exiger(Commande commande, Set<StatutCommande> autorises, String action) {
+        if (!autorises.contains(commande.getStatut())) {
+            throw new ConflitException("STATUT_INVALIDE", "Cette commande ne peut pas passer en %s (statut : %s)."
+                    .formatted(action, commande.getStatut()));
+        }
+    }
+
+    /** La commande part : le client en est informé. */
+    public record CommandeExpediee(long commandeId) {
+    }
+
+    /** Une commande vient d'être annulée : le client en est informé (sauf annulation à sa demande, il le sait). */
+    public record CommandeAnnulee(long commandeId, MotifAnnulation motif, String precision, boolean automatique) {
+    }
+
+    /** Le service client a confirmé une commande à la livraison : le client en est informé. */
+    public record CommandeConfirmee(long commandeId) {
     }
 
     /**

@@ -108,7 +108,7 @@ class GestionCommandeTest extends CommandeTestBase {
         String numero = commandeALaLivraison(variante(10_000, 10), 1, 12_000).path("numero").asString();
 
         admin(numero, "confirmer", acces(utilisateur(Role.CLIENT)), null).andExpect(status().isForbidden());
-        admin(numero, "annuler", acces(utilisateur(Role.CLIENT)), "{\"motif\":\"x\"}")
+        admin(numero, "annuler", acces(utilisateur(Role.CLIENT)), "{\"motif\":\"RUPTURE\"}")
                 .andExpect(status().isForbidden());
         mockMvc.perform(get("/api/admin/commandes").header(HttpHeaders.AUTHORIZATION, acces(utilisateur(Role.CLIENT))))
                 .andExpect(status().isForbidden());
@@ -133,7 +133,7 @@ class GestionCommandeTest extends CommandeTestBase {
         assertThat(compter("select nombre_utilisations from code_promo where code = ?", code)).isEqualTo(1);
         var agent = utilisateur(Role.SERVICE_CLIENT);
 
-        admin(numero, "annuler", acces(agent), "{\"motif\":\"Client injoignable\"}")
+        admin(numero, "annuler", acces(agent), "{\"motif\":\"CLIENT_INJOIGNABLE\"}")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.statut").value("ANNULEE"));
 
         assertThat(statut(numero)).isEqualTo("ANNULEE");
@@ -152,7 +152,7 @@ class GestionCommandeTest extends CommandeTestBase {
                 """, numero)).isEqualTo(1);
 
         // Pas de seconde libération du stock ni du code promo, et plus de confirmation possible
-        admin(numero, "annuler", acces(agent), "{\"motif\":\"Encore\"}").andExpect(status().isConflict())
+        admin(numero, "annuler", acces(agent), "{\"motif\":\"RUPTURE\"}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STATUT_INVALIDE"));
         admin(numero, "confirmer", acces(agent), null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("annulée")));
@@ -167,11 +167,15 @@ class GestionCommandeTest extends CommandeTestBase {
         var agent = utilisateur(Role.SERVICE_CLIENT);
 
         admin(numero, "annuler", acces(agent), "{\"motif\":\"\"}").andExpect(status().isBadRequest());
+        admin(numero, "annuler", acces(agent), "{\"motif\":\"AUTRE\"}").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRECISION_REQUISE"));
+        admin(numero, "annuler", acces(agent), "{\"motif\":\"DELAI_DEPASSE\"}").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("MOTIF_INVALIDE"));
         admin(numero, "annuler", acces(agent), "{}").andExpect(status().isBadRequest());
 
         // Une commande réglée se rembourse (avoir), elle ne s'annule pas ici
         jdbc.sql("update commande set statut = 'PAYEE', expire_le = null where numero = :n").param("n", numero).update();
-        admin(numero, "annuler", acces(agent), "{\"motif\":\"Erreur\"}").andExpect(status().isConflict())
+        admin(numero, "annuler", acces(agent), "{\"motif\":\"RUPTURE\"}").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STATUT_INVALIDE"));
         assertThat(stock(variante)).isEqualTo(9);
     }

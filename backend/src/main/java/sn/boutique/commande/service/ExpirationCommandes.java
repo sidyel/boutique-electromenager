@@ -14,6 +14,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.modele.Commande;
+import sn.boutique.commande.modele.MotifAnnulation;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.commande.paiement.ConfirmationPaiementService;
 import sn.boutique.commande.paiement.PaiementIndisponibleException;
@@ -133,7 +134,7 @@ public class ExpirationCommandes {
         String motif = commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT
                 ? "Paiement non reçu dans le délai : réservation expirée"
                 : "Commande non confirmée par téléphone dans le délai : réservation expirée";
-        gestion.annulerVerrouillee(commande, GestionCommandeService.AUTEUR_SYSTEME, motif);
+        gestion.annulerVerrouillee(commande, GestionCommandeService.AUTEUR_SYSTEME, MotifAnnulation.DELAI_DEPASSE, motif);
         return true;
     }
 

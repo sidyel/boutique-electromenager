@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p>Votre commande <strong th:text="${numero}">CMD-2026-000001</strong> est <strong th:text="${statut}">confirmée</strong>.</p>
+    <p th:text="${detail}">Détail</p>
+    <p>Montant de la commande : <strong th:text="${total}">12 000 FCFA</strong>.</p>
+</div>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { SeoService } from '../../noyau/seo/seo.service';
 
@@ -7,11 +8,12 @@ import { SeoService } from '../../noyau/seo/seo.service';
  */
 @Component({
   selector: 'bi-tableau-de-bord',
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <section class="conteneur tableau-de-bord">
       <h1>Administration</h1>
-      <p>Vous êtes connecté. Les écrans de gestion arrivent par étapes (commandes, produits, clients).</p>
+      <p><a routerLink="/admin/commandes/a-confirmer">Commandes à confirmer</a> · <a routerLink="/admin/commandes">Toutes les commandes</a></p>
     </section>
   `,
   styles: `

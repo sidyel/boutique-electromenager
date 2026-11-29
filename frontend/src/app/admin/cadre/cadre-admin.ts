@@ -18,12 +18,15 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
   styleUrl: '../admin.scss',
   styles: `
     .cadre__barre { background: var(--couleur-sombre); color: var(--couleur-surface); }
-    .cadre__nav { display: flex; flex-wrap: wrap; gap: var(--espace-1); align-items: center; padding-block: var(--espace-2); }
+    .cadre__nav { display: flex; flex-wrap: nowrap; gap: var(--espace-1); align-items: center; padding-block: var(--espace-1); overflow-x: auto; scrollbar-width: none; }
+    .cadre__nav > * { flex: none; white-space: nowrap; }
+    .cadre__resume { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
     .cadre__lien { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: var(--espace-3); color: inherit; text-decoration: none; border-radius: var(--rayon-sm); }
     .cadre__lien.actif { background: var(--couleur-accent); }
     .cadre__espace { flex: 1; }
     .cadre__sortie { color: inherit; border-color: currentColor; }
-    .cadre__alertes { display: flex; flex-direction: column; gap: var(--espace-2); padding-block: var(--espace-3) 0; }
+    .cadre__alertes { padding-block: var(--espace-1) 0; }
+    .cadre__alertes .adm-alerte { margin-block: var(--espace-2); }
     .cadre__fenetre { position: fixed; inset: 0; z-index: var(--z-modale, 100); display: grid; place-items: center; padding: var(--espace-4); background: rgb(0 0 0 / 0.5); }
     .cadre__boite { width: min(24rem, 100%); }
   `,
@@ -31,6 +34,12 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
     <header class="cadre__barre">
       <nav class="conteneur cadre__nav" aria-label="Administration">
         <a class="cadre__lien" routerLink="/admin" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Tableau de bord</a>
+        <a class="cadre__lien" routerLink="/admin/commandes/a-confirmer" routerLinkActive="actif">À confirmer</a>
+        <a class="cadre__lien" routerLink="/admin/commandes" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Commandes</a>
+        @if (administration()) {
+          <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
+          <a class="cadre__lien" routerLink="/admin/reglages-commandes" routerLinkActive="actif">Réglages</a>
+        }
         @if (estSuperAdmin()) {
           <a class="cadre__lien" routerLink="/admin/utilisateurs" routerLinkActive="actif">Équipe</a>
           <a class="cadre__lien" routerLink="/admin/journal" routerLinkActive="actif">Journal</a>
@@ -42,11 +51,12 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
     </header>
 
     @if (avertissements().length) {
-      <div class="conteneur cadre__alertes">
+      <details class="conteneur cadre__alertes">
+        <summary class="cadre__resume">{{ avertissements().length }} avertissement(s) de sécurité</summary>
         @for (a of avertissements(); track a.code) {
           <p class="adm-alerte" role="status">{{ a.message }}</p>
         }
-      </div>
+      </details>
     }
 
     <router-outlet />
@@ -76,6 +86,7 @@ export class CadreAdmin implements OnInit {
   protected readonly moi = signal<Moi | null>(null);
   protected readonly avertissements = computed(() => this.moi()?.avertissements ?? []);
   protected readonly estSuperAdmin = computed(() => this.session.utilisateur()?.role === 'SUPER_ADMIN');
+  protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
   protected readonly erreur = signal<string | null>(null);
   protected readonly envoi = signal(false);
   protected code = '';

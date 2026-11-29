@@ -1,6 +1,8 @@
 package sn.boutique.commande.depot;
 
 import java.util.Optional;
+import java.util.List;
+import java.time.Instant;
 
 import jakarta.persistence.LockModeType;
 
@@ -41,6 +43,28 @@ public interface CommandeDepot extends JpaRepository<Commande, Long> {
                                                         StatutCommande statut);
 
     Page<Commande> findByStatutOrderByDateCreationAsc(StatutCommande statut, Pageable pageable);
+
+    /** Autres commandes du même numéro de téléphone (repérer les fausses commandes), les plus récentes d'abord. */
+    @Query("select c from Commande c where c.telephoneClient = :telephone and c.numero <> :numero "
+            + "order by c.dateCreation desc")
+    List<Commande> autresCommandesDuTelephone(String telephone, String numero, Pageable pageable);
+
+    /** Répartition (statut, motif d'annulation) des autres commandes de ce numéro. */
+    @Query("select c.statut, c.motifAnnulation, count(c) from Commande c where c.telephoneClient = :telephone "
+            + "and c.numero <> :numero group by c.statut, c.motifAnnulation")
+    List<Object[]> repartitionDuTelephone(String telephone, String numero);
+
+    /** Prochaine commande à confirmer après celle-ci (la plus ancienne d'abord). */
+    List<Commande> findByStatutAndNumeroNotOrderByDateCreationAsc(StatutCommande statut, String numero, Pageable pageable);
+
+    /** Signature de la file d'un statut : change dès qu'une commande y entre, en sort ou y est modifiée. */
+    @Query("select count(c), max(c.dateModification) from Commande c where c.statut = :statut")
+    List<Object[]> signatureDuStatut(StatutCommande statut);
+
+    /** Annulations par motif (statistiques du service client). */
+    @Query("select c.motifAnnulation, count(c) from Commande c where c.statut = 'ANNULEE' and c.motifAnnulation is not null "
+            + "and c.dateCreation >= :depuis group by c.motifAnnulation")
+    List<Object[]> annulationsParMotif(Instant depuis);
 
     /** Prochaine valeur du compteur des numéros de commande (voir NumeroCommande). */
     @Query(value = "select nextval('sequence_numero_commande')", nativeQuery = true)
