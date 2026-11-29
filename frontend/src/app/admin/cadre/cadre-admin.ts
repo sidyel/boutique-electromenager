@@ -22,6 +22,7 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
     .cadre__lien { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: var(--espace-3); color: inherit; text-decoration: none; border-radius: var(--rayon-sm); }
     .cadre__lien.actif { background: var(--couleur-accent); }
     .cadre__espace { flex: 1; }
+    .cadre__sortie { color: inherit; border-color: currentColor; }
     .cadre__alertes { display: flex; flex-direction: column; gap: var(--espace-2); padding-block: var(--espace-3) 0; }
     .cadre__fenetre { position: fixed; inset: 0; z-index: var(--z-modale, 100); display: grid; place-items: center; padding: var(--espace-4); background: rgb(0 0 0 / 0.5); }
     .cadre__boite { width: min(24rem, 100%); }
@@ -36,7 +37,7 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
         }
         <span class="cadre__espace"></span>
         <a class="cadre__lien" routerLink="/admin/mon-compte" routerLinkActive="actif">Mon compte</a>
-        <button biBouton type="button" variante="fantome" (click)="deconnecter()">Se déconnecter</button>
+        <button biBouton type="button" variante="contour" class="cadre__sortie" (click)="deconnecter()">Se déconnecter</button>
       </nav>
     </header>
 

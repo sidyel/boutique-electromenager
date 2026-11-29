@@ -47,6 +47,19 @@ class JetonSuiviTest extends CommandeTestBase {
                 .andExpect(status().is(accessible ? 200 : 404));
     }
 
+    /** Attend (au plus 10 s) un envoi à ce numéro dont le message contient le texte donné. */
+    private FauxNotificationClient.Envoi attendreEnvoiContenant(String telephone, String texte) throws InterruptedException {
+        for (int i = 0; i < 100; i++) {
+            var trouve = notifications.envois().stream()
+                    .filter(e -> e.telephone().equals(telephone) && e.message().contains(texte)).findFirst();
+            if (trouve.isPresent()) {
+                return trouve.get();
+            }
+            Thread.sleep(100);
+        }
+        throw new AssertionError("Aucun envoi à " + telephone + " ne contient le texte attendu");
+    }
+
     private FauxNotificationClient.Envoi attendreEnvoi(String telephone, int rang) throws InterruptedException {
         for (int i = 0; i < 100; i++) {
             var envois = notifications.envois().stream().filter(e -> e.telephone().equals(telephone)).toList();
@@ -95,7 +108,9 @@ class JetonSuiviTest extends CommandeTestBase {
         suiviAccessible(ancien, false);
         suiviAccessible(nouveau, true);
         // Le client reçoit le nouveau lien : l'ancien, déjà envoyé, ne fonctionne plus
-        assertThat(attendreEnvoi("+221" + tel, 2).message()).contains(nouveau);
+        // Les envois partent en asynchrone : leur ordre d'arrivée n'est pas garanti, on attend donc le message qui porte le
+        // nouveau lien (condition bornée), sans supposer son rang
+        assertThat(attendreEnvoiContenant("+221" + tel, nouveau).message()).contains(nouveau);
     }
 
     @Test

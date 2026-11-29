@@ -107,6 +107,37 @@
   }
 }
 
+// Petit écran : chaque ligne devient une fiche (libellé de colonne devant chaque valeur), sans défilement horizontal
+@media (max-width: 47.99rem) {
+  .adm-tableau--fiches {
+    thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    tr {
+      display: block;
+      padding-block: var(--espace-3);
+      border-bottom: 1px solid var(--couleur-bordure);
+    }
+
+    td {
+      display: block;
+      padding: var(--espace-1) 0;
+      border: 0;
+      overflow-wrap: anywhere;
+    }
+
+    td[data-libelle]::before {
+      content: attr(data-libelle) ' : ';
+      font-weight: 600;
+    }
+  }
+}
+
 .adm-mono {
   font-family: var(--police-mono);
 }

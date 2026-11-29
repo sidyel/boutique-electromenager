@@ -50,24 +50,24 @@ interface CompteEquipe {
       </form>
 
       <div class="adm-tableau-conteneur">
-        <table class="adm-tableau">
+        <table class="adm-tableau adm-tableau--fiches">
           <thead><tr><th>Compte</th><th>Rôle</th><th>État</th><th>Actions</th></tr></thead>
           <tbody>
             @for (c of comptes(); track c.id) {
               <tr>
-                <td>{{ c.prenom }} {{ c.nom }}<br /><span class="adm-mono">{{ c.email }}</span></td>
-                <td>
+                <td data-libelle="Compte">{{ c.prenom }} {{ c.nom }}<br /><span class="adm-mono">{{ c.email }}</span></td>
+                <td data-libelle="Rôle">
                   <select class="adm-saisie" [attr.aria-label]="'Rôle de ' + c.email" [ngModel]="c.role" (ngModelChange)="changerRole(c, $event)">
                     @for (r of roles; track r) { <option [value]="r">{{ libelle(r) }}</option> }
                   </select>
                 </td>
-                <td>
+                <td data-libelle="État">
                   {{ c.actif ? 'Actif' : 'Désactivé' }}
                   @if (c.invitationEnAttente) { · invitation en attente }
                   @else if (!c.secondFacteurActif) { · double authentification à activer }
                   @else { · {{ c.codesSecoursRestants }} codes de secours }
                 </td>
-                <td>
+                <td data-libelle="Actions">
                   <div class="adm-actions">
                     @if (c.invitationEnAttente) {
                       <button biBouton type="button" variante="secondaire" taille="sm" (click)="agir(c, 'renvoyer-invitation', 'Invitation renvoyée.')">Renvoyer</button>

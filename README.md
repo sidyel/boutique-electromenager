@@ -82,6 +82,13 @@ Revenir en HTTP simple : relancer la même commande sans `NGINX_MODE` ni `URL_SI
 Seuls les chemins du certificat changent selon l'environnement (`NGINX_DOSSIER_CERTIFICATS`,
 `NGINX_CERTIFICAT`, `NGINX_CLE_CERTIFICAT`) : Let's Encrypt en production (phase 9).
 
+## Clé de chiffrement de l'administration (`ADMIN_CLE_CHIFFREMENT`)
+
+> **À sauvegarder HORS du serveur** (gestionnaire de mots de passe). Cette clé chiffre les secrets de double authentification de
+> l'équipe. **Si elle est perdue, tous les secrets TOTP deviennent illisibles : toute l'équipe doit se réinscrire** (procédure
+> SQL du runbook, qui exige un accès direct à la base). Sans clé, le backend refuse de démarrer.
+> Génération : `openssl rand -base64 32`. Rotation : ADR 0009 §3 (`ADMIN_CLE_CHIFFREMENT_PRECEDENTE`).
+
 ## Tests
 
 ```bash

@@ -47,16 +47,16 @@ interface PageJournal {
       </form>
       @if (erreur()) { <p class="adm-erreur" role="alert">{{ erreur() }}</p> }
       <div class="adm-tableau-conteneur">
-        <table class="adm-tableau">
+        <table class="adm-tableau adm-tableau--fiches">
           <thead><tr><th>Date</th><th>Auteur</th><th>Action</th><th>Objet</th><th>Détail</th></tr></thead>
           <tbody>
             @for (l of page()?.lignes ?? []; track l.id) {
               <tr>
-                <td class="adm-mono">{{ l.date | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
-                <td>{{ l.utilisateurEmail }}<br /><small>{{ l.role }} · {{ l.adresseIp }}</small></td>
-                <td class="adm-mono">{{ l.action }}</td>
-                <td>{{ l.entiteType }} {{ l.entiteId }}</td>
-                <td>
+                <td class="adm-mono" data-libelle="Date">{{ l.date | date: 'dd/MM/yyyy HH:mm:ss' }}</td>
+                <td data-libelle="Auteur">{{ l.utilisateurEmail }}<br /><small>{{ l.role }} · {{ l.adresseIp }}</small></td>
+                <td class="adm-mono" data-libelle="Action">{{ l.action }}</td>
+                <td data-libelle="Objet">{{ l.entiteType }} {{ l.entiteId }}</td>
+                <td data-libelle="Détail">
                   @if (l.generique) { <small>{{ l.methode }} {{ l.chemin }} → {{ l.statutHttp }}</small> }
                   @if (l.avant || l.apres) { <small class="adm-mono">{{ l.avant }} → {{ l.apres }}</small> }
                   @if (l.details) { <small class="adm-mono">{{ l.details }}</small> }
