@@ -74,7 +74,7 @@ class SecondFacteurTest extends AuthentificationTestBase {
     void leJetonDEtapeNEstPasUnJetonDAcces() throws Exception {
         Utilisateur u = compte(Role.ADMIN, true);
         String jeton = jetonEtape(u.getEmail());
-        mockMvc.perform(get("/api/admin/produits").header(HttpHeaders.AUTHORIZATION, "Bearer " + jeton))
+        mockMvc.perform(get("/api/admin/route-inexistante").header(HttpHeaders.AUTHORIZATION, "Bearer " + jeton))
                 .andExpect(status().isUnauthorized());
         profil(jeton).andExpect(status().isUnauthorized());
     }
@@ -181,7 +181,7 @@ class SecondFacteurTest extends AuthentificationTestBase {
         MvcResult session = verifierSecondFacteur(jetonEtape(u.getEmail()), codeTotp())
                 .andExpect(status().isOk()).andReturn();
         assertThat(setCookie(session)).contains("Max-Age=43200");
-        mockMvc.perform(get("/api/admin/produits").header(HttpHeaders.AUTHORIZATION, "Bearer " + jetonAcces(session)))
+        mockMvc.perform(get("/api/admin/route-inexistante").header(HttpHeaders.AUTHORIZATION, "Bearer " + jetonAcces(session)))
                 .andExpect(status().isNotFound());
     }
 

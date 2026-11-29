@@ -177,3 +177,15 @@
     border: 0;
   }
 }
+
+/* Bouton d'apparence de lien (actions de tableau) : zone tactile d'au moins 44 px. */
+.adm-lien {
+  min-height: 2.75rem;
+  padding: 0 var(--espace-2);
+  border: 0;
+  background: none;
+  color: var(--couleur-accent);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

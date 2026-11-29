@@ -1,6 +1,5 @@
 package sn.boutique.catalogue.service;
 
-import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.text.Normalizer;
@@ -73,7 +72,6 @@ public class ImportCatalogueService {
             "description_courte", "description_longue", "meta_titre", "meta_description");
     static final Set<String> COLONNES_VARIANTE = Set.of("libelle_variante", "attributs", "prix", "prix_barre",
             "poids_grammes", "quantite_max", "seuil_alerte", "variante_active");
-    private static final Set<String> COLONNES_PRIX = Set.of("prix", "prix_barre", "variante_active");
     private static final Set<String> COLONNES_IGNOREES = Set.of("stock", "publie");
     static final String PREFIXE_CARACTERISTIQUE = "car_";
     private static final long PRIX_MAX = 1_000_000_000L;
@@ -703,12 +701,4 @@ public class ImportCatalogueService {
             throw new IllegalStateException(e);
         }
     }
-
-    /** Pour le contrôleur : texte d'un nom de fichier sans donnée de chemin. */
-    static String nomSur(String nom) {
-        return nom == null ? "" : nom.replaceAll("[^A-Za-z0-9._-]", "_");
-    }
-
-    @SuppressWarnings("unused")
-    private static final Set<String> RESERVES = COLONNES_PRIX;
 }

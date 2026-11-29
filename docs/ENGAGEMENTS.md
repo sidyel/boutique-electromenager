@@ -145,15 +145,18 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] 6b — Réauthentification TOTP aussi pour : marquage « remboursé » (**fait en 6b**), avoirs et retours clients, exports de données clients,
   réglages de paiement (annoter `@ReauthentificationRequise` et compléter `MatriceAdministrationTest`). — *ADR 0009 §8*
 - [x] 6b — Notifier le client (e-mail + NotificationClient) à la confirmation d'une commande à la livraison et à l'annulation (avec motif). — *décision 6a*
-- [ ] Supprimer un produit déjà commandé = **désactiver** (`200 {"action":"DESACTIVE"}`, sinon `204`) ; même
-  règle pour une variante (`existsByVarianteId`, attention à `orphanRemoval`) ; test des deux chemins.
-  — *ADR 0004 §1, bilan 1*
-- [ ] « Retirer un produit » (`Produit.retirer`, choix du remplaçant) distinct de « masquer » (`actif=false`) :
-  retiré = 301 vers le successeur ou 410, masqué = 404. — *ADR 0007 §4, bilan 3*
+- [x] Supprimer un produit déjà commandé : **refusé** (409 `PRODUIT_DEJA_COMMANDE`, on le retire à la place) ; un produit jamais
+  commandé se supprime définitivement (médias Cloudinary compris, code TOTP). — *ADR 0004 §1* — **fait en 6c** (décision : refus
+  plutôt que désactivation silencieuse).
+- [ ] Supprimer une **variante** (même règle : refus si commandée, sinon suppression) : pas d'écran ni de route en 6c ; on désactive
+  la variante. — *ADR 0004 §1*
+- [x] « Retirer un produit » (`Produit.retirer`, choix du remplaçant) distinct de « masquer » (`actif=false`) :
+  retiré = 301 vers le successeur ou 410, masqué = 404. — *ADR 0007 §4, bilan 3* — **fait en 6c** (API et bouton ; le choix du
+  remplaçant par l'écran reste à ajouter, l'API l'accepte déjà).
 - [ ] Saisie de la politique de retour et de l'adresse de la boutique physique (`ParametresSite`, V15).
   — *ADR 0007 §6, bilan 3*
-- [ ] Formulaires : texte alternatif prérempli par la suggestion, avertissements de format des bannières,
-  rattachement des images aux bannières, suppression d'une variante. — *ADR 0005, bilan 2*
+- [ ] Formulaires : avertissements de format des bannières, rattachement des images aux bannières. — *ADR 0005, bilan 2*
+  (texte alternatif prérempli : **fait en 6c** pour les photos produit ; suppression d'une variante : voir plus haut)
 - [ ] Formulaires des promesses commerciales (`messageBarreSuperieure`, `elementsConfiance`). — *ADR 0004 §6*
 - [ ] Renommer `CatalogueModifie` (il vide aussi le cache des paramètres). — *bilan 2*
 - [ ] Back-office des commandes : liste et détail (`/api/admin/commandes` ne propose aujourd'hui que la file
@@ -161,6 +164,27 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Saisie des réglages de commande dans `ParametresSite` : paiement à la livraison (activé, plafond,
   commandes non confirmées par numéro, délai d'annulation), délai du paiement mobile, quantité maximale par ligne
   (et `quantite_max` par variante). — *décisions 5 et 6 du plan de la phase 4, ADR 0008*
+
+### Ajoutés pendant la 6c (produits et médias)
+
+- [ ] 6c — **Vidéos envoyées directement à Cloudinary** (signature puis déclaration) : l'API existe, l'écran des photos ne propose
+  que les images et les liens YouTube. À ajouter avant la validation de la 6c si la boutique filme ses produits.
+- [ ] 6c — Choix du **produit remplaçant** dans la fenêtre « Retirer du catalogue » (l'API accepte `remplacantId`).
+- [ ] 6c — La liste ne distingue pas un **brouillon** d'un produit **masqué** (même état en base : `actif = false`). Ajouter un
+  indicateur « jamais publié » (variante `deja_publiee`) si l'équipe en a besoin.
+- [ ] 6c — **Import CSV : pas de code TOTP à l'application** (l'aperçu est obligatoire et lié au fichier par empreinte ; les prix ne
+  passent que pour l'administration). À durcir (`@ReauthentificationRequise` sur `/import/appliquer`) si l'équipe grandit.
+- [ ] 6c — Import CSV : la création de variante et le changement de prix sont **réservés à l'administration** ; un
+  GESTIONNAIRE_STOCK importe seulement les textes, caractéristiques, GTIN/MPN et renommages de SKU autorisés.
+- [ ] 6c — Réglages : `boutique.import-catalogue.*` (5 Mo, 2 000 lignes, 20 000 lignes d'export) et `NGINX_TAILLE_MAX_IMPORT`
+  (6 m, marge d'encodage multipart). Les deux limites doivent rester cohérentes si on les change.
+- [ ] 6c — Éditeur de description : `document.execCommand` (déprécié mais pris en charge partout). À remplacer si un navigateur le
+  retire ; le serveur nettoie de toute façon le HTML (OWASP).
+- [ ] 6c — **Captures et mesures mobiles** (`infra/scripts/captures/parcours-produits.mjs` : 360, 390, 768, 1440 px, débordement,
+  zones tactiles, champs en 16 px) à exécuter contre la pile locale avant la validation.
+- [ ] 6c — Lignes de journal détaillées pour les **médias produit** (toujours la ligne générique) ; celles des produits et variantes
+  (avant/après) sont faites.
+- [ ] 6d — Le **stock** n'est pas modifiable dans la fiche produit (422 `STOCK_NON_MODIFIABLE`) : passe par les mouvements de stock.
 
 ## Phase 7 — flux produits, Merchant Center, Meta
 

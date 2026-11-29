@@ -37,6 +37,31 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./commandes/commande-detail').then((m) => m.CommandeDetail),
       },
       {
+        path: 'produits',
+        canActivate: [gardeRoles('GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./produits/produits').then((m) => m.ProduitsAdmin),
+      },
+      {
+        path: 'produits/nouveau',
+        canActivate: [gardeRoles('GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./produits/fiche-produit-admin').then((m) => m.FicheProduitAdmin),
+      },
+      {
+        path: 'produits/import',
+        canActivate: [gardeRoles('GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./produits/import-catalogue').then((m) => m.ImportCatalogue),
+      },
+      {
+        path: 'produits/:id/medias',
+        canActivate: [gardeRoles('GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./produits/medias-produit-admin').then((m) => m.MediasProduitAdmin),
+      },
+      {
+        path: 'produits/:id',
+        canActivate: [gardeRoles('GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./produits/fiche-produit-admin').then((m) => m.FicheProduitAdmin),
+      },
+      {
         path: 'paiements',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./commandes/paiements-a-rembourser').then((m) => m.PaiementsARembourser),

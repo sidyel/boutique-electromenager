@@ -36,6 +36,9 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
         <a class="cadre__lien" routerLink="/admin" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Tableau de bord</a>
         <a class="cadre__lien" routerLink="/admin/commandes/a-confirmer" routerLinkActive="actif">À confirmer</a>
         <a class="cadre__lien" routerLink="/admin/commandes" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Commandes</a>
+        @if (gestionCatalogue()) {
+          <a class="cadre__lien" routerLink="/admin/produits" routerLinkActive="actif">Produits</a>
+        }
         @if (administration()) {
           <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
@@ -90,6 +93,9 @@ export class CadreAdmin implements OnInit {
   protected readonly avertissements = computed(() => this.moi()?.avertissements ?? []);
   protected readonly estSuperAdmin = computed(() => this.session.utilisateur()?.role === 'SUPER_ADMIN');
   protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
+  protected readonly gestionCatalogue = computed(() =>
+    ['GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''),
+  );
   protected readonly erreur = signal<string | null>(null);
   protected readonly envoi = signal(false);
   protected code = '';

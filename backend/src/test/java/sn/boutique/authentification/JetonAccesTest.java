@@ -73,18 +73,18 @@ class JetonAccesTest extends AuthentificationTestBase {
 
     @Test
     void lAdministrationEstReserveeAuxRolesInternes() throws Exception {
-        mockMvc.perform(get("/api/admin/produits"))
+        mockMvc.perform(get("/api/admin/route-inexistante"))
                 .andExpect(status().isUnauthorized());
 
         MvcResult client = creerEtConnecter(Role.CLIENT);
-        mockMvc.perform(get("/api/admin/produits").header(HttpHeaders.AUTHORIZATION, "Bearer " + jetonAcces(client)))
+        mockMvc.perform(get("/api/admin/route-inexistante").header(HttpHeaders.AUTHORIZATION, "Bearer " + jetonAcces(client)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ACCES_REFUSE"));
 
-        // Rôle interne : l'accès est autorisé (404 car la route n'existe pas encore)
+        // Rôle interne : l'accès est autorisé (404 : la route sondée n'existe pas)
         for (Role role : List.of(Role.SERVICE_CLIENT, Role.ADMIN)) {
             MvcResult interne = creerEtConnecter(role);
-            mockMvc.perform(get("/api/admin/produits").header(HttpHeaders.AUTHORIZATION, "Bearer " + jetonAcces(interne)))
+            mockMvc.perform(get("/api/admin/route-inexistante").header(HttpHeaders.AUTHORIZATION, "Bearer " + jetonAcces(interne)))
                     .andExpect(status().isNotFound());
         }
     }

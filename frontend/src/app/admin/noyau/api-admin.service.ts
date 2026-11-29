@@ -69,6 +69,10 @@ export class ApiAdminService {
   patch<T>(url: string, corps: unknown): Promise<T> {
     return this.appeler(() => firstValueFrom(this.http.patch<T>(url, corps)));
   }
+  /** Suppression (code TOTP demandé si la route l'exige). */
+  supprimer<T = void>(url: string): Promise<T> {
+    return this.appeler(() => firstValueFrom(this.http.delete<T>(url)));
+  }
 
   /**
    * Télécharge un fichier (PDF, CSV) avec le jeton d'accès, puis le propose à l'enregistrement. Une route qui exige un code
