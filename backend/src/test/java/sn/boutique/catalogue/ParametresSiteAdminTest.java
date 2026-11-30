@@ -88,6 +88,50 @@ class ParametresSiteAdminTest extends CatalogueTestBase {
         assertThat(trouve).isTrue();
     }
 
+    private static final String[] PAGES_LEGALES = {"cgv", "mentions-legales", "confidentialite", "livraison", "retours-garantie"};
+
+    private String messagePagesLegales() throws Exception {
+        for (JsonNode point : lire().get("preparation")) {
+            if ("PAGES_LEGALES".equals(point.get("code").asString())) {
+                assertThat(point.get("gravite").asString()).isEqualTo("BLOQUANT");
+                assertThat(point.get("section").asString()).isEqualTo("pages");
+                return point.get("message").asString();
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void lesPagesLegalesNonRelues_ouAbsentes_restentBloquantesJusquAuMarquageCommeRelues() throws Exception {
+        jdbc.sql("delete from page_statique where slug in ('cgv', 'mentions-legales', 'confidentialite', 'livraison', 'retours-garantie')").update();
+        try {
+            // Aucune page : les cinq sont à reprendre
+            assertThat(messagePagesLegales()).contains("Conditions générales de vente", "Mentions légales", "Livraison");
+            for (String slug : PAGES_LEGALES) {
+                appel(post("/api/admin/pages/modeles/" + slug), null, "ADMIN").andExpect(status().isCreated());
+            }
+            // Créées depuis le modèle : brouillon « à relire » avec le bandeau du juriste
+            assertThat(messagePagesLegales()).contains("Retours et garantie");
+            // Relues et publiées, sauf une qui garde le bandeau du modèle
+            jdbc.sql("update page_statique set publiee = true, a_relire = false, contenu = '<p>Texte relu.</p>' where slug in "
+                    + "('cgv', 'mentions-legales', 'confidentialite', 'livraison')").update();
+            String reste = messagePagesLegales();
+            assertThat(reste).contains("Retours et garantie").doesNotContain("Livraison").doesNotContain("Conditions générales");
+            // Une page relue mais encore marquée « à relire » reste signalée
+            jdbc.sql("update page_statique set publiee = true, a_relire = false, contenu = '<p>Relu</p>' where slug = 'retours-garantie'").update();
+            jdbc.sql("update page_statique set a_relire = true where slug = 'cgv'").update();
+            assertThat(messagePagesLegales()).contains("Conditions générales de vente").doesNotContain("Mentions légales");
+            // Tout est relu et publié : le point disparaît
+            jdbc.sql("update page_statique set a_relire = false where slug = 'cgv'").update();
+            assertThat(messagePagesLegales()).isNull();
+            // Dépubliée : de nouveau signalée
+            jdbc.sql("update page_statique set publiee = false where slug = 'livraison'").update();
+            assertThat(messagePagesLegales()).contains("Livraison");
+        } finally {
+            jdbc.sql("delete from page_statique where slug in ('cgv', 'mentions-legales', 'confidentialite', 'livraison', 'retours-garantie')").update();
+        }
+    }
+
     // ------------------------------------------------------------------------------------------ coordonnées
 
     @Test

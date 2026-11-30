@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.catalogue.dto.PageReponse;
+import sn.boutique.relationclient.dto.RelationClient.CommandeSav;
 import sn.boutique.relationclient.dto.RelationClient.CreationSavRequete;
 import sn.boutique.relationclient.dto.RelationClient.MessageSavRequete;
 import sn.boutique.relationclient.dto.RelationClient.PhotoSav;
@@ -47,6 +49,12 @@ public class AdminSavControleur {
                                                         @RequestParam(defaultValue = "1") int page,
                                                         @RequestParam(defaultValue = "20") int taille) {
         return sansCache(sav.lister(statut, q, Math.max(page, 1), Math.clamp(taille, 1, TAILLE_MAX)));
+    }
+
+    /** Commandes à proposer pour saisir une demande : recherche par numéro (CMD-…), téléphone ou nom. */
+    @GetMapping("/commandes")
+    public ResponseEntity<java.util.List<CommandeSav>> chercherCommandes(@RequestParam String q) {
+        return sansCache(sav.chercherCommandes(q));
     }
 
     @GetMapping("/{id}")
@@ -83,6 +91,15 @@ public class AdminSavControleur {
         PhotoSav photo = sav.ajouterPhoto(id, fichier);
         journal.enregistrer("SAV_PHOTO_AJOUTEE", "DemandeSav", id, null, Map.of("photos", photo.total()));
         return ResponseEntity.status(HttpStatus.CREATED).cacheControl(CacheControl.noStore()).body(photo);
+    }
+
+    /** Retire une photo (le fichier est aussi supprimé du stockage) ; journalisé. */
+    @Transactional
+    @DeleteMapping("/{id}/photos")
+    public ResponseEntity<PhotoSav> retirerPhoto(@PathVariable Long id, @RequestParam String url) {
+        PhotoSav restant = sav.retirerPhoto(id, url);
+        journal.enregistrer("SAV_PHOTO_RETIREE", "DemandeSav", id, Map.of("photo", url), Map.of("photos", restant.total()));
+        return sansCache(restant);
     }
 
     private ResponseEntity<SavDetail> journaliser(String action, Long id, Resultat resultat) {

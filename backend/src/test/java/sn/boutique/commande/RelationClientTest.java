@@ -19,6 +19,11 @@ import sn.boutique.compte.modele.Role;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.support.FabriqueCatalogue;
 import sn.boutique.media.ImagesDeTest;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import sn.boutique.support.ClientMailpit;
+import sn.boutique.support.FauxNotificationClient;
+import sn.boutique.support.FauxStockageMedia;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -27,6 +32,12 @@ import tools.jackson.databind.JsonNode;
  * au nom d'un client, messages, statuts, photos) et journal des conversions en lecture seule.
  */
 class RelationClientTest extends CommandeTestBase {
+
+    @Value("${test.mailpit.url}")
+    private String urlMailpit;
+
+    @Autowired
+    FauxStockageMedia stockage;
 
     private static final AtomicLong COMPTEUR = new AtomicLong(System.nanoTime() % 1_000_000);
 
@@ -355,6 +366,128 @@ class RelationClientTest extends CommandeTestBase {
     private ResultActions envoyerPhoto(long id, String acces, byte[] image) throws Exception {
         return mockMvc.perform(multipart("/api/admin/sav/" + id + "/photos").file(new MockMultipartFile("fichier", "photo.png", "image/png", image))
                 .header("Authorization", acces).header("Origin", proprietes.urlSiteSansBarre()));
+    }
+
+    @Test
+    void uneReponseVisibleEstEnvoyeeParEmailAuClientMaisJamaisUneNoteInterne() throws Exception {
+        ClientMailpit mailpit = new ClientMailpit(urlMailpit);
+        String admin = equipe(Role.SERVICE_CLIENT);
+        long[] c = commandeAvecStatut("LIVREE");
+        String email = "sav-" + COMPTEUR.incrementAndGet() + "@exemple.sn";
+        jdbc.sql("update commande set email_client = :e where id = :id").param("e", email).param("id", c[0]).update();
+        JsonNode d = corps(appel(post("/api/admin/sav"), admin,
+                "{\"commandeId\":%d,\"motif\":\"GARANTIE\",\"description\":\"Question\"}".formatted(c[0])).andExpect(status().isCreated()));
+        long id = d.get("id").asLong();
+
+        JsonNode note = corps(appel(post("/api/admin/sav/" + id + "/messages"), admin,
+                "{\"version\":%d,\"contenu\":\"NOTE-SECRETE client difficile\",\"noteInterne\":true}".formatted(d.get("version").asLong()))
+                .andExpect(status().isOk()));
+        assertThat(mailpit.compterApresDelai(email)).isZero();
+
+        appel(post("/api/admin/sav/" + id + "/messages"), admin,
+                "{\"version\":%d,\"contenu\":\"La garantie couvre le câble.\",\"noteInterne\":false}".formatted(note.get("version").asLong()))
+                .andExpect(status().isOk());
+        var recu = mailpit.dernier(email);
+        assertThat(recu.sujet()).contains("après-vente").contains(d.get("commandeNumero").asString());
+        assertThat(recu.html()).contains("La garantie couvre le câble.").doesNotContain("NOTE-SECRETE");
+        assertThat(recu.texte()).doesNotContain("NOTE-SECRETE");
+        assertThat(mailpit.compterApresDelai(email)).isEqualTo(1);
+    }
+
+    @Test
+    void sansEmailLaReponseVisibleEstEnvoyeeParMessageCourtAuTelephone() throws Exception {
+        String admin = equipe(Role.SERVICE_CLIENT);
+        String tel = telephone();
+        VarianteProduit variante = variante(100_000, 10);
+        JsonNode cmd = corps(commander(panierAvec(variante, 1), null, cle(), requete(tel, "A_LA_LIVRAISON", 102_000, "Awa Diop", null))
+                .andExpect(status().isCreated()));
+        long commande = jdbc.sql("select id from commande where numero = :n").param("n", cmd.get("numero").asString()).query(Long.class).single();
+        jdbc.sql("update commande set statut = 'LIVREE' where id = :id").param("id", commande).update();
+        JsonNode d = corps(appel(post("/api/admin/sav"), admin,
+                "{\"commandeId\":%d,\"motif\":\"GARANTIE\",\"description\":\"Question\"}".formatted(commande)).andExpect(status().isCreated()));
+        String longue = "Merci de passer à la boutique avec la facture. " + "x".repeat(400);
+        appel(post("/api/admin/sav/" + d.get("id").asLong() + "/messages"), admin,
+                "{\"version\":%d,\"contenu\":\"%s\",\"noteInterne\":false}".formatted(d.get("version").asLong(), longue)).andExpect(status().isOk());
+        FauxNotificationClient.Envoi envoi = null;
+        for (int i = 0; i < 100 && envoi == null; i++) {
+            envoi = notifications.envois().stream().filter(e -> e.telephone().equals("+221" + tel) && e.message().contains("après-vente"))
+                    .findFirst().orElse(null);
+            if (envoi == null) {
+                Thread.sleep(100);
+            }
+        }
+        assertThat(envoi).isNotNull();
+        assertThat(envoi.message()).contains(cmd.get("numero").asString()).contains("Merci de passer").hasSizeLessThan(450).endsWith("…");
+    }
+
+    @Test
+    void uneNoteInterneNEnvoieRienParMessageCourt() throws Exception {
+        String admin = equipe(Role.SERVICE_CLIENT);
+        long[] c = commandeAvecStatut("LIVREE");
+        String tel = jdbc.sql("select telephone_client from commande where id = :id").param("id", c[0]).query(String.class).single();
+        JsonNode d = corps(appel(post("/api/admin/sav"), admin,
+                "{\"commandeId\":%d,\"motif\":\"GARANTIE\",\"description\":\"Question\"}".formatted(c[0])).andExpect(status().isCreated()));
+        long avant = notifications.envois().stream().filter(e -> e.telephone().equals(tel) && e.message().contains("après-vente")).count();
+        appel(post("/api/admin/sav/" + d.get("id").asLong() + "/messages"), admin,
+                "{\"version\":%d,\"contenu\":\"Interne\",\"noteInterne\":true}".formatted(d.get("version").asLong())).andExpect(status().isOk());
+        Thread.sleep(1000);
+        assertThat(notifications.envois().stream().filter(e -> e.telephone().equals(tel) && e.message().contains("après-vente")).count()).isEqualTo(avant);
+    }
+
+    @Test
+    void uneEquipeRetireUnePhotoQuiEstJournaliseeEtSupprimeeDuStockage() throws Exception {
+        String admin = equipe(Role.SERVICE_CLIENT);
+        long[] c = commandeAvecStatut("LIVREE");
+        long id = corps(appel(post("/api/admin/sav"), admin,
+                "{\"commandeId\":%d,\"motif\":\"NON_CONFORME\",\"description\":\"Mauvaise couleur\"}".formatted(c[0])).andExpect(status().isCreated()))
+                .get("id").asLong();
+        byte[] image = ImagesDeTest.image("png", 900, 600);
+        String premiere = corps(envoyerPhoto(id, admin, image).andExpect(status().isCreated())).get("url").asString();
+        String seconde = corps(envoyerPhoto(id, admin, image).andExpect(status().isCreated())).get("url").asString();
+        String identifiant = jdbc.sql("select photos_id_public ->> 0 from demande_sav where id = :id").param("id", id).query(String.class).single();
+        assertThat(identifiant).isNotBlank();
+        long journalAvant = journal("SAV_PHOTO_RETIREE");
+
+        appel(delete("/api/admin/sav/" + id + "/photos").param("url", "https://exemple.sn/inconnue.png"), admin, null)
+                .andExpect(status().isNotFound());
+        appel(delete("/api/admin/sav/" + id + "/photos").param("url", premiere), admin, null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(1));
+        JsonNode restante = corps(appel(get("/api/admin/sav/" + id), admin, null));
+        assertThat(restante.get("photos")).hasSize(1);
+        assertThat(restante.get("photos").get(0).asString()).isEqualTo(seconde);
+        assertThat(journal("SAV_PHOTO_RETIREE")).isEqualTo(journalAvant + 1);
+        // Le fichier est supprimé du stockage après la validation de la transaction
+        for (int i = 0; i < 50 && !stockage.suppressions().contains(identifiant); i++) {
+            Thread.sleep(100);
+        }
+        assertThat(stockage.suppressions()).contains(identifiant);
+    }
+
+    @Test
+    void laRechercheDeCommandeTrouveParNumeroParTelephoneEtSignaleLesNonEligibles() throws Exception {
+        String admin = equipe(Role.SERVICE_CLIENT);
+        String tel = telephone();
+        VarianteProduit variante = variante(100_000, 10);
+        JsonNode livree = corps(commander(panierAvec(variante, 1), null, cle(), requete(tel, "A_LA_LIVRAISON", 102_000)).andExpect(status().isCreated()));
+        String numero = livree.get("numero").asString();
+        // Encore en attente de confirmation : proposée, mais non éligible
+        JsonNode parNumero = corps(appel(get("/api/admin/sav/commandes").param("q", numero.toLowerCase()), admin, null).andExpect(status().isOk()));
+        assertThat(parNumero).hasSize(1);
+        assertThat(parNumero.get(0).get("eligible").asBoolean()).isFalse();
+        assertThat(parNumero.get(0).get("lignes")).hasSize(1);
+
+        jdbc.sql("update commande set statut = 'EXPEDIEE' where numero = :n").param("n", numero).update();
+        // Par téléphone, avec indicatif et espaces
+        String saisi = "+221 " + tel.substring(0, 2) + " " + tel.substring(2, 5) + " " + tel.substring(5);
+        JsonNode parTel = corps(appel(get("/api/admin/sav/commandes").param("q", saisi), admin, null).andExpect(status().isOk()));
+        assertThat(parTel).hasSize(1);
+        assertThat(parTel.get(0).get("numero").asString()).isEqualTo(numero);
+        assertThat(parTel.get(0).get("eligible").asBoolean()).isTrue();
+
+        appel(get("/api/admin/sav/commandes").param("q", "ab"), admin, null).andExpect(status().isBadRequest());
+        // Un joker dans la saisie n'élargit pas la recherche
+        assertThat(corps(appel(get("/api/admin/sav/commandes").param("q", "%%%"), admin, null).andExpect(status().isOk()))).isEmpty();
+        appel(get("/api/admin/sav/commandes").param("q", numero), equipe(Role.GESTIONNAIRE_STOCK), null).andExpect(status().isForbidden());
     }
 
     // ------------------------------------------------------------------------------------------ conversions

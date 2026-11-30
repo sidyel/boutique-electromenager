@@ -55,6 +55,11 @@ public class DemandeSav extends EntiteAuditee {
     @Column(nullable = false)
     private List<String> photos = new ArrayList<>();
 
+    /** Identifiants publics des fichiers de {@link #photos} (même ordre), pour les retirer du stockage. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List<String> photosIdPublic = new ArrayList<>();
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutSav statut = StatutSav.OUVERTE;

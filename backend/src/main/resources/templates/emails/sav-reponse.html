@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p>Notre équipe a répondu à votre demande d'après-vente pour la commande <strong th:text="${numero}">CMD-2026-000001</strong> :</p>
+    <blockquote style="margin: 0 0 1em; padding: 0.5em 1em; border-left: 3px solid #C2410C; white-space: pre-line;" th:text="${reponse}">Réponse</blockquote>
+    <p>Pour nous répondre, contactez-nous par téléphone ou par WhatsApp en rappelant le numéro de commande.</p>
+</div>
+</body>
+</html>

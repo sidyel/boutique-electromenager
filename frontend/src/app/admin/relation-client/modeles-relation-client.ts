@@ -109,6 +109,18 @@ export const LIBELLES_STATUT_SAV: Record<StatutSav, string> = {
   REFUSEE: 'Refusée',
 };
 
+/** Commande proposée à la saisie d'une demande (recherche par numéro, téléphone ou nom). */
+export interface CommandeSav {
+  id: number;
+  numero: string;
+  statut: string;
+  nomClient: string;
+  telephone: string;
+  dateCreation: string;
+  eligible: boolean;
+  lignes: { id: number; nomProduit: string; sku: string; quantite: number }[];
+}
+
 export interface LigneSav {
   id: number;
   commandeNumero: string;

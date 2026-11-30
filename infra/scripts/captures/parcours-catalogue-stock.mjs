@@ -234,6 +234,22 @@ for (const v of LARGEURS) {
   await page.getByRole("heading", { name: /Saisir une demande au nom/ }).waitFor();
   await capturer("sav-nouvelle-demande");
   await verifier("saisie SAV");
+  // Recherche de la commande par numéro : résultats affichés (la démo a une commande livrée)
+  await page.getByLabel(/Retrouver la commande/).fill("CMD-");
+  await page.locator(".recherche-commande button").click();
+  await page.getByRole("list", { name: "Commandes trouvées" }).waitFor();
+  await capturer("sav-recherche-commande");
+  await verifier("recherche commande SAV");
+  // Cartes remplies (données de démonstration) : liste des avis à modérer, fiche d'une demande avec photos
+  await aller(`${BASE}/admin/avis`, { waitUntil: "networkidle" });
+  await page.locator(".avis").first().waitFor();
+  await capturer("avis-remplis");
+  await verifier("avis remplis");
+  await aller(`${BASE}/admin/sav`, { waitUntil: "networkidle" });
+  await page.locator(".ligne").first().click();
+  await page.getByRole("heading", { name: "Échanges", level: 3 }).waitFor();
+  await capturer("sav-fiche");
+  await verifier("fiche SAV");
 
   // Paramètres (6e) : chaque section sans débordement, puis un enregistrement réel (délai de livraison) remis en l'état
   await aller(`${BASE}/admin/parametres`, { waitUntil: 'networkidle' });

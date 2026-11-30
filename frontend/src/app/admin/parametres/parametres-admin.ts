@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SeoService } from '../../noyau/seo/seo.service';
@@ -27,7 +28,7 @@ const URL = '/api/admin/parametres/site';
 @Component({
   selector: 'bi-parametres-admin',
   imports: [
-    Bouton, SectionIdentite, SectionCoordonnees, SectionBoutique, SectionFacturation, SectionRetours, SectionLivraison, SectionZones,
+    Bouton, RouterLink, SectionIdentite, SectionCoordonnees, SectionBoutique, SectionFacturation, SectionRetours, SectionLivraison, SectionZones,
     SectionPaiementLivraison, SectionPromesses, SectionFicheProduit, SectionMessages, SectionSuivi,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -75,7 +76,7 @@ const URL = '/api/admin/parametres/site';
                 <li [attr.data-gravite]="pt.gravite">
                   <span class="prep__etiquette">{{ libelleGravite(pt.gravite) }}</span>
                   <span>{{ pt.message }}</span>
-                  <span><button biBouton type="button" variante="fantome" (click)="aller(pt.section)">Corriger : {{ libelleSection(pt.section) }}</button></span>
+                  <span>@if (pt.section === 'pages') { <a class="adm-lien" routerLink="/admin/pages">Ouvrir les pages</a> } @else { <button biBouton type="button" variante="fantome" (click)="aller(pt.section)">Corriger : {{ libelleSection(pt.section) }}</button> }</span>
                 </li>
               }
             </ul>

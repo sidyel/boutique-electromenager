@@ -105,6 +105,11 @@ public final class RelationClient {
     public record StatutSavRequete(@NotNull Long version, @NotNull StatutSav statut) {
     }
 
+    /** Commande proposée à la saisie d'une demande : {@code eligible} faux si elle n'est pas expédiée ni livrée. */
+    public record CommandeSav(Long id, String numero, String statut, String nomClient, String telephone,
+                              java.time.Instant dateCreation, boolean eligible, List<LigneSav> lignes) {
+    }
+
     public record PhotoSav(String url, int total) {
     }
 

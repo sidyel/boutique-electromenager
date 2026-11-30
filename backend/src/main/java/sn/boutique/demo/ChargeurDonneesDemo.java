@@ -19,6 +19,7 @@ public class ChargeurDonneesDemo implements ApplicationRunner {
 
     private final ImportDonneesDemo importDonneesDemo;
     private final CommandesDemoClient commandesDemoClient;
+    private final RelationClientDemo relationClientDemo;
 
     @Override
     public void run(ApplicationArguments arguments) {
@@ -29,6 +30,11 @@ public class ChargeurDonneesDemo implements ApplicationRunner {
         } catch (RuntimeException e) {
             // Des commandes d'exemple manquantes ne doivent pas empêcher le site de démarrer
             log.error("Commandes de démonstration du client non créées : {}", e.getMessage(), e);
+        }
+        try {
+            relationClientDemo.creer();
+        } catch (RuntimeException e) {
+            log.error("Avis et demandes SAV de démonstration non créés : {}", e.getMessage(), e);
         }
     }
 }

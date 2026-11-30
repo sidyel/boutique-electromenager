@@ -7,7 +7,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SeoService } from '../../noyau/seo/seo.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
-import { DetailSav, LIBELLES_MOTIF_SAV, LIBELLES_STATUT_SAV, LigneSav, MotifSav, PageApi, StatutSav } from './modeles-relation-client';
+import { CommandeSav, DetailSav, LIBELLES_MOTIF_SAV, LIBELLES_STATUT_SAV, LigneSav, MotifSav, PageApi, StatutSav } from './modeles-relation-client';
 
 const URL = '/api/admin/sav';
 
@@ -54,6 +54,10 @@ function montrerFiche(): void {
     .case { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; }
     .case input { width: 1.5rem; height: 1.5rem; flex: none; }
     input[type='file'] { min-height: 2.75rem; padding-block: var(--espace-2); font-size: 1rem; max-width: 100%; }
+    .recherche-commande { display: flex; gap: var(--espace-2); align-items: end; }
+    .recherche-commande label { flex: 1; min-width: 0; }
+    .commande-choisie { margin: 0; padding: var(--espace-2) var(--espace-3); background: var(--couleur-accent-leger); border-radius: var(--rayon-sm); overflow-wrap: anywhere; }
+    .photo { display: inline-flex; flex-direction: column; gap: var(--espace-1); align-items: start; }
     .actions { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
   `,
   template: `
@@ -106,12 +110,37 @@ function montrerFiche(): void {
         @if (creation()) {
           <form class="adm-carte adm-formulaire" (ngSubmit)="creer()" #fc="ngForm" aria-label="Nouvelle demande">
             <h2>Saisir une demande au nom d'un client</h2>
-            <label class="adm-etiquette">N° de commande interne (identifiant)
-              <input class="adm-saisie" name="commandeId" type="number" inputmode="numeric" required min="1" [(ngModel)]="nouvelleDemande.commandeId" />
-            </label>
-            <label class="adm-etiquette">N° de ligne concernée (facultatif)
-              <input class="adm-saisie" name="ligneId" type="number" inputmode="numeric" min="1" [(ngModel)]="nouvelleDemande.ligneCommandeId" />
-            </label>
+            <div class="recherche-commande">
+              <label class="adm-etiquette">Retrouver la commande (n° CMD-…, téléphone ou nom)
+                <input class="adm-saisie" name="rechercheCommande" type="search" inputmode="search" autocomplete="off" placeholder="CMD-… ou 77…"
+                  [(ngModel)]="rechercheCommande" (keydown.enter)="chercherCommandes(); $event.preventDefault()" />
+              </label>
+              <button biBouton type="button" variante="contour" [chargement]="rechercheEnCours()" (click)="chercherCommandes()">Chercher</button>
+            </div>
+            @if (choisie(); as c) {
+              <p class="commande-choisie" role="status"><strong>{{ c.numero }}</strong> · {{ c.nomClient }} · {{ c.telephone }} · {{ c.statut }}
+                <button biBouton type="button" variante="fantome" (click)="choisie.set(null); nouvelleDemande.commandeId = null">Changer</button></p>
+              @if (c.lignes.length) {
+                <label class="adm-etiquette">Produit concerné (facultatif)
+                  <select class="adm-saisie" name="ligneId" [(ngModel)]="nouvelleDemande.ligneCommandeId">
+                    <option [ngValue]="null">Toute la commande</option>
+                    @for (l of c.lignes; track l.id) { <option [ngValue]="l.id">{{ l.nomProduit }} × {{ l.quantite }}</option> }
+                  </select>
+                </label>
+              }
+            } @else if (resultats() !== null) {
+              <ul class="liste" aria-label="Commandes trouvées">
+                @for (c of resultats(); track c.id) {
+                  <li>
+                    <button type="button" class="ligne" [disabled]="!c.eligible" (click)="choisir(c)">
+                      <span class="ligne__nom">{{ c.numero }} · {{ c.nomClient }}</span>
+                      <span class="ligne__meta">{{ c.telephone }} · {{ c.statut }} · {{ c.dateCreation | date: 'd MMM y' : undefined : 'fr' }}</span>
+                      @if (!c.eligible) { <span class="ligne__meta">Non utilisable : la commande doit être expédiée ou livrée.</span> }
+                    </button>
+                  </li>
+                } @empty { <li class="ligne__meta">Aucune commande trouvée.</li> }
+              </ul>
+            }
             <label class="adm-etiquette">Motif
               <select class="adm-saisie" name="motif" [(ngModel)]="nouvelleDemande.motif">
                 @for (m of listeMotifs; track m) { <option [value]="m">{{ motifs[m] }}</option> }
@@ -120,10 +149,9 @@ function montrerFiche(): void {
             <label class="adm-etiquette">Description (ce que le client a dit)
               <textarea class="adm-saisie" name="description" rows="4" required maxlength="4000" [(ngModel)]="nouvelleDemande.description"></textarea>
             </label>
-            <p class="ligne__meta">La commande doit être expédiée ou livrée. Retrouvez son identifiant dans la fiche de la commande.</p>
             @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
             <div class="adm-actions">
-              <button biBouton type="submit" variante="principal" [chargement]="envoi()" [disabled]="fc.invalid">Créer la demande</button>
+              <button biBouton type="submit" variante="principal" [chargement]="envoi()" [disabled]="fc.invalid || !nouvelleDemande.commandeId">Créer la demande</button>
               <button biBouton type="button" variante="fantome" (click)="creation.set(false)">Annuler</button>
             </div>
           </form>
@@ -147,7 +175,7 @@ function montrerFiche(): void {
 
             <h3>Photos ({{ d.photos.length }}/10)</h3>
             @if (d.photos.length) {
-              <div class="photos">@for (p of d.photos; track p) { <a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo jointe à la demande" loading="lazy" /></a> }</div>
+              <div class="photos">@for (p of d.photos; track p) { <div class="photo"><a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo jointe à la demande" loading="lazy" /></a><button biBouton type="button" variante="fantome" [disabled]="envoiPhoto()" (click)="retirerPhoto(d, p)">Retirer</button></div> }</div>
             }
             <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="envoiPhoto() || d.photos.length >= 10" (change)="ajouterPhoto(d, $event)" aria-label="Ajouter une photo" />
 
@@ -193,6 +221,10 @@ export class SavAdmin implements OnInit {
   protected readonly chargement = signal(false);
   protected readonly envoi = signal(false);
   protected readonly envoiPhoto = signal(false);
+  protected readonly resultats = signal<CommandeSav[] | null>(null);
+  protected readonly choisie = signal<CommandeSav | null>(null);
+  protected readonly rechercheEnCours = signal(false);
+  protected rechercheCommande = '';
   protected statut: StatutSav | 'ACTIVES' | 'TOUS' = 'ACTIVES';
   protected q = '';
   protected message = '';
@@ -248,9 +280,51 @@ export class SavAdmin implements OnInit {
 
   protected nouvelle(): void {
     this.nouvelleDemande = vide();
+    this.rechercheCommande = '';
+    this.resultats.set(null);
+    this.choisie.set(null);
     this.erreurFiche.set(null);
     this.detail.set(null);
     this.creation.set(true);
+  }
+
+  protected async chercherCommandes(): Promise<void> {
+    const q = this.rechercheCommande.trim();
+    if (q.length < 3) {
+      this.erreurFiche.set('Saisissez au moins 3 caractères : numéro de commande, téléphone ou nom.');
+      return;
+    }
+    this.rechercheEnCours.set(true);
+    this.erreurFiche.set(null);
+    try {
+      this.resultats.set(await this.api.get<CommandeSav[]>(`${URL}/commandes`, { q }));
+    } catch (e) {
+      this.erreurFiche.set(lireErreur(e).message);
+    } finally {
+      this.rechercheEnCours.set(false);
+    }
+  }
+
+  protected choisir(c: CommandeSav): void {
+    this.choisie.set(c);
+    this.nouvelleDemande.commandeId = c.id;
+    this.nouvelleDemande.ligneCommandeId = null;
+  }
+
+  /** Retire une photo (le fichier est aussi supprimé du stockage) après confirmation. */
+  protected async retirerPhoto(d: DetailSav, url: string): Promise<void> {
+    if (typeof window !== 'undefined' && !window.confirm('Retirer cette photo ? Elle sera supprimée définitivement.')) return;
+    this.envoiPhoto.set(true);
+    this.erreurFiche.set(null);
+    try {
+      await this.api.supprimer(`${URL}/${d.id}/photos?url=${encodeURIComponent(url)}`);
+      await this.ouvrir(d.id);
+      this.confirmation.set('Photo retirée.');
+    } catch (e) {
+      this.erreurFiche.set(lireErreur(e).message);
+    } finally {
+      this.envoiPhoto.set(false);
+    }
   }
 
   protected async creer(): Promise<void> {

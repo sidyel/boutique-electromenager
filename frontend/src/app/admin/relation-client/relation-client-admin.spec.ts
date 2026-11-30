@@ -231,6 +231,16 @@ describe('SavAdmin', () => {
       if (method === 'POST' && url === '/api/admin/sav/5/messages') return { corps: detail({ version: 2, statut: 'EN_COURS' }) };
       if (method === 'POST' && url === '/api/admin/sav') return { corps: detail(), statut: 201 };
       if (method === 'PUT' && url === '/api/admin/sav/5/statut') return { corps: detail({ version: 3, statut: 'RESOLUE' }) };
+      if (method === 'GET' && url === '/api/admin/sav/commandes') {
+        return {
+          corps: [
+            { id: 9, numero: 'CMD-9', statut: 'LIVREE', nomClient: 'Awa Ndiaye', telephone: '+221771234567', dateCreation: '2026-11-20T10:00:00Z', eligible: true,
+              lignes: [{ id: 31, nomProduit: 'Écran 27 pouces', sku: 'ECR-27', quantite: 1 }] },
+            { id: 10, numero: 'CMD-10', statut: 'EN_ATTENTE_CONFIRMATION', nomClient: 'Awa Ndiaye', telephone: '+221771234567', dateCreation: '2026-11-21T10:00:00Z', eligible: false, lignes: [] },
+          ],
+        };
+      }
+      if (method === 'DELETE' && url.startsWith('/api/admin/sav/5/photos')) return { corps: { url: 'https://exemple.sn/p1.png', total: 0 } };
       return undefined;
     };
     fixture.detectChanges();
@@ -263,18 +273,60 @@ describe('SavAdmin', () => {
     });
   });
 
-  it('crée une demande au nom d’un client', async () => {
+  it('crée une demande en retrouvant la commande par son numéro, sans saisir d’identifiant interne', async () => {
     const { fixture, http, vus, repondeur, el } = await monter();
     bouton(el, 'Saisir une demande').click();
     await fixture.whenStable();
     fixture.detectChanges();
-    saisir(el, '[name=commandeId]', '9');
+    expect(el.querySelector('[name=commandeId]')).toBeNull();
+    saisir(el, '[name=rechercheCommande]', 'CMD-9');
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.recherche-commande button')!.click();
+    await repos(fixture, http, repondeur, vus);
+    expect(vus.find((r) => r.request.url === '/api/admin/sav/commandes')!.request.params.get('q')).toBe('CMD-9');
+    const propositions = [...el.querySelectorAll<HTMLButtonElement>('[aria-label="Commandes trouvées"] button')];
+    expect(propositions.map((b) => b.disabled)).toEqual([false, true]);
+    expect(el.textContent).toContain('doit être expédiée ou livrée');
+    propositions[0].click();
+    await fixture.whenStable();
+    fixture.detectChanges();
     saisir(el, '[name=description]', 'Écran qui clignote');
     fixture.detectChanges();
     bouton(el, 'Créer la demande').click();
     await repos(fixture, http, repondeur, vus);
     const envoi = vus.find((r) => r.request.method === 'POST' && r.request.url === '/api/admin/sav')!;
-    expect(envoi.request.body).toMatchObject({ commandeId: 9, motif: 'DEFECTUEUX', description: 'Écran qui clignote' });
+    expect(envoi.request.body).toMatchObject({ commandeId: 9, ligneCommandeId: null, motif: 'DEFECTUEUX', description: 'Écran qui clignote' });
+  });
+
+  it('refuse une recherche de commande trop courte sans appeler le serveur', async () => {
+    const { fixture, vus, el } = await monter();
+    bouton(el, 'Saisir une demande').click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    saisir(el, '[name=rechercheCommande]', 'ab');
+    fixture.detectChanges();
+    el.querySelector<HTMLButtonElement>('.recherche-commande button')!.click();
+    fixture.detectChanges();
+    expect(vus.some((r) => r.request.url === '/api/admin/sav/commandes')).toBe(false);
+    expect(el.textContent).toContain('au moins 3 caractères');
+  });
+
+  it('retire une photo après confirmation', async () => {
+    const { fixture, http, vus, repondeur, el } = await monter();
+    vi.stubGlobal('confirm', () => true);
+    vi.spyOn(window, 'confirm').mockReturnValue(true);
+    el.querySelector<HTMLButtonElement>('.ligne')!.click();
+    await repos(fixture, http, repondeur, vus);
+    // la fiche simulée n'a pas de photo : on en injecte une en rejouant la lecture avec une photo
+    const detailAvecPhoto = detail({ photos: ['https://exemple.sn/p1.png'] });
+    const ancien = repondeur;
+    const repondeurPhoto: Repondeur = (r) => (r.request.method === 'GET' && r.request.url === '/api/admin/sav/5' ? { corps: detailAvecPhoto } : ancien(r));
+    el.querySelectorAll<HTMLButtonElement>('.ligne')[0].click();
+    await repos(fixture, http, repondeurPhoto, vus);
+    bouton(el, 'Retirer').click();
+    await repos(fixture, http, repondeurPhoto, vus);
+    const suppression = vus.find((r) => r.request.method === 'DELETE')!;
+    expect(suppression.request.urlWithParams).toBe('/api/admin/sav/5/photos?url=https%3A%2F%2Fexemple.sn%2Fp1.png');
   });
 });
 

@@ -19,6 +19,7 @@ import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.service.ProprietesAccueil;
 import sn.boutique.commande.depot.ZoneLivraisonDepot;
 import sn.boutique.commande.facture.MentionsFactureService;
+import sn.boutique.contenu.depot.PageStatiqueDepot;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.contenu.dto.ParametresSiteAdmin;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.BoutiquePhysique;
@@ -61,6 +62,7 @@ public class ParametresSiteAdminService {
     private final ParametresSiteDepot depot;
     private final ParametresService parametresService;
     private final ZoneLivraisonDepot zonesDepot;
+    private final PageStatiqueDepot pagesDepot;
     private final ProprietesAccueil proprietesAccueil;
     private final ProprietesBoutique proprietesBoutique;
     private final ApplicationEventPublisher evenements;
@@ -369,6 +371,13 @@ public class ParametresSiteAdminService {
             points.add(new Point("AUCUNE_ZONE", "zones", Gravite.BLOQUANT,
                     "Aucune zone de livraison active : la livraison à domicile est impossible."));
         }
+        List<String> pagesLegales = pagesLegalesAReprendre();
+        if (!pagesLegales.isEmpty()) {
+            points.add(new Point("PAGES_LEGALES", "pages", Gravite.BLOQUANT,
+                    "Pages légales à finaliser avant l'ouverture (absentes, non publiées, ou encore le modèle « "
+                            + PageAdminService.MARQUEUR_JURISTE + " » / non marquées comme relues) : "
+                            + String.join(", ", pagesLegales) + "."));
+        }
         if (vide(p.getTelephone())) {
             points.add(new Point("TELEPHONE", "coordonnees", Gravite.RECOMMANDE, "Téléphone de la boutique non renseigné."));
         }
@@ -408,6 +417,24 @@ public class ParametresSiteAdminService {
                     "Le site n'est pas encore indexable par Google (réglage du serveur INDEXATION_AUTORISEE)."));
         }
         return points;
+    }
+
+    /**
+     * Titres des pages légales (CGV, mentions légales, confidentialité, livraison, retours) qui ne sont pas prêtes : absente,
+     * non publiée, encore marquée « à relire » ou portant toujours le bandeau du modèle. Une page qui a seulement des
+     * « [À COMPLÉTER » n'est pas détectée ici : la publication demande déjà confirmation.
+     */
+    private List<String> pagesLegalesAReprendre() {
+        List<String> titres = new ArrayList<>();
+        for (Map.Entry<String, String> modele : new java.util.TreeMap<>(PageAdminService.MODELES).entrySet()) {
+            var page = pagesDepot.findBySlug(modele.getKey());
+            boolean prete = page.isPresent() && page.get().isPubliee() && !page.get().isARelire()
+                    && !page.get().getContenu().contains(PageAdminService.MARQUEUR_JURISTE);
+            if (!prete) {
+                titres.add(modele.getValue());
+            }
+        }
+        return titres;
     }
 
     /** Valeurs d'une section sous forme de table, pour le journal (aucun secret dans ces sections). */

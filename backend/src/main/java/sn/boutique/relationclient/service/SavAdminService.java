@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
@@ -28,11 +29,14 @@ import sn.boutique.compte.depot.UtilisateurDepot;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.media.EnvoiImages;
 import sn.boutique.media.EnvoiImages.ImageEnvoyee;
+import sn.boutique.media.MediaRetire;
+import sn.boutique.media.StockageMedia.TypeRessource;
 import sn.boutique.media.UsageImage;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.ParametreInvalideException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
+import sn.boutique.relationclient.dto.RelationClient.CommandeSav;
 import sn.boutique.relationclient.dto.RelationClient.LigneSav;
 import sn.boutique.relationclient.dto.RelationClient.MessageSavAdmin;
 import sn.boutique.relationclient.dto.RelationClient.PhotoSav;
@@ -44,8 +48,8 @@ import sn.boutique.relationclient.dto.RelationClient.SavLigne;
  * changement de statut, réponses, photos, et création d'une demande <strong>au nom d'un client</strong> (appel, WhatsApp)
  * rattachée à sa commande. Verrou de version sur la demande.
  * <p>
- * La première réponse visible de l'équipe fait passer une demande « OUVERTE » à « EN_COURS ». Le client n'est pas notifié par
- * e-mail à ce stade (voir les engagements).
+ * La première réponse visible de l'équipe fait passer une demande « OUVERTE » à « EN_COURS ». Chaque réponse visible prévient
+ * le client (e-mail s'il en a donné un, sinon message au téléphone) ; une note interne ne sort jamais.
  */
 @Service
 @RequiredArgsConstructor
@@ -66,6 +70,7 @@ public class SavAdminService {
     private final JdbcClient jdbc;
     private final EnvoiImages envoiImages;
     private final Clock horloge;
+    private final ApplicationEventPublisher evenements;
 
     /** {@code statut} : ACTIVES (par défaut : ni résolue ni refusée), TOUS, ou un statut précis. */
     @Transactional(readOnly = true)
@@ -148,7 +153,12 @@ public class SavAdminService {
         if (!noteInterne && d.getStatut() == StatutSav.OUVERTE) {
             d.setStatut(StatutSav.EN_COURS);
         }
-        return enregistrer(d, avant);
+        Resultat resultat = enregistrer(d, avant);
+        if (!noteInterne) {
+            // Après la validation seulement : si la transaction est annulée, le client ne reçoit rien
+            evenements.publishEvent(new NotificationsSav.ReponseSavPubliee(d.getId(), contenu.strip()));
+        }
+        return resultat;
     }
 
     @Transactional
@@ -174,6 +184,9 @@ public class SavAdminService {
             List<String> photos = new ArrayList<>(d.getPhotos());
             photos.add(image.url());
             d.setPhotos(photos);
+            List<String> identifiants = new ArrayList<>(identifiantsPhotos(d));
+            identifiants.add(image.idPublic());
+            d.setPhotosIdPublic(identifiants);
             d.setDerniereActivite(horloge.instant());
             depot.saveAndFlush(d);
             return new PhotoSav(image.url(), photos.size());
@@ -183,7 +196,73 @@ public class SavAdminService {
         }
     }
 
+    /**
+     * Retire une photo (envoyée par erreur, floue, ou ne devant pas rester). Le fichier est supprimé du stockage après la
+     * validation de la transaction. Renvoie le nombre de photos restantes.
+     */
+    @Transactional
+    public PhotoSav retirerPhoto(Long id, String url) {
+        DemandeSav d = trouver(id);
+        List<String> photos = new ArrayList<>(d.getPhotos());
+        int position = url == null ? -1 : photos.indexOf(url);
+        if (position < 0) {
+            throw new RessourceIntrouvableException("Photo", String.valueOf(url));
+        }
+        List<String> identifiants = new ArrayList<>(identifiantsPhotos(d));
+        String idPublic = position < identifiants.size() ? identifiants.get(position) : null;
+        photos.remove(position);
+        if (position < identifiants.size()) {
+            identifiants.remove(position);
+        }
+        d.setPhotos(photos);
+        d.setPhotosIdPublic(identifiants);
+        d.setDerniereActivite(horloge.instant());
+        try {
+            depot.saveAndFlush(d);
+        } catch (OptimisticLockingFailureException e) {
+            throw conflit();
+        }
+        if (idPublic != null) {
+            evenements.publishEvent(new MediaRetire(idPublic, TypeRessource.IMAGE, "photo SAV " + id + " retirée par l'équipe"));
+        }
+        return new PhotoSav(url, photos.size());
+    }
+
+    /**
+     * Commandes à proposer pour saisir une demande : recherche par numéro (CMD-…), par téléphone (chiffres, espaces et
+     * indicatif ignorés) ou par nom, les plus récentes d'abord, 10 au plus. Celles qui ne sont ni expédiées ni livrées sont
+     * renvoyées aussi, marquées non éligibles : l'équipe comprend pourquoi la commande attendue n'est pas utilisable.
+     */
+    @Transactional(readOnly = true)
+    public List<CommandeSav> chercherCommandes(String q) {
+        if (q == null || q.strip().length() < 3) {
+            throw new ParametreInvalideException("q", "Saisissez au moins 3 caractères : numéro de commande, téléphone ou nom.");
+        }
+        String texte = q.strip().toLowerCase();
+        String chiffres = texte.replaceAll("[^0-9]", "");
+        boolean parTelephone = chiffres.length() >= 4;
+        // position() plutôt que like : aucun caractère joker à neutraliser dans la saisie
+        List<Long> ids = jdbc.sql("""
+                select c.id from commande c
+                where position(unaccent(:texte) in unaccent(lower(concat_ws(' ', c.numero, c.nom_client)))) > 0
+                   or (:parTelephone and position(:chiffres in regexp_replace(c.telephone_client, '[^0-9]', '', 'g')) > 0)
+                order by c.date_creation desc, c.id desc limit 10
+                """).param("texte", texte).param("parTelephone", parTelephone)
+                .param("chiffres", chiffres).query(Long.class).list();
+        List<CommandeSav> resultat = new ArrayList<>();
+        for (Long id : ids) {
+            commandeDepot.findById(id).ifPresent(c -> resultat.add(new CommandeSav(c.getId(), c.getNumero(), c.getStatut().name(),
+                    c.getNomClient(), c.getTelephoneClient(), c.getDateCreation(), COMMANDES_ADMISES.contains(c.getStatut()),
+                    c.getLignes().stream().map(l -> new LigneSav(l.getId(), l.getNomProduit(), l.getSku(), l.getQuantite())).toList())));
+        }
+        return resultat;
+    }
+
     // ------------------------------------------------------------------------------------------------ aides
+
+    private static List<String> identifiantsPhotos(DemandeSav d) {
+        return d.getPhotosIdPublic() == null ? List.of() : d.getPhotosIdPublic();
+    }
 
     private Resultat enregistrer(DemandeSav d, Map<String, Object> avant) {
         try {
