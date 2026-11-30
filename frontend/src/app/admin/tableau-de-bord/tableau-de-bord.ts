@@ -72,10 +72,11 @@ const PERIODES: { choix: ChoixPeriode; libelle: string }[] = [
     .chiffres { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-2); margin: 0; }
     .chiffre { display: flex; flex-direction: column; gap: var(--espace-1); padding: var(--espace-3); background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-2); min-width: 0; }
     .chiffre--large { grid-column: 1 / -1; }
+    .chiffre--pleine { grid-column: 1 / -1; }
     .chiffre dt { font-size: var(--taille-sm); font-weight: 600; }
-    .chiffre dd { margin: 0; font-family: var(--police-mono); font-size: var(--taille-2xl); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+    .chiffre dd { margin: 0; font-family: var(--police-mono); font-size: var(--taille-2xl); font-weight: 700; font-variant-numeric: tabular-nums; overflow-wrap: normal; }
     .chiffre small { font-size: var(--taille-xs); color: var(--couleur-texte-secondaire); font-family: inherit; font-weight: 400; line-height: 1.35; }
-    @media (min-width: 48rem) { .chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); } .chiffre--large { grid-column: span 2; } }
+    @media (min-width: 48rem) { .chiffres { grid-template-columns: repeat(4, minmax(0, 1fr)); } .chiffre--large { grid-column: span 2; } .chiffre--pleine { grid-column: 1 / -1; } }
 
     .bloc { padding: var(--espace-3); background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-2); min-width: 0; }
     .blocs { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-3); }
@@ -188,17 +189,17 @@ const PERIODES: { choix: ChoixPeriode; libelle: string }[] = [
             <p class="sous-titre">Du {{ c.du | date: 'dd/MM/yyyy' }} au {{ c.au | date: 'dd/MM/yyyy' }}, jours inclus.</p>
 
             <dl class="chiffres">
-              <div class="chiffre">
+              <div class="chiffre chiffre--large">
                 <dt>Commandes passées</dt>
                 <dd data-chiffre="passees">{{ c.commandes.passees }}</dd>
                 <small>Hors paiement en ligne jamais abouti. Dont {{ c.commandes.annulees }} annulée(s).</small>
               </div>
-              <div class="chiffre">
+              <div class="chiffre chiffre--large">
                 <dt>Panier moyen</dt>
                 <dd data-chiffre="panier-moyen">{{ c.commandes.panierMoyen | prixFcfa }}</dd>
                 <small>Sur {{ c.commandes.retenues }} commande(s) non annulée(s).</small>
               </div>
-              <div class="chiffre chiffre--large">
+              <div class="chiffre chiffre--pleine">
                 <dt>CA encaissé, net d'avoirs</dt>
                 <dd data-chiffre="encaisse-net">{{ c.encaissements.net | prixFcfa }}</dd>
                 <small>
