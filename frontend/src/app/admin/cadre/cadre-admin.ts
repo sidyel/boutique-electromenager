@@ -47,6 +47,8 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
           <a class="cadre__lien" routerLink="/admin/marques" routerLinkActive="actif">Marques</a>
           <a class="cadre__lien" routerLink="/admin/caracteristiques" routerLinkActive="actif">Caractéristiques</a>
           <a class="cadre__lien" routerLink="/admin/collections" routerLinkActive="actif">Collections</a>
+          <a class="cadre__lien" routerLink="/admin/codes-promo" routerLinkActive="actif">Codes promo</a>
+          <a class="cadre__lien" routerLink="/admin/bannieres" routerLinkActive="actif">Bannières</a>
           <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
           <a class="cadre__lien" routerLink="/admin/remises" routerLinkActive="actif">À remettre</a>

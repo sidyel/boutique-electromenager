@@ -98,7 +98,7 @@ class ConfirmationCommandesTest extends CommandeTestBase {
         String tel = telephone();
         String numero = commande(tel);
         String admin = acces(utilisateur(Role.ADMIN));
-        envoyer(put("/api/admin/parametres/commandes"), null, admin, """
+        envoyer(put(urlMessages(admin)), null, admin, """
                 {"messageWhatsappConfirmation":"Bonjour, ici [nom du site] : confirmez-vous la commande n° [numero] ?",
                  "emailsNouvellesCommandes":[]}""").andExpect(status().isOk());
 
@@ -110,18 +110,28 @@ class ConfirmationCommandesTest extends CommandeTestBase {
         assertThat(contact.path("messageWhatsapp").asString()).contains(numero).doesNotContain("[numero]").doesNotContain("[nom du site]");
     }
 
+    /** URL d'enregistrement du message avec la version actuellement lue (verrou optimiste). */
+    private String urlMessages(String admin) {
+        try {
+            long version = corps(lire("/api/admin/parametres/commandes", admin).andExpect(status().isOk())).path("version").asLong();
+            return "/api/admin/parametres/commandes?version=" + version;
+        } catch (Exception e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
     @Test
     void lesReglagesDuServiceClientSontReservesALAdministrationEtValides() throws Exception {
         String corps = "{\"messageWhatsappConfirmation\":\"Bonjour\",\"emailsNouvellesCommandes\":[\"equipe@exemple.sn\"]}";
-        envoyer(put("/api/admin/parametres/commandes"), null, acces(utilisateur(Role.SERVICE_CLIENT)), corps)
+        envoyer(put("/api/admin/parametres/commandes?version=0"), null, acces(utilisateur(Role.SERVICE_CLIENT)), corps)
                 .andExpect(status().isForbidden());
         String admin = acces(utilisateur(Role.ADMIN));
-        envoyer(put("/api/admin/parametres/commandes"), null, admin, corps).andExpect(status().isOk())
+        envoyer(put(urlMessages(admin)), null, admin, corps).andExpect(status().isOk())
                 .andExpect(jsonPath("$.emailsNouvellesCommandes[0]").value("equipe@exemple.sn"));
-        envoyer(put("/api/admin/parametres/commandes"), null, admin,
+        envoyer(put(urlMessages(admin)), null, admin,
                 "{\"messageWhatsappConfirmation\":\"Bonjour\",\"emailsNouvellesCommandes\":[\"pas-une-adresse\"]}")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("EMAIL_INVALIDE"));
-        envoyer(put("/api/admin/parametres/commandes"), null, admin, "{\"messageWhatsappConfirmation\":\"\"}")
+        envoyer(put(urlMessages(admin)), null, admin, "{\"messageWhatsappConfirmation\":\"\"}")
                 .andExpect(status().isBadRequest());
         lire("/api/admin/parametres/commandes", admin).andExpect(status().isOk())
                 .andExpect(jsonPath("$.messageWhatsappConfirmation").value("Bonjour"));
@@ -219,7 +229,8 @@ class ConfirmationCommandesTest extends CommandeTestBase {
     @Test
     void chaqueNouvelleCommandePrevientLEquipeAvecLesCommandesAConfirmerEnTete() throws Exception {
         String destinataire = "equipe-" + COMPTEUR.incrementAndGet() + "@exemple.sn";
-        envoyer(put("/api/admin/parametres/commandes"), null, acces(utilisateur(Role.ADMIN)),
+        String admin = acces(utilisateur(Role.ADMIN));
+        envoyer(put(urlMessages(admin)), null, admin,
                 "{\"messageWhatsappConfirmation\":\"Bonjour\",\"emailsNouvellesCommandes\":[\"%s\"]}".formatted(destinataire))
                 .andExpect(status().isOk());
         String numero = commande(telephone());

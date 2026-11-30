@@ -8,6 +8,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Version;
 import jakarta.persistence.ManyToOne;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -74,6 +75,10 @@ public class Banniere extends EntiteAuditee {
     private Instant dateDebut;
 
     private Instant dateFin;
+
+    /** Verrou optimiste : deux administrateurs ne s'écrasent pas. */
+    @Version
+    private long version;
 
     public Banniere(EmplacementBanniere emplacement, String imageOrdinateurUrl, String imageMobileUrl,
                     String texteAlternatif) {

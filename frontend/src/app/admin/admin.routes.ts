@@ -107,6 +107,16 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./commandes/factures').then((m) => m.Factures),
       },
       {
+        path: 'codes-promo',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./marketing/codes-promo-admin').then((m) => m.CodesPromoAdmin),
+      },
+      {
+        path: 'bannieres',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./marketing/bannieres-admin').then((m) => m.BannieresAdmin),
+      },
+      {
         path: 'parametres',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./parametres/parametres-admin').then((m) => m.ParametresAdmin),

@@ -114,6 +114,7 @@ export interface ZoneLivraison {
 }
 
 export interface ReglagesMessages {
+  version: number;
   messageWhatsappConfirmation: string;
   emailsNouvellesCommandes: string[];
 }

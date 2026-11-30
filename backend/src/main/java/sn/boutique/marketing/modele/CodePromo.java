@@ -12,6 +12,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -71,6 +72,10 @@ public class CodePromo extends EntiteAuditee {
 
     @Column(nullable = false)
     private boolean actif = true;
+
+    /** Verrou optimiste : deux administrateurs ne s'écrasent pas. */
+    @Version
+    private long version;
 
     public CodePromo(String code, TypeCodePromo type, long valeur) {
         setCode(code);

@@ -155,7 +155,7 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   remplaçant par l'écran reste à ajouter, l'API l'accepte déjà).
 - [ ] Saisie de la politique de retour et de l'adresse de la boutique physique (`ParametresSite`, V15).
   — *ADR 0007 §6, bilan 3*
-- [ ] Formulaires : avertissements de format des bannières, rattachement des images aux bannières. — *ADR 0005, bilan 2*
+- [x] Formulaires : avertissements de format des bannières, rattachement des images aux bannières. — *ADR 0005, bilan 2* — **fait en 6f-1**
   (texte alternatif prérempli : **fait en 6c** pour les photos produit ; suppression d'une variante : voir plus haut)
 - [ ] Formulaires des promesses commerciales (`messageBarreSuperieure`, `elementsConfiance`). — *ADR 0004 §6*
 - [x] Renommer `CatalogueModifie` (il vide aussi le cache des paramètres) → `DonneesPubliquesModifiees`. — *bilan 2* — **fait en 6e**
@@ -406,7 +406,29 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   désactivation à la place ; un tarif modifié ne touche pas les commandes passées (frais copiés sur la commande).
 - [x] Seuil des meilleures ventes réglable (colonne `seuil_meilleures_ventes`, NULL = valeur de la configuration).
 - [x] `VERSION_FORMAT` des caches publics inchangée (3) : aucun DTO public en cache n'a changé.
-- [ ] Le message WhatsApp de confirmation (`/parametres/commandes`) n'a pas l'avertissement « moyen de paiement inactif » ni
-  le verrou de version : il garde sa route d'origine. — *6e*
+- [x] Le message WhatsApp de confirmation (`/parametres/commandes`) n'a pas l'avertissement « moyen de paiement inactif » ni
+  le verrou de version : il garde sa route d'origine. — *6e* — **fait en 6f-1** (version, avertissement, journal ; la route reste)
 - [ ] Identifiants de suivi publicitaire : stockés et validés, **non utilisés avant la phase 7**. — *6e*
 - [ ] Détection des moyens de paiement par mots-clés : liste à élargir si de nouveaux moyens sont ajoutés. — *6e*
+
+## Phase 6f-1 — Marketing
+
+- [x] Codes promo (`/admin/codes-promo`, ADMIN et SUPER_ADMIN) : création, période, plafond total et par client, sous-total
+  minimum, catégories ciblées, état (ACTIF, PROGRAMME, EXPIRE, EPUISE, INACTIF), statistiques (commandes non annulées, remises
+  accordées, chiffre d'affaires) lues sur `commande.code_promo`. Verrou de version (409 `MODIFICATION_CONCURRENTE`), journal
+  avant/après.
+- [x] Un code **déjà utilisé** (compteur ou commande) ne se supprime pas (409 `CODE_UTILISE`) et ne change plus de nom : il se
+  désactive. Plafond inférieur aux utilisations déjà faites refusé.
+- [x] Bannières (`/admin/bannieres`) : emplacement, catégorie (obligatoire pour l'en-tête de catégorie, interdite ailleurs),
+  images ordinateur et mobile envoyées depuis l'écran (`POST /images`, avertissements de format ADR 0005 non bloquants),
+  programmation par dates, lien interne ou https (les `//` et `javascript:` sont refusés), position, état.
+- [x] Une image remplacée ou une bannière supprimée libère ses fichiers sur le stockage après validation (`MediaRetire`) ; tout
+  changement vide les caches publics (`DonneesPubliquesModifiees`, `VERSION_FORMAT` inchangée : 3).
+- [x] Avertissement « moyen de paiement inactif » (409 `AVERTISSEMENT`, `confirmer=true`) sur le titre, le sous-titre, le bouton
+  et le texte alternatif des bannières, et sur le message WhatsApp de confirmation.
+- [x] Message WhatsApp de confirmation aligné sur les autres réglages : version lue, avertissement, journal
+  (`PARAMETRES_COMMANDES_MODIFIES`) ; la logique est dans `ParametresSiteAdminService`.
+- [x] Migration V31 : `version` sur `code_promo` et `banniere`, index sur `commande.code_promo`.
+- [ ] Les remises d'un code sont calculées au panier : modifier un code ne touche pas les commandes passées (la remise y est copiée).
+  À rappeler à l'équipe lors de la formation. — *6f-1*
+- [ ] Suivi par code des conversions publicitaires (code promo ↔ campagne) : à relier aux événements de la phase 7. — *6f-1*

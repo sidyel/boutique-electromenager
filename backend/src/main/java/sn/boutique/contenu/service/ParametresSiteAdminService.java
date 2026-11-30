@@ -218,6 +218,84 @@ public class ParametresSiteAdminService {
     }
 
     // ---------------------------------------------------------------------------------------------------------
+    // Messages de l'équipe (6b, alignés sur les autres réglages en 6f-1)
+    // ---------------------------------------------------------------------------------------------------------
+
+    private static final int DESTINATAIRES_MAX = 10;
+    private static final java.util.regex.Pattern ADRESSE =
+            java.util.regex.Pattern.compile("^[^\\s@,;]+@[^\\s@,;]+\\.[^\\s@,;]{2,}$");
+
+    /** Message WhatsApp prérempli de l'écran de confirmation et destinataires de l'e-mail de nouvelle commande. */
+    public record Messages(long version, String messageWhatsappConfirmation, List<String> emailsNouvellesCommandes) {
+    }
+
+    @Transactional(readOnly = true)
+    public Messages lireMessages() {
+        return messages(depot.lire());
+    }
+
+    /**
+     * Même mécanique que les sections de {@link #lire()} : version lue (409 {@code MODIFICATION_CONCURRENTE}), avertissement
+     * si le message promet un moyen de paiement inactif (409 {@code AVERTISSEMENT} tant que {@code confirmer} est faux),
+     * journal de l'avant et de l'après.
+     */
+    @Transactional
+    public Messages modifierMessages(long versionLue, boolean confirmer, String message, List<String> emails) {
+        ParametresSite p = depot.lire();
+        if (p.getVersion() != versionLue) {
+            throw new ConflitException("MODIFICATION_CONCURRENTE",
+                    "Les paramètres ont été modifiés par quelqu'un d'autre. Rechargez la page puis recommencez : rien n'a été écrasé.");
+        }
+        java.util.Set<String> adresses = new java.util.LinkedHashSet<>();
+        for (String brute : emails == null ? List.<String>of() : emails) {
+            String adresse = brute == null ? "" : brute.strip().toLowerCase(java.util.Locale.ROOT);
+            if (adresse.isEmpty()) {
+                continue;
+            }
+            if (!ADRESSE.matcher(adresse).matches()) {
+                throw new RegleMetierException("EMAIL_INVALIDE", "Adresse e-mail invalide : " + adresse);
+            }
+            adresses.add(adresse);
+        }
+        if (adresses.size() > DESTINATAIRES_MAX) {
+            throw new RegleMetierException("TROP_DE_DESTINATAIRES", "10 destinataires au plus.");
+        }
+        if (!confirmer) {
+            List<String> avertissements = AvertissementsPaiement.detecter(
+                    Map.of("Le message WhatsApp de confirmation", message), modes(p));
+            if (!avertissements.isEmpty()) {
+                throw new AvertissementRequisException(avertissements);
+            }
+        }
+        Map<String, Object> avant = Map.of("messageWhatsappConfirmation", orVide(p.getMessageWhatsappConfirmation()),
+                "destinataires", listerAdresses(p.getEmailsNouvellesCommandes()).size());
+        p.setMessageWhatsappConfirmation(message.strip());
+        p.setEmailsNouvellesCommandes(String.join(",", adresses));
+        depot.saveAndFlush(p);
+        journal.enregistrer("PARAMETRES_COMMANDES_MODIFIES", "ParametresSite", "messages", avant,
+                Map.of("messageWhatsappConfirmation", message.strip(), "destinataires", adresses.size()));
+        return messages(p);
+    }
+
+    /** Avertissements « moyen de paiement inactif » pour des textes libres (bannières…), selon les modes actifs maintenant. */
+    @Transactional(readOnly = true)
+    public List<String> avertissementsPaiement(Map<String, String> textes) {
+        return AvertissementsPaiement.detecter(textes, modes(depot.lire()));
+    }
+
+    /** Adresses enregistrées (séparées par des virgules), sans blancs ni doublons. */
+    public static List<String> listerAdresses(String valeur) {
+        if (valeur == null || valeur.isBlank()) {
+            return List.of();
+        }
+        return java.util.Arrays.stream(valeur.split(",")).map(String::strip).filter(a -> !a.isEmpty()).toList();
+    }
+
+    private static Messages messages(ParametresSite p) {
+        return new Messages(p.getVersion(), p.getMessageWhatsappConfirmation(), listerAdresses(p.getEmailsNouvellesCommandes()));
+    }
+
+    // ---------------------------------------------------------------------------------------------------------
     // Mécanique commune
     // ---------------------------------------------------------------------------------------------------------
 
