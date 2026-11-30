@@ -136,8 +136,8 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [x] 6b (suite) — Retour client sur un paiement à la livraison : suivi par la liste « À remettre au client » (voir ci-dessus).
 - [ ] 6b (suite) — Un paiement en ligne remboursé en partie (plusieurs retours) est suivi par un seul montant « à rembourser » :
   si un second retour arrive après le remboursement du premier, le paiement repasse « à rembourser » pour le seul nouveau montant.
-- [ ] 6b — Statistiques des motifs d'annulation : le endpoint `GET /api/admin/commandes/statistiques-annulation` existe, son
-  affichage est prévu dans le tableau de bord (6g). — *décision 6b*
+- [x] 6b — Statistiques des motifs d'annulation : le endpoint `GET /api/admin/commandes/statistiques-annulation` existe, son
+  affichage fait dans le tableau de bord (**fait en 6g**, sur la période choisie). — *décision 6b*
 - [ ] 6b — Seuils de `niveauAlerte` (historique du numéro : risque / prudence) à ajuster après quelques semaines de données réelles.
 - [ ] Plus tard — notification **WhatsApp** à l'équipe quand l'API WhatsApp sera disponible. — *décision 6a*
 - [ ] 6b/6c — Lignes de journal **détaillées** (avant/après) pour les routes qui n'ont encore que la ligne générique :
@@ -486,9 +486,41 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   statut, filtres validés, réponse tronquée à 500 caractères.
 - [x] Migration V33 : `avis` (version, motif de rejet, date de modération), `demande_sav` (version, `creee_par_equipe`,
   `derniere_activite`), table `telephone_bloque`.
-- [ ] Le client n'est **pas prévenu par e-mail** d'une réponse du SAV (aucun envoi ajouté). — *à décider*
-- [ ] Aucune suppression de photo SAV ; une photo envoyée par erreur reste. — *à décider*
+- [x] **E-mail au client** à chaque réponse visible du SAV (à défaut d'e-mail : message court via `NotificationClient`), jamais les notes
+  internes ; envoi après validation de la transaction, erreurs journalisées sans bloquer la réponse. — *corrections avant la 6g*
+- [x] **Retrait d'une photo SAV** par l'équipe : journalisé (`SAV_PHOTO_RETIREE`) et supprimée aussi sur Cloudinary (identifiants publics
+  conservés par V34). — *corrections avant la 6g*
+- [x] **Saisie au nom d'un client** par recherche du numéro de commande (CMD-…), du nom ou du téléphone, plus par identifiant interne. — *corrections avant la 6g*
+- [x] **Pages légales** : point **BLOQUANT** du panneau « ce qui manque pour la production » tant qu'une des cinq pages (CGV, mentions
+  légales, confidentialité, livraison, retours) est absente, non publiée, encore au modèle « À FAIRE RELIRE PAR UN JURISTE » ou non marquée
+  comme relue. Bloquant **dans le panneau seulement** : le refus de démarrer en production ne vise toujours que les mentions de facture.
+- [x] Démo : trois avis en attente et deux demandes SAV (dont une avec deux photos) pour contrôler les écrans remplis (`RelationClientDemo`).
 - [ ] Création d'un avis ou d'une demande SAV **par le client** depuis son compte : non faite (phase 8). — *phase 8*
 - [ ] Les commandes d'invités ne sont pas rattachées à un compte : leur numéro n'apparaît dans la fiche d'un client que si la commande
   porte son identifiant. — *à décider*
-- [ ] Le blocage est ouvert à SERVICE_CLIENT (pas seulement ADMIN) : à confirmer. — *à décider*
+- [x] Le blocage du paiement à la livraison est ouvert à SERVICE_CLIENT : **confirmé** par le propriétaire.
+
+## Phase 6g — Tableau de bord
+
+- [x] **Actions à faire** (`GET /api/admin/tableau-de-bord/actions`, tous les rôles internes, jamais mis en cache) : commandes à confirmer,
+  écarts à régulariser (nombre et somme), remboursements en ligne (nombre et somme réellement à rendre), remboursements en main propre,
+  demandes SAV ouvertes (dont « sans première réponse »), avis à modérer, variantes en rupture, variantes à stock faible. Chaque compteur
+  est un lien vers son écran (le stock s'ouvre déjà filtré) et indique l'ancienneté du plus ancien élément. **Chaque rôle ne voit que
+  les compteurs dont il peut ouvrir l'écran** : service client (commandes, SAV, avis), stock (commandes, ruptures, stock faible),
+  administration (tout).
+- [x] **Chiffres d'une période** (`GET /api/admin/tableau-de-bord/chiffres?du&au`, ADMIN et SUPER_ADMIN seulement, règle dans
+  `SecuriteConfig` et `MatriceAdministrationTest`) : 7 jours, 30 jours, ce mois, mois dernier ou dates libres (un an au plus, jours
+  de minuit à minuit en UTC = heure du Sénégal). Graphiques en SVG natif, sans bibliothèque.
+- [x] **Définitions écrites à l'écran** : *commande passée* (hors paiement en ligne jamais abouti : en attente de paiement ou expirée) ;
+  *CA encaissé net d'avoirs* = encaissements à la livraison + paiements en ligne reçus − avoirs émis, **pas** la valeur des commandes
+  passées (celle-ci est affichée à côté) ; *panier moyen* sur les commandes non annulées ; *source* = `utm_source`, sinon identifiant
+  publicitaire (gclid → google, fbclid → facebook), sinon site référent, sinon « direct ou inconnu » (expliqué : visite directe, lien
+  ouvert depuis une messagerie ou lien sans suivi ; ce n'est pas une source) ; annulations à la livraison par motif, avec « motif non
+  renseigné » ; **taux paniers → commandes** étiqueté « approximatif », renvoyant à GA4 (phase 7) pour le vrai taux de conversion.
+- [ ] **Date d'un paiement en ligne** : le CA en ligne est daté de l'initiation du paiement (aucune date de confirmation n'est conservée).
+  Un paiement initié le 31 et confirmé le 1er compte dans le mois précédent. À corriger en ajoutant une colonne si l'écart gêne la compta.
+- [ ] Les annulations à la livraison se lisent **à l'état d'aujourd'hui** des commandes créées sur la période : une commande récente peut
+  encore être annulée, le taux d'une période récente est provisoire.
+- [ ] Le taux paniers → commandes compte les paniers **modifiés** sur la période (invités et comptes) : il ignore les visiteurs sans panier.
+  Il disparaît au profit du taux GA4 en phase 7.
+- [ ] Pas de comparaison avec la période précédente ni d'export des chiffres : à décider avec la compta.

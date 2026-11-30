@@ -48,6 +48,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || chemin.startsWith("/api/admin/bannieres") || chemin.startsWith("/api/admin/codes-promo")
                 || chemin.startsWith("/api/admin/pages") || chemin.startsWith("/api/admin/articles") || chemin.startsWith("/api/admin/contenu") || chemin.startsWith("/api/admin/zones-livraison")
                 || chemin.equals("/api/admin/clients/export.csv") || chemin.startsWith("/api/admin/conversions")
+                || chemin.equals("/api/admin/tableau-de-bord/chiffres")
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))
                 || (methode == HttpMethod.GET && (chemin.equals("/api/admin/factures")
                         || chemin.equals("/api/admin/factures/export.csv")

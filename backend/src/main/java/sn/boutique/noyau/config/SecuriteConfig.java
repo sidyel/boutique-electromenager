@@ -80,7 +80,8 @@ public class SecuriteConfig {
                         .requestMatchers("/api/admin/variantes/**", "/api/admin/parametres/**",
                                 "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**",
                                 "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**",
-                                "/api/admin/clients/export.csv", "/api/admin/conversions/**").hasAnyRole(ROLES_ADMINISTRATION)
+                                "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers("/api/admin/clients/**", "/api/admin/clients", "/api/admin/avis/**", "/api/admin/avis",
                                 "/api/admin/sav/**", "/api/admin/sav", "/api/admin/blocages-telephone/**",
                                 "/api/admin/blocages-telephone").hasAnyRole(ROLES_RELATION_CLIENT)

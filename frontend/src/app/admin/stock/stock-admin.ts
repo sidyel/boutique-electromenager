@@ -1,6 +1,8 @@
 import { isPlatformBrowser } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 
+import { ActivatedRoute } from '@angular/router';
+
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
@@ -232,6 +234,7 @@ const TAILLE = 30;
 export class StockAdmin implements OnInit {
   private readonly api = inject(ApiAdminService);
   private readonly navigateur = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly motifsCourants = MOTIFS_AJUSTEMENT;
 
@@ -287,6 +290,11 @@ export class StockAdmin implements OnInit {
   });
 
   ngOnInit(): void {
+    // Lien du tableau de bord : /admin/stock?filtre=rupture ou ?filtre=faible
+    const demande = this.route.snapshot.queryParamMap.get('filtre');
+    if (demande === 'faible' || demande === 'rupture') {
+      this.filtre.set(demande);
+    }
     void this.charger(true);
   }
 

@@ -66,6 +66,7 @@ const LARGEURS = [
   { nom: '1440', largeur: 1440, hauteur: 900, mobile: false },
 ];
 const ECRANS = [
+  { nom: 'tableau-de-bord', chemin: '/admin', titre: 'Tableau de bord' },
   { nom: 'stock', chemin: '/admin/stock', titre: 'Stock' },
   { nom: 'categories', chemin: '/admin/categories', titre: 'Catégories' },
   { nom: 'marques', chemin: '/admin/marques', titre: 'Marques' },
@@ -173,6 +174,22 @@ for (const v of LARGEURS) {
     }
     await capturer(e.nom);
     await verifier(e.nom);
+    if (e.nom === 'tableau-de-bord') {
+      // Compteurs : visibles, assez grands pour le doigt, sans texte qui déborde de sa carte
+      await page.locator('a.compteur').first().waitFor();
+      const cartes = await page.locator('a.compteur').evaluateAll((els) => els.map((el) => {
+        const r = el.getBoundingClientRect();
+        const debordes = [...el.querySelectorAll('*')].some((f) => f.getBoundingClientRect().right > r.right + 0.5 || f.scrollWidth > f.clientWidth + 1);
+        return { l: Math.round(r.width), h: Math.round(r.height), debordes };
+      }));
+      ok(cartes.length >= 4, `${v.nom} px — tableau de bord : ${cartes.length} compteurs affichés`);
+      ok(cartes.every((c) => c.l >= 44 && c.h >= 44), `${v.nom} px — tableau de bord : compteurs d'au moins 44 × 44 px`);
+      ok(cartes.every((c) => !c.debordes), `${v.nom} px — tableau de bord : aucun texte ne déborde d'un compteur`);
+      const graphiques = await page.locator('svg.graphique').count();
+      ok(graphiques === 2, `${v.nom} px — tableau de bord : graphiques SVG dessinés (${graphiques})`);
+      await page.locator('svg.graphique').first().scrollIntoViewIfNeeded();
+      await capturer('tableau-de-bord-graphiques');
+    }
   }
 
   // Fiches ouvertes : catégorie, marque, collection (premier élément de chaque liste)
@@ -238,6 +255,7 @@ for (const v of LARGEURS) {
   await page.getByLabel(/Retrouver la commande/).fill("CMD-");
   await page.locator(".recherche-commande button").click();
   await page.getByRole("list", { name: "Commandes trouvées" }).waitFor();
+  await page.getByRole("list", { name: "Commandes trouvées" }).scrollIntoViewIfNeeded();
   await capturer("sav-recherche-commande");
   await verifier("recherche commande SAV");
   // Cartes remplies (données de démonstration) : liste des avis à modérer, fiche d'une demande avec photos
