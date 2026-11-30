@@ -12,6 +12,7 @@ import jakarta.persistence.JoinTable;
 import jakarta.persistence.ManyToMany;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -47,6 +48,10 @@ public class Article extends EntiteAuditee {
     @Column(length = 500)
     private String imageCouverture;
 
+    /** Identifiant du fichier sur le stockage de medias (suppression au remplacement). */
+    @Column(length = 255)
+    private String imageCouvertureIdPublic;
+
     /** Null si le compte de l'auteur a été supprimé : on affiche alors {@code nomAuteur}. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "auteur_id")
@@ -79,6 +84,10 @@ public class Article extends EntiteAuditee {
 
     @Column(length = 170)
     private String metaDescription;
+
+    /** Verrou optimiste : deux administrateurs ne s'écrasent pas. */
+    @Version
+    private long version;
 
     public Article(String titre, String slug, String nomAuteur) {
         this.titre = titre;

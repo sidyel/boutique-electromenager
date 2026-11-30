@@ -1,0 +1,89 @@
+// Mise en forme du HTML éditorial (pages et articles), déjà nettoyé par le serveur. Variables de design uniquement.
+:host {
+  display: block;
+}
+
+.contenu-page {
+  padding-block: var(--espace-6) var(--espace-12);
+}
+
+.contenu-page__titre {
+  margin-block: var(--espace-4);
+  font-family: var(--police-titre);
+  overflow-wrap: anywhere;
+}
+
+.texte-riche {
+  max-width: 70ch;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+
+  h2,
+  h3,
+  h4 {
+    margin-block: var(--espace-6) var(--espace-2);
+    font-family: var(--police-titre);
+    line-height: 1.25;
+  }
+
+  p,
+  ul,
+  ol,
+  blockquote,
+  table,
+  figure {
+    margin-block: 0 var(--espace-4);
+  }
+
+  ul,
+  ol {
+    padding-inline-start: var(--espace-6);
+  }
+
+  li {
+    margin-block-end: var(--espace-1);
+  }
+
+  a {
+    color: var(--couleur-accent);
+    text-decoration: underline;
+  }
+
+  blockquote {
+    padding-inline-start: var(--espace-4);
+    color: var(--couleur-texte-secondaire);
+    border-inline-start: 3px solid var(--couleur-accent);
+  }
+
+  img {
+    max-width: 100%;
+    height: auto;
+  }
+
+  code,
+  pre {
+    font-family: var(--police-mono);
+    font-size: 0.9em;
+  }
+
+  pre {
+    padding: var(--espace-3);
+    overflow-x: auto;
+    background: var(--couleur-fond);
+    border-radius: var(--rayon-sm);
+  }
+
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    border-collapse: collapse;
+  }
+
+  th,
+  td {
+    padding: var(--espace-2) var(--espace-3);
+    text-align: start;
+    border: 1px solid var(--couleur-bordure);
+  }
+}

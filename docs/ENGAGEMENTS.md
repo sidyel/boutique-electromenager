@@ -432,3 +432,35 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Les remises d'un code sont calculées au panier : modifier un code ne touche pas les commandes passées (la remise y est copiée).
   À rappeler à l'équipe lors de la formation. — *6f-1*
 - [ ] Suivi par code des conversions publicitaires (code promo ↔ campagne) : à relier aux événements de la phase 7. — *6f-1*
+
+## Phase 6f-2 — Contenu
+
+- [x] Pages de contenu fixe (`/admin/pages`) et articles de blog (`/admin/articles`), ADMIN et SUPER_ADMIN : création, modification,
+  publication, suppression, verrou de version (409 `MODIFICATION_CONCURRENTE`), journal avant/après (le contenu n'y figure que par
+  sa longueur).
+- [x] HTML **nettoyé côté serveur** (OWASP Java HTML Sanitizer, `NettoyeurHtml`) à chaque enregistrement : scripts, `iframe`, `form`,
+  `style`, gestionnaires `on…`, styles en ligne, `javascript:` retirés ; `h1` devient `h2` (une seule `h1` par page) ; liens
+  `rel="noopener nofollow"`. Aperçu `POST /api/admin/contenu/apercu` : l'éditeur montre le HTML tel qu'il sera servi.
+- [x] Éditeur léger (champ HTML + barre d'outils : titres, gras, italique, liste, citation, lien, image par adresse https) ; pas
+  d'éditeur riche tiers (aucune dépendance ajoutée).
+- [x] Aperçu Google (titre ≤ 60, description ≤ 160 caractères, avec décompte) ; titre et description Google facultatifs.
+- [x] Changement d'adresse : l'ancienne est gardée dans `historique_slug` (types `ARTICLE` et `PAGE`) et redirige en **301**
+  (`/api/redirections` : `/blog/{slug}` et `/{slug}`) ; une adresse qui redirige déjà ne peut pas être reprise ; adresses
+  réservées (routes du site) refusées ; un brouillon ne redirige pas.
+- [x] Modèles de pages légales (CGV, mentions légales, confidentialité, livraison, retours et garantie) : créés en **brouillon**,
+  marqués « à relire », bandeau « À FAIRE RELIRE PAR UN JURISTE » et passages `[À COMPLÉTER : …]`. Publier une page qui porte
+  encore un de ces marqueurs demande « Publier quand même » (409 `AVERTISSEMENT`, `confirmer=true`).
+- [x] Articles : catégorie et produits liés (12 au plus ; les produits retirés ou masqués n'apparaissent pas côté public), nom
+  d'auteur (« La rédaction » par défaut), image de couverture envoyée depuis l'écran (usage `ARTICLE`), fichier libéré au
+  remplacement et à la suppression, date de première publication conservée à la republication.
+- [x] Site public : `/:slug` (page) et `/blog/:slug` (article) rendus côté serveur, vraie 404 pour brouillon ou inconnu, 301
+  pour un ancien slug, JSON-LD `Article` + fil d'Ariane, `og:type=article`.
+- [x] Migration V32 : `version` sur `article` et `page_statique`, `publiee` et `a_relire` sur `page_statique`, couverture d'article
+  (`image_couverture_id_public`), types `ARTICLE` et `PAGE` dans `historique_slug`.
+- [ ] **Les modèles légaux ne remplacent pas un juriste** : relecture et complétion (raison sociale, NINEA, RCCM, adresse, durées de
+  garantie et de retour, tribunal compétent) avant l'ouverture. — *avant production*
+- [ ] Les pages issues de l'import de démonstration (CGV, etc.) restent publiées : les remplacer par les modèles relus avant production.
+  — *avant production*
+- [ ] Liste des articles publics (`/blog`) et lien du pied de page vers le blog : non faits (l'écran d'administration et les
+  articles existent). — *à décider*
+

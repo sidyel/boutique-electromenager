@@ -16,7 +16,7 @@ import sn.boutique.noyau.erreur.ConflitException;
  */
 @Component
 @RequiredArgsConstructor
-class GestionSlugs {
+public class GestionSlugs {
 
     private final HistoriqueSlugDepot historique;
 
@@ -24,7 +24,7 @@ class GestionSlugs {
      * Refuse une adresse déjà prise : par une autre entité (adresse courante, {@code courant}) ou comme ancienne adresse d'une
      * autre entité (sa redirection serait perdue).
      */
-    void verifierLibre(TypeEntiteSlug type, String slug, Long entiteId, Optional<Long> courant, String libelle) {
+    public void verifierLibre(TypeEntiteSlug type, String slug, Long entiteId, Optional<Long> courant, String libelle) {
         if (courant.isPresent() && !courant.get().equals(entiteId)) {
             throw new ConflitException("SLUG_DEJA_UTILISE", "L'adresse « " + slug + " » est déjà celle d'" + libelle + ".");
         }
@@ -37,7 +37,7 @@ class GestionSlugs {
     }
 
     /** Garde l'ancienne adresse (301) ; le nouveau slug redevient l'adresse courante, il ne sert plus d'ancienne adresse. */
-    void enregistrerChangement(TypeEntiteSlug type, Long entiteId, String ancien, String nouveau) {
+    public void enregistrerChangement(TypeEntiteSlug type, Long entiteId, String ancien, String nouveau) {
         if (historique.findByTypeEntiteAndAncienSlug(type, ancien).isEmpty()) {
             historique.save(new HistoriqueSlug(type, ancien, entiteId));
         }

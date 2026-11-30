@@ -7,5 +7,6 @@ public enum TypeEntiteSlug {
     PRODUIT,
     CATEGORIE,
     MARQUE,
-    ARTICLE
+    ARTICLE,
+    PAGE
 }

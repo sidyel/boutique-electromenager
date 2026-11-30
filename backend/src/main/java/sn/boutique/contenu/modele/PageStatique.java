@@ -2,6 +2,7 @@ package sn.boutique.contenu.modele;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -33,6 +34,18 @@ public class PageStatique extends EntiteAuditee {
 
     @Column(length = 170)
     private String metaDescription;
+
+    /** Brouillon : une page non publiée répond 404 au public. */
+    @Column(name = "publiee", nullable = false)
+    private boolean publiee = true;
+
+    /** Modèle de départ (CGV, mentions légales…) pas encore relu par un juriste : sa publication demande confirmation. */
+    @Column(nullable = false)
+    private boolean aRelire;
+
+    /** Verrou optimiste : deux administrateurs ne s'écrasent pas. */
+    @Version
+    private long version;
 
     public PageStatique(String slug, String titre, String contenu) {
         this.slug = slug;

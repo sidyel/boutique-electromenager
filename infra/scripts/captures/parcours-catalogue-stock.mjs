@@ -73,6 +73,8 @@ const ECRANS = [
   { nom: 'collections', chemin: '/admin/collections', titre: 'Collections' },
   { nom: 'codes-promo', chemin: '/admin/codes-promo', titre: 'Codes promo' },
   { nom: 'bannieres', chemin: '/admin/bannieres', titre: 'Bannières' },
+  { nom: 'pages', chemin: '/admin/pages', titre: 'Pages' },
+  { nom: 'articles', chemin: '/admin/articles', titre: 'Articles' },
 ];
 
 // Une seule connexion pour tout le script : la session (cookie de rafraîchissement) est reprise d'un contexte au suivant.
@@ -201,6 +203,18 @@ for (const v of LARGEURS) {
   await page.getByRole("heading", { name: "Nouvelle bannière", level: 2 }).waitFor();
   await capturer("banniere-fiche");
   await verifier("fiche bannière");
+
+  // Contenu (6f-2) : éditeur de page et d'article ouverts, aperçu Google visible
+  await aller(`${BASE}/admin/pages`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Nouvelle page" }).click();
+  await page.getByRole("heading", { name: "Nouvelle page", level: 2 }).waitFor();
+  await capturer("page-fiche");
+  await verifier("fiche page");
+  await aller(`${BASE}/admin/articles`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Nouvel article" }).click();
+  await page.getByRole("heading", { name: "Nouvel article", level: 2 }).waitFor();
+  await capturer("article-fiche");
+  await verifier("fiche article");
 
   // Paramètres (6e) : chaque section sans débordement, puis un enregistrement réel (délai de livraison) remis en l'état
   await aller(`${BASE}/admin/parametres`, { waitUntil: 'networkidle' });

@@ -200,6 +200,27 @@ export function filAriane(etapes: { nom: string; lien?: string }[], urlSite: str
   };
 }
 
+/** Article de blog ou guide d'achat (schema.org `Article`). */
+export function article(
+  a: { titre: string; extrait: string | null; slug: string; image: string | null; auteur: string; datePublication: string | null; dateModification: string | null },
+  urlSite: string,
+): ObjetLd {
+  const adresse = absolue(urlSite, `/blog/${a.slug}`);
+  return compact({
+    '@type': 'Article',
+    '@id': `${adresse}#article`,
+    headline: a.titre.slice(0, 110),
+    description: a.extrait,
+    image: a.image,
+    author: { '@type': 'Organization', name: a.auteur },
+    publisher: { '@id': idOrganisation(urlSite) },
+    datePublished: a.datePublication,
+    dateModified: a.dateModification ?? a.datePublication,
+    mainEntityOfPage: adresse,
+    inLanguage: 'fr-SN',
+  });
+}
+
 /** Produits affichés par une liste (catégorie, marque), dans l'ordre de la page. */
 export function listeProduits(produits: ProduitResume[], urlSite: string, decalage = 0): ObjetLd {
   return {

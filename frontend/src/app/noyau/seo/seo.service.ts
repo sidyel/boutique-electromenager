@@ -20,8 +20,8 @@ export interface InformationsPage {
   canonique?: string;
   /** Image de partage propre à la page ; absente : image de partage par défaut du site. */
   image?: string | null;
-  /** `og:type` : `product` sur la fiche produit. */
-  type?: 'website' | 'product';
+  /** `og:type` : `product` sur la fiche produit, `article` sur un article de blog. */
+  type?: 'website' | 'product' | 'article';
   /** Prix affiché (`product:price:amount`, en FCFA) : fiche produit uniquement. */
   prix?: number | null;
   /**

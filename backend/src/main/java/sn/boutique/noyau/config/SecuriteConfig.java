@@ -74,7 +74,8 @@ public class SecuriteConfig {
                         // Prix et publication des variantes, identité du site, bannières :
                         // ni le service client ni la gestion du stock
                         .requestMatchers("/api/admin/variantes/**", "/api/admin/parametres/**",
-                                "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**").hasAnyRole(ROLES_ADMINISTRATION)
+                                "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**",
+                                "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**").hasAnyRole(ROLES_ADMINISTRATION)
                         // Comptes de l'équipe et journal des actions : super-administrateur seulement (ADR 0009 §6)
                         .requestMatchers("/api/admin/utilisateurs/**", "/api/admin/utilisateurs", "/api/admin/journal/**",
                                 "/api/admin/journal").hasRole(Role.SUPER_ADMIN.name())

@@ -152,6 +152,15 @@ export const routes: Routes = [
           import('./fonctionnalites/commande/page-suivi/page-suivi').then((m) => m.PageSuivi),
       },
       {
+        path: 'blog/:slug',
+        loadComponent: () => import('./fonctionnalites/contenu/page-article').then((m) => m.PageArticle),
+      },
+      {
+        // Pages de contenu fixe (CGV, livraison, à propos…) : un seul segment, après toutes les routes connues
+        path: ':slug',
+        loadComponent: () => import('./fonctionnalites/contenu/page-contenu').then((m) => m.PageContenuPublique),
+      },
+      {
         path: '**',
         loadComponent: () =>
           import('./fonctionnalites/erreurs/page-introuvable/page-introuvable').then(

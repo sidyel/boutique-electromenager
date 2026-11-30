@@ -19,6 +19,10 @@ import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.HistoriqueSlug;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.TypeEntiteSlug;
+import sn.boutique.contenu.depot.ArticleDepot;
+import sn.boutique.contenu.depot.PageStatiqueDepot;
+import sn.boutique.contenu.modele.Article;
+import sn.boutique.contenu.modele.PageStatique;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 
 /**
@@ -38,7 +42,9 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 public class RedirectionService {
 
     private static final Pattern CHEMIN =
-            Pattern.compile("^/(produit|categorie|marque)/([a-z0-9][a-z0-9-]{0,219})/?$");
+            Pattern.compile("^/(produit|categorie|marque|blog)/([a-z0-9][a-z0-9-]{0,219})/?$");
+    /** Page de contenu fixe (CGV, livraison...) : un seul segment a la racine. */
+    private static final Pattern CHEMIN_PAGE = Pattern.compile("^/([a-z0-9][a-z0-9-]{0,99})/?$");
     /** Garde-fou contre une boucle de remplaçants saisie par erreur (A → B → A). */
     private static final int SUCCESSEURS_MAX = 10;
 
@@ -46,16 +52,23 @@ public class RedirectionService {
     private final ProduitDepot produitDepot;
     private final CategorieDepot categorieDepot;
     private final MarqueDepot marqueDepot;
+    private final ArticleDepot articleDepot;
+    private final PageStatiqueDepot pageDepot;
 
     public RedirectionReponse resoudre(String chemin) {
         Matcher correspondance = CHEMIN.matcher(chemin == null ? "" : chemin);
         if (!correspondance.matches()) {
+            Matcher page = CHEMIN_PAGE.matcher(chemin == null ? "" : chemin);
+            if (page.matches()) {
+                return page(page.group(1)).orElseThrow(() -> introuvable(chemin));
+            }
             throw introuvable(chemin);
         }
         String slug = correspondance.group(2);
         Optional<RedirectionReponse> reponse = switch (correspondance.group(1)) {
             case "produit" -> produit(slug);
             case "categorie" -> categorie(slug);
+            case "blog" -> article(slug);
             default -> marque(slug);
         };
         return reponse.orElseThrow(() -> introuvable(chemin));
@@ -104,6 +117,20 @@ public class RedirectionService {
         return historique(TypeEntiteSlug.MARQUE, slug)
                 .flatMap(marqueDepot::findById)
                 .flatMap(marque -> renomme(marque.getSlug(), slug, "/marque/"));
+    }
+
+    private Optional<RedirectionReponse> article(String slug) {
+        return historique(TypeEntiteSlug.ARTICLE, slug)
+                .flatMap(articleDepot::findById)
+                .filter(Article::isPublie)
+                .flatMap(article -> renomme(article.getSlug(), slug, "/blog/"));
+    }
+
+    private Optional<RedirectionReponse> page(String slug) {
+        return historique(TypeEntiteSlug.PAGE, slug)
+                .flatMap(pageDepot::findById)
+                .filter(PageStatique::isPubliee)
+                .flatMap(page -> renomme(page.getSlug(), slug, "/"));
     }
 
     /** 301 si l'adresse demandée est un ancien slug ; rien si c'est déjà l'adresse actuelle. */
