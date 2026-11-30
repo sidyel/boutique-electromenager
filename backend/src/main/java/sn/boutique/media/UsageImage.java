@@ -9,6 +9,8 @@ public enum UsageImage {
     BANNIERE("bannieres", false),
     /** Image de couverture d'un article de blog ou d'un guide d'achat. */
     ARTICLE("articles", false),
+    /** Photo jointe à une demande d'après-vente (panne, produit abîmé). */
+    SAV("sav", false),
     /** Image de partage par défaut (Open Graph) : au moins 600 × 315 px, format conseillé 1200 × 630. */
     PARTAGE("site", false),
     /** Favicon : image carrée d'au moins 512 px, déclinée en 32, 180, 192 et 512 px par Cloudinary. */

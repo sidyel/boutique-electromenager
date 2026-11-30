@@ -42,6 +42,11 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
           <a class="cadre__lien" routerLink="/admin/produits" routerLinkActive="actif">Produits</a>
           <a class="cadre__lien" routerLink="/admin/stock" routerLinkActive="actif">Stock</a>
         }
+        @if (relationClient()) {
+          <a class="cadre__lien" routerLink="/admin/clients" routerLinkActive="actif">Clients</a>
+          <a class="cadre__lien" routerLink="/admin/avis" routerLinkActive="actif">Avis</a>
+          <a class="cadre__lien" routerLink="/admin/sav" routerLinkActive="actif">Après-vente</a>
+        }
         @if (administration()) {
           <a class="cadre__lien" routerLink="/admin/categories" routerLinkActive="actif">Catégories</a>
           <a class="cadre__lien" routerLink="/admin/marques" routerLinkActive="actif">Marques</a>
@@ -51,6 +56,7 @@ import { ApiAdminService, Moi } from '../noyau/api-admin.service';
           <a class="cadre__lien" routerLink="/admin/bannieres" routerLinkActive="actif">Bannières</a>
           <a class="cadre__lien" routerLink="/admin/pages" routerLinkActive="actif">Pages</a>
           <a class="cadre__lien" routerLink="/admin/articles" routerLinkActive="actif">Articles</a>
+          <a class="cadre__lien" routerLink="/admin/conversions" routerLinkActive="actif">Conversions</a>
           <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
           <a class="cadre__lien" routerLink="/admin/remises" routerLinkActive="actif">À remettre</a>
@@ -104,6 +110,9 @@ export class CadreAdmin implements OnInit {
   protected readonly avertissements = computed(() => this.moi()?.avertissements ?? []);
   protected readonly estSuperAdmin = computed(() => this.session.utilisateur()?.role === 'SUPER_ADMIN');
   protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
+  protected readonly relationClient = computed(() =>
+    ['SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''),
+  );
   protected readonly gestionCatalogue = computed(() =>
     ['GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''),
   );

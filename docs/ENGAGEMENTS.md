@@ -464,3 +464,31 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Liste des articles publics (`/blog`) et lien du pied de page vers le blog : non faits (l'écran d'administration et les
   articles existent). — *à décider*
 
+## Phase 6f-3 — Relation client
+
+- [x] **Clients** (`/admin/clients`, SERVICE_CLIENT, ADMIN, SUPER_ADMIN) : liste paginée, recherche par nom, e-mail ou téléphone
+  (accents et espaces ignorés), fiche en **lecture seule** (commandes, avis, SAV, consentement marketing, blocage). Aucune route de
+  modification ni de suppression des données personnelles. Export CSV (UTF-8 avec BOM, `;`, formules neutralisées) réservé à
+  ADMIN et SUPER_ADMIN, **réauthentification TOTP**, journalisé (`EXPORT_CLIENTS`).
+- [x] **Blocage du paiement à la livraison par numéro** (`telephone_bloque`) : motif obligatoire, auteur et date conservés, levée
+  avec motif, historique gardé, un seul blocage actif par numéro (409 `TELEPHONE_DEJA_BLOQUE`). Le blocage vise le numéro, pas le
+  compte : une commande invitée avec ce numéro est aussi refusée. Le **mobile money reste possible**. Le client voit un message
+  neutre (« Le paiement à la livraison n'est pas disponible pour cette commande… »), **jamais le motif**. Journal
+  `PAIEMENT_LIVRAISON_BLOQUE` / `_DEBLOQUE`.
+- [x] **Modération des avis** (`/admin/avis`) : « À modérer » par défaut, approuver, rejeter (motif obligatoire, jamais public),
+  réponse de la boutique (retirable), verrou de version (409 `MODIFICATION_CONCURRENTE`), signature affichée selon l'ADR 0004
+  (« Prénom I. », « Client vérifié », « Client »). La note du produit n'est recalculée que sur les avis approuvés (déclencheur).
+- [x] **Après-vente** (`/admin/sav`) : demandes actives d'abord, filtre par statut, fil de messages avec **notes internes**
+  (invisibles du client), changement de statut, photos (10 au plus, 409/422 `PHOTOS_MAX`), saisie **au nom d'un client** sur une
+  commande expédiée ou livrée (422 `COMMANDE_NON_EXPEDIEE`, `LIGNE_HORS_COMMANDE`). La première réponse visible passe « Ouverte »
+  à « En cours ». Chaque action fait avancer le verrou de version (`derniere_activite`).
+- [x] **Conversions** (`/admin/conversions`, ADMIN et SUPER_ADMIN) : journal des envois Meta / Google en lecture seule, résumé par
+  statut, filtres validés, réponse tronquée à 500 caractères.
+- [x] Migration V33 : `avis` (version, motif de rejet, date de modération), `demande_sav` (version, `creee_par_equipe`,
+  `derniere_activite`), table `telephone_bloque`.
+- [ ] Le client n'est **pas prévenu par e-mail** d'une réponse du SAV (aucun envoi ajouté). — *à décider*
+- [ ] Aucune suppression de photo SAV ; une photo envoyée par erreur reste. — *à décider*
+- [ ] Création d'un avis ou d'une demande SAV **par le client** depuis son compte : non faite (phase 8). — *phase 8*
+- [ ] Les commandes d'invités ne sont pas rattachées à un compte : leur numéro n'apparaît dans la fiche d'un client que si la commande
+  porte son identifiant. — *à décider*
+- [ ] Le blocage est ouvert à SERVICE_CLIENT (pas seulement ADMIN) : à confirmer. — *à décider*

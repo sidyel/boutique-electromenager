@@ -1,5 +1,6 @@
 package sn.boutique.apresvente.modele;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -11,6 +12,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Version;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import lombok.AccessLevel;
@@ -56,6 +58,13 @@ public class DemandeSav extends EntiteAuditee {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutSav statut = StatutSav.OUVERTE;
+    /** Demande saisie par l'équipe au nom d'un client (appel, WhatsApp). */
+    @Column(nullable = false)
+    private boolean creeeParEquipe;
+    /** Dernier message, statut ou photo : marque aussi la demande comme modifiée (le verrou de version avance). */
+    private Instant derniereActivite;
+    @Version
+    private long version;
 
     @OneToMany(mappedBy = "demande", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("dateCreation ASC")

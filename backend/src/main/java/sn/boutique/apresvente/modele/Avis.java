@@ -11,6 +11,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Version;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -77,6 +78,12 @@ public class Avis extends EntiteAuditee {
 
     @Column(columnDefinition = "text")
     private String reponseBoutique;
+    /** Raison du rejet, obligatoire côté serveur (jamais montrée au public). */
+    @Column(length = 500)
+    private String motifRejet;
+    private Instant dateModeration;
+    @Version
+    private long version;
 
     private Instant dateReponse;
 

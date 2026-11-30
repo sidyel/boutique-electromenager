@@ -30,6 +30,7 @@ import sn.boutique.compte.modele.Role;
 class MatriceAdministrationTest extends AuthentificationTestBase {
 
     private static final Set<Role> EQUIPE = Set.of(Role.SERVICE_CLIENT, Role.GESTIONNAIRE_STOCK, Role.ADMIN, Role.SUPER_ADMIN);
+    private static final Set<Role> RELATION_CLIENT = Set.of(Role.SERVICE_CLIENT, Role.ADMIN, Role.SUPER_ADMIN);
     private static final Set<Role> ADMINISTRATION = Set.of(Role.ADMIN, Role.SUPER_ADMIN);
     private static final Set<Role> MEDIAS = Set.of(Role.GESTIONNAIRE_STOCK, Role.ADMIN, Role.SUPER_ADMIN);
     private static final Set<Role> SUPER = Set.of(Role.SUPER_ADMIN);
@@ -46,6 +47,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
         if (chemin.startsWith("/api/admin/variantes") || chemin.startsWith("/api/admin/parametres")
                 || chemin.startsWith("/api/admin/bannieres") || chemin.startsWith("/api/admin/codes-promo")
                 || chemin.startsWith("/api/admin/pages") || chemin.startsWith("/api/admin/articles") || chemin.startsWith("/api/admin/contenu") || chemin.startsWith("/api/admin/zones-livraison")
+                || chemin.equals("/api/admin/clients/export.csv") || chemin.startsWith("/api/admin/conversions")
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))
                 || (methode == HttpMethod.GET && (chemin.equals("/api/admin/factures")
                         || chemin.equals("/api/admin/factures/export.csv")
@@ -58,6 +60,10 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || (methode == HttpMethod.GET && chemin.matches("/api/admin/produits/[^/]+/(remplacants|retrait/apercu)"))
                 || (methode == HttpMethod.DELETE && chemin.matches("/api/admin/produits/[^/]+"))) {
             return ADMINISTRATION;
+        }
+        if (chemin.startsWith("/api/admin/clients") || chemin.startsWith("/api/admin/avis") || chemin.startsWith("/api/admin/sav")
+                || chemin.startsWith("/api/admin/blocages-telephone")) {
+            return RELATION_CLIENT;
         }
         if (chemin.startsWith("/api/admin/categories") || chemin.startsWith("/api/admin/marques")
                 || chemin.startsWith("/api/admin/definitions-caracteristiques") || chemin.startsWith("/api/admin/collections")) {
@@ -78,7 +84,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminAvoirControleur#emettre",
             "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
             "AdminRetourClientControleur#encaisserComplement", "AdminRetourClientControleur#cloturerEnPerte",
-            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
+            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminClientControleur#exporter", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
             "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {

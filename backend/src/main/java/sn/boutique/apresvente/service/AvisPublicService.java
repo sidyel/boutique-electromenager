@@ -61,7 +61,7 @@ public class AvisPublicService {
      * réduit à son initiale même s'il a été saisi en entier : aucun nom de famille complet n'est publié.
      * Le compte n'est pas chargé : seule la présence de la clé étrangère est testée.
      */
-    static String signature(Avis avis) {
+    public static String signature(Avis avis) {
         if (avis.getUtilisateur() == null) {
             return anonyme(avis.isAchatVerifie());
         }

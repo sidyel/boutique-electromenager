@@ -75,6 +75,10 @@ const ECRANS = [
   { nom: 'bannieres', chemin: '/admin/bannieres', titre: 'Bannières' },
   { nom: 'pages', chemin: '/admin/pages', titre: 'Pages' },
   { nom: 'articles', chemin: '/admin/articles', titre: 'Articles' },
+  { nom: 'clients', chemin: '/admin/clients', titre: 'Clients' },
+  { nom: 'avis', chemin: '/admin/avis', titre: 'Avis clients' },
+  { nom: 'sav', chemin: '/admin/sav', titre: 'Après-vente' },
+  { nom: 'conversions', chemin: '/admin/conversions', titre: 'Conversions publicitaires' },
 ];
 
 // Une seule connexion pour tout le script : la session (cookie de rafraîchissement) est reprise d'un contexte au suivant.
@@ -215,6 +219,21 @@ for (const v of LARGEURS) {
   await page.getByRole("heading", { name: "Nouvel article", level: 2 }).waitFor();
   await capturer("article-fiche");
   await verifier("fiche article");
+
+  // Relation client (6f-3) : fiche client ouverte (blocage), saisie d'une demande après-vente
+  await aller(`${BASE}/admin/clients`, { waitUntil: "networkidle" });
+  const premierClient = page.locator(".ligne").first();
+  if (await premierClient.count()) {
+    await premierClient.click();
+    await page.getByRole("heading", { name: "Paiement à la livraison", level: 3 }).waitFor();
+    await capturer("client-fiche");
+    await verifier("fiche client");
+  }
+  await aller(`${BASE}/admin/sav`, { waitUntil: "networkidle" });
+  await page.getByRole("button", { name: "Saisir une demande" }).click();
+  await page.getByRole("heading", { name: /Saisir une demande au nom/ }).waitFor();
+  await capturer("sav-nouvelle-demande");
+  await verifier("saisie SAV");
 
   // Paramètres (6e) : chaque section sans débordement, puis un enregistrement réel (délai de livraison) remis en l'état
   await aller(`${BASE}/admin/parametres`, { waitUntil: 'networkidle' });

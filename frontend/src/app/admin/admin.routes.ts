@@ -127,6 +127,26 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./contenu/articles-admin').then((m) => m.ArticlesAdmin),
       },
       {
+        path: 'clients',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./relation-client/clients-admin').then((m) => m.ClientsAdmin),
+      },
+      {
+        path: 'avis',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./relation-client/avis-admin').then((m) => m.AvisAdminEcran),
+      },
+      {
+        path: 'sav',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./relation-client/sav-admin').then((m) => m.SavAdmin),
+      },
+      {
+        path: 'conversions',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./relation-client/conversions-admin').then((m) => m.ConversionsAdmin),
+      },
+      {
         path: 'parametres',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./parametres/parametres-admin').then((m) => m.ParametresAdmin),

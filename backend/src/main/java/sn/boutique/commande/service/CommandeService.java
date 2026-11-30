@@ -43,6 +43,7 @@ import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.noyau.telephone.TelephoneSenegal;
+import sn.boutique.relationclient.service.TelephoneBloqueService;
 import sn.boutique.panier.dto.PanierReponse;
 import sn.boutique.panier.modele.LignePanier;
 import sn.boutique.panier.modele.Panier;
@@ -79,6 +80,7 @@ public class CommandeService {
     private final ReservationCodePromo reservationCodePromo;
     private final CleIdempotenceService cles;
     private final PaiementService paiementService;
+    private final TelephoneBloqueService telephonesBloques;
     private final ConsentementService consentement;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
@@ -275,7 +277,12 @@ public class CommandeService {
                     "Le paiement à la livraison est limité à %d FCFA : payez en ligne pour cette commande."
                             .formatted(parametres.getPaiementLivraisonMontantMax()));
         }
-        long enAttente = commandeDepot.countByTelephoneClientAndStatut(TelephoneSenegal.normaliserOuEchouer(telephone),
+        String telephoneNormalise = TelephoneSenegal.normaliserOuEchouer(telephone);
+        // Numéro bloqué par l'équipe : seul le paiement à la livraison est refusé (message neutre, sans motif)
+        if (telephonesBloques.estBloque(telephoneNormalise)) {
+            throw new RegleMetierException("PAIEMENT_LIVRAISON_INDISPONIBLE", TelephoneBloqueService.MESSAGE_CLIENT);
+        }
+        long enAttente = commandeDepot.countByTelephoneClientAndStatut(telephoneNormalise,
                 StatutCommande.EN_ATTENTE_CONFIRMATION);
         if (enAttente >= parametres.getPaiementLivraisonMaxNonConfirmees()) {
             throw new RegleMetierException("PAIEMENT_LIVRAISON_LIMITE",

@@ -42,6 +42,10 @@ public class SecuriteConfig {
 
     private static final String[] ROLES_ADMINISTRATION = {Role.ADMIN.name(), Role.SUPER_ADMIN.name()};
     /** Photos et vidéos des produits : aussi la gestion du stock (elle reçoit la marchandise et la photographie). */
+    /** Relation client : données personnelles des clients, avis, SAV (pas la gestion du stock). */
+    private static final String[] ROLES_RELATION_CLIENT = {
+            Role.SERVICE_CLIENT.name(), Role.ADMIN.name(), Role.SUPER_ADMIN.name()
+    };
     private static final String[] ROLES_MEDIAS = {
             Role.GESTIONNAIRE_STOCK.name(), Role.ADMIN.name(), Role.SUPER_ADMIN.name()
     };
@@ -75,7 +79,11 @@ public class SecuriteConfig {
                         // ni le service client ni la gestion du stock
                         .requestMatchers("/api/admin/variantes/**", "/api/admin/parametres/**",
                                 "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**",
-                                "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**").hasAnyRole(ROLES_ADMINISTRATION)
+                                "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**",
+                                "/api/admin/clients/export.csv", "/api/admin/conversions/**").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers("/api/admin/clients/**", "/api/admin/clients", "/api/admin/avis/**", "/api/admin/avis",
+                                "/api/admin/sav/**", "/api/admin/sav", "/api/admin/blocages-telephone/**",
+                                "/api/admin/blocages-telephone").hasAnyRole(ROLES_RELATION_CLIENT)
                         // Comptes de l'équipe et journal des actions : super-administrateur seulement (ADR 0009 §6)
                         .requestMatchers("/api/admin/utilisateurs/**", "/api/admin/utilisateurs", "/api/admin/journal/**",
                                 "/api/admin/journal").hasRole(Role.SUPER_ADMIN.name())

@@ -1,0 +1,323 @@
+import { DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+
+import { lireErreur } from '../../noyau/auth/erreurs-api';
+import { SeoService } from '../../noyau/seo/seo.service';
+import { Bouton } from '../../partage/composants/bouton/bouton';
+import { ApiAdminService } from '../noyau/api-admin.service';
+import { DetailSav, LIBELLES_MOTIF_SAV, LIBELLES_STATUT_SAV, LigneSav, MotifSav, PageApi, StatutSav } from './modeles-relation-client';
+
+const URL = '/api/admin/sav';
+
+/**
+ * Après-vente : demandes actives par défaut (les plus anciennes d'abord), fiche avec le fil de messages (notes internes
+ * signalées, jamais montrées au client), changement de statut, photos, et saisie d'une demande <strong>au nom d'un client</strong>
+ * sur une commande expédiée ou livrée. La première réponse visible de l'équipe passe la demande « Ouverte » à « En cours ».
+ */
+@Component({
+  selector: 'bi-sav-admin',
+  imports: [FormsModule, RouterLink, DatePipe, Bouton],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  styleUrl: '../admin.scss',
+  styles: `
+    .mise-en-page { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-4); }
+    .mise-en-page > * { min-width: 0; }
+    input, select, textarea { max-width: 100%; }
+    @media (min-width: 64rem) { .mise-en-page { grid-template-columns: minmax(0, 24rem) minmax(0, 1fr); align-items: start; } }
+    .filtres { display: flex; flex-wrap: wrap; gap: var(--espace-2); align-items: end; }
+    .filtres label { flex: 1 1 11rem; min-width: 0; }
+    .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-1); }
+    .ligne { display: flex; flex-direction: column; gap: var(--espace-1); width: 100%; min-height: 2.75rem; padding: var(--espace-2) var(--espace-3); font: inherit; text-align: start; color: inherit; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); cursor: pointer; }
+    .ligne[aria-current='true'] { border-color: var(--couleur-accent); background: var(--couleur-accent-leger); }
+    .ligne__nom { font-weight: 600; overflow-wrap: anywhere; }
+    .ligne__meta { color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); overflow-wrap: anywhere; }
+    .pagination { display: flex; align-items: center; justify-content: space-between; gap: var(--espace-2); margin-block-start: var(--espace-3); }
+    dl { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: var(--espace-1) var(--espace-3); margin: 0; }
+    dt { color: var(--couleur-texte-secondaire); }
+    dd { margin: 0; overflow-wrap: anywhere; }
+    .fil { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-2); }
+    .message { padding: var(--espace-2) var(--espace-3); background: var(--couleur-fond); border-radius: var(--rayon-sm); overflow-wrap: anywhere; }
+    .message--boutique { border-inline-start: 3px solid var(--couleur-accent); }
+    .message--interne { background: var(--couleur-accent-leger); border-style: dashed; border-width: 1px; border-color: var(--couleur-accent); }
+    .message__entete { color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
+    .message p { margin: var(--espace-1) 0 0; white-space: pre-line; }
+    .photos { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+    .photos img { width: 5rem; height: 5rem; object-fit: cover; border-radius: var(--rayon-sm); }
+    .case { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; }
+    .case input { width: 1.5rem; height: 1.5rem; flex: none; }
+    input[type='file'] { min-height: 2.75rem; padding-block: var(--espace-2); font-size: 1rem; max-width: 100%; }
+    .actions { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+  `,
+  template: `
+    <main class="conteneur adm-page">
+      <h1 class="adm-titre">Après-vente</h1>
+      <div class="adm-actions"><button biBouton type="button" variante="principal" (click)="nouvelle()">Saisir une demande</button></div>
+      <div aria-live="polite">
+        @if (erreur(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+        @if (confirmation(); as c) { <p class="adm-info" role="status">{{ c }}</p> }
+      </div>
+
+      <form class="filtres" role="search" (ngSubmit)="filtrer()">
+        <label class="adm-etiquette">Statut
+          <select class="adm-saisie" name="statut" [(ngModel)]="statut" (ngModelChange)="filtrer()">
+            <option value="ACTIVES">À traiter</option>
+            @for (s of listeStatuts; track s) { <option [value]="s">{{ statuts[s] }}</option> }
+            <option value="TOUS">Toutes</option>
+          </select>
+        </label>
+        <label class="adm-etiquette">Recherche
+          <input class="adm-saisie" type="search" inputmode="search" name="q" autocomplete="off" placeholder="N° de commande, client" [(ngModel)]="q" />
+        </label>
+        <button biBouton type="submit" variante="principal">Chercher</button>
+      </form>
+
+      <div class="mise-en-page">
+        <section aria-label="Demandes">
+          <ul class="liste">
+            @for (d of page()?.elements ?? []; track d.id) {
+              <li>
+                <button type="button" class="ligne" [attr.aria-current]="detail()?.id === d.id" (click)="ouvrir(d.id)">
+                  <span class="ligne__nom">{{ d.commandeNumero }} · {{ d.clientNom }}</span>
+                  <span class="ligne__meta">{{ motifs[d.motif] }} · {{ statuts[d.statut] }} · {{ d.nombreMessages }} message(s)</span>
+                  <span class="ligne__meta">Ouverte le {{ d.dateCreation | date: 'd MMM y' : undefined : 'fr' }}@if (d.creeeParEquipe) { · saisie par l'équipe }</span>
+                </button>
+              </li>
+            } @empty {
+              <li class="ligne__meta">{{ chargement() ? 'Chargement…' : 'Aucune demande dans cette vue.' }}</li>
+            }
+          </ul>
+          @if (page(); as p) {
+            <div class="pagination">
+              <button biBouton type="button" variante="fantome" [disabled]="p.page <= 1" (click)="charger(p.page - 1)">Précédent</button>
+              <span>Page {{ p.page }} / {{ p.totalPages || 1 }} ({{ p.totalElements }})</span>
+              <button biBouton type="button" variante="fantome" [disabled]="p.page >= p.totalPages" (click)="charger(p.page + 1)">Suivant</button>
+            </div>
+          }
+        </section>
+
+        @if (creation()) {
+          <form class="adm-carte adm-formulaire" (ngSubmit)="creer()" #fc="ngForm" aria-label="Nouvelle demande">
+            <h2>Saisir une demande au nom d'un client</h2>
+            <label class="adm-etiquette">N° de commande interne (identifiant)
+              <input class="adm-saisie" name="commandeId" type="number" inputmode="numeric" required min="1" [(ngModel)]="nouvelleDemande.commandeId" />
+            </label>
+            <label class="adm-etiquette">N° de ligne concernée (facultatif)
+              <input class="adm-saisie" name="ligneId" type="number" inputmode="numeric" min="1" [(ngModel)]="nouvelleDemande.ligneCommandeId" />
+            </label>
+            <label class="adm-etiquette">Motif
+              <select class="adm-saisie" name="motif" [(ngModel)]="nouvelleDemande.motif">
+                @for (m of listeMotifs; track m) { <option [value]="m">{{ motifs[m] }}</option> }
+              </select>
+            </label>
+            <label class="adm-etiquette">Description (ce que le client a dit)
+              <textarea class="adm-saisie" name="description" rows="4" required maxlength="4000" [(ngModel)]="nouvelleDemande.description"></textarea>
+            </label>
+            <p class="ligne__meta">La commande doit être expédiée ou livrée. Retrouvez son identifiant dans la fiche de la commande.</p>
+            @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+            <div class="adm-actions">
+              <button biBouton type="submit" variante="principal" [chargement]="envoi()" [disabled]="fc.invalid">Créer la demande</button>
+              <button biBouton type="button" variante="fantome" (click)="creation.set(false)">Annuler</button>
+            </div>
+          </form>
+        } @else if (detail(); as d) {
+          <article class="adm-carte" aria-label="Demande d'après-vente">
+            <h2>{{ d.commandeNumero }} · {{ motifs[d.motif] }}</h2>
+            <dl>
+              <dt>Client</dt><dd>{{ d.clientNom }}@if (d.clientId) { (<a [routerLink]="['/admin/clients']" [queryParams]="{ ouvrir: d.clientId }">fiche</a>) }</dd>
+              <dt>Contact</dt><dd>{{ d.clientEmail }} · <a [href]="'tel:' + d.clientTelephone">{{ d.clientTelephone }}</a></dd>
+              <dt>Commande</dt><dd><a [routerLink]="['/admin/commandes']" [queryParams]="{ q: d.commandeNumero }">{{ d.commandeNumero }}</a> ({{ d.commandeStatut }})</dd>
+              @if (d.ligne; as l) { <dt>Produit</dt><dd>{{ l.nomProduit }} ({{ l.sku }}) × {{ l.quantite }}</dd> }
+              <dt>Ouverte</dt><dd>{{ d.dateCreation | date: 'd MMM y, HH:mm' : undefined : 'fr' }}@if (d.creeeParEquipe) { · saisie par l'équipe }</dd>
+            </dl>
+            <p class="message">{{ d.description }}</p>
+
+            <label class="adm-etiquette">Statut
+              <select class="adm-saisie" name="statutDemande" [ngModel]="d.statut" (ngModelChange)="changerStatut(d, $event)">
+                @for (s of listeStatuts; track s) { <option [value]="s">{{ statuts[s] }}</option> }
+              </select>
+            </label>
+
+            <h3>Photos ({{ d.photos.length }}/10)</h3>
+            @if (d.photos.length) {
+              <div class="photos">@for (p of d.photos; track p) { <a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo jointe à la demande" loading="lazy" /></a> }</div>
+            }
+            <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="envoiPhoto() || d.photos.length >= 10" (change)="ajouterPhoto(d, $event)" aria-label="Ajouter une photo" />
+
+            <h3>Échanges</h3>
+            <ul class="fil">
+              @for (m of d.messages; track m.id) {
+                <li class="message" [class.message--boutique]="m.deLaBoutique" [class.message--interne]="m.noteInterne">
+                  <span class="message__entete">{{ m.nomAuteur }} · {{ m.date | date: 'd MMM, HH:mm' : undefined : 'fr' }}@if (m.noteInterne) { · <strong>note interne, invisible du client</strong> }</span>
+                  <p>{{ m.contenu }}</p>
+                </li>
+              }
+            </ul>
+            <form class="adm-formulaire" (ngSubmit)="envoyerMessage(d)" #fm="ngForm">
+              <label class="adm-etiquette">Nouveau message
+                <textarea class="adm-saisie" name="contenu" rows="3" required maxlength="4000" [(ngModel)]="message"></textarea>
+              </label>
+              <label class="case"><input type="checkbox" name="noteInterne" [(ngModel)]="noteInterne" /> Note interne (le client ne la voit pas)</label>
+              @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+              <div class="actions">
+                <button biBouton type="submit" variante="principal" [chargement]="envoi()" [disabled]="fm.invalid">{{ noteInterne ? 'Ajouter la note' : 'Répondre au client' }}</button>
+              </div>
+            </form>
+          </article>
+        }
+      </div>
+    </main>
+  `,
+})
+export class SavAdmin implements OnInit {
+  private readonly api = inject(ApiAdminService);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly motifs = LIBELLES_MOTIF_SAV;
+  protected readonly statuts = LIBELLES_STATUT_SAV;
+  protected readonly listeMotifs = Object.keys(LIBELLES_MOTIF_SAV) as MotifSav[];
+  protected readonly listeStatuts = Object.keys(LIBELLES_STATUT_SAV) as StatutSav[];
+  protected readonly page = signal<PageApi<LigneSav> | null>(null);
+  protected readonly detail = signal<DetailSav | null>(null);
+  protected readonly creation = signal(false);
+  protected readonly erreur = signal<string | null>(null);
+  protected readonly erreurFiche = signal<string | null>(null);
+  protected readonly confirmation = signal<string | null>(null);
+  protected readonly chargement = signal(false);
+  protected readonly envoi = signal(false);
+  protected readonly envoiPhoto = signal(false);
+  protected statut: StatutSav | 'ACTIVES' | 'TOUS' = 'ACTIVES';
+  protected q = '';
+  protected message = '';
+  protected noteInterne = false;
+  protected nouvelleDemande: { commandeId: number | null; ligneCommandeId: number | null; motif: MotifSav; description: string } = vide();
+
+  constructor() {
+    inject(SeoService).definirPage({ titre: 'Après-vente', indexable: false });
+  }
+
+  ngOnInit(): void {
+    void this.charger(1);
+    const id = Number(this.route.snapshot.queryParamMap.get('ouvrir'));
+    if (id > 0) void this.ouvrir(id);
+  }
+
+  protected filtrer(): void {
+    void this.charger(1);
+  }
+
+  protected async charger(page: number): Promise<void> {
+    this.chargement.set(true);
+    this.erreur.set(null);
+    try {
+      const params: Record<string, string> = { statut: this.statut, page: String(page), taille: '20' };
+      if (this.q.trim()) params['q'] = this.q.trim();
+      this.page.set(await this.api.get<PageApi<LigneSav>>(URL, params));
+    } catch (e) {
+      this.erreur.set(lireErreur(e).message);
+    } finally {
+      this.chargement.set(false);
+    }
+  }
+
+  protected async ouvrir(id: number): Promise<void> {
+    this.erreur.set(null);
+    this.erreurFiche.set(null);
+    this.confirmation.set(null);
+    try {
+      this.afficher(await this.api.get<DetailSav>(`${URL}/${id}`));
+    } catch (e) {
+      this.erreur.set(lireErreur(e).message);
+    }
+  }
+
+  private afficher(d: DetailSav): void {
+    this.creation.set(false);
+    this.detail.set(d);
+    this.message = '';
+    this.noteInterne = false;
+  }
+
+  protected nouvelle(): void {
+    this.nouvelleDemande = vide();
+    this.erreurFiche.set(null);
+    this.detail.set(null);
+    this.creation.set(true);
+  }
+
+  protected async creer(): Promise<void> {
+    if (this.envoi() || !this.nouvelleDemande.commandeId) return;
+    const n = this.nouvelleDemande;
+    await this.executer(async () => {
+      const d = await this.api.post<DetailSav>(URL, {
+        commandeId: n.commandeId, ligneCommandeId: n.ligneCommandeId || null, motif: n.motif, description: n.description.trim(),
+      });
+      this.afficher(d);
+      await this.charger(1);
+      this.confirmation.set('Demande créée au nom du client.');
+    });
+  }
+
+  protected envoyerMessage(d: DetailSav): Promise<void> {
+    return this.executer(async () => {
+      const maj = await this.api.post<DetailSav>(`${URL}/${d.id}/messages`, { version: d.version, contenu: this.message.trim(), noteInterne: this.noteInterne });
+      this.afficher(maj);
+      await this.charger(this.page()?.page ?? 1);
+      this.confirmation.set(this.noteInterne ? 'Note ajoutée.' : 'Réponse enregistrée.');
+    });
+  }
+
+  protected changerStatut(d: DetailSav, statut: StatutSav): Promise<void> {
+    if (statut === d.statut) return Promise.resolve();
+    return this.executer(async () => {
+      this.afficher(await this.api.put<DetailSav>(`${URL}/${d.id}/statut`, { version: d.version, statut }));
+      await this.charger(this.page()?.page ?? 1);
+      this.confirmation.set(`Statut : ${this.statuts[statut]}.`);
+    });
+  }
+
+  protected async ajouterPhoto(d: DetailSav, evenement: Event): Promise<void> {
+    const champ = evenement.target as HTMLInputElement;
+    const fichier = champ.files?.[0];
+    if (!fichier) return;
+    this.envoiPhoto.set(true);
+    this.erreurFiche.set(null);
+    const corps = new FormData();
+    corps.append('fichier', fichier);
+    try {
+      await this.api.post(`${URL}/${d.id}/photos`, corps);
+      await this.ouvrir(d.id);
+      this.confirmation.set('Photo ajoutée.');
+    } catch (e) {
+      this.erreurFiche.set(lireErreur(e).message);
+    } finally {
+      champ.value = '';
+      this.envoiPhoto.set(false);
+    }
+  }
+
+  private async executer(action: () => Promise<void>): Promise<void> {
+    if (this.envoi()) return;
+    this.envoi.set(true);
+    this.erreurFiche.set(null);
+    this.confirmation.set(null);
+    try {
+      await action();
+    } catch (e) {
+      const lue = lireErreur(e);
+      this.erreurFiche.set(lue.message);
+      if (lue.code === 'MODIFICATION_CONCURRENTE') {
+        const id = this.detail()?.id;
+        if (id) await this.ouvrir(id);
+        this.erreurFiche.set(lue.message);
+      }
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+}
+
+function vide() {
+  return { commandeId: null as number | null, ligneCommandeId: null as number | null, motif: 'DEFECTUEUX' as MotifSav, description: '' };
+}
