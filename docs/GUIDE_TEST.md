@@ -1,0 +1,206 @@
+# Guide de test — tester la boutique vous-même
+
+Ce guide explique comment ouvrir le site sur votre ordinateur, vous connecter à l'administration, passer une commande et la
+traiter jusqu'à la facture. Rien ici ne demande de modifier le code.
+
+> Les identifiants du compte de démonstration ne sont **pas** écrits dans ce guide (il est versionné dans Git). Ils sont dans votre
+> fichier `.env`, à la racine du projet. Pour les afficher dans PowerShell, depuis le dossier du projet :
+>
+> ```powershell
+> Select-String -Path .env -Pattern '^DEMO_ADMIN|^DEMO_CLIENT'
+> ```
+>
+> Vous y trouverez : `DEMO_ADMIN_EMAIL`, `DEMO_ADMIN_MOT_DE_PASSE`, `DEMO_ADMIN_TOTP_SECRET` (clé de la double authentification),
+> `DEMO_CLIENT_EMAIL` et `DEMO_CLIENT_MOT_DE_PASSE`. Ne les envoyez à personne.
+
+---
+
+## 1. Les adresses à ouvrir
+
+| Quoi | Adresse | À quoi ça sert |
+|---|---|---|
+| Le site (vitrine) | <http://localhost> | Ce que verra le client |
+| L'administration | <http://localhost/admin/connexion> | Traiter les commandes, le stock, les avis… |
+| Mailpit (boîte mail de test) | <http://localhost:8025> | Tous les e-mails envoyés par la boutique arrivent **ici**, jamais chez de vrais destinataires |
+
+Ces adresses fonctionnent **sur votre ordinateur uniquement** (voir la section 7 pour le téléphone).
+
+Docker Desktop doit être ouvert (l'icône de la baleine en bas à droite). Si le site ne répond pas, passez à la section 6.
+
+---
+
+## 2. Se connecter à l'administration
+
+Le compte de démonstration est un **super-administrateur**. Il est protégé par une **double authentification** : après le mot de
+passe, il faut un code à 6 chiffres qui change toutes les 30 secondes et qui vient de l'application **Google Authenticator** sur
+votre téléphone.
+
+### 2.1 Ajouter le compte dans Google Authenticator (une seule fois)
+
+Le compte de démonstration est déjà préparé avec une clé fixe : il n'affiche donc **pas** de code QR. On ajoute la clé à la main.
+
+1. Sur votre ordinateur, affichez la clé : `Select-String -Path .env -Pattern '^DEMO_ADMIN_TOTP_SECRET'`
+   (la clé est la longue suite de lettres et de chiffres après le signe `=`).
+2. Sur votre téléphone, ouvrez **Google Authenticator**, touchez **+**, puis **Saisir une clé de configuration**.
+3. **Nom du compte** : `Boutique démo`. **Votre clé** : la suite copiée à l'étape 1. **Type de clé** : *Basé sur la durée*.
+4. Touchez **Ajouter**. Un code à 6 chiffres s'affiche, avec un petit cercle qui se vide : c'est le temps restant avant le prochain code.
+
+Si les codes sont refusés plus tard, vérifiez que l'heure de votre téléphone est en **automatique** (Réglages, Date et heure).
+
+### 2.2 Se connecter
+
+1. Ouvrez <http://localhost/admin/connexion>.
+2. Saisissez l'e-mail (`DEMO_ADMIN_EMAIL`) et le mot de passe (`DEMO_ADMIN_MOT_DE_PASSE`), puis **Continuer**.
+3. Écran « Code de votre application » : saisissez le code à 6 chiffres de Google Authenticator, puis **Se connecter**.
+4. Vous arrivez sur le **Tableau de bord** : des cases cliquables (« Commandes à confirmer », « Avis à modérer »…) et, dessous, les chiffres.
+
+Certaines actions sensibles (supprimer un produit, exporter les clients, inviter un membre…) redemandent un code : c'est normal.
+Un code ne marche qu'une fois : si on vous le refuse alors qu'il est bon, attendez le code suivant (30 secondes).
+
+### 2.3 (Facultatif) Tester le vrai enrôlement avec un code QR
+
+C'est ce que verra un futur membre de l'équipe. On l'essaie en invitant un deuxième compte.
+
+1. Connecté en super-administrateur : menu **Équipe**, bloc **Inviter un membre**. Saisissez une adresse (par exemple
+   `equipe@exemple.sn`), un prénom, un nom et un rôle (par exemple *Service client*), puis **Envoyer l'invitation**. Saisissez votre code à 6 chiffres si on vous le demande.
+2. Ouvrez Mailpit (<http://localhost:8025>) : l'e-mail d'invitation est là. Cliquez sur son lien.
+3. Choisissez un mot de passe d'au moins 12 caractères, puis **Enregistrer**.
+4. Allez sur <http://localhost/admin/connexion> (si vous êtes encore connecté en super-administrateur, déconnectez-vous d'abord, ou
+   utilisez une fenêtre de navigation privée) et connectez-vous avec ce nouveau compte.
+5. L'écran **« Scannez ce code »** apparaît. Dans Google Authenticator : **+**, **Scanner un code QR**, visez l'écran de l'ordinateur.
+6. Saisissez le code à 6 chiffres, touchez **Activer**. Dix **codes de secours** s'affichent une seule fois : c'est le moment de
+   vérifier qu'on peut les noter.
+
+---
+
+## 3. Créer un compte client et trouver les e-mails
+
+1. Ouvrez <http://localhost/inscription> et remplissez le formulaire (n'importe quelle adresse, par exemple `moi@exemple.sn`).
+2. Aucun e-mail ne part vers l'extérieur : ouvrez **Mailpit** (<http://localhost:8025>). L'e-mail « vérifiez votre adresse »
+   est dans la liste (actualisez la page si besoin).
+3. Ouvrez-le et cliquez sur le lien de vérification. Vous pouvez ensuite vous connecter sur <http://localhost/connexion>.
+
+Un compte client de démonstration existe aussi (`DEMO_CLIENT_EMAIL` / `DEMO_CLIENT_MOT_DE_PASSE`) : il a déjà des commandes et des avis.
+
+Dans Mailpit, tous les e-mails du test s'y trouvent : vérification d'adresse, confirmation de commande, mot de passe oublié,
+invitation d'un membre de l'équipe, réponse du service après-vente, facture… Les liens contenus dans ces e-mails commencent par
+`http://localhost` : ils s'ouvrent donc sur l'ordinateur où tourne la boutique.
+
+---
+
+## 4. Passer une commande en paiement à la livraison, puis la traiter
+
+### 4.1 Côté client (le site)
+
+1. Sur <http://localhost>, ouvrez un produit et touchez **Ajouter au panier**, puis ouvrez le **panier**.
+2. Touchez **Commander**.
+3. **Coordonnées** : nom complet, **téléphone** (numéro sénégalais, par exemple `77 123 45 67`), et une adresse e-mail (facultative, mais
+   mettez-en une pour recevoir la confirmation et la facture dans Mailpit).
+4. **Mode de livraison** : choisissez **Livraison à domicile**, puis votre zone (par exemple *Dakar Plateau et centre*), la ville, le
+   quartier, l'adresse et un point de repère.
+5. **Mode de paiement** : choisissez **Espèces ou mobile money** (c'est le paiement à la livraison). L'autre choix, *Mobile money*,
+   est le paiement en ligne : il ne marche pas sans les clés d'un vrai prestataire.
+6. Touchez **Commander**. Une page de confirmation donne le numéro de commande (de la forme `CMD-2026-…`) et un lien de suivi.
+
+Deux règles de la boutique à connaître, sinon la commande est refusée :
+- le **paiement à la livraison est limité à 500 000 FCFA** par commande ;
+- un même numéro de téléphone ne peut pas avoir plus de **2 commandes non confirmées** à la fois. Si vous testez beaucoup, utilisez
+  un autre numéro à chaque fois, ou confirmez les commandes précédentes dans l'administration.
+
+### 4.2 Côté administration
+
+La commande attend un appel de confirmation au client. Dans l'administration :
+
+1. **Tableau de bord** : la case **Commandes à confirmer** a augmenté. Touchez-la (ou le menu **À confirmer**).
+2. Ouvrez la commande. Vérifiez le numéro de téléphone et l'adresse, puis touchez **Confirmer** (c'est l'équivalent de « j'ai appelé le client et il confirme »).
+3. Touchez **Mettre en préparation**.
+4. Touchez **Expédier** : le client reçoit un e-mail (visible dans Mailpit).
+5. Touchez **Livrer et encaisser**. Saisissez le **montant reçu** (le total de la commande) et le moyen (*Espèces*), puis **Enregistrer la livraison**.
+   Si vous saisissez moins que le total, la boutique demande un motif d'écart : c'est volontaire, pour la comptabilité.
+6. La commande passe à **Livrée** et la **facture** est émise automatiquement. Menu **Factures** : la facture est dans la liste, avec **Télécharger le PDF**.
+
+Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailpit, ou connectez-vous au compte client, **Mes commandes**.
+
+> Les mentions légales de la facture (raison sociale, NINEA, RCCM, adresse) sont vides en démonstration : le PDF le montre.
+> C'est attendu. Elles se saisissent dans **Paramètres**, section facturation.
+
+---
+
+## 5. Autres choses à essayer
+
+- **Tableau de bord** : changez la période (7 jours, 30 jours, ce mois, dates libres) et regardez les chiffres et les graphiques.
+- **Avis** : trois avis sont en attente de modération. **Après-vente** : deux demandes sont ouvertes (dont une avec photos).
+- **Stock** : touchez « Variantes en rupture de stock » sur le tableau de bord ; la liste s'ouvre déjà filtrée.
+- **Pages** : les pages légales (CGV, mentions légales…) sont des modèles « à faire relire par un juriste ».
+
+---
+
+## 6. Arrêter, relancer, remettre à zéro
+
+Toutes les commandes se tapent dans **PowerShell**, depuis le dossier du projet :
+
+```powershell
+cd C:\Users\DELL\Documents\boutique-informatique
+```
+
+### Relancer (ou lancer pour la première fois)
+
+```powershell
+$env:DEMO = "1"
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d
+```
+
+**Ne jamais oublier `$env:DEMO = "1"`.** Sans lui, le serveur refuse de démarrer (le compte de démonstration a une clé de double
+authentification fixe, interdite en mode production). La variable ne vit que dans la fenêtre PowerShell où vous l'avez saisie :
+à chaque nouvelle fenêtre, retapez-la.
+
+Attendez environ une à deux minutes, puis ouvrez <http://localhost>. Pour suivre le démarrage :
+
+```powershell
+docker ps --format "table {{.Names}}\t{{.Status}}"
+```
+
+Tout est prêt quand le serveur (`boutique-backend-1`) affiche **(healthy)**.
+
+Si vous avez reçu une nouvelle version du code, ajoutez `--build` à la fin de la commande (la première fois, c'est long).
+
+### Arrêter en gardant les données
+
+```powershell
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml down
+```
+
+Vos comptes, commandes et produits sont conservés. Seuls les e-mails de **Mailpit** disparaissent (il ne garde rien).
+Si vous redémarrez simplement Windows **sans** avoir fait `down`, les services reviennent seuls avec Docker Desktop ; après un `down`, il faut relancer avec la commande ci-dessus.
+
+### Tout remettre à zéro (données de démonstration d'origine)
+
+À faire si vous avez « cassé » quelque chose, ou pour repartir propre. **Cela efface** tous les comptes créés, les commandes, les
+factures et les e-mails de test ; la démonstration est ensuite recréée (produits, compte administrateur, compte client, avis, demandes d'après-vente).
+
+```powershell
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml down -v
+$env:DEMO = "1"
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d
+```
+
+Le `-v` supprime les deux volumes de données (`boutique_donnees-postgres` et `boutique_donnees-redis`). Attendez le **(healthy)**
+du serveur avant de vous reconnecter. Le compte administrateur et sa clé Google Authenticator restent les mêmes (ils viennent du `.env`) :
+inutile de refaire la section 2.1.
+
+### Si quelque chose ne répond pas
+
+| Symptôme | À faire |
+|---|---|
+| Le site ne s'ouvre pas | Docker Desktop est-il ouvert ? Puis `docker ps` : tous les services doivent être *Up*. |
+| Le serveur redémarre en boucle | Vous avez oublié `$env:DEMO = "1"` : faites `down`, retapez-le, puis `up -d`. |
+| « Code refusé » à la connexion | Attendez le code suivant ; vérifiez l'heure automatique du téléphone. |
+| Voir ce que dit le serveur | `docker logs boutique-backend-1 --tail 50` |
+
+---
+
+## 7. Sur votre téléphone, par le Wi-Fi
+
+Avec la configuration actuelle, **ça ne marche pas tel quel** : le site refuse d'être ouvert par une adresse réseau comme
+`http://192.168.1.16`, et les cookies de connexion et de panier exigent le HTTPS. La marche à suivre proposée n'est **pas appliquée** :
+elle est détaillée dans la conversation, avec la solution la plus simple, en attendant votre accord.
