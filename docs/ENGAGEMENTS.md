@@ -524,3 +524,8 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Le taux paniers → commandes compte les paniers **modifiés** sur la période (invités et comptes) : il ignore les visiteurs sans panier.
   Il disparaît au profit du taux GA4 en phase 7.
 - [ ] Pas de comparaison avec la période précédente ni d'export des chiffres : à décider avec la compta.
+- [ ] **Test instable à corriger** : `AdminProduitTest` (`unProduitJamaisCommande…` et `leSkuNeChange…`) a échoué deux fois sans lien avec
+  la 6g : en local (`stockage.suppressions()` vide, suppression des médias après validation) et en CI, graine 7919 (`CMD-2026-900001` déjà
+  présent : les numéros de commande de la classe partent d'une valeur fixe, `900_000`, partagée avec les autres classes). Rejoué seul ou avec
+  la même graine : vert. À rendre indépendant de l'ordre (départ aléatoire des numéros, attente de la suppression).
+
