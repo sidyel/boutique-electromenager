@@ -11,6 +11,12 @@ import { DetailSav, LIBELLES_MOTIF_SAV, LIBELLES_STATUT_SAV, LigneSav, MotifSav,
 
 const URL = '/api/admin/sav';
 
+/** Sur mobile la fiche s'ouvre sous la liste : on la ramène à l'écran (navigateur seulement, jamais pendant le rendu serveur). */
+function montrerFiche(): void {
+  if (typeof document === 'undefined') return;
+  setTimeout(() => document.querySelector('article[aria-label]')?.scrollIntoView({ block: 'start' }));
+}
+
 /**
  * Après-vente : demandes actives par défaut (les plus anciennes d'abord), fiche avec le fil de messages (notes internes
  * signalées, jamais montrées au client), changement de statut, photos, et saisie d'une demande <strong>au nom d'un client</strong>
@@ -68,7 +74,7 @@ const URL = '/api/admin/sav';
           </select>
         </label>
         <label class="adm-etiquette">Recherche
-          <input class="adm-saisie" type="search" inputmode="search" name="q" autocomplete="off" placeholder="N° de commande, client" [(ngModel)]="q" />
+          <input class="adm-saisie" type="search" inputmode="search" name="q" autocomplete="off" placeholder="N° de commande" [(ngModel)]="q" />
         </label>
         <button biBouton type="submit" variante="principal">Chercher</button>
       </form>
@@ -235,6 +241,7 @@ export class SavAdmin implements OnInit {
   private afficher(d: DetailSav): void {
     this.creation.set(false);
     this.detail.set(d);
+    montrerFiche();
     this.message = '';
     this.noteInterne = false;
   }

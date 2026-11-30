@@ -14,6 +14,12 @@ import { Blocage, FicheClient, LIBELLES_MOTIF_SAV, LIBELLES_STATUT_SAV, LigneCli
 const URL = '/api/admin/clients';
 const TAILLE = 20;
 
+/** Sur mobile la fiche s'ouvre sous la liste : on la ramène à l'écran (navigateur seulement, jamais pendant le rendu serveur). */
+function montrerFiche(): void {
+  if (typeof document === 'undefined') return;
+  setTimeout(() => document.querySelector('article[aria-label]')?.scrollIntoView({ block: 'start' }));
+}
+
 /**
  * Clients : liste avec recherche (nom, e-mail, téléphone) et fiche en <strong>lecture seule</strong> (commandes, avis, SAV,
  * consentement marketing). Blocage du paiement à la livraison par numéro de téléphone : motif obligatoire, réversible, le mobile
@@ -55,7 +61,7 @@ const TAILLE = 20;
       </div>
 
       <form class="recherche" role="search" (ngSubmit)="chercher()">
-        <input class="adm-saisie" type="search" inputmode="search" name="q" autocomplete="off" placeholder="Nom, e-mail ou téléphone" aria-label="Rechercher un client" [(ngModel)]="q" />
+        <input class="adm-saisie" type="search" inputmode="search" name="q" autocomplete="off" placeholder="Nom, e-mail, tél." aria-label="Rechercher un client" [(ngModel)]="q" />
         <button biBouton type="submit" variante="principal">Chercher</button>
       </form>
       @if (administration()) {
@@ -215,6 +221,7 @@ export class ClientsAdmin implements OnInit {
     this.motif = '';
     try {
       this.fiche.set(await this.api.get<FicheClient>(`${URL}/${id}`));
+      montrerFiche();
     } catch (e) {
       this.erreur.set(lireErreur(e).message);
     }
