@@ -14,7 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -34,6 +34,7 @@ import sn.boutique.catalogue.modele.TypeCaracteristique;
 import sn.boutique.catalogue.modele.TypeMedia;
 import sn.boutique.support.FauxStockageMedia;
 import sn.boutique.support.JwtEquipe;
+import sn.boutique.support.NumerosCommandeDeTest;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -41,8 +42,6 @@ import tools.jackson.databind.JsonNode;
  * nettoyage du HTML, SKU figé, duplication, suppression, retrait, liste et journal.
  */
 class AdminProduitTest extends CatalogueTestBase {
-
-    private static final AtomicInteger COMPTEUR_COMMANDE = new AtomicInteger(900_000);
 
     @Autowired
     JdbcClient jdbc;
@@ -141,7 +140,7 @@ class AdminProduitTest extends CatalogueTestBase {
     }
 
     private long ligneDeCommande(long varianteId) {
-        String numero = "CMD-2026-" + COMPTEUR_COMMANDE.incrementAndGet();
+        String numero = NumerosCommandeDeTest.suivant();
         jdbc.sql("""
                 insert into commande (numero, email_client, telephone_client, nom_client,
                     livraison_nom_complet, livraison_telephone, livraison_ville, livraison_quartier,
@@ -150,7 +149,7 @@ class AdminProduitTest extends CatalogueTestBase {
                 values (:numero, 'a@exemple.sn', '+221771234567', 'Awa Diop', 'Awa Diop', '+221771234567', 'Dakar',
                     'Plateau', 'Rue 10', 'Près du marché', 'RETRAIT_MAGASIN', 10000, 0, 0, 10000, 'A_LA_LIVRAISON',
                     'LIVREE', :empreinte)""")
-                .param("numero", numero).param("empreinte", ("%064d".formatted(COMPTEUR_COMMANDE.get()))).update();
+                .param("numero", numero).param("empreinte", NumerosCommandeDeTest.empreinte(numero)).update();
         long commandeId = jdbc.sql("select id from commande where numero = :n").param("n", numero).query(Long.class).single();
         jdbc.sql("insert into ligne_commande (commande_id, variante_id, nom_produit, sku, libelle_variante, prix_unitaire,"
                         + " quantite, total_ligne) values (:c, :v, 'Vivobook', 'SKU-' || :c, '8 Go', 10000, 1, 10000)")
@@ -595,7 +594,8 @@ class AdminProduitTest extends CatalogueTestBase {
                 .query(Long.class).single()).isZero();
         assertThat(jdbc.sql("select count(*) from historique_slug where entite_id = :id and type_entite = 'PRODUIT'")
                 .param("id", jamais.getId()).query(Long.class).single()).isZero();
-        assertThat(stockage.suppressions()).contains(idPublic);
+        // La suppression sur le stockage se fait en tâche de fond, après la validation : attente bornée sur la condition
+        attendre("suppression de l'image sur le stockage", () -> stockage.suppressions().contains(idPublic));
         lire("/api/produits/" + jamais.getSlug()).andExpect(status().isNotFound());
         assertThat(jdbc.sql("select count(*) from journal_administration where action = 'PRODUIT_SUPPRIME' and entite_id = :id")
                 .param("id", String.valueOf(jamais.getId())).query(Long.class).single()).isEqualTo(1);
@@ -617,6 +617,17 @@ class AdminProduitTest extends CatalogueTestBase {
         appel(post("/api/admin/produits/{id}/publier", commande.getId()), null, "ADMIN").andExpect(status().isOk())
                 .andExpect(jsonPath("$.retire").value(false)).andExpect(jsonPath("$.actif").value(true))
                 .andExpect(jsonPath("$.remplacantId").doesNotExist());
+    }
+
+    /** Attente bornée (10 s) d'une condition produite en tâche de fond : jamais de pause fixe. */
+    private static void attendre(String description, BooleanSupplier condition) throws InterruptedException {
+        long limite = System.nanoTime() + java.time.Duration.ofSeconds(10).toNanos();
+        while (!condition.getAsBoolean()) {
+            if (System.nanoTime() > limite) {
+                org.junit.jupiter.api.Assertions.fail("Délai dépassé en attendant : " + description);
+            }
+            Thread.sleep(25);
+        }
     }
 
     // ------------------------------------------------------------------------------------------ remplaçant d'un retrait

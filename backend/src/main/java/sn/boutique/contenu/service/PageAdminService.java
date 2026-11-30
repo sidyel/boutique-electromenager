@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeMap;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
@@ -56,6 +57,24 @@ public class PageAdminService {
             "confidentialite", "Politique de confidentialité",
             "livraison", "Livraison",
             "retours-garantie", "Retours et garantie");
+
+    /**
+     * Titres des pages légales (CGV, mentions légales, confidentialité, livraison, retours) qui ne sont pas prêtes pour la
+     * production : absentes, non publiées, non marquées comme relues, ou contenant encore le bandeau « À FAIRE RELIRE PAR UN
+     * JURISTE ». Règle unique, partagée par le panneau « ce qui manque pour la production » et par le contrôle de démarrage.
+     */
+    public static List<String> pagesLegalesAReprendre(PageStatiqueDepot pages) {
+        List<String> titres = new ArrayList<>();
+        for (Map.Entry<String, String> modele : new TreeMap<>(MODELES).entrySet()) {
+            var page = pages.findBySlug(modele.getKey());
+            boolean prete = page.isPresent() && page.get().isPubliee() && !page.get().isARelire()
+                    && !page.get().getContenu().contains(MARQUEUR_JURISTE);
+            if (!prete) {
+                titres.add(modele.getValue());
+            }
+        }
+        return titres;
+    }
 
     /** Marqueurs : tant qu'ils figurent dans la page, elle n'a pas été relue. */
     static final String MARQUEUR_JURISTE = "À FAIRE RELIRE PAR UN JURISTE";

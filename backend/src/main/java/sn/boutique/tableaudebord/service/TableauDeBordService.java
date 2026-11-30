@@ -48,7 +48,7 @@ import sn.boutique.tableaudebord.dto.TableauDeBord.VenteSource;
  *       ou expirée sans paiement). <em>Retenue</em> : passée et ni annulée ni remboursée.</li>
  *   <li><em>CA encaissé net d'avoirs</em> : argent réellement reçu sur la période (encaissements à la livraison + paiements
  *       en ligne reçus) moins les avoirs émis sur la même période, TTC. Ce n'est <strong>pas</strong> la valeur des commandes
- *       passées. Date d'un paiement en ligne : celle de son initiation (aucune autre date n'est conservée).</li>
+ *       passées. Date d'un paiement en ligne : celle de sa confirmation (passage à PAYEE), pas de son initiation ; un paiement à la livraison est daté de son encaissement.</li>
  *   <li><em>Source</em> : {@code utm_source} s'il existe, sinon identifiant publicitaire (gclid : google, fbclid : facebook),
  *       sinon site référent (hors le site lui-même), sinon « direct ou inconnu ».</li>
  *   <li><em>Taux paniers → commandes</em> : commandes passées ÷ paniers modifiés sur la période (au moins les commandes
@@ -217,8 +217,7 @@ public class TableauDeBordService {
 
     private Encaissements encaissements(Instant de, Instant jusqua) {
         long livraison = somme("select coalesce(sum(montant), 0) from encaissement where date_encaissement >= :de and date_encaissement < :jusqua", de, jusqua);
-        long enLigne = somme("select coalesce(sum(montant), 0) from paiement where fournisseur <> 'A_LA_LIVRAISON' "
-                + "and statut in ('REUSSI', 'A_REMBOURSER', 'REMBOURSE') and date_creation >= :de and date_creation < :jusqua", de, jusqua);
+        long enLigne = somme("select coalesce(sum(montant), 0) from paiement where statut in ('REUSSI', 'A_REMBOURSER', 'REMBOURSE') and date_confirmation >= :de and date_confirmation < :jusqua", de, jusqua);
         long avoirs = somme("select coalesce(sum(total_ttc), 0) from avoir where date_emission >= :de and date_emission < :jusqua", de, jusqua);
         return new Encaissements(livraison, enLigne, avoirs, livraison + enLigne - avoirs);
     }
@@ -329,9 +328,9 @@ public class TableauDeBordService {
                 + " and c.date_creation >= :de and c.date_creation < :jusqua group by 1", de, jusqua, 0, 1);
         cumuler(parJour, "select (date_encaissement at time zone 'UTC')::date as jour, sum(montant) as n from encaissement "
                 + "where date_encaissement >= :de and date_encaissement < :jusqua group by 1", de, jusqua, 1, 1);
-        cumuler(parJour, "select (date_creation at time zone 'UTC')::date as jour, sum(montant) as n from paiement "
-                + "where fournisseur <> 'A_LA_LIVRAISON' and statut in ('REUSSI', 'A_REMBOURSER', 'REMBOURSE') "
-                + "and date_creation >= :de and date_creation < :jusqua group by 1", de, jusqua, 1, 1);
+        cumuler(parJour, "select (date_confirmation at time zone 'UTC')::date as jour, sum(montant) as n from paiement "
+                + "where statut in ('REUSSI', 'A_REMBOURSER', 'REMBOURSE') "
+                + "and date_confirmation >= :de and date_confirmation < :jusqua group by 1", de, jusqua, 1, 1);
         cumuler(parJour, "select (date_emission at time zone 'UTC')::date as jour, sum(total_ttc) as n from avoir "
                 + "where date_emission >= :de and date_emission < :jusqua group by 1", de, jusqua, 1, -1);
 

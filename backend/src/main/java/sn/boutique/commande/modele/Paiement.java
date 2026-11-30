@@ -59,6 +59,13 @@ public class Paiement extends EntiteAuditee {
     @Column(name = "montant_a_rembourser")
     private Long montantARembourser;
 
+    /**
+     * Instant où l'argent est reçu (passage à REUSSI, ou à « à rembourser » pour un paiement arrivé hors vente), lu depuis
+     * l'horloge unique. Null tant que le paiement n'est pas confirmé. Sert à dater le chiffre d'affaires encaissé (V35).
+     */
+    @Column(name = "date_confirmation")
+    private java.time.Instant dateConfirmation;
+
     /** Corps JSON brut du dernier webhook reçu (audit). */
     @JdbcTypeCode(SqlTypes.JSON)
     private String donneesBrutes;

@@ -8,7 +8,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.nio.charset.StandardCharsets;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +20,7 @@ import sn.boutique.catalogue.modele.Marque;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.TypeCaracteristique;
 import sn.boutique.support.JwtEquipe;
+import sn.boutique.support.NumerosCommandeDeTest;
 import tools.jackson.databind.JsonNode;
 
 /**
@@ -29,7 +29,6 @@ import tools.jackson.databind.JsonNode;
  */
 class ImportCatalogueTest extends CatalogueTestBase {
 
-    private static final AtomicInteger COMPTEUR_COMMANDE = new AtomicInteger(950_000);
 
     @Autowired
     JdbcClient jdbc;
@@ -293,7 +292,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     /** Insère une commande avec une ligne sur la variante : son SKU devient figé. */
     private long commanderVariante(String sku) {
-        String numero = "CMD-2026-" + COMPTEUR_COMMANDE.incrementAndGet();
+        String numero = NumerosCommandeDeTest.suivant();
         jdbc.sql("""
                 insert into commande (numero, email_client, telephone_client, nom_client,
                     livraison_nom_complet, livraison_telephone, livraison_ville, livraison_quartier,
@@ -302,7 +301,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
                 values (:numero, 'a@exemple.sn', '+221771234567', 'Awa Diop', 'Awa Diop', '+221771234567', 'Dakar',
                     'Plateau', 'Rue 10', 'Près du marché', 'RETRAIT_MAGASIN', 10000, 0, 0, 10000, 'A_LA_LIVRAISON',
                     'LIVREE', :empreinte)""")
-                .param("numero", numero).param("empreinte", "%064d".formatted(COMPTEUR_COMMANDE.get())).update();
+                .param("numero", numero).param("empreinte", NumerosCommandeDeTest.empreinte(numero)).update();
         long commandeId = jdbc.sql("select id from commande where numero = :n").param("n", numero).query(Long.class).single();
         long varianteId = jdbc.sql("select id from variante_produit where sku = :s").param("s", sku).query(Long.class).single();
         jdbc.sql("delete from ligne_commande where commande_id = :c").param("c", commandeId).update();

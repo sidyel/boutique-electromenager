@@ -14,6 +14,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.web.servlet.ResultActions;
 import sn.boutique.catalogue.modele.VarianteProduit;
+import sn.boutique.commande.paiement.ConfirmationPaiementService;
+import sn.boutique.commande.paiement.FournisseurPaiement.Statut;
 import sn.boutique.compte.modele.Role;
 import sn.boutique.noyau.config.ProprietesBoutique;
 import tools.jackson.databind.JsonNode;
@@ -30,6 +32,9 @@ class TableauDeBordTest extends CommandeTestBase {
 
     @Autowired
     ProprietesBoutique proprietesBoutique;
+
+    @Autowired
+    ConfirmationPaiementService confirmation;
 
     private ResultActions lire(String chemin, String acces) throws Exception {
         return envoyer(get(chemin), null, acces, null);
@@ -93,8 +98,8 @@ class TableauDeBordTest extends CommandeTestBase {
             jdbc.sql("insert into remise_client (commande_id, avoir_numero, montant, date_creation) values (:c, :a, 1500, now())")
                     .param("c", enLigne).param("a", "AV-2003-" + COMPTEUR.incrementAndGet()).update();
             // Avis à modérer
-            long produit = jdbc.sql("select id from produit where actif order by id limit 1").query(Long.class).optional()
-                    .orElseGet(() -> variante(1_000, 1).getProduit().getId());
+            // Un produit à stock confortable : ni rupture ni stock faible, quel que soit le contenu de la base
+            long produit = variante(1_000, 10).getProduit().getId();
             jdbc.sql("insert into avis (produit_id, nom_auteur, note, titre, commentaire, achat_verifie, statut) "
                     + "values (:p, 'Test T.', 4, 'Bien', 'Bien', false, 'EN_ATTENTE')").param("p", produit).update();
             // Demande SAV sans réponse
@@ -269,6 +274,69 @@ class TableauDeBordTest extends CommandeTestBase {
         assertThat(e.get("enLigne").asLong()).isEqualTo(enLigne);
         assertThat(e.get("avoirs").asLong()).isEqualTo(avoirs);
         assertThat(e.get("net").asLong()).isEqualTo(e.get("livraison").asLong() + e.get("enLigne").asLong() - e.get("avoirs").asLong());
+    }
+
+    /** Date UTC d'un instant de l'horloge de test. */
+    private LocalDate jourDeLHorloge() {
+        return horloge.instant().atZone(ZoneOffset.UTC).toLocalDate();
+    }
+
+    private JsonNode chiffresDuJour(LocalDate jour) throws Exception {
+        return corps(lire("/api/admin/tableau-de-bord/chiffres?du=" + jour + "&au=" + jour, acces(utilisateur(Role.ADMIN)))
+                .andExpect(status().isOk()));
+    }
+
+    @Test
+    void unPaiementEnLigneEstDateDeSaConfirmationEtNonDeSonInitiation() throws Exception {
+        LocalDate jourInitiation = jourDeLHorloge();
+        LocalDate jourConfirmation = jourInitiation.plusDays(1);
+        JsonNode initiationAvant = chiffresDuJour(jourInitiation);
+        JsonNode confirmationAvant = chiffresDuJour(jourConfirmation);
+        try {
+            // Commande initiée le jour J (paiement en attente, 10 000 + livraison)…
+            VarianteProduit v = variante(10_000, 5);
+            String numero = corps(commander(panierAvec(v, 1), null, cle(), requete(telephoneUnique(), "MOBILE_MONEY", 12_000))
+                    .andExpect(status().isCreated())).path("numero").asString();
+            long paiementId = jdbc.sql("select p.id from paiement p join commande c on c.id = p.commande_id where c.numero = :n "
+                    + "order by p.id desc limit 1").param("n", numero).query(Long.class).single();
+            assertThat(jdbc.sql("select date_confirmation is null from paiement where id = :i").param("i", paiementId)
+                    .query(Boolean.class).single()).as("pas encore confirmé").isTrue();
+            // Pas d'argent reçu tant que le paiement n'est pas confirmé
+            assertThat(chiffresDuJour(jourInitiation).get("encaissements").get("enLigne").asLong())
+                    .isEqualTo(initiationAvant.get("encaissements").get("enLigne").asLong());
+
+            // …payée le lendemain (passage à PAYEE)
+            horloge.avancer(java.time.Duration.ofDays(1));
+            fournisseur.repondreALaVerification(jdbc.sql("select reference_externe from paiement where id = :i")
+                    .param("i", paiementId).query(String.class).single(), Statut.REUSSI);
+            confirmation.confirmer(paiementId);
+
+            assertThat(jdbc.sql("select statut from commande where numero = :n").param("n", numero).query(String.class).single())
+                    .isEqualTo("PAYEE");
+            LocalDate jourEnBase = jdbc.sql("select (date_confirmation at time zone 'UTC')::date from paiement where id = :i")
+                    .param("i", paiementId).query(LocalDate.class).single();
+            assertThat(jourEnBase).as("date de confirmation en base").isEqualTo(jourConfirmation);
+            assertThat(jdbc.sql("select (date_creation at time zone 'UTC')::date from paiement where id = :i")
+                    .param("i", paiementId).query(LocalDate.class).single()).as("date d'initiation inchangée").isEqualTo(jourInitiation);
+
+            JsonNode initiationApres = chiffresDuJour(jourInitiation);
+            JsonNode confirmationApres = chiffresDuJour(jourConfirmation);
+            assertThat(initiationApres.get("encaissements").get("enLigne").asLong())
+                    .as("rien le jour de l'initiation").isEqualTo(initiationAvant.get("encaissements").get("enLigne").asLong());
+            assertThat(confirmationApres.get("encaissements").get("enLigne").asLong()
+                    - confirmationAvant.get("encaissements").get("enLigne").asLong()).as("12 000 le jour de la confirmation").isEqualTo(12_000);
+            assertThat(confirmationApres.get("encaissements").get("net").asLong()
+                    - confirmationAvant.get("encaissements").get("net").asLong()).isEqualTo(12_000);
+
+            // Même chose sur une période de deux jours : le point de la série est celui du lendemain
+            JsonNode serie = corps(lire("/api/admin/tableau-de-bord/chiffres?du=" + jourInitiation + "&au=" + jourConfirmation,
+                    acces(utilisateur(Role.ADMIN))).andExpect(status().isOk())).get("serie").get("points");
+            assertThat(serie).hasSize(2);
+            assertThat(serie.get(1).get("encaisseNet").asLong() - confirmationAvant.get("serie").get("points").get(0).get("encaisseNet").asLong())
+                    .isEqualTo(12_000);
+        } finally {
+            horloge.reinitialiser();
+        }
     }
 
     private static String telephoneUnique() {

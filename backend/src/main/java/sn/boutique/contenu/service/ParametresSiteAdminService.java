@@ -425,16 +425,7 @@ public class ParametresSiteAdminService {
      * « [À COMPLÉTER » n'est pas détectée ici : la publication demande déjà confirmation.
      */
     private List<String> pagesLegalesAReprendre() {
-        List<String> titres = new ArrayList<>();
-        for (Map.Entry<String, String> modele : new java.util.TreeMap<>(PageAdminService.MODELES).entrySet()) {
-            var page = pagesDepot.findBySlug(modele.getKey());
-            boolean prete = page.isPresent() && page.get().isPubliee() && !page.get().isARelire()
-                    && !page.get().getContenu().contains(PageAdminService.MARQUEUR_JURISTE);
-            if (!prete) {
-                titres.add(modele.getValue());
-            }
-        }
-        return titres;
+        return PageAdminService.pagesLegalesAReprendre(pagesDepot);
     }
 
     /** Valeurs d'une section sous forme de table, pour le journal (aucun secret dans ces sections). */

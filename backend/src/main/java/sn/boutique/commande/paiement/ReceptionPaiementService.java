@@ -1,5 +1,6 @@
 package sn.boutique.commande.paiement;
 
+import java.time.Clock;
 import java.util.List;
 
 import lombok.extern.slf4j.Slf4j;
@@ -53,13 +54,15 @@ public class ReceptionPaiementService {
     private final ApplicationEventPublisher evenements;
     private final TransactionTemplate transaction;
     private final EmissionFactureService emissionFacture;
+    private final Clock horloge;
 
     public ReceptionPaiementService(CommandeDepot commandeDepot, PaiementDepot paiementDepot,
                                     StockService stockService, ReservationCodePromo reservationCodePromo,
                                     AlerteAdminService alertes, ApplicationEventPublisher evenements,
                                     PlatformTransactionManager gestionnaireTransactions,
-                                    EmissionFactureService emissionFacture) {
+                                    EmissionFactureService emissionFacture, Clock horloge) {
         this.emissionFacture = emissionFacture;
+        this.horloge = horloge;
         this.commandeDepot = commandeDepot;
         this.paiementDepot = paiementDepot;
         this.stockService = stockService;
@@ -125,6 +128,7 @@ public class ReceptionPaiementService {
         }
         if (commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT) {
             paiement.setStatut(StatutPaiement.REUSSI);
+            paiement.setDateConfirmation(horloge.instant());
             commande.changerStatut(StatutCommande.PAYEE, AUTEUR_PAIEMENT, "Paiement reçu");
             commande.setExpireLe(null);
             // Même transaction : jamais de commande payée sans facture, jamais de numéro perdu
@@ -140,6 +144,7 @@ public class ReceptionPaiementService {
                         commande.getCodePromo(), commande.getNumero());
             }
             paiement.setStatut(StatutPaiement.REUSSI);
+            paiement.setDateConfirmation(horloge.instant());
             commande.changerStatut(StatutCommande.PAYEE, AUTEUR_PAIEMENT,
                     "Paiement reçu après l'expiration : commande réactivée, stock réservé de nouveau");
             commande.setExpireLe(null);
@@ -149,6 +154,7 @@ public class ReceptionPaiementService {
         }
         // Commande déjà réglée, annulée par une personne, ou sans stock : l'argent est là sans vente
         paiement.setStatut(StatutPaiement.A_REMBOURSER);
+        paiement.setDateConfirmation(horloge.instant());
         alertes.signaler("Paiement à rembourser : commande " + commande.getNumero(),
                 "Un paiement de %d FCFA (référence %s) est arrivé pour la commande %s, dont le statut est %s. Il est marqué « à rembourser »."
                         .formatted(paiement.getMontant(), paiement.getReferenceExterne(), commande.getNumero(),

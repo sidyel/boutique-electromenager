@@ -493,11 +493,18 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [x] **Saisie au nom d'un client** par recherche du numéro de commande (CMD-…), du nom ou du téléphone, plus par identifiant interne. — *corrections avant la 6g*
 - [x] **Pages légales** : point **BLOQUANT** du panneau « ce qui manque pour la production » tant qu'une des cinq pages (CGV, mentions
   légales, confidentialité, livraison, retours) est absente, non publiée, encore au modèle « À FAIRE RELIRE PAR UN JURISTE » ou non marquée
-  comme relue. Bloquant **dans le panneau seulement** : le refus de démarrer en production ne vise toujours que les mentions de facture.
+  comme relue. Bloquant dans le panneau **et au démarrage** (voir plus bas).
+- [x] **Refus de démarrer en production** (profil prod ou `INDEXATION_AUTORISEE=true`, hors profil demo, et sous réserve de
+  `FACTURE_MENTIONS_OBLIGATOIRES`) tant qu'une des cinq pages légales n'est pas publiée **et** marquée relue (sans le bandeau « À FAIRE RELIRE
+  PAR UN JURISTE »), comme pour les mentions de facture ; hors production, simple avertissement dans les journaux. Règle unique
+  (`PageAdminService.pagesLegalesAReprendre`) partagée avec le panneau. — *corrections avant la phase 7*
 - [x] Démo : trois avis en attente et deux demandes SAV (dont une avec deux photos) pour contrôler les écrans remplis (`RelationClientDemo`).
 - [ ] Création d'un avis ou d'une demande SAV **par le client** depuis son compte : non faite (phase 8). — *phase 8*
-- [ ] Les commandes d'invités ne sont pas rattachées à un compte : leur numéro n'apparaît dans la fiche d'un client que si la commande
-  porte son identifiant. — *à décider*
+- [x] Commandes d'invités : le **rattachement à un compte est fait depuis la 5b** (e-mail identique sans casse **et** vérifié, jamais par le
+  téléphone seul, idempotent, journalisé) et la fiche client (`commande.utilisateur_id`) le reflète. Ce qui n'est **volontairement pas**
+  rattaché : une commande passée avec un autre e-mail que celui du compte, ou avec un e-mail que le compte n'a pas vérifié, ou
+  retrouvée par le seul téléphone. Ces commandes restent visibles dans la liste des commandes de l'administration mais pas dans la fiche
+  du client. Aucun rattachement manuel par le service client n'existe : à décider si le besoin se présente. — *corrigé, phase 6*
 - [x] Le blocage du paiement à la livraison est ouvert à SERVICE_CLIENT : **confirmé** par le propriétaire.
 
 ## Phase 6g — Tableau de bord
@@ -517,15 +524,18 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   publicitaire (gclid → google, fbclid → facebook), sinon site référent, sinon « direct ou inconnu » (expliqué : visite directe, lien
   ouvert depuis une messagerie ou lien sans suivi ; ce n'est pas une source) ; annulations à la livraison par motif, avec « motif non
   renseigné » ; **taux paniers → commandes** étiqueté « approximatif », renvoyant à GA4 (phase 7) pour le vrai taux de conversion.
-- [ ] **Date d'un paiement en ligne** : le CA en ligne est daté de l'initiation du paiement (aucune date de confirmation n'est conservée).
-  Un paiement initié le 31 et confirmé le 1er compte dans le mois précédent. À corriger en ajoutant une colonne si l'écart gêne la compta.
+- [x] **Date d'un paiement en ligne** : le CA en ligne est daté de sa **confirmation** (passage à PAYEE, colonne `paiement.date_confirmation`,
+  V35, renseignée par `ReceptionPaiementService` avec l'horloge unique ; paiements existants rattrapés à partir de l'historique de statut
+  de la commande), plus de son initiation. Un encaissement à la livraison est daté de son encaissement. Test : commande initiée un jour,
+  payée le lendemain. — *corrections avant la phase 7*
 - [ ] Les annulations à la livraison se lisent **à l'état d'aujourd'hui** des commandes créées sur la période : une commande récente peut
   encore être annulée, le taux d'une période récente est provisoire.
 - [ ] Le taux paniers → commandes compte les paniers **modifiés** sur la période (invités et comptes) : il ignore les visiteurs sans panier.
   Il disparaît au profit du taux GA4 en phase 7.
 - [ ] Pas de comparaison avec la période précédente ni d'export des chiffres : à décider avec la compta.
-- [ ] **Test instable à corriger** : `AdminProduitTest` (`unProduitJamaisCommande…` et `leSkuNeChange…`) a échoué deux fois sans lien avec
-  la 6g : en local (`stockage.suppressions()` vide, suppression des médias après validation) et en CI, graine 7919 (`CMD-2026-900001` déjà
-  présent : les numéros de commande de la classe partent d'une valeur fixe, `900_000`, partagée avec les autres classes). Rejoué seul ou avec
-  la même graine : vert. À rendre indépendant de l'ordre (départ aléatoire des numéros, attente de la suppression).
-
+- [x] **Test instable corrigé** : `AdminProduitTest` (`unProduitJamaisCommande…`, `leSkuNeChange…`). Causes : numéros de commande de départ fixe
+  (`CMD-2026-900001`) partagés avec d'autres classes, et suppression des médias faite en tâche de fond après la validation, vérifiée sans
+  attente. Maintenant : numéros uniques par appel (`NumerosCommandeDeTest`, utilisé aussi par `ImportCatalogueTest`) et attente bornée
+  (10 s) sur la condition. Les classes concernées (`AdminProduitTest`, `ImportCatalogueTest`, `SuppressionCompteTest`, `TableauDeBordTest`) passent avec les
+  graines 7919, 1 et 42 ; la **suite complète n'a pas pu être rejouée en local** avec ces trois graines (arrêtée deux fois par manque de
+  mémoire de la machine) : la CI la rejoue (graines 314159265, 7919, 20261127). — *corrections avant la phase 7*
