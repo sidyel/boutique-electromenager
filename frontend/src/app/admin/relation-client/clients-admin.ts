@@ -17,7 +17,7 @@ const TAILLE = 20;
 /** Sur mobile la fiche s'ouvre sous la liste : on la ramène à l'écran (navigateur seulement, jamais pendant le rendu serveur). */
 function montrerFiche(): void {
   if (typeof document === 'undefined') return;
-  setTimeout(() => document.querySelector('article[aria-label]')?.scrollIntoView({ block: 'start' }));
+  setTimeout(() => document.querySelector('article[aria-label]')?.scrollIntoView?.({ block: 'start' }));
 }
 
 /**
