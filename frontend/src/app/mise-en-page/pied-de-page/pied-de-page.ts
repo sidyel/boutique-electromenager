@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
+import { ConsentementService } from '../../noyau/consentement/consentement.service';
 import { CatalogueService } from '../../noyau/donnees/catalogue.service';
 import { ParametresSiteService } from '../../noyau/donnees/parametres-site.service';
 import { SuiviService } from '../../noyau/suivi/suivi.service';
@@ -38,6 +39,7 @@ export class PiedDePage {
   protected readonly site = inject(ParametresSiteService);
   protected readonly catalogue = inject(CatalogueService);
   private readonly suivi = inject(SuiviService);
+  private readonly consentement = inject(ConsentementService);
 
   protected readonly informations = INFORMATIONS;
   /** Seulement les moyens réellement actifs, affichés en texte : aucun logo de marque copié. */
@@ -49,6 +51,11 @@ export class PiedDePage {
       .filter(([, url]) => !!url)
       .map(([cle, url]) => ({ nom: RESEAUX[cle] ?? cle, url })),
   );
+
+  /** Lien permanent : le visiteur peut changer d'avis à tout moment. */
+  protected gererCookies(): void {
+    this.consentement.rouvrir();
+  }
 
   protected contactWhatsApp(): void {
     this.suivi.contactWhatsApp('pied-de-page');

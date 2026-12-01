@@ -104,3 +104,26 @@
   font-size: var(--taille-xs);
   border-block-start: var(--epaisseur-bordure) solid var(--gris-800);
 }
+
+.pied__bas-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--espace-2) var(--espace-4);
+
+  p {
+    margin: 0;
+  }
+}
+
+.pied__cookies {
+  min-height: 44px;
+  padding-inline: var(--espace-2);
+  background: none;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

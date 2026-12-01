@@ -1,6 +1,16 @@
-import { Injectable } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
+import { Injectable, effect, inject, untracked } from '@angular/core';
 
 import { ModeLivraison, ModePaiement, ProduitResume } from '../api/modeles';
+import { ChoixConsentement, ConsentementService } from '../consentement/consentement.service';
+import { PlateformeService } from '../plateforme.service';
+import {
+  CONSENT_MODE_REFUSE,
+  FenetreRegies,
+  consentModePour,
+  preparerDataLayer,
+  preparerFbq,
+} from './regies';
 
 /** Liste de produits vue : `item_list_id` GA4 (« accueil-nouveautes », « categorie-pc-portables »…). */
 export interface ListeSuivie {
@@ -31,12 +41,47 @@ export type OrigineWhatsApp =
  * Point d'entrée UNIQUE du suivi publicitaire (CLAUDE.md, « Règles de suivi publicitaire »).
  * Aucun composant n'appelle gtag ou fbq directement.
  *
- * Phase 3 : méthodes vides, appelées aux bons endroits. La phase 7 les remplira (dataLayer au format
+ * Phase 3 : méthodes vides, appelées aux bons endroits. La phase 7 les remplit (dataLayer au format
  * e-commerce GA4, pixel Meta, event_id partagé avec l'API Conversions, consentement), sans toucher aux
  * composants. Les identifiants produit transmis sont toujours le SKU de la variante (= id des flux).
+ *
+ * Consentement (7a) : dès la création, le service prépare `dataLayer` et `fbq` et y pousse « tout refusé »
+ * (Google Consent Mode v2, `fbq('consent', 'revoke')`), puis chaque choix du visiteur. Aucun script de régie
+ * n'est encore chargé à ce stade : les appels attendent dans les files que GTM et le pixel rejoueront.
+ * Rien de tout cela ne s'exécute pendant le rendu serveur ni dans l'administration (le service n'y est pas utilisé).
  */
 @Injectable({ providedIn: 'root' })
 export class SuiviService {
+  private readonly document = inject(DOCUMENT);
+  private readonly navigateur = inject(PlateformeService).estNavigateur;
+  private readonly consentement = inject(ConsentementService);
+  private regiesPreparees = false;
+
+  constructor() {
+    effect(() => {
+      const choix = this.consentement.choix();
+      if (this.navigateur) untracked(() => this.appliquerConsentement(choix));
+    });
+  }
+
+  /** Pousse le consentement dans `dataLayer` (Consent Mode v2) et dans la file du pixel Meta. */
+  private appliquerConsentement(choix: ChoixConsentement | null): void {
+    const fenetre = this.document.defaultView as (Window & FenetreRegies) | null;
+    if (!fenetre) return;
+    preparerDataLayer(fenetre);
+    const fbq = preparerFbq(fenetre);
+    if (!this.regiesPreparees) {
+      // La valeur par défaut doit précéder toute autre commande ; `wait_for_update` laisse le temps de lire le choix
+      fenetre.gtag?.('consent', 'default', { ...CONSENT_MODE_REFUSE, wait_for_update: 500 });
+      fbq('consent', 'revoke');
+      this.regiesPreparees = true;
+    }
+    if (choix) {
+      fenetre.gtag?.('consent', 'update', consentModePour(choix));
+      fbq('consent', choix.publicite ? 'grant' : 'revoke');
+    }
+  }
+
   /** Fiche produit affichée (view_item / ViewContent). */
   voirProduit(_produit: ProduitResume): void {}
 

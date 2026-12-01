@@ -3,7 +3,10 @@ import { RouterOutlet } from '@angular/router';
 
 import { TiroirPanier } from '../fonctionnalites/panier/tiroir-panier/tiroir-panier';
 import { AttributionService } from '../noyau/attribution/attribution.service';
+import { ConsentementService } from '../noyau/consentement/consentement.service';
 import { PanierService } from '../noyau/panier/panier.service';
+import { SuiviService } from '../noyau/suivi/suivi.service';
+import { BandeauConsentement } from './bandeau-consentement/bandeau-consentement';
 import { BoutonWhatsapp } from './bouton-whatsapp/bouton-whatsapp';
 import { Entete } from './entete/entete';
 import { PiedDePage } from './pied-de-page/pied-de-page';
@@ -11,7 +14,7 @@ import { PiedDePage } from './pied-de-page/pied-de-page';
 /** Cadre des pages publiques : en-tête, contenu, pied de page, bouton WhatsApp. L'admin a le sien. */
 @Component({
   selector: 'bi-mise-en-page-publique',
-  imports: [BoutonWhatsapp, Entete, PiedDePage, RouterOutlet, TiroirPanier],
+  imports: [BandeauConsentement, BoutonWhatsapp, Entete, PiedDePage, RouterOutlet, TiroirPanier],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <a class="lien-evitement" href="#contenu">Aller au contenu</a>
@@ -23,6 +26,7 @@ import { PiedDePage } from './pied-de-page/pied-de-page';
       <bi-pied-de-page />
     }
     <bi-bouton-whatsapp />
+    <bi-bandeau-consentement />
     <!-- Panier latéral : code chargé à la première ouverture seulement -->
     @defer (when panier.tiroirOuvert()) {
       <bi-tiroir-panier />
@@ -59,9 +63,14 @@ import { PiedDePage } from './pied-de-page/pied-de-page';
 export class MiseEnPagePublique {
   protected readonly panier = inject(PanierService);
   private readonly attribution = inject(AttributionService);
+  private readonly consentement = inject(ConsentementService);
+  /** Créé ici pour que le consentement atteigne dataLayer et fbq dès l'ouverture d'une page publique (jamais dans /admin). */
+  private readonly suivi = inject(SuiviService);
 
   constructor() {
     afterNextRender(() => {
+      // Le bandeau n'existe qu'après l'hydratation : rien dans le HTML du serveur, aucun décalage de page
+      this.consentement.initialiser();
       // Origine de la visite (UTM, référent) pour savoir quelle publicité a vendu : cookie premier-partie, 90 jours
       this.attribution.capturer();
       // Compteur de l'en-tête : panier chargé dans le navigateur seulement, s'il en existe un

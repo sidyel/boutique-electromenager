@@ -71,4 +71,8 @@ public class AttributionMarketing {
 
     @Column(length = 255)
     private String userAgent;
+
+    /** Le visiteur avait accepté la publicité en commandant : seules ces commandes partent vers Meta ou Google. */
+    @Column(nullable = false)
+    private boolean consentementPublicitaire;
 }

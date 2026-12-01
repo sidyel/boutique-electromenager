@@ -463,6 +463,11 @@ export interface AttributionCommande {
   premierMedium: string | null;
   premiereCampagne: string | null;
   premierePageArrivee: string | null;
+  /** Identifiants de régies : renseignés seulement avec le consentement publicitaire, sinon null. */
+  gclid?: string | null;
+  fbclid?: string | null;
+  fbp?: string | null;
+  fbc?: string | null;
 }
 
 export interface CommandeCreee {

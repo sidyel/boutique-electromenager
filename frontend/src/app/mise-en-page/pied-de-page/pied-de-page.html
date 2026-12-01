@@ -76,6 +76,9 @@
     </section>
   </div>
   <div class="pied__bas">
-    <p class="conteneur">© {{ annee }} {{ site.nomSite() }} · Sénégal · Prix en FCFA{{ site.parametres()?.afficherTtc ? ' TTC' : '' }}</p>
+    <div class="conteneur pied__bas-ligne">
+      <p>© {{ annee }} {{ site.nomSite() }} · Sénégal · Prix en FCFA{{ site.parametres()?.afficherTtc ? ' TTC' : '' }}</p>
+      <button type="button" class="pied__cookies" (click)="gererCookies()">Gérer mes cookies</button>
+    </div>
   </div>
 </footer>

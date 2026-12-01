@@ -1,7 +1,8 @@
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 
-import { AttributionService, construireTouche } from './attribution.service';
+import { ConsentementService } from '../consentement/consentement.service';
+import { AttributionService, construireTouche, lireIdentifiants } from './attribution.service';
 
 const SITE = 'boutique.sn';
 
@@ -55,7 +56,9 @@ describe('AttributionService', () => {
   }
 
   function viderCookie(): void {
-    document.cookie = 'bi_attribution=; Max-Age=0; Path=/';
+    for (const nom of ['bi_attribution', 'bi_identifiants', 'bi_consentement', '_fbp', '_fbc']) {
+      document.cookie = `${nom}=; Max-Age=0; Path=/`;
+    }
   }
 
   beforeEach(viderCookie);
@@ -95,5 +98,71 @@ describe('AttributionService', () => {
   it('ignore un cookie illisible', () => {
     document.cookie = 'bi_attribution=%7Bpas-du-json; Path=/';
     expect(creer().lire()).toBeNull();
+  });
+
+  describe('identifiants publicitaires (gclid, fbclid, _fbp, _fbc)', () => {
+    function poserUneVisite(service: AttributionService, consentement: ConsentementService, publicite: boolean) {
+      // Une attribution déjà enregistrée, puis un contact dont l'adresse porte les identifiants
+      service.capturer();
+      (service as unknown as { enAttente: unknown }).enAttente = lireIdentifiants(
+        'https://boutique.sn/?gclid=GCL123&fbclid=FBC456',
+        1_700_000_000_000,
+      );
+      if (publicite) consentement.enregistrer({ audience: false, publicite: true });
+      else consentement.enregistrer({ audience: true, publicite: false });
+      TestBed.tick();
+    }
+
+    it('sans consentement publicitaire, rien n’est enregistré ni envoyé avec la commande', () => {
+      const service = creer();
+      poserUneVisite(service, TestBed.inject(ConsentementService), false);
+
+      expect(document.cookie).not.toContain('bi_identifiants');
+      expect(service.lire()).toMatchObject({ gclid: null, fbclid: null, fbp: null, fbc: null });
+    });
+
+    it('avec le consentement donné APRÈS l’arrivée, les identifiants vus à l’arrivée sont gardés', () => {
+      const service = creer();
+      poserUneVisite(service, TestBed.inject(ConsentementService), true);
+
+      expect(document.cookie).toContain('bi_identifiants');
+      expect(service.lire()).toMatchObject({
+        gclid: 'GCL123',
+        fbclid: 'FBC456',
+        // `_fbc` construit au format de Meta : fb.1.{horodatage en ms}.{fbclid}
+        fbc: 'fb.1.1700000000000.FBC456',
+      });
+    });
+
+    it('préfère les cookies `_fbp` et `_fbc` posés par le pixel', () => {
+      const service = creer();
+      document.cookie = '_fbp=fb.1.111.222; Path=/';
+      document.cookie = '_fbc=fb.1.333.REEL; Path=/';
+      poserUneVisite(service, TestBed.inject(ConsentementService), true);
+
+      expect(service.lire()).toMatchObject({ fbp: 'fb.1.111.222', fbc: 'fb.1.333.REEL' });
+    });
+
+    it('retirer le consentement efface les identifiants et les cookies de Meta', () => {
+      const service = creer();
+      const consentement = TestBed.inject(ConsentementService);
+      document.cookie = '_fbp=fb.1.111.222; Path=/';
+      poserUneVisite(service, consentement, true);
+      expect(document.cookie).toContain('bi_identifiants');
+
+      consentement.enregistrer({ audience: false, publicite: false });
+      TestBed.tick();
+
+      expect(document.cookie).not.toContain('bi_identifiants');
+      expect(document.cookie).not.toContain('_fbp');
+      expect(service.lire()).toMatchObject({ gclid: null, fbclid: null, fbp: null, fbc: null });
+    });
+  });
+
+  describe('lireIdentifiants', () => {
+    it('lit gclid et fbclid, ou renvoie null', () => {
+      expect(lireIdentifiants('https://boutique.sn/?gclid=A', 5)).toEqual({ gclid: 'A', fbclid: null, date: 5 });
+      expect(lireIdentifiants('https://boutique.sn/?utm_source=x')).toBeNull();
+    });
   });
 });

@@ -224,8 +224,8 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Flux sans produits retirés ni masqués ; `id` = SKU de la variante, identique aux `item_id` /
   `content_ids` des événements de suivi. — *ADR 0004 §1, ADR 0007, CLAUDE.md*
 - [ ] Images des flux en URL transformée (règle permanente). — *ADR 0005 §4*
-- [ ] `ConsentementService` (aujourd'hui : refuse toujours) branché sur le bandeau de consentement : sans lui,
-  `gclid`, `fbclid`, `_fbp`, `_fbc` ne sont jamais enregistrés avec la commande. — *décision 7 du plan de la
+- [x] `ConsentementService` branché sur le bandeau de consentement (cookie `bi_consentement`, 6 mois) : `gclid`,
+  `fbclid`, `_fbp`, `_fbc` ne sont enregistrés qu'avec le consentement publicitaire (7a). — *décision 7 du plan de la
   phase 4, ADR 0008 §9*
 - [ ] Événement « achat » **côté serveur** (API Conversions Meta, Google Ads), partagé par `event_id`
   (`achat-CMD-…`) avec le navigateur : seule voie pour les commandes à la livraison confirmées par téléphone
@@ -236,6 +236,24 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   catégorie vides (la page de suivi ne les connaît pas) : à compléter. — *ADR 0008 §10*
 - [ ] Vrai prestataire WhatsApp/SMS derrière `NotificationClient` (journal seulement aujourd'hui).
   — *décision (validation 4b, point 5)*
+
+### Phase 7a — consentement (fait)
+
+- [x] Bandeau (nécessaires, audience, publicité), « Tout refuser » au même poids que « Tout accepter », lien
+  « Gérer mes cookies » dans le pied de page, Google Consent Mode v2 (tout refusé par défaut) et consentement du
+  pixel Meta, par `SuiviService` (point d'entrée unique). — *demande de la phase 7*
+- [x] Consentement par défaut **refusé** ; valable 6 mois ; relu par le serveur dans le cookie, jamais dans le corps
+  d'une requête ; gardé sur la commande (`consentement_publicitaire`, V36) pour les envois différés.
+- [ ] **Envoi serveur vers GA4 (Measurement Protocol)** pour le chiffre d'affaires des commandes à la livraison :
+  le navigateur n'envoie plus `purchase` à la commande (`commande_livraison` seulement), donc GA4 ne voit pas ces
+  ventes. À faire plus tard. — *décision 2 de la phase 7, ADR 0008 §10*
+- [ ] **Page de confidentialité à faire relire par un juriste** : liste des cookies et finalités mise à jour dans le
+  modèle (les pages déjà créées gardent leur ancien texte : à reprendre dans l'administration). Points à valider :
+  `bi_attribution` (origine de la visite, sans identifiant, hors consentement), transferts vers Google et Meta.
+- [ ] Le choix du bandeau n'est lu par le serveur que si le cookie est envoyé (même domaine) : en développement avec
+  l'API sur un autre port, le serveur refuse toujours. — *7a*
+- [ ] Un consentement donné après un rechargement complet de la page d'arrivée ne retrouve les `gclid`/`fbclid` que
+  si l'adresse les porte encore. — *7a*
 
 ## Phase 8 — avis
 

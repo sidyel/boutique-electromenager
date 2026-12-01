@@ -5,6 +5,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import jakarta.servlet.http.Cookie;
 import java.time.Duration;
 import java.util.List;
 import java.util.concurrent.Callable;
@@ -507,6 +508,43 @@ class CommandeTest extends CommandeTestBase {
                 """).query((rs, i) -> List.of(rs.getString(1), rs.getBoolean(2))).single())
                 .containsExactly("facebook|cpc|soldes  -novembre|/categorie/pc-portables?utm_source=facebook"
                         + "|google|organic", true);
+    }
+
+    @Test
+    void lesIdentifiantsPublicitairesSontGardesAvecLeConsentementDuCookie() throws Exception {
+        String jeton = panierAvec(variante(100_000, 5), 1);
+        String base = requete(telephone(), "A_LA_LIVRAISON", 102_000).strip();
+        String corps = base.substring(0, base.length() - 1)
+                + ",\"attribution\":{\"utmSource\":\"facebook\",\"gclid\":\"abc123\",\"fbclid\":\"def456\","
+                + "\"fbp\":\"fb.1.1\",\"fbc\":\"fb.1.2\"}}";
+        var requeteHttp = MockMvcRequestBuilders.post("/api/commandes").header("Idempotency-Key", cle())
+                .cookie(new Cookie("bi_consentement", "v1.a0.p1." + horloge.instant().getEpochSecond()));
+
+        envoyer(requeteHttp, jeton, null, corps).andExpect(status().isCreated());
+
+        assertThat(jdbc.sql("""
+                select gclid || '|' || fbclid || '|' || fbp || '|' || fbc, consentement_publicitaire
+                  from commande order by id desc limit 1
+                """).query((rs, i) -> List.of(rs.getString(1), rs.getBoolean(2))).single())
+                .containsExactly("abc123|def456|fb.1.1|fb.1.2", true);
+    }
+
+    @Test
+    void unConsentementSeulementPourLAudienceNeGardeAucunIdentifiantPublicitaire() throws Exception {
+        String jeton = panierAvec(variante(100_000, 5), 1);
+        String base = requete(telephone(), "A_LA_LIVRAISON", 102_000).strip();
+        String corps = base.substring(0, base.length() - 1)
+                + ",\"attribution\":{\"utmSource\":\"facebook\",\"gclid\":\"abc123\",\"fbclid\":\"def456\"}}";
+        var requeteHttp = MockMvcRequestBuilders.post("/api/commandes").header("Idempotency-Key", cle())
+                .cookie(new Cookie("bi_consentement", "v1.a1.p0." + horloge.instant().getEpochSecond()));
+
+        envoyer(requeteHttp, jeton, null, corps).andExpect(status().isCreated());
+
+        assertThat(jdbc.sql("""
+                select gclid is null and fbclid is null, consentement_publicitaire
+                  from commande order by id desc limit 1
+                """).query((rs, i) -> List.of(rs.getBoolean(1), rs.getBoolean(2))).single())
+                .containsExactly(true, false);
     }
 
     @Test

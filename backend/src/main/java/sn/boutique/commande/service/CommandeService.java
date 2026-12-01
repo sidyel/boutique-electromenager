@@ -340,12 +340,15 @@ public class CommandeService {
 
     /**
      * Les UTM, la page d'arrivée et le référent sont gardés (nettoyés, tronqués). Les identifiants de clic et
-     * cookies Meta ne le sont qu'avec le consentement du visiteur (coquille « refusé » jusqu'en phase 7).
+     * cookies Meta ne le sont qu'avec le consentement publicitaire du visiteur (cookie du bandeau, lu par
+     * {@link ConsentementService}) ; ce consentement est aussi gardé sur la commande pour les envois différés.
      */
     private AttributionMarketing attribution(AttributionRequete saisie, ContexteRequete contexte) {
         AttributionMarketing attribution = new AttributionMarketing();
         attribution.setAdresseIp(nettoyer(contexte.adresseIp(), 45));
         attribution.setUserAgent(nettoyer(contexte.userAgent(), 255));
+        boolean publicite = consentement.autorise(Finalite.MESURE_PUBLICITAIRE);
+        attribution.setConsentementPublicitaire(publicite);
         if (saisie == null) {
             return attribution;
         }
@@ -360,7 +363,7 @@ public class CommandeService {
         attribution.setPremierMedium(nettoyer(saisie.premierMedium(), 100));
         attribution.setPremiereCampagne(nettoyer(saisie.premiereCampagne(), 150));
         attribution.setPremierePageArrivee(nettoyer(saisie.premierePageArrivee(), 500));
-        if (consentement.autorise(Finalite.MESURE_PUBLICITAIRE)) {
+        if (publicite) {
             attribution.setGclid(nettoyer(saisie.gclid(), 255));
             attribution.setFbclid(nettoyer(saisie.fbclid(), 255));
             attribution.setFbp(nettoyer(saisie.fbp(), 100));

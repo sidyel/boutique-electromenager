@@ -209,16 +209,30 @@ notification (`NotificationClient`, journal seulement pour l'instant : WhatsApp/
 - **Limites de débit** de `POST /api/commandes` : par IP (valeur large, 20/h, à cause du CGNAT des opérateurs
   mobiles) et par numéro de téléphone (8/h, haché dans Redis). Réglables dans `boutique.commande`.
 - **Attribution** : UTM, page d'arrivée et référent sont enregistrés (nettoyés, tronqués), premier et dernier
-  contact. `gclid`, `fbclid`, `_fbp`, `_fbc` ne le sont qu'avec le consentement : `ConsentementService` est une
-  coquille qui refuse toujours jusqu'à la phase 7. L'adresse IP est celle vue par le serveur (valve RemoteIp).
+  contact. `gclid`, `fbclid`, `_fbp`, `_fbc` ne le sont qu'avec le consentement : `ConsentementService` lit le
+  cookie `bi_consentement` du bandeau (phase 7a) et refuse en son absence. L'adresse IP est celle vue par le serveur (valve RemoteIp).
 
 ### 10. Événement « achat » des régies
 
-Émis par le navigateur **une seule fois par commande** et seulement quand la vente est acquise (statut `PAYEE` ou
-`CONFIRMEE`…) : la page de suivi appelle `POST …/achat-suivi`, qui fait un `UPDATE … WHERE achat_suivi_le IS NULL` ;
-seul l'appelant qui reçoit `emettre: true` pousse l'événement. Une commande à la livraison **non confirmée n'est
-pas une vente** : pas d'événement avant l'appel du service client. Les conversions côté serveur (API Conversions
-Meta, Google Ads), qui couvriront les confirmations faites hors du site, arrivent en phase 7.
+**Révisé en phase 7 (décision du 2026-12-01).** Un seul événement d'achat par commande, `event_id` =
+`achat-{numero}` partout (navigateur et serveur), pour que Meta le dédoublonne.
+
+- **Paiement en ligne** : le navigateur envoie `purchase` / `Purchase` quand le serveur confirme le paiement
+  (statut `PAYEE`). La page de suivi appelle `POST …/achat-suivi`, qui fait un
+  `UPDATE … WHERE achat_suivi_le IS NULL` : seul l'appelant qui reçoit `emettre: true` pousse l'événement. Le
+  serveur envoie le même `Purchase` à l'API Conversions de Meta (même `event_id`) pour les navigateurs qui
+  bloquent le pixel ou qui ne reviennent pas sur le site.
+- **Paiement à la livraison** : une commande confirmée par téléphone n'est pas une vente (elle peut être
+  refusée à la porte). **Le navigateur n'envoie donc aucun `purchase`/`Purchase`** à la commande, seulement un
+  événement `commande_livraison` (GA4, événement personnalisé) avec la valeur et les SKU, pour suivre
+  l'intention. **Le vrai `Purchase` part du serveur au passage à `LIVREE`** (API Conversions de Meta, avec
+  `event_id = achat-{numero}` et l'heure de la livraison, dans la limite de 7 jours de Meta), et la conversion
+  Google Ads est importée hors ligne avec le `gclid`. Les algorithmes apprennent sur les ventes réelles.
+- **Sans consentement publicitaire**, aucun envoi côté serveur. Le consentement est celui du cookie
+  `bi_consentement` au moment de la commande, gardé sur la commande (`consentement_publicitaire`, V36) pour
+  l'envoi différé de la livraison.
+- **Limite connue** : GA4 ne reçoit pas le chiffre d'affaires des commandes à la livraison tant qu'il n'y a
+  pas d'envoi serveur vers GA4 (Measurement Protocol) ; reporté, voir `ENGAGEMENTS.md`.
 
 ### 11. Factures, avoirs et encaissement à la livraison (4d)
 

@@ -155,7 +155,7 @@ describe('MiseEnPagePublique', () => {
 
     bouton.click();
     fixture.detectChanges();
-    const tiroir = page.querySelector<HTMLElement>('[role="dialog"]')!;
+    const tiroir = page.querySelector<HTMLElement>('bi-tiroir-navigation [role="dialog"]')!;
     expect(tiroir.getAttribute('aria-modal')).toBe('true');
     expect(bouton.getAttribute('aria-expanded')).toBe('true');
     // Sous-catégorie vide masquée, catégorie sans enfant en lien direct
@@ -164,7 +164,7 @@ describe('MiseEnPagePublique', () => {
 
     tiroir.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
-    expect(page.querySelector('[role="dialog"]')).toBeNull();
+    expect(page.querySelector('bi-tiroir-navigation [role="dialog"]')).toBeNull();
     expect(document.activeElement).toBe(bouton);
   });
 });
