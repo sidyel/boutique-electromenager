@@ -133,8 +133,9 @@ export class AttributionService {
   /** Consentement refusé ou retiré : plus aucun identifiant publicitaire, ni ici ni dans les cookies de Meta. */
   private oublierIdentifiants(): void {
     this.enAttente = null;
+    // Chaque écriture de cookie coûte : on n'efface que ce qui existe (cas courant à chaque page : rien)
     for (const nom of [NOM_COOKIE_IDENTIFIANTS, '_fbp', '_fbc']) {
-      this.document.cookie = `${nom}=; Max-Age=0; Path=/`;
+      if (valeurCookie(this.document, nom) !== null) this.document.cookie = `${nom}=; Max-Age=0; Path=/`;
     }
   }
 }

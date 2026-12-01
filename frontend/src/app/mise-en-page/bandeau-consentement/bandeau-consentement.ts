@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, ElementRef, effect, inject, signal,
 import { RouterLink } from '@angular/router';
 
 import { ConsentementService } from '../../noyau/consentement/consentement.service';
-import { Bouton } from '../../partage/composants/bouton/bouton';
 
 /**
  * Bandeau de consentement aux cookies : nécessaires (toujours actifs), mesure d'audience, publicité.
@@ -14,7 +13,7 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
  */
 @Component({
   selector: 'bi-bandeau-consentement',
-  imports: [Bouton, RouterLink],
+  imports: [RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @if (consentement.bandeauVisible()) {
@@ -23,15 +22,14 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
 
         @if (!detail()) {
           <p class="bandeau__texte">
-            Le site utilise des cookies pour fonctionner. Avec votre accord, nous mesurons aussi l'audience et
-            l'efficacité de nos publicités.
+            Avec votre accord, nous mesurons l'audience et l'efficacité de nos publicités.
             <a routerLink="/confidentialite">En savoir plus</a>
           </p>
           <div class="bandeau__actions">
-            <button biBouton variante="principal" type="button" (click)="consentement.toutRefuser()">Tout refuser</button>
-            <button biBouton variante="principal" type="button" (click)="consentement.toutAccepter()">Tout accepter</button>
+            <button type="button" class="b b--choix" (click)="consentement.toutRefuser()">Tout refuser</button>
+            <button type="button" class="b b--choix" (click)="consentement.toutAccepter()">Tout accepter</button>
           </div>
-          <button biBouton variante="fantome" type="button" class="bandeau__personnaliser" (click)="ouvrirDetail()">
+          <button type="button" class="b b--lien" (click)="ouvrirDetail()">
             Personnaliser
           </button>
         } @else {
@@ -66,8 +64,8 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
           </ul>
           <p class="bandeau__texte"><a routerLink="/confidentialite">Politique de confidentialité</a></p>
           <div class="bandeau__actions">
-            <button biBouton variante="secondaire" type="button" (click)="retour()">Retour</button>
-            <button biBouton variante="principal" type="button" (click)="enregistrer()">Enregistrer mon choix</button>
+            <button type="button" class="b b--secondaire" (click)="retour()">Retour</button>
+            <button type="button" class="b b--choix" (click)="enregistrer()">Enregistrer mon choix</button>
           </div>
         }
       </section>
@@ -125,8 +123,35 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
       gap: var(--espace-3);
     }
 
-    .bandeau__personnaliser {
-      justify-self: stretch;
+    /* Boutons simples (pas de composant) : le bandeau est chargé à la demande et doit rester léger */
+    .b {
+      min-height: 44px;
+      padding-inline: var(--espace-4);
+      border: var(--epaisseur-bordure) solid transparent;
+      border-radius: var(--rayon-2);
+      font: inherit;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .b--choix {
+      background: var(--couleur-accent);
+      color: var(--couleur-texte-inverse);
+    }
+
+    .b--choix:hover {
+      background: var(--couleur-accent-survol);
+    }
+
+    .b--secondaire {
+      background: var(--couleur-surface);
+      border-color: var(--couleur-bordure);
+      color: var(--couleur-texte);
+    }
+
+    .b--lien {
+      background: none;
+      color: var(--couleur-texte);
     }
 
     .categories {

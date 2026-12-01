@@ -44,7 +44,7 @@ describe('BandeauConsentement', () => {
     const accepter = bouton('Tout accepter');
     // Même variante, même taille : mêmes classes
     expect(refuser.className).toBe(accepter.className);
-    expect(refuser.className).toContain('bouton--principal');
+    expect(refuser.className).toContain('b--choix');
     expect(bouton('Personnaliser')).toBeTruthy();
   });
 

@@ -46,7 +46,10 @@ export class ConsentementService {
   /** Le visiteur a demandé à modifier son choix (lien du pied de page) : le bandeau s'ouvre sur le détail. */
   readonly modificationDemandee = this._reouvert.asReadonly();
 
-  /** À appeler une fois, après l'hydratation, depuis le cadre des pages publiques. */
+  /**
+   * À appeler une fois, depuis le cadre des pages publiques, quand la page est chargée et le navigateur inactif
+   * (`quandInactif`) : le bandeau n'entre ainsi jamais dans le premier affichage ni dans le calcul du LCP.
+   */
   initialiser(): void {
     this._pret.set(this.navigateur);
   }
@@ -73,6 +76,7 @@ export class ConsentementService {
 
   /** Lien permanent du pied de page : rouvre le bandeau pour changer d'avis. */
   rouvrir(): void {
+    this._pret.set(this.navigateur);
     this._reouvert.set(true);
   }
 

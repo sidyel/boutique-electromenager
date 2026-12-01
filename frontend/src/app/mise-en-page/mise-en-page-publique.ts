@@ -1,9 +1,11 @@
+import { DOCUMENT } from '@angular/common';
 import { ChangeDetectionStrategy, Component, afterNextRender, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 import { TiroirPanier } from '../fonctionnalites/panier/tiroir-panier/tiroir-panier';
 import { AttributionService } from '../noyau/attribution/attribution.service';
 import { ConsentementService } from '../noyau/consentement/consentement.service';
+import { quandInactif } from '../noyau/inactivite';
 import { PanierService } from '../noyau/panier/panier.service';
 import { SuiviService } from '../noyau/suivi/suivi.service';
 import { BandeauConsentement } from './bandeau-consentement/bandeau-consentement';
@@ -26,7 +28,10 @@ import { PiedDePage } from './pied-de-page/pied-de-page';
       <bi-pied-de-page />
     }
     <bi-bouton-whatsapp />
-    <bi-bandeau-consentement />
+    <!-- Code du bandeau téléchargé seulement si le visiteur n'a pas de choix valable (cookie absent ou expiré) -->
+    @defer (when consentement.bandeauVisible()) {
+      <bi-bandeau-consentement />
+    }
     <!-- Panier latéral : code chargé à la première ouverture seulement -->
     @defer (when panier.tiroirOuvert()) {
       <bi-tiroir-panier />
@@ -62,15 +67,17 @@ import { PiedDePage } from './pied-de-page/pied-de-page';
 })
 export class MiseEnPagePublique {
   protected readonly panier = inject(PanierService);
+  protected readonly consentement = inject(ConsentementService);
   private readonly attribution = inject(AttributionService);
-  private readonly consentement = inject(ConsentementService);
   /** Créé ici pour que le consentement atteigne dataLayer et fbq dès l'ouverture d'une page publique (jamais dans /admin). */
   private readonly suivi = inject(SuiviService);
+  private readonly document = inject(DOCUMENT);
 
   constructor() {
     afterNextRender(() => {
-      // Le bandeau n'existe qu'après l'hydratation : rien dans le HTML du serveur, aucun décalage de page
-      this.consentement.initialiser();
+      // Le bandeau n'apparaît qu'une fois la page chargée et le navigateur inactif : rien dans le HTML du serveur,
+      // aucun décalage de page, et il ne peut pas devenir l'élément LCP ni alourdir le premier affichage
+      quandInactif(this.document, () => this.consentement.initialiser());
       // Origine de la visite (UTM, référent) pour savoir quelle publicité a vendu : cookie premier-partie, 90 jours
       this.attribution.capturer();
       // Compteur de l'en-tête : panier chargé dans le navigateur seulement, s'il en existe un
