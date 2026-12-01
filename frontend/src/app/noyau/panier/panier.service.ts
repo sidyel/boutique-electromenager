@@ -6,6 +6,7 @@ import { Panier } from '../api/modeles';
 import { SessionService } from '../auth/session.service';
 import { PlateformeService } from '../plateforme.service';
 import { SuiviService } from '../suivi/suivi.service';
+import { articlesSuivis } from './articles-suivis';
 
 /** Drapeau local (non sensible) : un panier existe, le charger au démarrage pour afficher le compteur. */
 const CLE_PANIER_ACTIF = 'panier_actif';
@@ -93,20 +94,42 @@ export class PanierService {
     if (!panier) return false;
     const ligne = panier.lignes.find((l) => l.varianteId === varianteId);
     if (ligne && ligne.quantite > avant) {
-      this.suivi.ajouterAuPanier(ligne.sku, ligne.prixUnitaire, ligne.quantite - avant);
+      this.suivi.ajouterAuPanier(ligne.sku, ligne.prixUnitaire, ligne.quantite - avant, {
+        nom: ligne.nomProduit,
+        marque: ligne.marque,
+        categorie: ligne.categorie,
+        variante: ligne.libelleVariante,
+      });
     }
     this.ouvrirTiroir();
     return true;
   }
 
   async modifierQuantite(ligneId: number, quantite: number): Promise<void> {
-    await this.envoyer(
+    const avant = this.panier();
+    const panier = await this.envoyer(
       this.http.patch<Panier>(`/api/panier/lignes/${ligneId}`, { quantite }, { params: this.parametres() }),
     );
+    if (panier) this.suivreRetrait(avant, panier, ligneId);
   }
 
   async supprimer(ligneId: number): Promise<void> {
-    await this.envoyer(this.http.delete<Panier>(`/api/panier/lignes/${ligneId}`, { params: this.parametres() }));
+    const avant = this.panier();
+    const panier = await this.envoyer(
+      this.http.delete<Panier>(`/api/panier/lignes/${ligneId}`, { params: this.parametres() }),
+    );
+    if (panier) this.suivreRetrait(avant, panier, ligneId);
+  }
+
+  /** remove_from_cart : la quantité retirée est la différence réelle entre l'ancien et le nouveau panier. */
+  private suivreRetrait(avant: Panier | null, apres: Panier, ligneId: number): void {
+    const ancienne = avant?.lignes.find((l) => l.id === ligneId);
+    if (!ancienne) return;
+    const quantiteApres = apres.lignes.find((l) => l.id === ligneId)?.quantite ?? 0;
+    const retiree = ancienne.quantite - quantiteApres;
+    if (retiree <= 0) return;
+    const article = articlesSuivis({ ...avant!, lignes: [ancienne] })[0];
+    if (article) this.suivi.retirerDuPanier({ ...article, quantite: retiree });
   }
 
   /** @return true si le code est enregistré (même s'il ne s'applique pas encore : montant minimum…) */

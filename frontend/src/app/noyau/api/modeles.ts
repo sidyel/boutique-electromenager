@@ -120,6 +120,8 @@ export interface ParametresPublics {
   messageBarreSuperieure: string | null;
   elementsConfiance: ElementConfiance[];
   verification: { google: string | null; meta: string | null };
+  /** Identifiants de suivi saisis dans l'administration ; absents ou null : aucun script de régie n'est chargé. */
+  suivi?: { idGoogleTagManager: string | null; idPixelMeta: string | null } | null;
   /** Bouton d'achat mis en avant sur la fiche produit ; absent (ancien cache) : PANIER. */
   boutonPrincipalFiche?: BoutonPrincipalFiche | null;
   /** « Livré à Dakar en 24 h, en régions en 2 à 4 jours » ; null : rien n'est affiché. */
@@ -502,6 +504,8 @@ export interface SuiviCommande {
     prixUnitaire: number;
     quantite: number;
     totalLigne: number;
+    marque: string;
+    categorie: string;
   }[];
   sousTotal: number;
   fraisLivraison: number;
@@ -510,7 +514,16 @@ export interface SuiviCommande {
   codePromo: string | null;
   etapes: { statut: StatutCommande; date: string }[];
   peutReprendrePaiement: boolean;
+  /** Événement de conversion dû : « achat » (paiement en ligne) ou « commande_livraison » (à la livraison). */
   achatASuivre: boolean;
+  /** Empreintes SHA-256 pour les conversions améliorées de Google ; null sans consentement publicitaire. */
+  conversionAmelioree: {
+    emailHache: string | null;
+    telephoneHache: string | null;
+    prenomHache: string | null;
+    nomHache: string | null;
+    pays: string | null;
+  } | null;
   /** Un paiement reçu ne peut pas être honoré : il sera remboursé. */
   remboursementEnCours: boolean;
   /** Facture émise (paiement confirmé ou livraison encaissée), téléchargeable par le lien de suivi. */

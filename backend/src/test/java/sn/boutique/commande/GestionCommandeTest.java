@@ -365,26 +365,105 @@ class GestionCommandeTest extends CommandeTestBase {
     }
 
     @Test
-    void lEvenementAchatPartUneSeuleFoisEtSeulementQuandLaVenteEstAcquise() throws Exception {
+    void lEvenementDeLaCommandeALaLivraisonPartUneSeuleFoisDesLaCommandeSansEtreUnAchat() throws Exception {
         VarianteProduit variante = variante(10_000, 10);
         JsonNode creee = commandeALaLivraison(variante, 1, 12_000);
         String suivi = creee.path("jetonSuivi").asString();
-        String numero = creee.path("numero").asString();
-        var agent = utilisateur(Role.SERVICE_CLIENT);
 
-        // Commande à la livraison non confirmée : pas encore une vente
+        // Dû dès la commande (c'est « commande_livraison » côté navigateur, pas un achat), sans attendre l'appel
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi))
+                .andExpect(jsonPath("$.statut").value("EN_ATTENTE_CONFIRMATION"))
+                .andExpect(jsonPath("$.modePaiement").value("A_LA_LIVRAISON"))
+                .andExpect(jsonPath("$.achatASuivre").value(true));
+        // Deux onglets en même temps : un seul émet
+        envoyer(post("/api/commandes/suivi/{jeton}/achat-suivi", suivi), null, null, null)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.emettre").value(true));
+        envoyer(post("/api/commandes/suivi/{jeton}/achat-suivi", suivi), null, null, null)
+                .andExpect(jsonPath("$.emettre").value(false));
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)).andExpect(jsonPath("$.achatASuivre").value(false));
+
+        // La confirmation par téléphone ne rouvre rien : l'événement a déjà été émis
+        admin(creee.path("numero").asString(), "confirmer", acces(utilisateur(Role.SERVICE_CLIENT)), null)
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)).andExpect(jsonPath("$.achatASuivre").value(false));
+    }
+
+    @Test
+    void uneCommandeALaLivraisonAnnuleeNeDeclencheAucunEvenement() throws Exception {
+        String suivi = commandeALaLivraison(variante(10_000, 10), 1, 12_000).path("jetonSuivi").asString();
+        jdbc.sql("update commande set statut = 'ANNULEE' where empreinte_jeton_suivi = :e")
+                .param("e", sn.boutique.authentification.securite.GenerateurJetons.empreinte(suivi)).update();
+
         mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)).andExpect(jsonPath("$.achatASuivre").value(false));
         envoyer(post("/api/commandes/suivi/{jeton}/achat-suivi", suivi), null, null, null)
-                .andExpect(status().isOk()).andExpect(jsonPath("$.emettre").value(false));
+                .andExpect(jsonPath("$.emettre").value(false));
+    }
 
-        admin(numero, "confirmer", acces(agent), null).andExpect(status().isOk());
+    @Test
+    void l_achatEnLignePartUneSeuleFoisQuandLePaiementEstConfirme() throws Exception {
+        JsonNode creee = commandeEnLigne(variante(10_000, 10), 12_000);
+        String suivi = creee.path("jetonSuivi").asString();
+        String numero = creee.path("numero").asString();
+
+        // En attente de paiement : pas encore une vente
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)).andExpect(jsonPath("$.achatASuivre").value(false));
+        envoyer(post("/api/commandes/suivi/{jeton}/achat-suivi", suivi), null, null, null)
+                .andExpect(jsonPath("$.emettre").value(false));
+
+        jdbc.sql("update commande set statut = 'PAYEE', expire_le = null where numero = :n").param("n", numero).update();
         mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)).andExpect(jsonPath("$.achatASuivre").value(true));
-        // Deux onglets en même temps : un seul émet
         envoyer(post("/api/commandes/suivi/{jeton}/achat-suivi", suivi), null, null, null)
                 .andExpect(jsonPath("$.emettre").value(true));
         envoyer(post("/api/commandes/suivi/{jeton}/achat-suivi", suivi), null, null, null)
                 .andExpect(jsonPath("$.emettre").value(false));
-        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)).andExpect(jsonPath("$.achatASuivre").value(false));
+    }
+
+    @Test
+    void leSuiviPorteLaMarqueEtLaCategorieDeChaqueLigne() throws Exception {
+        VarianteProduit variante = variante(10_000, 10);
+        String suivi = commandeALaLivraison(variante, 1, 12_000).path("jetonSuivi").asString();
+        String marque = jdbc.sql("""
+                select m.nom from variante_produit v join produit p on p.id = v.produit_id
+                  join marque m on m.id = p.marque_id where v.id = :id""").param("id", variante.getId())
+                .query(String.class).single();
+        String categorie = jdbc.sql("""
+                select c.nom from variante_produit v join produit p on p.id = v.produit_id
+                  join categorie c on c.id = p.categorie_id where v.id = :id""").param("id", variante.getId())
+                .query(String.class).single();
+
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi))
+                .andExpect(jsonPath("$.lignes[0].marque").value(marque))
+                .andExpect(jsonPath("$.lignes[0].categorie").value(categorie));
+    }
+
+    @Test
+    void lesDonneesDeConversionAmelioreeSontHacheesEtSeulementAvecLeConsentementPublicitaire() throws Exception {
+        String suivi = commandeALaLivraison(variante(10_000, 10), 1, 12_000).path("jetonSuivi").asString();
+        String telephone = jdbc.sql("select telephone_client from commande order by id desc limit 1")
+                .query(String.class).single();
+
+        // Sans cookie de consentement : rien
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi))
+                .andExpect(jsonPath("$.conversionAmelioree").doesNotExist());
+        // Consentement à l'audience seule : rien non plus
+        mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)
+                        .cookie(new jakarta.servlet.http.Cookie("bi_consentement", "v1.a1.p0." + horloge.instant().getEpochSecond())))
+                .andExpect(jsonPath("$.conversionAmelioree").doesNotExist());
+
+        // Avec le consentement publicitaire : empreintes SHA-256 hexadécimales, jamais de donnée en clair
+        var reponse = mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)
+                        .cookie(new jakarta.servlet.http.Cookie("bi_consentement", "v1.a0.p1." + horloge.instant().getEpochSecond())))
+                .andExpect(jsonPath("$.conversionAmelioree.emailHache")
+                        .value(sn.boutique.marketing.service.HachageConversion.sha256("awa@exemple.sn")))
+                .andExpect(jsonPath("$.conversionAmelioree.telephoneHache")
+                        .value(sn.boutique.marketing.service.HachageConversion.sha256(telephone)))
+                .andExpect(jsonPath("$.conversionAmelioree.prenomHache")
+                        .value(sn.boutique.marketing.service.HachageConversion.sha256("awa")))
+                .andExpect(jsonPath("$.conversionAmelioree.nomHache")
+                        .value(sn.boutique.marketing.service.HachageConversion.sha256("diop")))
+                .andExpect(jsonPath("$.conversionAmelioree.pays").value("SN"))
+                .andReturn().getResponse().getContentAsString();
+        assertThat(reponse).doesNotContain("awa@exemple.sn").doesNotContain(telephone);
     }
 
     @Test

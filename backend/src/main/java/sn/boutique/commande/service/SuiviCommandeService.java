@@ -16,13 +16,19 @@ import sn.boutique.authentification.securite.GenerateurJetons;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.dto.SuiviCommandeReponse;
 import sn.boutique.commande.facture.DocumentsCommandeService;
+import sn.boutique.commande.dto.SuiviCommandeReponse.ConversionAmelioree;
 import sn.boutique.commande.dto.SuiviCommandeReponse.Etape;
 import sn.boutique.commande.dto.SuiviCommandeReponse.Ligne;
 import sn.boutique.commande.modele.Commande;
+import sn.boutique.commande.modele.LigneCommande;
 import sn.boutique.commande.modele.ModeLivraison;
+import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.commande.modele.StatutPaiement;
 import sn.boutique.commande.paiement.PaiementService;
+import sn.boutique.marketing.service.HachageConversion;
+import sn.boutique.noyau.consentement.ConsentementService;
+import sn.boutique.noyau.consentement.ConsentementService.Finalite;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 
 /**
@@ -46,6 +52,7 @@ public class SuiviCommandeService {
     private final JdbcClient jdbc;
     private final Clock horloge;
     private final DocumentsCommandeService documents;
+    private final ConsentementService consentement;
 
     @Transactional(readOnly = true)
     public SuiviCommandeReponse lire(String jeton) {
@@ -61,7 +68,7 @@ public class SuiviCommandeService {
                 && paiementService.enLigneDisponible();
         List<Ligne> lignes = commande.getLignes().stream()
                 .map(l -> new Ligne(l.getSku(), l.getNomProduit(), l.getLibelleVariante(), l.getImageUrl(),
-                        l.getPrixUnitaire(), l.getQuantite(), l.getTotalLigne()))
+                        l.getPrixUnitaire(), l.getQuantite(), l.getTotalLigne(), marque(l), categorie(l)))
                 .toList();
         var pieces = documents.piecesDe(commande);
         List<Etape> etapes = commande.getHistorique().stream()
@@ -73,9 +80,54 @@ public class SuiviCommandeService {
                 commande.getZoneLivraison() == null ? null : commande.getZoneLivraison().getNom(),
                 adresseMasquee(commande), commande.getModePaiement(), lignes, commande.getSousTotal(),
                 commande.getFraisLivraison(), commande.getRemise(), commande.getTotal(), commande.getCodePromo(), etapes,
-                peutReprendre, commande.getAchatSuiviLe() == null && VENTE_ACQUISE.contains(commande.getStatut()),
+                peutReprendre, evenementDu(commande),
                 commande.getPaiements().stream().anyMatch(p -> p.getStatut() == StatutPaiement.A_REMBOURSER),
-                pieces.numeroFacture(), pieces.numerosAvoirs());
+                pieces.numeroFacture(), pieces.numerosAvoirs(), conversionAmelioree(commande));
+    }
+
+    /**
+     * Un événement de conversion est dû au navigateur : pas encore émis, et
+     * <ul>
+     *   <li>paiement en ligne : la vente est acquise (payée) ;</li>
+     *   <li>paiement à la livraison : la commande est passée et ni annulée ni remboursée. Ce n'est pas encore une
+     *       vente (elle peut être refusée à la porte) : le navigateur envoie « commande_livraison », et le vrai
+     *       achat part du serveur à la livraison (ADR 0008 §10).</li>
+     * </ul>
+     */
+    private static boolean evenementDu(Commande commande) {
+        if (commande.getAchatSuiviLe() != null) {
+            return false;
+        }
+        return commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
+                ? commande.getStatut() != StatutCommande.ANNULEE && commande.getStatut() != StatutCommande.REMBOURSEE
+                : VENTE_ACQUISE.contains(commande.getStatut());
+    }
+
+    private static String marque(LigneCommande ligne) {
+        return ligne.getVariante() == null ? "" : ligne.getVariante().getProduit().getMarque().getNom();
+    }
+
+    private static String categorie(LigneCommande ligne) {
+        return ligne.getVariante() == null ? "" : ligne.getVariante().getProduit().getCategorie().getNom();
+    }
+
+    /** Empreintes pour les conversions améliorées de Google : seulement avec le consentement publicitaire. */
+    private ConversionAmelioree conversionAmelioree(Commande commande) {
+        if (!consentement.autorise(Finalite.MESURE_PUBLICITAIRE)) {
+            return null;
+        }
+        String nomComplet = commande.getNomClient() == null ? "" : commande.getNomClient().strip();
+        int espace = nomComplet.indexOf(' ');
+        String prenom = espace < 0 ? nomComplet : nomComplet.substring(0, espace);
+        String nom = espace < 0 ? null : nomComplet.substring(espace + 1);
+        String email = HachageConversion.sha256(HachageConversion.emailGoogle(commande.getEmailClient()).orElse(null));
+        String telephone = HachageConversion.sha256(HachageConversion.telephoneE164(commande.getTelephoneClient()).orElse(null));
+        String prenomHache = HachageConversion.sha256(HachageConversion.nomPropre(prenom).orElse(null));
+        String nomHache = HachageConversion.sha256(HachageConversion.nomPropre(nom).orElse(null));
+        if (email == null && telephone == null) {
+            return null;
+        }
+        return new ConversionAmelioree(email, telephone, prenomHache, nomHache, "SN");
     }
 
     /**
@@ -96,7 +148,8 @@ public class SuiviCommandeService {
     /**
      * Revendique l'émission de l'événement « achat » (pixel, dataLayer) : une seule fois par commande, même si la
      * page de suivi est ouverte dans deux onglets. Seul l'appelant qui reçoit {@code true} émet l'événement.
-     * Refusé tant que la vente n'est pas acquise (commande payée ou confirmée).
+     * Refusé tant que l'événement n'est pas dû : paiement en ligne, commande payée ; paiement à la livraison,
+     * commande passée et non annulée.
      */
     @Transactional
     public boolean revendiquerAchat(String jeton) {
@@ -104,7 +157,9 @@ public class SuiviCommandeService {
         return jdbc.sql("""
                         update commande set achat_suivi_le = :maintenant
                          where empreinte_jeton_suivi = :empreinte and achat_suivi_le is null
-                           and statut in ('PAYEE', 'CONFIRMEE', 'EN_PREPARATION', 'EXPEDIEE', 'LIVREE')
+                           and ((mode_paiement = 'A_LA_LIVRAISON' and statut not in ('ANNULEE', 'REMBOURSEE'))
+                                or (mode_paiement <> 'A_LA_LIVRAISON'
+                                    and statut in ('PAYEE', 'CONFIRMEE', 'EN_PREPARATION', 'EXPEDIEE', 'LIVREE')))
                         """)
                 .param("maintenant", OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC))
                 .param("empreinte", GenerateurJetons.empreinte(jeton))

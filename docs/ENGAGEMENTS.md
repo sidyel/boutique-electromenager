@@ -255,6 +255,23 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Un consentement donné après un rechargement complet de la page d'arrivée ne retrouve les `gclid`/`fbclid` que
   si l'adresse les porte encore. — *7a*
 
+### Phase 7b — suivi navigateur (fait)
+
+- [x] `SuiviService` implémenté (tableau 7.2 du cahier des charges) : événements GA4 dans `dataLayer` (`XOF`,
+  `item_id` = SKU, `event_id` sur chacun) et pixel Meta avec `eventID` ; `page_view` à chaque navigation, jamais sur
+  `/admin` ni pendant le rendu serveur. GTM et le pixel (identifiants de `ParametresSite`, format contrôlé) sont
+  chargés après `load`, pendant l'inactivité.
+- [x] Paiement en ligne : `purchase` (`transaction_id` = numéro, `event_id = achat-{numero}`) ; à la livraison :
+  `commande_livraison`, jamais un achat. `achatASuivre` dû selon le mode de paiement, une seule fois (V35 inchangé).
+- [x] Conversions améliorées de Google : empreintes SHA-256 calculées par le serveur (`HachageConversion`, réutilisé
+  par l'API Conversions en 7c), envoyées seulement avec le consentement publicitaire ; aucune donnée en clair.
+- [ ] `add_to_wishlist` / `AddToWishlist` : la méthode existe, aucun écran de liste de souhaits ne l'appelle.
+- [ ] Les événements Meta poussés avant `grant` : vérifier avec l'outil « Événements de test » de Meta s'ils sont
+  conservés ou perdus (comportement non documenté clairement). — *7b*
+- [ ] Si une politique CSP est ajoutée un jour : autoriser `googletagmanager.com`, `google-analytics.com`,
+  `connect.facebook.net` et `facebook.com`. — *7b*
+- [ ] Identifiants factices `DEMO_ID_GTM` / `DEMO_ID_PIXEL_META` (CI Lighthouse seulement) : jamais en production.
+
 ## Phase 8 — avis
 
 - [ ] Avis réservés aux clients ayant une commande LIVRÉE contenant le produit (`achatVerifie = true`) si

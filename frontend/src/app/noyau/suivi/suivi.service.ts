@@ -1,13 +1,26 @@
 import { DOCUMENT } from '@angular/common';
-import { Injectable, effect, inject, untracked } from '@angular/core';
+import { Injectable, Injector, effect, inject, signal, untracked } from '@angular/core';
+import { NavigationEnd, Router } from '@angular/router';
 
 import { ModeLivraison, ModePaiement, ProduitResume } from '../api/modeles';
 import { ChoixConsentement, ConsentementService } from '../consentement/consentement.service';
+import { ParametresSiteService } from '../donnees/parametres-site.service';
+import { quandInactif } from '../inactivite';
 import { PlateformeService } from '../plateforme.service';
 import {
   CONSENT_MODE_REFUSE,
+  DEVISE,
+  FORMAT_ID_GTM,
+  FORMAT_ID_PIXEL_META,
+  FbqFile,
   FenetreRegies,
+  URL_GTM,
+  URL_PIXEL_META,
+  chargeMeta,
+  chargerScript,
   consentModePour,
+  itemGa4,
+  nouvelId,
   preparerDataLayer,
   preparerFbq,
 } from './regies';
@@ -37,36 +50,90 @@ export type OrigineWhatsApp =
   | 'liste-vide'
   | 'recherche-vide';
 
+/** Empreintes SHA-256 calculées par le serveur (jamais de donnée en clair ici), reçues seulement avec le consentement. */
+export interface ConversionAmelioree {
+  emailHache: string | null;
+  telephoneHache: string | null;
+  prenomHache: string | null;
+  nomHache: string | null;
+  pays: string | null;
+}
+
+/** Compléments d'un événement de commande. */
+export interface OptionsCommandeSuivie {
+  /** Frais de livraison en FCFA. */
+  frais?: number;
+  codePromo?: string | null;
+  /** Conversions améliorées de Google Ads : poussées dans `user_data` seulement si le serveur les a fournies. */
+  utilisateur?: ConversionAmelioree | null;
+}
+
 /**
  * Point d'entrée UNIQUE du suivi publicitaire (CLAUDE.md, « Règles de suivi publicitaire »).
  * Aucun composant n'appelle gtag ou fbq directement.
  *
- * Phase 3 : méthodes vides, appelées aux bons endroits. La phase 7 les remplit (dataLayer au format
- * e-commerce GA4, pixel Meta, event_id partagé avec l'API Conversions, consentement), sans toucher aux
- * composants. Les identifiants produit transmis sont toujours le SKU de la variante (= id des flux).
+ * - **Google** : événements au format e-commerce GA4 dans `dataLayer` (`currency: "XOF"`, `item_id` = SKU de la
+ *   variante). Google Tag Manager, chargé depuis l'identifiant de `ParametresSite`, les lit.
+ * - **Meta** : pixel chargé par l'application (pas par GTM), `eventID` sur chaque événement ; `Purchase` partage
+ *   `achat-{numero}` avec l'API Conversions du serveur (dédoublonnage).
+ * - **Consentement** : « tout refusé » est poussé dès la création du service (Consent Mode v2, `fbq('consent',
+ *   'revoke')`), puis chaque choix du visiteur. Les scripts de GTM et du pixel ne sont chargés qu'après l'événement
+ *   `load`, quand le navigateur est inactif : ils ne concurrencent pas le premier affichage.
+ * - **Jamais** pendant le rendu serveur ni sur `/admin`. Aucune donnée personnelle en clair : seulement les
+ *   empreintes que fournit le serveur, et seulement avec le consentement publicitaire.
  *
- * Consentement (7a) : dès la création, le service prépare `dataLayer` et `fbq` et y pousse « tout refusé »
- * (Google Consent Mode v2, `fbq('consent', 'revoke')`), puis chaque choix du visiteur. Aucun script de régie
- * n'est encore chargé à ce stade : les appels attendent dans les files que GTM et le pixel rejoueront.
- * Rien de tout cela ne s'exécute pendant le rendu serveur ni dans l'administration (le service n'y est pas utilisé).
+ * Les événements poussés avant le chargement des scripts attendent dans `dataLayer` et dans la file de `fbq`,
+ * que GTM et le pixel rejouent à leur arrivée.
  */
 @Injectable({ providedIn: 'root' })
 export class SuiviService {
   private readonly document = inject(DOCUMENT);
   private readonly navigateur = inject(PlateformeService).estNavigateur;
   private readonly consentement = inject(ConsentementService);
+  private readonly injecteur = inject(Injector);
+  private readonly router = inject(Router);
+
   private regiesPreparees = false;
+  /** Produits vus dans les listes et fiches : complètent nom, marque et catégorie des ajouts au panier. */
+  private readonly connus = new Map<string, ArticleSuivi>();
+  private idGtm: string | null = null;
+  /** `inconnu` : identifiants pas encore lus ; `pret` : pixel initialisé ; `aucun` : pas de pixel configuré. */
+  private pixel: 'inconnu' | 'pret' | 'aucun' = 'inconnu';
+  private readonly fileMeta: (() => void)[] = [];
+  private dernierePage: string | null = null;
+  private readonly configure = signal(false);
+  private readonly inactif = signal(false);
 
   constructor() {
+    if (!this.navigateur) return;
     effect(() => {
       const choix = this.consentement.choix();
-      if (this.navigateur) untracked(() => this.appliquerConsentement(choix));
+      untracked(() => this.appliquerConsentement(choix));
     });
+    // Après le load, pendant l'inactivité : lecture des identifiants (paramètres publics, déjà dans la page) puis
+    // chargement des scripts. Le service des paramètres n'est demandé qu'à ce moment-là.
+    quandInactif(this.document, () => this.inactif.set(true));
+    effect(() => {
+      if (!this.inactif()) return;
+      const parametres = this.injecteur.get(ParametresSiteService).parametres();
+      if (!parametres) return;
+      untracked(() => {
+        if (!this.configure()) this.configurer(parametres.suivi?.idGoogleTagManager, parametres.suivi?.idPixelMeta);
+        this.chargerScripts();
+      });
+    });
+    // Une page vue à chaque navigation de l'application monopage (la première comprise)
+    this.router.events.subscribe((e) => {
+      if (e instanceof NavigationEnd) this.vuePage(e.urlAfterRedirects);
+    });
+    if (this.router.navigated) this.vuePage(this.router.url);
   }
+
+  // ------------------------------------------------------------------ consentement
 
   /** Pousse le consentement dans `dataLayer` (Consent Mode v2) et dans la file du pixel Meta. */
   private appliquerConsentement(choix: ChoixConsentement | null): void {
-    const fenetre = this.document.defaultView as (Window & FenetreRegies) | null;
+    const fenetre = this.fenetre();
     if (!fenetre) return;
     preparerDataLayer(fenetre);
     const fbq = preparerFbq(fenetre);
@@ -82,54 +149,329 @@ export class SuiviService {
     }
   }
 
+  // ------------------------------------------------------------------ configuration et chargement
+
+  private configurer(idGtm: string | null | undefined, idPixel: string | null | undefined): void {
+    this.configure.set(true);
+    const fenetre = this.fenetre();
+    if (!fenetre) return;
+    if (idGtm && FORMAT_ID_GTM.test(idGtm)) {
+      this.idGtm = idGtm;
+      // Démarrage de GTM, comme dans l'extrait officiel : poussé avant le chargement du script
+      preparerDataLayer(fenetre).push({ 'gtm.start': Date.now(), event: 'gtm.js' });
+    }
+    if (idPixel && FORMAT_ID_PIXEL_META.test(idPixel)) {
+      // `init` doit précéder tout `track` : les événements qui attendaient partent maintenant, dans l'ordre
+      preparerFbq(fenetre)('init', idPixel);
+      this.pixel = 'pret';
+      this.fileMeta.splice(0).forEach((tache) => tache());
+    } else {
+      this.pixel = 'aucun';
+      this.fileMeta.length = 0;
+    }
+  }
+
+  private chargerScripts(): void {
+    if (this.idGtm) chargerScript(this.document, `${URL_GTM}?id=${this.idGtm}`);
+    if (this.pixel === 'pret') chargerScript(this.document, URL_PIXEL_META);
+  }
+
+  // ------------------------------------------------------------------ outils
+
+  private fenetre(): (Window & FenetreRegies) | null {
+    if (!this.navigateur) return null;
+    // Rien n'est suivi dans l'administration, même si le visiteur y arrive depuis une page publique
+    if (this.document.location?.pathname.startsWith('/admin')) return null;
+    return this.document.defaultView as (Window & FenetreRegies) | null;
+  }
+
+  /** Pousse un événement dans `dataLayer` ; `ecommerce` est vidé d'abord (recommandation GA4). */
+  private pousser(evenement: string, donnees: Record<string, unknown> = {}, idEvenement = nouvelId()): void {
+    const fenetre = this.fenetre();
+    if (!fenetre) return;
+    const dataLayer = preparerDataLayer(fenetre);
+    if ('ecommerce' in donnees) dataLayer.push({ ecommerce: null });
+    dataLayer.push({ event: evenement, event_id: idEvenement, ...donnees });
+  }
+
+  /** Événement du pixel Meta avec `eventID`. Mis en attente tant que le pixel n'est pas initialisé. */
+  private meta(evenement: string, donnees: Record<string, unknown>, idEvenement = nouvelId()): void {
+    const fenetre = this.fenetre();
+    if (!fenetre || this.pixel === 'aucun') return;
+    const envoyer = (): void => (fenetre.fbq as FbqFile)('track', evenement, donnees, { eventID: idEvenement });
+    if (this.pixel === 'pret') envoyer();
+    else if (this.fileMeta.length < 50) this.fileMeta.push(envoyer);
+  }
+
+  private vuePage(url: string): void {
+    if (url === this.dernierePage || url.startsWith('/admin')) return;
+    this.dernierePage = url;
+    // Un court délai : le titre de la page est posé par la page elle-même, après la navigation
+    setTimeout(() => {
+      const idEvenement = nouvelId();
+      this.pousser(
+        'page_view',
+        {
+          page_location: new URL(url, this.document.location.origin).href,
+          page_path: url.split('?')[0],
+          page_title: this.document.title,
+        },
+        idEvenement,
+      );
+      this.meta('PageView', {}, idEvenement);
+    }, 300);
+  }
+
+  private static article(produit: ProduitResume): ArticleSuivi {
+    return {
+      sku: produit.skuParDefaut,
+      nom: produit.nom,
+      marque: produit.marque.nom,
+      categorie: produit.categorie.nom,
+      variante: '',
+      prix: produit.prix,
+      quantite: 1,
+    };
+  }
+
+  private retenir(produit: ProduitResume): ArticleSuivi {
+    const article = SuiviService.article(produit);
+    this.connus.set(article.sku, article);
+    return article;
+  }
+
+  // ------------------------------------------------------------------ catalogue
+
   /** Fiche produit affichée (view_item / ViewContent). */
-  voirProduit(_produit: ProduitResume): void {}
+  voirProduit(produit: ProduitResume): void {
+    const article = this.retenir(produit);
+    const idEvenement = nouvelId();
+    this.pousser(
+      'view_item',
+      { ecommerce: { currency: DEVISE, value: article.prix, items: [itemGa4(article)] } },
+      idEvenement,
+    );
+    this.meta(
+      'ViewContent',
+      { ...chargeMeta([article], article.prix), content_name: article.nom, content_category: article.categorie },
+      idEvenement,
+    );
+  }
 
   /** Liste de produits affichée (view_item_list). */
-  voirListe(_liste: ListeSuivie, _produits: readonly ProduitResume[]): void {}
+  voirListe(liste: ListeSuivie, produits: readonly ProduitResume[]): void {
+    const items = produits.map((p, index) =>
+      itemGa4(this.retenir(p), { index, item_list_id: liste.id, item_list_name: liste.nom }),
+    );
+    this.pousser('view_item_list', { ecommerce: { item_list_id: liste.id, item_list_name: liste.nom, items } });
+  }
 
   /** Clic sur une carte produit dans une liste (select_item). */
-  choisirProduit(_liste: ListeSuivie, _produit: ProduitResume, _position: number): void {}
+  choisirProduit(liste: ListeSuivie, produit: ProduitResume, position: number): void {
+    const article = this.retenir(produit);
+    this.pousser('select_item', {
+      ecommerce: {
+        item_list_id: liste.id,
+        item_list_name: liste.nom,
+        items: [itemGa4(article, { index: position, item_list_id: liste.id, item_list_name: liste.nom })],
+      },
+    });
+  }
 
   /** Recherche validée (search / Search). */
-  rechercher(_terme: string): void {}
+  rechercher(terme: string): void {
+    const idEvenement = nouvelId();
+    this.pousser('search', { search_term: terme }, idEvenement);
+    this.meta('Search', { search_string: terme }, idEvenement);
+  }
+
+  // ------------------------------------------------------------------ panier
 
   /** Ajout au panier (add_to_cart / AddToCart). */
-  ajouterAuPanier(_sku: string, _prix: number, _quantite: number): void {}
+  ajouterAuPanier(sku: string, prix: number, quantite: number, details?: Partial<ArticleSuivi>): void {
+    const connu = this.connus.get(sku);
+    const article: ArticleSuivi = {
+      ...(connu ?? { sku, nom: '', marque: '', categorie: '', variante: '' }),
+      ...details,
+      prix,
+      quantite,
+    };
+    const idEvenement = nouvelId();
+    this.pousser(
+      'add_to_cart',
+      { ecommerce: { currency: DEVISE, value: prix * quantite, items: [itemGa4(article)] } },
+      idEvenement,
+    );
+    this.meta('AddToCart', { ...chargeMeta([article], prix * quantite), content_name: article.nom || undefined }, idEvenement);
+  }
+
+  /** Retrait du panier, ou quantité réduite (remove_from_cart) : `article.quantite` = quantité retirée. */
+  retirerDuPanier(article: ArticleSuivi): void {
+    this.pousser('remove_from_cart', {
+      ecommerce: { currency: DEVISE, value: article.prix * article.quantite, items: [itemGa4(article)] },
+    });
+  }
 
   /**
    * Panier affiché (view_cart) : page panier ou ouverture du tiroir. Lignes commandables seulement, aux prix
    * recalculés par le serveur ; `valeur` = sous-total moins la remise (hors livraison).
    */
-  voirPanier(_lignes: readonly ArticleSuivi[], _valeur: number): void {}
+  voirPanier(lignes: readonly ArticleSuivi[], valeur: number): void {
+    this.pousser('view_cart', { ecommerce: { currency: DEVISE, value: valeur, items: lignes.map((l) => itemGa4(l)) } });
+  }
+
+  /** Ajout à la liste de souhaits (add_to_wishlist / AddToWishlist). Pas encore d'écran qui l'appelle. */
+  ajouterAuxSouhaits(sku: string, prix: number): void {
+    const article: ArticleSuivi = { ...(this.connus.get(sku) ?? { sku, nom: '', marque: '', categorie: '', variante: '' }), prix, quantite: 1 };
+    const idEvenement = nouvelId();
+    this.pousser('add_to_wishlist', { ecommerce: { currency: DEVISE, value: prix, items: [itemGa4(article)] } }, idEvenement);
+    this.meta('AddToWishlist', chargeMeta([article], prix), idEvenement);
+  }
+
+  // ------------------------------------------------------------------ tunnel de commande
 
   /** Tunnel de commande ouvert (begin_checkout / InitiateCheckout). Une fois par visite du tunnel. */
-  commencerCommande(_lignes: readonly ArticleSuivi[], _valeur: number): void {}
+  commencerCommande(lignes: readonly ArticleSuivi[], valeur: number): void {
+    const idEvenement = nouvelId();
+    this.pousser(
+      'begin_checkout',
+      { ecommerce: { currency: DEVISE, value: valeur, items: lignes.map((l) => itemGa4(l)) } },
+      idEvenement,
+    );
+    this.meta('InitiateCheckout', chargeMeta(lignes, valeur), idEvenement);
+  }
 
   /** Mode de livraison validé (add_shipping_info) ; `frais` en FCFA, 0 si offerts ou retrait. */
-  choisirLivraison(_lignes: readonly ArticleSuivi[], _valeur: number, _mode: ModeLivraison, _frais: number): void {}
+  choisirLivraison(lignes: readonly ArticleSuivi[], valeur: number, mode: ModeLivraison, frais: number): void {
+    this.pousser('add_shipping_info', {
+      ecommerce: {
+        currency: DEVISE,
+        value: valeur,
+        shipping_tier: mode,
+        shipping: frais,
+        items: lignes.map((l) => itemGa4(l)),
+      },
+    });
+  }
 
   /** Mode de paiement validé (add_payment_info / AddPaymentInfo). */
-  choisirPaiement(_lignes: readonly ArticleSuivi[], _valeur: number, _mode: ModePaiement): void {}
+  choisirPaiement(lignes: readonly ArticleSuivi[], valeur: number, mode: ModePaiement): void {
+    const idEvenement = nouvelId();
+    this.pousser(
+      'add_payment_info',
+      { ecommerce: { currency: DEVISE, value: valeur, payment_type: mode, items: lignes.map((l) => itemGa4(l)) } },
+      idEvenement,
+    );
+    this.meta('AddPaymentInfo', chargeMeta(lignes, valeur), idEvenement);
+  }
 
   /**
-   * Achat (purchase / Purchase) : appelé une seule fois par commande, quand le serveur a confirmé la vente
-   * (commande payée ou confirmée par téléphone), jamais sur la seule foi du retour du navigateur.
-   * `idEvenement` (« achat-CMD-… ») est partagé avec l'API Conversions pour le dédoublonnage.
+   * Achat (purchase / Purchase) : appelé une seule fois par commande (contrôle du serveur), quand la vente est
+   * acquise (paiement en ligne confirmé), jamais sur la seule foi du retour du navigateur. `idEvenement`
+   * (« achat-CMD-… ») est partagé avec l'API Conversions de Meta pour le dédoublonnage ; `transaction_id` est le
+   * numéro de commande. `valeur` = total payé, livraison comprise (`shipping` la détaille).
    */
-  achat(_numero: string, _lignes: readonly ArticleSuivi[], _valeur: number, _idEvenement: string): void {}
+  achat(
+    numero: string,
+    lignes: readonly ArticleSuivi[],
+    valeur: number,
+    idEvenement: string,
+    options: OptionsCommandeSuivie = {},
+  ): void {
+    this.pousser(
+      'purchase',
+      {
+        ecommerce: {
+          transaction_id: numero,
+          currency: DEVISE,
+          value: valeur,
+          shipping: options.frais ?? 0,
+          coupon: options.codePromo || undefined,
+          items: lignes.map((l) => itemGa4(l)),
+        },
+        ...SuiviService.donneesUtilisateur(options.utilisateur),
+      },
+      idEvenement,
+    );
+    this.meta('Purchase', chargeMeta(lignes, valeur), idEvenement);
+  }
+
+  /**
+   * Commande à la livraison passée (événement personnalisé `commande_livraison`) : PAS un achat. Une commande à
+   * la livraison peut être refusée à la porte ; le vrai `Purchase` part du serveur à la livraison (ADR 0008 §10).
+   */
+  commandeLivraison(
+    numero: string,
+    lignes: readonly ArticleSuivi[],
+    valeur: number,
+    options: OptionsCommandeSuivie = {},
+  ): void {
+    this.pousser(
+      'commande_livraison',
+      {
+        ecommerce: {
+          transaction_id: numero,
+          currency: DEVISE,
+          value: valeur,
+          shipping: options.frais ?? 0,
+          coupon: options.codePromo || undefined,
+          items: lignes.map((l) => itemGa4(l)),
+        },
+      },
+      `commande-livraison-${numero}`,
+    );
+  }
+
+  /** `user_data` des conversions améliorées de Google : empreintes seulement, noms de clés de Google. */
+  private static donneesUtilisateur(u: ConversionAmelioree | null | undefined): Record<string, unknown> {
+    if (!u) return {};
+    const adresse: Record<string, unknown> = {};
+    if (u.prenomHache) adresse['sha256_first_name'] = u.prenomHache;
+    if (u.nomHache) adresse['sha256_last_name'] = u.nomHache;
+    if (u.pays) adresse['country'] = u.pays;
+    const donnees: Record<string, unknown> = {};
+    if (u.emailHache) donnees['sha256_email_address'] = u.emailHache;
+    if (u.telephoneHache) donnees['sha256_phone_number'] = u.telephoneHache;
+    if (Object.keys(adresse).length) donnees['address'] = adresse;
+    return Object.keys(donnees).length ? { user_data: donnees } : {};
+  }
+
+  // ------------------------------------------------------------------ compte, promotions, contact
+
+  /** Inscription réussie (sign_up / CompleteRegistration). */
+  inscrire(): void {
+    const idEvenement = nouvelId();
+    this.pousser('sign_up', { method: 'email' }, idEvenement);
+    this.meta('CompleteRegistration', { status: true }, idEvenement);
+  }
 
   /** Bannière promotionnelle vue ou cliquée (view_promotion / select_promotion). */
-  voirPromotion(_idBanniere: number, _titre: string | null): void {}
+  voirPromotion(idBanniere: number, titre: string | null): void {
+    this.pousser('view_promotion', { ecommerce: SuiviService.promotion(idBanniere, titre) });
+  }
 
-  choisirPromotion(_idBanniere: number, _titre: string | null): void {}
+  choisirPromotion(idBanniere: number, titre: string | null): void {
+    this.pousser('select_promotion', { ecommerce: SuiviService.promotion(idBanniere, titre) });
+  }
+
+  private static promotion(idBanniere: number, titre: string | null): Record<string, unknown> {
+    return { promotion_id: String(idBanniere), promotion_name: titre ?? `banniere-${idBanniere}`, items: [] };
+  }
 
   /**
    * Ouverture de WhatsApp (contact / Contact) : bouton flottant, en-tête, fiche produit, et demande
    * d'un produit introuvable (liste vide, recherche sans résultat).
    */
-  contactWhatsApp(_origine: OrigineWhatsApp, _sku?: string): void {}
+  contactWhatsApp(origine: OrigineWhatsApp, sku?: string): void {
+    const idEvenement = nouvelId();
+    this.pousser('contact', { contact_method: 'whatsapp', contact_origin: origine, item_id: sku }, idEvenement);
+    this.meta('Contact', { content_ids: sku ? [sku] : undefined, contact_method: 'whatsapp' }, idEvenement);
+  }
 
   /** Appel téléphonique depuis le site (contact). */
-  contactTelephone(_origine: 'entete' | 'pied-de-page'): void {}
+  contactTelephone(origine: 'entete' | 'pied-de-page'): void {
+    const idEvenement = nouvelId();
+    this.pousser('contact', { contact_method: 'telephone', contact_origin: origine }, idEvenement);
+    this.meta('Contact', { contact_method: 'telephone' }, idEvenement);
+  }
 }

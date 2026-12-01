@@ -21,8 +21,12 @@ import sn.boutique.commande.modele.StatutCommande;
  *                             expiration, ou paiement en double) : il sera remboursé
  * @param numeroFacture        facture émise (paiement confirmé ou livraison encaissée), sinon null : téléchargeable par le lien
  * @param numerosAvoirs        avoirs émis sur cette facture
- * @param achatASuivre         la commande est réglée ou confirmée et l'événement « achat » n'a pas encore été émis
- *                             pour les régies publicitaires
+ * @param achatASuivre         un événement de conversion est dû et n'a pas encore été émis par le navigateur : pour
+ *                             un paiement en ligne, la commande est payée (événement « achat ») ; pour un paiement à
+ *                             la livraison, la commande est passée et non annulée (événement « commande_livraison »,
+ *                             PAS un achat : le vrai achat part du serveur à la livraison)
+ * @param conversionAmelioree  empreintes SHA-256 du client pour les conversions améliorées de Google Ads ; null sans
+ *                             consentement publicitaire du visiteur (cookie du bandeau) ou sans donnée utilisable
  */
 public record SuiviCommandeReponse(
         String numero,
@@ -46,10 +50,17 @@ public record SuiviCommandeReponse(
         boolean achatASuivre,
         boolean remboursementEnCours,
         String numeroFacture,
-        List<String> numerosAvoirs) {
+        List<String> numerosAvoirs,
+        ConversionAmelioree conversionAmelioree) {
 
+    /** {@code marque} et {@code categorie} : pour les événements de suivi (item_brand, item_category), jamais null. */
     public record Ligne(String sku, String nomProduit, String libelleVariante, String imageUrl, long prixUnitaire,
-                        int quantite, long totalLigne) {
+                        int quantite, long totalLigne, String marque, String categorie) {
+    }
+
+    /** Données hachées (SHA-256 hexadécimal) : aucune donnée en clair. Chaque champ peut être null. */
+    public record ConversionAmelioree(String emailHache, String telephoneHache, String prenomHache, String nomHache,
+                                      String pays) {
     }
 
     /** Changement de statut tel que le client le voit (sans commentaire interne ni auteur). */

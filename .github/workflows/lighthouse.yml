@@ -66,6 +66,11 @@ jobs:
           sed -i "s|^DEMO_ADMIN_TOTP_SECRET=.*|DEMO_ADMIN_TOTP_SECRET=${SECRET_TOTP_ADMIN}|" .env
           grep -q '^DEMO_ADMIN_MOT_DE_PASSE=.\+' .env
           grep -q '^DEMO_ADMIN_TOTP_SECRET=.\+' .env
+          # Identifiants de suivi FACTICES : les scripts réels de Google Tag Manager et du pixel Meta sont chargés,
+          # pour que la mesure reflète le coût de la production (conteneur vide, aucun envoi utile)
+          sed -i "s|^DEMO_ID_GTM=.*|DEMO_ID_GTM=GTM-CITEST1|" .env
+          sed -i "s|^DEMO_ID_PIXEL_META=.*|DEMO_ID_PIXEL_META=1234567890123456|" .env
+          grep -q "^DEMO_ID_GTM=GTM-CITEST1" .env
           echo "LIGHTHOUSE_ADMIN_EMAIL=admin@exemple.sn" >> "$GITHUB_ENV"
           echo "LIGHTHOUSE_ADMIN_MOT_DE_PASSE=${MOT_DE_PASSE_ADMIN}" >> "$GITHUB_ENV"
           echo "DEMO_ADMIN_TOTP_SECRET=${SECRET_TOTP_ADMIN}" >> "$GITHUB_ENV"

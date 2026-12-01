@@ -287,6 +287,10 @@ public class ImportDonneesDemo {
     // Site : paramètres, livraison, pages, bannières, codes promo, articles, collections
     // ------------------------------------------------------------------------------------------
 
+    private static boolean notBlank(String valeur) {
+        return valeur != null && !valeur.isBlank();
+    }
+
     private void importerSite(Site site, Map<String, Categorie> categories, Compteurs compteurs) {
         ParametresSite parametres = parametresDepot.lire();
         // Ne remplace pas des paramètres déjà saisis dans l'admin
@@ -298,6 +302,15 @@ public class ImportDonneesDemo {
             parametres.setAdresse(demo.adresse());
             parametres.setHoraires(demo.horaires());
             parametres.getLiensReseauxSociaux().putAll(demo.liensReseauxSociaux());
+            compteurs.autres++;
+        }
+        // Identifiants de suivi factices, seulement si l'équipe n'en a saisi aucun
+        if (parametres.getIdGoogleTagManager() == null && notBlank(proprietes.idGoogleTagManager())) {
+            parametres.setIdGoogleTagManager(proprietes.idGoogleTagManager());
+            compteurs.autres++;
+        }
+        if (parametres.getIdPixelMeta() == null && notBlank(proprietes.idPixelMeta())) {
+            parametres.setIdPixelMeta(proprietes.idPixelMeta());
             compteurs.autres++;
         }
         // Promesses commerciales (V13) : seulement si l'équipe n'en a saisi aucune

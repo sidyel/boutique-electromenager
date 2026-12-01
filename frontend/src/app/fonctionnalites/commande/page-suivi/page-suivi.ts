@@ -122,23 +122,28 @@ export class PageSuivi {
     }
   }
 
-  /** Événement « achat » : une seule fois par commande, et seulement quand le serveur a confirmé la vente. */
+  /**
+   * Événement de conversion : une seule fois par commande (le serveur l'accorde à un seul onglet).
+   * Paiement en ligne confirmé : « achat ». Paiement à la livraison : « commande_livraison », PAS un achat
+   * (le vrai Purchase part du serveur à la livraison, ADR 0008 §10).
+   */
   private async suivreAchat(commande: SuiviCommande): Promise<void> {
     if (!(await this.commandes.revendiquerAchat(this.jeton()))) return;
-    this.suivi.achat(
-      commande.numero,
-      commande.lignes.map((l) => ({
-        sku: l.sku,
-        nom: l.nomProduit,
-        marque: '',
-        categorie: '',
-        variante: l.libelleVariante,
-        prix: l.prixUnitaire,
-        quantite: l.quantite,
-      })),
-      commande.total,
-      `achat-${commande.numero}`,
-    );
+    const lignes = commande.lignes.map((l) => ({
+      sku: l.sku,
+      nom: l.nomProduit,
+      marque: l.marque,
+      categorie: l.categorie,
+      variante: l.libelleVariante,
+      prix: l.prixUnitaire,
+      quantite: l.quantite,
+    }));
+    const options = { frais: commande.fraisLivraison, codePromo: commande.codePromo, utilisateur: commande.conversionAmelioree };
+    if (commande.modePaiement === 'A_LA_LIVRAISON') {
+      this.suivi.commandeLivraison(commande.numero, lignes, commande.total, options);
+    } else {
+      this.suivi.achat(commande.numero, lignes, commande.total, `achat-${commande.numero}`, options);
+    }
   }
 
   protected async reprendrePaiement(): Promise<void> {

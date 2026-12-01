@@ -8,6 +8,7 @@ import { lireErreur } from '../../../noyau/auth/erreurs-api';
 import { focaliserPremiereErreur } from '../../../noyau/auth/focus-erreur';
 import { messageMotDePasse, motDePasseValide } from '../../../noyau/auth/mot-de-passe';
 import { SeoService } from '../../../noyau/seo/seo.service';
+import { SuiviService } from '../../../noyau/suivi/suivi.service';
 import { normaliserTelephone } from '../../../noyau/telephone-senegal';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Champ } from '../../../partage/composants/champ/champ';
@@ -68,6 +69,7 @@ export class Inscription implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly http = inject(HttpClient);
   private readonly seo = inject(SeoService);
+  private readonly suivi = inject(SuiviService);
   private readonly racine = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
   private readonly injector = inject(Injector);
 
@@ -134,6 +136,7 @@ export class Inscription implements OnInit {
           consentementMarketing: v.consentementMarketing,
         }),
       );
+      this.suivi.inscrire();
       this.termine.set(true);
     } catch (e) {
       const lue = lireErreur(e);

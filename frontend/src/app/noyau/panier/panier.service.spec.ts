@@ -11,10 +11,10 @@ import { PanierService } from './panier.service';
 
 describe('PanierService', () => {
   let http: HttpTestingController;
-  let suivi: { ajouterAuPanier: ReturnType<typeof vi.fn> };
+  let suivi: { ajouterAuPanier: ReturnType<typeof vi.fn>; retirerDuPanier: ReturnType<typeof vi.fn> };
 
   function creer(plateforme: 'browser' | 'server' = 'browser', session = sessionDeTest()): PanierService {
-    suivi = { ajouterAuPanier: vi.fn() };
+    suivi = { ajouterAuPanier: vi.fn(), retirerDuPanier: vi.fn() };
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       providers: [
@@ -46,7 +46,12 @@ describe('PanierService', () => {
     expect(await ajout).toBe(true);
     expect(service.nombreArticles()).toBe(2);
     expect(service.tiroirOuvert()).toBe(true);
-    expect(suivi.ajouterAuPanier).toHaveBeenCalledWith('ASUS-TUF-A15-16-512', 445_000, 2);
+    expect(suivi.ajouterAuPanier).toHaveBeenCalledWith(
+      'ASUS-TUF-A15-16-512',
+      445_000,
+      2,
+      expect.objectContaining({ nom: expect.any(String), marque: expect.any(String), categorie: expect.any(String) }),
+    );
     expect(localStorage.getItem('panier_actif')).toBe('1');
   });
 
@@ -62,6 +67,22 @@ describe('PanierService', () => {
     http.expectOne('/api/panier').flush(panier([ligne()]));
     await chargement;
     expect(service.nombreArticles()).toBeGreaterThan(0);
+  });
+
+  it('remove_from_cart : la quantité retirée est la différence réelle, pour une réduction comme pour une suppression', async () => {
+    const service = creer();
+    service.panier.set(panier([ligne({ id: 7, quantite: 3, prixUnitaire: 445_000 })]));
+
+    const reduction = service.modifierQuantite(7, 1);
+    http.expectOne('/api/panier/lignes/7').flush(panier([ligne({ id: 7, quantite: 1, prixUnitaire: 445_000 })]));
+    await reduction;
+    expect(suivi.retirerDuPanier).toHaveBeenLastCalledWith(expect.objectContaining({ sku: 'ASUS-TUF-A15-16-512', quantite: 2, prix: 445_000 }));
+
+    const suppression = service.supprimer(7);
+    http.expectOne('/api/panier/lignes/7').flush(panier([]));
+    await suppression;
+    expect(suivi.retirerDuPanier).toHaveBeenLastCalledWith(expect.objectContaining({ quantite: 1 }));
+    expect(suivi.retirerDuPanier).toHaveBeenCalledTimes(2);
   });
 
   it("n'envoie pas d'événement de suivi quand rien n'a été ajouté", async () => {

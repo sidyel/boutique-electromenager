@@ -1,4 +1,5 @@
 import { ChoixConsentement } from '../consentement/consentement.service';
+import type { ArticleSuivi } from './suivi.service';
 
 /**
  * Amorçage des régies publicitaires dans la page. Réservé à `SuiviService` : aucun composant n'appelle
@@ -76,4 +77,60 @@ export function preparerFbq(fenetre: FenetreRegies): FbqFile {
   fbq.version = '2.0';
   fbq.queue = [];
   return fbq;
+}
+
+/** Devise de tous les événements : le franc CFA, sans décimales. */
+export const DEVISE = 'XOF';
+
+/** Identifiant d'un événement du navigateur (dédoublonnage Meta). Jamais pour un achat : `achat-{numero}`. */
+export function nouvelId(): string {
+  const c = globalThis.crypto;
+  if (c?.randomUUID) return c.randomUUID();
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
+}
+
+/** Article au format e-commerce GA4 : `item_id` = SKU de la variante = `id` des flux produits. */
+export function itemGa4(article: ArticleSuivi, supplements: Record<string, unknown> = {}): Record<string, unknown> {
+  const item: Record<string, unknown> = {
+    item_id: article.sku,
+    item_name: article.nom,
+    item_brand: article.marque || undefined,
+    item_category: article.categorie || undefined,
+    item_variant: article.variante || undefined,
+    price: article.prix,
+    quantity: article.quantite,
+    ...supplements,
+  };
+  // Pas de clé vide dans le dataLayer
+  for (const cle of Object.keys(item)) if (item[cle] === undefined) delete item[cle];
+  return item;
+}
+
+/** Paramètres d'un événement Meta portant des produits : `content_ids` = SKU des variantes. */
+export function chargeMeta(articles: readonly ArticleSuivi[], valeur: number): Record<string, unknown> {
+  return {
+    content_ids: articles.map((a) => a.sku),
+    content_type: 'product',
+    contents: articles.map((a) => ({ id: a.sku, quantity: a.quantite, item_price: a.prix })),
+    num_items: articles.reduce((somme, a) => somme + a.quantite, 0),
+    value: valeur,
+    currency: DEVISE,
+  };
+}
+
+/** Identifiants saisis dans l'administration : refusés s'ils n'ont pas la forme attendue (ils entrent dans une adresse). */
+export const FORMAT_ID_GTM = /^GTM-[A-Z0-9]{4,12}$/;
+export const FORMAT_ID_PIXEL_META = /^[0-9]{10,20}$/;
+
+/** Adresses des scripts des régies. */
+export const URL_GTM = 'https://www.googletagmanager.com/gtm.js';
+export const URL_PIXEL_META = 'https://connect.facebook.net/en_US/fbevents.js';
+
+/** Ajoute un script asynchrone à la page, une seule fois par adresse. */
+export function chargerScript(document: Document, adresse: string): void {
+  if (document.querySelector(`script[src="${adresse}"]`)) return;
+  const script = document.createElement('script');
+  script.async = true;
+  script.src = adresse;
+  document.head.appendChild(script);
 }

@@ -9,3 +9,7 @@ boutique:
     # Compte client dédié aux mesures Lighthouse connectées : même règle, aucun mot de passe par défaut.
     client-email: ${DEMO_CLIENT_EMAIL:client@exemple.sn}
     client-mot-de-passe: ${DEMO_CLIENT_MOT_DE_PASSE:}
+    # Identifiants de suivi FACTICES (jamais de vrais en démonstration) : servent à mesurer le poids réel des scripts
+    # de Google Tag Manager et du pixel Meta dans Lighthouse. Vides par défaut : aucun script de régie.
+    id-google-tag-manager: ${DEMO_ID_GTM:}
+    id-pixel-meta: ${DEMO_ID_PIXEL_META:}
