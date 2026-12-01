@@ -21,17 +21,16 @@ import { ConsentementService } from '../../noyau/consentement/consentement.servi
         <h2 id="bandeau-titre" class="bandeau__titre" tabindex="-1" #titre>Vos cookies</h2>
 
         @if (!detail()) {
-          <p class="bandeau__texte">
-            Avec votre accord, nous mesurons l'audience et l'efficacité de nos publicités.
-            <a routerLink="/confidentialite">En savoir plus</a>
-          </p>
+          <!-- Une seule ligne courte : le texte du bandeau doit rester plus petit que le contenu de la page (LCP) -->
+          <p class="bandeau__texte">Avec votre accord : audience et publicités.</p>
           <div class="bandeau__actions">
             <button type="button" class="b b--choix" (click)="consentement.toutRefuser()">Tout refuser</button>
             <button type="button" class="b b--choix" (click)="consentement.toutAccepter()">Tout accepter</button>
           </div>
-          <button type="button" class="b b--lien" (click)="ouvrirDetail()">
-            Personnaliser
-          </button>
+          <div class="bandeau__pied">
+            <button type="button" class="b b--lien" (click)="ouvrirDetail()">Personnaliser</button>
+            <a routerLink="/confidentialite" class="b b--lien">En savoir plus</a>
+          </div>
         } @else {
           <ul class="categories" role="list">
             <li class="categorie">
@@ -152,6 +151,19 @@ import { ConsentementService } from '../../noyau/consentement/consentement.servi
     .b--lien {
       background: none;
       color: var(--couleur-texte);
+    }
+
+    a.b {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-decoration: underline;
+    }
+
+    .bandeau__pied {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: var(--espace-3);
     }
 
     .categories {
