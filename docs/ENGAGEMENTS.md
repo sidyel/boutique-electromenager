@@ -387,6 +387,18 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [ ] 9b — backend : refuser `FACTURE_MENTIONS_OBLIGATOIRES=false` en production réelle hors mode préparation, et le
   profil `demo` avec indexation (test). — *décision 10*
 
+### Point de référence du TBT (2026-12-04, trois passages du commit 87df9de)
+
+TBT médian des 7 pages publiques : **196, 185 et 165 ms** (indice de machine 3029, 3440, 3523) ; par page, de 92 à
+271 ms ; aucune au-dessus de 300 ms. Même fichier Angular (`chunk-CXZASTVD.js`) et même page : à indice de machine
+égal, ses tâches longues durent environ le double d'un passage à l'autre (comparaison avec 6a46c9c, TBT 56 ms) : la
+variation vient surtout de la machine GitHub, que l'indice ne décrit qu'en partie. `gtm.js` : 55 à 75 ms de
+processeur, moins de 10 ms bloquantes.
+
+- [ ] Pistes **non appliquées**, à n'envisager qu'avec des mesures de vrais visiteurs (INP) : `content-visibility` sur
+  les sections sous la ligne de flottaison (style et mise en page : 160 à 400 ms) ; hydratation incrémentale des mêmes
+  sections ; re-mesurer avec le vrai conteneur GTM en préproduction. — *point de référence TBT*
+
 ### Engagements antérieurs
 
 - [ ] **Recette sur un vrai téléphone, sur le serveur de préproduction** : tester l'ouverture réelle de **WhatsApp** (lien `wa.me`
