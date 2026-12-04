@@ -65,7 +65,7 @@ class LectureArticlesFlux {
         List<Variante> variantes = jdbc.sql("""
                         select v.id, v.sku, v.libelle, v.prix, v.prix_barre, v.stock, p.id as produit, p.nom, p.slug,
                                p.categorie_id, m.nom as marque, p.etat, p.description_courte, p.description_longue,
-                               p.gtin, p.mpn, count(*) over (partition by p.id) as variantes_actives
+                               coalesce(v.gtin, p.gtin) as gtin, coalesce(v.mpn, p.mpn) as mpn, count(*) over (partition by p.id) as variantes_actives
                           from variante_produit v
                           join produit p on p.id = v.produit_id
                           join marque m on m.id = p.marque_id

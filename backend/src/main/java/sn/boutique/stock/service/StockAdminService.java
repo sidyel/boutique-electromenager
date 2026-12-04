@@ -48,7 +48,7 @@ public class StockAdminService {
     private static final int TAILLE_MAX = 100;
 
     private static final String SELECT_LIGNE = """
-            select v.id as variante_id, p.id as produit_id, p.nom as produit, p.slug, v.libelle, v.sku, p.gtin,
+            select v.id as variante_id, p.id as produit_id, p.nom as produit, p.slug, v.libelle, v.sku, coalesce(v.gtin, p.gtin) as gtin,
                    v.stock, v.seuil_alerte, v.actif,
                    coalesce((select sum(l.quantite) from ligne_commande l join commande c on c.id = l.commande_id
                               where l.variante_id = v.id and c.statut in (""" + STATUTS_RESERVANTS + """
@@ -77,7 +77,7 @@ public class StockAdminService {
             default -> throw new RegleMetierException("FILTRE_INVALIDE", "Filtre inconnu : tous, faible ou rupture.");
         };
         String motif = motifLike(q);
-        String recherche = motif == null ? "" : " and (p.nom ilike :motif escape '\\' or v.sku ilike :motif escape '\\' or p.gtin = :code or v.libelle ilike :motif escape '\\')";
+        String recherche = motif == null ? "" : " and (p.nom ilike :motif escape '\\' or v.sku ilike :motif escape '\\' or coalesce(v.gtin, p.gtin) = :code or v.libelle ilike :motif escape '\\')";
         String from = " from variante_produit v join produit p on p.id = v.produit_id where p.date_retrait is null" + condition + recherche;
 
         var comptage = jdbc.sql("select count(*)" + from);
@@ -103,7 +103,7 @@ public class StockAdminService {
         if (propre.isEmpty() || propre.length() > 64) {
             throw new RegleMetierException("CODE_INVALIDE", "Code vide ou trop long.");
         }
-        return jdbc.sql(SELECT_LIGNE + " where (lower(v.sku) = lower(:code) or p.gtin = :code) order by v.sku")
+        return jdbc.sql(SELECT_LIGNE + " where (lower(v.sku) = lower(:code) or coalesce(v.gtin, p.gtin) = :code) order by v.sku")
                 .param("code", propre).query((rs, i) -> ligne(rs)).list();
     }
 

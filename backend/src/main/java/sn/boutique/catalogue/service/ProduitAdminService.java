@@ -456,6 +456,7 @@ public class ProduitAdminService {
             n.setSeuilAlerte(v.getSeuilAlerte());
             n.setPoidsGrammes(v.getPoidsGrammes());
             n.setQuantiteMax(v.getQuantiteMax());
+            n.setMpn(v.getMpn());
             n.setActif(false);
             nouvelles.put(v.getId(), n);
         }
@@ -513,7 +514,12 @@ public class ProduitAdminService {
         produit.setDescriptionLongue(requete.descriptionLongue());
         produit.setEtat(requete.etat());
         produit.setGarantieMois(requete.garantieMois() == null ? 0 : requete.garantieMois());
-        produit.setGtin(vide(requete.gtin()));
+        String gtin = vide(requete.gtin());
+        // Vérifié seulement s'il change : une ancienne saisie en double n'empêche pas d'enregistrer la fiche
+        if (!Objects.equals(gtin, produit.getGtin())) {
+            RegleGtin.verifierLibre(jdbc, gtin, produit.getId());
+        }
+        produit.setGtin(gtin);
         produit.setMpn(vide(requete.mpn()));
         produit.setMisEnAvant(Boolean.TRUE.equals(requete.misEnAvant()));
         produit.setMetaTitre(vide(requete.metaTitre()));
@@ -619,7 +625,7 @@ public class ProduitAdminService {
                     String raison = v.isDejaPubliee() ? "déjà publiée" : commandee ? "déjà commandée" : null;
                     return new VarianteDetail(v.getId(), v.getSku(), v.getLibelle(), v.getAttributs(), v.getPrix(),
                             v.getPrixBarre(), v.getStock(), v.getSeuilAlerte(), v.getPoidsGrammes(), v.getQuantiteMax(),
-                            v.isActif(), raison != null, raison);
+                            v.isActif(), raison != null, raison, v.getGtin(), v.getMpn());
                 }).toList();
         List<ValeurDetail> valeurs = p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .map(v -> new ValeurDetail(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v))).toList();

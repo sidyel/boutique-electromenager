@@ -20,6 +20,8 @@ export interface VarianteDetail {
   seuilAlerte: number;
   poidsGrammes: number | null;
   quantiteMax: number | null;
+  gtin: string | null;
+  mpn: string | null;
   actif: boolean;
   skuFige: boolean;
   raisonSkuFige: string | null;

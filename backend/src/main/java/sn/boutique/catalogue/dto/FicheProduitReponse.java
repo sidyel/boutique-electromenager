@@ -59,7 +59,9 @@ public record FicheProduitReponse(
             Integer reduction,
             Disponibilite disponibilite,
             Integer poidsGrammes,
-            List<ValeurVariante> caracteristiques) {
+            List<ValeurVariante> caracteristiques,
+            String gtin,
+            String mpn) {
     }
 
     public record ValeurVariante(String cle, String valeur, String unite) {

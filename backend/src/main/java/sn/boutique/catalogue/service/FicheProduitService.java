@@ -87,7 +87,8 @@ public class FicheProduitService {
             reponsesVariantes.add(new Variante(variante.getId(), variante.getSku(), variante.getLibelle(),
                     Map.copyOf(variante.getAttributs()), variante.getPrix(), variante.getPrixBarre(),
                     MiseEnFormeCatalogue.reduction(variante.getPrix(), variante.getPrixBarre()), dispo,
-                    variante.getPoidsGrammes(), valeursParVariante.getOrDefault(variante.getId(), List.of())));
+                    variante.getPoidsGrammes(), valeursParVariante.getOrDefault(variante.getId(), List.of()),
+                    variante.gtinEffectif(), variante.mpnEffectif()));
         }
 
         List<LienReponse> filAriane = new ArrayList<>();

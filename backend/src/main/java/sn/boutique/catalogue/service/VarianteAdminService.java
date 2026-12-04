@@ -40,7 +40,8 @@ public class VarianteAdminService {
     private static final long PRIX_MAX = 1_000_000_000L;
     private static final Set<String> CHAMPS_PRIX = Set.of("prix", "prixBarre", "actif");
     private static final Set<String> CHAMPS_LIBRES = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes",
-            "quantiteMax");
+            "quantiteMax", "gtin", "mpn");
+    private static final Pattern FORME_GTIN = Pattern.compile("^[0-9]{8,14}$");
 
     private final VarianteProduitDepot varianteDepot;
     private final ProduitDepot produitDepot;
@@ -59,13 +60,14 @@ public class VarianteAdminService {
 
     /**
      * Crée une variante (masquée, stock à 0) : prix obligatoire, donc réservé à l'administration (règle de route).
-     * Corps JSON : sku, libelle, prix obligatoires ; attributs, prixBarre, seuilAlerte, poidsGrammes, quantiteMax, actif.
+     * Corps JSON : sku, libelle, prix obligatoires ; attributs, prixBarre, seuilAlerte, poidsGrammes, quantiteMax, gtin,
+     * mpn, actif.
      */
     public ProduitAdminResumeReponse creer(Long produitId, JsonNode corps) {
         Produit produit = produitDepot.findById(produitId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Produit", String.valueOf(produitId)));
-        Set<String> permis = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes", "quantiteMax", "prix",
-                "prixBarre", "actif");
+        Set<String> permis = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes", "quantiteMax", "gtin",
+                "mpn", "prix", "prixBarre", "actif");
         verifierChamps(corps, permis);
         String sku = texteObligatoire(corps, "sku", 64).strip();
         verifierFormeSku(sku);
@@ -204,6 +206,19 @@ public class VarianteAdminService {
             variante.setQuantiteMax(corps.get("quantiteMax").isNull() ? null
                     : (int) entier(corps, "quantiteMax", false, 1, 10_000));
         }
+        if (corps.has("gtin")) {
+            String gtin = texteFacultatif(corps, "gtin", 14);
+            if (gtin != null && !FORME_GTIN.matcher(gtin).matches()) {
+                throw new RegleMetierException("GTIN_INVALIDE", "Le GTIN compte de 8 à 14 chiffres.");
+            }
+            if (!java.util.Objects.equals(gtin, variante.getGtin())) {
+                RegleGtin.verifierLibre(jdbc, gtin, variante.getProduit().getId());
+                variante.setGtin(gtin);
+            }
+        }
+        if (corps.has("mpn")) {
+            variante.setMpn(texteFacultatif(corps, "mpn", 70));
+        }
     }
 
     private ProduitAdminResumeReponse enregistrer(VarianteProduit variante, Produit produit) {
@@ -262,6 +277,15 @@ public class VarianteAdminService {
             throw new RegleMetierException("CHAMP_TROP_LONG", "Le champ « " + champ + " » dépasse " + max + " caractères.");
         }
         return noeud.asString();
+    }
+
+    /** Texte facultatif : {@code null} ou vide = valeur retirée. */
+    private static String texteFacultatif(JsonNode corps, String champ, int max) {
+        JsonNode noeud = corps.get(champ);
+        if (noeud.isNull() || noeud.isString() && noeud.asString().isBlank()) {
+            return null;
+        }
+        return texteObligatoire(corps, champ, max).strip();
     }
 
     private static long entier(JsonNode corps, String champ, boolean obligatoire, long min, long max) {

@@ -24,6 +24,8 @@ function variante(id: number, attributs: Record<string, string>, prix: number, c
     reduction: null,
     disponibilite: 'EN_STOCK',
     poidsGrammes: null,
+    gtin: null,
+    mpn: null,
     caracteristiques: [],
     ...champs,
   };

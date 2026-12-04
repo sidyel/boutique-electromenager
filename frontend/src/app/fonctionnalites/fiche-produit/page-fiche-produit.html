@@ -75,16 +75,16 @@
                   <th scope="row">Référence boutique</th>
                   <td>{{ v.sku }}</td>
                 </tr>
-                @if (f.mpn) {
+                @if (v.mpn) {
                   <tr>
                     <th scope="row">Référence fabricant</th>
-                    <td>{{ f.mpn }}</td>
+                    <td>{{ v.mpn }}</td>
                   </tr>
                 }
-                @if (f.gtin) {
+                @if (v.gtin) {
                   <tr>
                     <th scope="row">Code EAN</th>
-                    <td>{{ f.gtin }}</td>
+                    <td>{{ v.gtin }}</td>
                   </tr>
                 }
               </tbody>

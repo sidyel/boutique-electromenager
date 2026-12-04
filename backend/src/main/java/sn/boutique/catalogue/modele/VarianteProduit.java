@@ -61,6 +61,14 @@ public class VarianteProduit extends EntiteAuditee {
     /** Quantité maximale par commande pour cette variante (V16) ; absente : réglage du site. */
     private Integer quantiteMax;
 
+    /** Code-barres propre à cette configuration (V39) ; absent : celui du produit. */
+    @Column(length = 14)
+    private String gtin;
+
+    /** Référence fabricant propre à cette configuration (V39) ; absente : celle du produit. */
+    @Column(length = 70)
+    private String mpn;
+
     @Column(nullable = false)
     private boolean actif = true;
 
@@ -73,6 +81,16 @@ public class VarianteProduit extends EntiteAuditee {
     @Setter(AccessLevel.NONE)
     @Column(nullable = false)
     private long version;
+
+    /** GTIN à publier : celui de la variante, sinon celui du produit. */
+    public String gtinEffectif() {
+        return gtin != null ? gtin : produit.getGtin();
+    }
+
+    /** MPN à publier : celui de la variante, sinon celui du produit. */
+    public String mpnEffectif() {
+        return mpn != null ? mpn : produit.getMpn();
+    }
 
     VarianteProduit(Produit produit, String sku, String libelle, long prix, int stock) {
         this.produit = produit;

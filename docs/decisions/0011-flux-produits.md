@@ -63,6 +63,17 @@ Meta :
 - Données de démonstration : les catégories Google étaient des libellés absents de la taxonomie ; elles sont
   remplacées par les numéros officiels. Dans l'administration, saisir le numéro.
 
+## GTIN et MPN par variante (V39, 2026-12-04)
+
+- Champs facultatifs sur la variante ; renseignés, ils remplacent ceux du produit, sinon repli sur le produit : flux,
+  fiche publique, données structurées, recherche par code-barres au stock. Saisie dans le formulaire de variante et par
+  les colonnes CSV `variante_gtin` et `variante_mpn` (une cellule vide laisse la valeur ; on la retire dans la fiche).
+- **Un GTIN n'appartient qu'à un produit**, qu'il soit saisi sur le produit ou sur une variante ; les variantes d'un
+  même produit peuvent le partager. Un code à 12 chiffres et le même précédé d'un zéro sont identiques.
+  Contrôle par l'application (`RegleGtin`, avec verrou), doublé en base entre variantes (contrainte d'exclusion,
+  extension `btree_gist`). D'anciens doublons entre produits restent enregistrables tant que le code ne change pas.
+- La clé de contrôle n'est pas exigée à la saisie ; un GTIN faux est seulement écarté des flux.
+
 ## Validation
 
 - `infra/scripts/valider_flux.py google|meta fichier.xml` contrôle les règles du tableau. Résultat sur les flux de la
@@ -73,8 +84,6 @@ Meta :
 
 ## Limites
 
-- GTIN et MPN sont portés par le **produit** : les variantes d'un même produit envoient le même, alors que chaque
-  configuration a normalement le sien. Un GTIN par variante serait la correction, à décider.
 - Un SKU de plus de 50 caractères est absent du flux Google (avertissement dans les journaux).
 - La spécification Google écrit `in_stock`, son exemple RSS « in stock » : la liste des valeurs a été suivie.
 - Meta demande des titres sans majuscules intégrales : dépend de la saisie.

@@ -32,7 +32,7 @@ public class ExportCatalogueService {
     private static final List<String> FIXES = List.of("sku", "ancien_sku", "produit_slug", "nom", "marque", "categorie",
             "etat", "garantie_mois", "gtin", "mpn", "description_courte", "description_longue", "meta_titre",
             "meta_description", "libelle_variante", "attributs", "prix", "prix_barre", "poids_grammes", "quantite_max",
-            "seuil_alerte", "variante_active");
+            "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn");
 
     private final VarianteProduitDepot varianteDepot;
     private final ProprietesImportCatalogue proprietes;
@@ -90,6 +90,8 @@ public class ExportCatalogueService {
             ligne.put("quantite_max", v.getQuantiteMax() == null ? "" : String.valueOf(v.getQuantiteMax()));
             ligne.put("seuil_alerte", String.valueOf(v.getSeuilAlerte()));
             ligne.put("variante_active", v.isActif() ? "oui" : "non");
+            ligne.put("variante_gtin", v.getGtin());
+            ligne.put("variante_mpn", v.getMpn());
             ligne.put("stock", String.valueOf(v.getStock()));
             cles.forEach(c -> ligne.put(ImportCatalogueService.PREFIXE_CARACTERISTIQUE + c, car.get(c)));
             csv.append(entetes.stream().map(e -> cellule(ligne.get(e))).collect(Collectors.joining(";"))).append("\r\n");

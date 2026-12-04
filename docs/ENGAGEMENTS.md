@@ -298,6 +298,8 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 
 ### Phase 7d — flux produits (fait)
 
+- [x] GTIN et MPN facultatifs par variante (V39), repli sur le produit, un GTIN pour un seul produit : formulaire, CSV,
+  flux, données structurées, stock. — *ADR 0011*
 - [x] `/flux/google-merchant.xml` et `/flux/meta-catalogue.xml` : une ligne par variante active (`id` = SKU), prix et
   prix promotionnel, images Cloudinary carrées, exclusions, gzip et ETag, régénération horaire, `noindex`, actifs
   seulement avec `FLUX_ACTIFS=true`. — *ADR 0011*
@@ -306,7 +308,7 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] En production : `FLUX_ACTIFS=true`, déclarer les deux adresses dans Merchant Center et le catalogue Meta,
   corriger les avertissements des régies, régler la livraison dans les comptes. — *ADR 0011*
 - [ ] Avant la mise en ligne du catalogue réel : numéro de catégorie Google sur chaque catégorie, GTIN ou MPN sur les
-  fiches ; décider d'un GTIN par variante. — *ADR 0011*
+  fiches, et sur les variantes dont le code diffère. — *ADR 0011*
 
 ## Phase 8 — avis
 

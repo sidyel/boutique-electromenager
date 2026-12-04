@@ -79,7 +79,7 @@ public final class ProduitAdmin {
 
     public record VarianteDetail(Long id, String sku, String libelle, Map<String, String> attributs, long prix,
                                  Long prixBarre, int stock, int seuilAlerte, Integer poidsGrammes, Integer quantiteMax,
-                                 boolean actif, boolean skuFige, String raisonSkuFige) {
+                                 boolean actif, boolean skuFige, String raisonSkuFige, String gtin, String mpn) {
     }
 
     public record ValeurDetail(Long definitionId, String valeur) {

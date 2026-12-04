@@ -53,6 +53,8 @@ interface VarianteEdition {
   seuilAlerte: string;
   poidsGrammes: string;
   quantiteMax: string;
+  gtin: string;
+  mpn: string;
   origine: VarianteDetail;
 }
 
@@ -332,6 +334,12 @@ function entierOuNull(texte: string): number | null {
               <label class="adm-etiquette">Quantité max par commande
                 <input class="adm-saisie mono" [name]="'qmax' + v.id" inputmode="numeric" autocomplete="off" [(ngModel)]="v.quantiteMax" />
               </label>
+              <label class="adm-etiquette large">GTIN de cette variante (facultatif)
+                <input class="adm-saisie mono" [name]="'gtin' + v.id" inputmode="numeric" maxlength="14" autocomplete="off" [placeholder]="p.gtin ? 'Celui du produit : ' + p.gtin : '8 à 14 chiffres'" [(ngModel)]="v.gtin" />
+              </label>
+              <label class="adm-etiquette large">MPN de cette variante (facultatif)
+                <input class="adm-saisie mono" [name]="'mpn' + v.id" maxlength="70" autocomplete="off" [placeholder]="p.mpn ? 'Celui du produit : ' + p.mpn : 'Référence fabricant'" [(ngModel)]="v.mpn" />
+              </label>
               <label class="case"><input type="checkbox" [name]="'actif' + v.id" [disabled]="!administration()" [(ngModel)]="v.actif" /> Variante en vente</label>
             </div>
             <div><button biBouton type="button" variante="secondaire" [chargement]="enregistrementVariante() === v.id" (click)="enregistrerVariante(v)">Enregistrer cette variante</button></div>
@@ -505,6 +513,8 @@ export class FicheProduitAdmin {
       seuilAlerte: String(v.seuilAlerte),
       poidsGrammes: v.poidsGrammes === null ? '' : String(v.poidsGrammes),
       quantiteMax: v.quantiteMax === null ? '' : String(v.quantiteMax),
+      gtin: v.gtin ?? '',
+      mpn: v.mpn ?? '',
       origine: v,
     };
   }
@@ -670,6 +680,8 @@ export class FicheProduitAdmin {
       seuilAlerte: entierOuNull(v.seuilAlerte),
       poidsGrammes: entierOuNull(v.poidsGrammes),
       quantiteMax: entierOuNull(v.quantiteMax),
+      gtin: v.gtin.trim() || null,
+      mpn: v.mpn.trim() || null,
     };
     if (!v.origine.skuFige && v.sku.trim() !== v.origine.sku) corps['sku'] = v.sku.trim();
     if (this.administration()) {

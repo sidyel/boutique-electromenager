@@ -154,6 +154,25 @@ class FluxProduitsTest extends CommandeTestBase {
     }
 
     @Test
+    void lesCodesDeLaVarianteRemplacentCeuxDuProduitDansLesFlux() throws Exception {
+        Produit p = produit("Switch", x -> {
+            x.setMpn("SW-FAMILLE");
+            x.getVariantes().get(0).setMpn("SW-24");
+            x.getVariantes().get(0).setGtin("0012345678905");
+        });
+
+        for (String nom : List.of("google-merchant.xml", "meta-catalogue.xml")) {
+            Map<String, Map<String, List<String>>> lus = articles(nom);
+            Map<String, List<String>> propre = lus.get(p.getVariantes().get(0).getSku());
+            assertThat(un(propre, "g:gtin")).isEqualTo("0012345678905");
+            assertThat(un(propre, "g:mpn")).isEqualTo("SW-24");
+            Map<String, List<String>> repli = lus.get(p.getVariantes().get(1).getSku());
+            assertThat(un(repli, "g:mpn")).isEqualTo("SW-FAMILLE");
+            assertThat(repli).doesNotContainKeys("g:gtin", "g:identifier_exists");
+        }
+    }
+
+    @Test
     void produitsMasquesRetiresSansImageEtVariantesInactivesSontExclus() throws Exception {
         Produit masque = produit("Masqué", x -> x.setActif(false));
         Produit retire = produit("Retiré", x -> x.retirer(horloge.instant(), null));

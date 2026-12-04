@@ -71,7 +71,7 @@ public class ImportCatalogueService {
     static final Set<String> COLONNES_PRODUIT = Set.of("nom", "marque", "categorie", "etat", "garantie_mois", "gtin", "mpn",
             "description_courte", "description_longue", "meta_titre", "meta_description");
     static final Set<String> COLONNES_VARIANTE = Set.of("libelle_variante", "attributs", "prix", "prix_barre",
-            "poids_grammes", "quantite_max", "seuil_alerte", "variante_active");
+            "poids_grammes", "quantite_max", "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn");
     private static final Set<String> COLONNES_IGNOREES = Set.of("stock", "publie");
     static final String PREFIXE_CARACTERISTIQUE = "car_";
     private static final long PRIX_MAX = 1_000_000_000L;
@@ -411,7 +411,9 @@ public class ImportCatalogueService {
             produit.setActif(false);
             produit.setEtat(etat(voulu.getOrDefault("etat", "NEUF")));
             produit.setGarantieMois(voulu.containsKey("garantie_mois") ? (int) entier("garantie_mois", voulu.get("garantie_mois"), 0, 120) : 0);
-            produit.setGtin(gtin(voulu.get("gtin")));
+            String gtinProduit = gtin(voulu.get("gtin"));
+            RegleGtin.verifierLibre(jdbc, gtinProduit, null);
+            produit.setGtin(gtinProduit);
             produit.setMpn(texteMax("mpn", voulu.get("mpn"), 70));
             produit.setDescriptionCourte(texteMax("description_courte", voulu.get("description_courte"), 500));
             produit.setDescriptionLongue(voulu.get("description_longue"));
@@ -435,6 +437,9 @@ public class ImportCatalogueService {
             int garantie = voulu.containsKey("garantie_mois") ? (int) entier("garantie_mois", voulu.get("garantie_mois"), 0, 120)
                     : produit.getGarantieMois();
             String gtin = voulu.containsKey("gtin") ? gtin(voulu.get("gtin")) : produit.getGtin();
+            if (!Objects.equals(gtin, produit.getGtin())) {
+                RegleGtin.verifierLibre(jdbc, gtin, produit.getId());
+            }
             String mpn = voulu.containsKey("mpn") ? texteMax("mpn", voulu.get("mpn"), 70) : produit.getMpn();
             String courte = voulu.containsKey("description_courte")
                     ? texteMax("description_courte", voulu.get("description_courte"), 500) : produit.getDescriptionCourte();
@@ -536,6 +541,9 @@ public class ImportCatalogueService {
             Integer quantiteMax = e.champs().containsKey("quantite_max") ? (int) entier("quantite_max", e.champs().get("quantite_max"), 1, 10_000) : null;
             Integer seuil = e.champs().containsKey("seuil_alerte") ? (int) entier("seuil_alerte", e.champs().get("seuil_alerte"), 0, 100_000) : null;
             boolean actif = e.champs().containsKey("variante_active") && booleen("variante_active", e.champs().get("variante_active"));
+            String gtinVariante = gtin(e.champs().get("variante_gtin"));
+            RegleGtin.verifierLibre(jdbc, gtinVariante, produit.getId());
+            String mpnVariante = texteMax("variante_mpn", e.champs().get("variante_mpn"), 70);
 
             VarianteProduit variante = produit.ajouterVariante(e.sku(), texteMax("libelle_variante", libelle, 150), prix, 0);
             variante.setPrixBarre(prixBarre);
@@ -546,7 +554,15 @@ public class ImportCatalogueService {
                 variante.setSeuilAlerte(seuil);
             }
             variante.setActif(actif);
+            variante.setGtin(gtinVariante);
+            variante.setMpn(mpnVariante);
             changements.add(new Changement("variante", null, "créée (stock 0)"));
+            if (gtinVariante != null) {
+                changements.add(new Changement("variante_gtin", null, gtinVariante));
+            }
+            if (mpnVariante != null) {
+                changements.add(new Changement("variante_mpn", null, mpnVariante));
+            }
             changements.add(new Changement("prix", null, String.valueOf(prix)));
             changements.add(new Changement("libelle_variante", null, variante.getLibelle()));
             if (actif) {
@@ -569,6 +585,11 @@ public class ImportCatalogueService {
             Long prixBarre = c.containsKey("prix_barre") ? Long.valueOf(entier("prix_barre", c.get("prix_barre"), 1, PRIX_MAX))
                     : variante.getPrixBarre();
             boolean actif = c.containsKey("variante_active") ? booleen("variante_active", c.get("variante_active")) : variante.isActif();
+            String gtin = c.containsKey("variante_gtin") ? gtin(c.get("variante_gtin")) : variante.getGtin();
+            String mpn = c.containsKey("variante_mpn") ? texteMax("variante_mpn", c.get("variante_mpn"), 70) : variante.getMpn();
+            if (!Objects.equals(gtin, variante.getGtin())) {
+                RegleGtin.verifierLibre(jdbc, gtin, produit.getId());
+            }
 
             boolean touchePrix = prix != variante.getPrix() || !Objects.equals(prixBarre, variante.getPrixBarre())
                     || actif != variante.isActif();
@@ -586,6 +607,10 @@ public class ImportCatalogueService {
                         "C'est la dernière variante active d'un produit publié : masquez d'abord le produit.");
             }
 
+            comparer(changements, "variante_gtin", variante.getGtin(), gtin, !Objects.equals(gtin, variante.getGtin()),
+                    () -> variante.setGtin(gtin));
+            comparer(changements, "variante_mpn", variante.getMpn(), mpn, !Objects.equals(mpn, variante.getMpn()),
+                    () -> variante.setMpn(mpn));
             comparer(changements, "libelle_variante", variante.getLibelle(), libelle, !libelle.equals(variante.getLibelle()),
                     () -> variante.setLibelle(libelle));
             comparer(changements, "attributs", variante.getAttributs().toString(), attributs.toString(),

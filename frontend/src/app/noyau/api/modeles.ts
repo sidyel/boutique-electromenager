@@ -209,6 +209,9 @@ export interface VarianteFiche {
   disponibilite: Disponibilite;
   poidsGrammes: number | null;
   caracteristiques: ValeurVariante[];
+  /** Codes à publier : ceux de la variante, sinon ceux du produit (repli fait par le serveur). */
+  gtin: string | null;
+  mpn: string | null;
 }
 
 export interface MediaFiche {

@@ -37,6 +37,8 @@ function variante(id: number, attributs: Record<string, string>, autres: Partial
     disponibilite: 'EN_STOCK',
     poidsGrammes: null,
     caracteristiques: [],
+    gtin: '0194253081234',
+    mpn: 'MLY33',
     ...autres,
   };
 }
@@ -119,7 +121,7 @@ describe('données structurées', () => {
   it('plusieurs variantes : ProductGroup, une offre par variante avec son URL ?variante=', () => {
     const variantes = [
       variante(7, { couleur: 'Minuit', ram: '8 Go' }),
-      variante(8, { couleur: 'Lumière stellaire', ram: '8 Go' }, { disponibilite: 'RUPTURE', prix: 599000 }),
+      variante(8, { couleur: 'Lumière stellaire', ram: '8 Go' }, { disponibilite: 'RUPTURE', prix: 599000, gtin: '0194253099999', mpn: null }),
       variante(9, { couleur: 'Minuit', ram: '16 Go' }, { disponibilite: 'STOCK_FAIBLE', prix: 689000, prixBarre: 729000 }),
     ];
     const ld = produit(fiche(variantes, { etat: 'RECONDITIONNE' }), 'Apple MacBook Air 13 M2', images, undefined, URL);
@@ -130,6 +132,9 @@ describe('données structurées', () => {
     expect(declinaisons.map((d) => d['sku'])).toEqual(['SKU-7', 'SKU-8', 'SKU-9']);
     expect(declinaisons[1]['name']).toBe('Apple MacBook Air 13 M2 – Lumière stellaire / 8 Go');
     expect(declinaisons[1]['color']).toBe('Lumière stellaire');
+    // Codes propres à chaque variante (repli sur le produit fait par le serveur)
+    expect(declinaisons.map((d) => d['gtin'])).toEqual(['0194253081234', '0194253099999', '0194253081234']);
+    expect(declinaisons[1]).not.toHaveProperty('mpn');
     expect(declinaisons[1]['offers']).toMatchObject({
       url: 'https://boutique.sn/produit/macbook-air-13-m2?variante=8',
       price: 599000,
