@@ -76,14 +76,17 @@ export interface OptionsCommandeSuivie {
  *   variante). Google Tag Manager, chargé depuis l'identifiant de `ParametresSite`, les lit.
  * - **Meta** : pixel chargé par l'application (pas par GTM), `eventID` sur chaque événement ; `Purchase` partage
  *   `achat-{numero}` avec l'API Conversions du serveur (dédoublonnage).
- * - **Consentement** : « tout refusé » est poussé dès la création du service (Consent Mode v2, `fbq('consent',
- *   'revoke')`), puis chaque choix du visiteur. Les scripts de GTM et du pixel ne sont chargés qu'après l'événement
- *   `load`, quand le navigateur est inactif : ils ne concurrencent pas le premier affichage.
+ * - **Consentement** : pour Google, « tout refusé » est poussé dès la création du service (Consent Mode v2), puis
+ *   chaque choix du visiteur ; GTM est chargé pour tous. Le pixel Meta, lui, **n'existe pas** sans consentement
+ *   publicitaire : ni file `fbq`, ni script, ni contact avec Meta, et les événements de ce moment-là sont
+ *   abandonnés (pas rejoués après coup). Au retrait du consentement : `fbq('consent','revoke')` et plus aucun envoi.
+ * - Les scripts de GTM et du pixel ne sont chargés qu'après l'événement `load`, quand le navigateur est inactif :
+ *   ils ne concurrencent pas le premier affichage.
  * - **Jamais** pendant le rendu serveur ni sur `/admin`. Aucune donnée personnelle en clair : seulement les
  *   empreintes que fournit le serveur, et seulement avec le consentement publicitaire.
  *
- * Les événements poussés avant le chargement des scripts attendent dans `dataLayer` et dans la file de `fbq`,
- * que GTM et le pixel rejouent à leur arrivée.
+ * Les événements poussés avant le chargement des scripts attendent dans `dataLayer` (GTM) et, avec le
+ * consentement publicitaire, dans la file de `fbq` : chacun est rejoué à l'arrivée de son script.
  */
 @Injectable({ providedIn: 'root' })
 export class SuiviService {
@@ -97,10 +100,15 @@ export class SuiviService {
   /** Produits vus dans les listes et fiches : complètent nom, marque et catégorie des ajouts au panier. */
   private readonly connus = new Map<string, ArticleSuivi>();
   private idGtm: string | null = null;
-  /** `inconnu` : identifiants pas encore lus ; `pret` : pixel initialisé ; `aucun` : pas de pixel configuré. */
-  private pixel: 'inconnu' | 'pret' | 'aucun' = 'inconnu';
+  /** Identifiant du pixel ; null : pas lu encore ou pas configuré (voir `configure`). */
+  private idPixel: string | null = null;
+  private pixelInitialise = false;
+  /** Événements d'un visiteur consentant en attente de la lecture de l'identifiant du pixel. */
   private readonly fileMeta: (() => void)[] = [];
+  private publiciteAppliquee: boolean | undefined;
   private dernierePage: string | null = null;
+  /** Dernière page dont le `PageView` a été donné à Meta. */
+  private pageMeta: string | null = null;
   private readonly configure = signal(false);
   private readonly inactif = signal(false);
 
@@ -131,22 +139,41 @@ export class SuiviService {
 
   // ------------------------------------------------------------------ consentement
 
-  /** Pousse le consentement dans `dataLayer` (Consent Mode v2) et dans la file du pixel Meta. */
+  /** Pousse le consentement dans `dataLayer` (Consent Mode v2) et active ou coupe le pixel Meta. */
   private appliquerConsentement(choix: ChoixConsentement | null): void {
     const fenetre = this.fenetre();
     if (!fenetre) return;
     preparerDataLayer(fenetre);
-    const fbq = preparerFbq(fenetre);
     if (!this.regiesPreparees) {
       // La valeur par défaut doit précéder toute autre commande ; `wait_for_update` laisse le temps de lire le choix
       fenetre.gtag?.('consent', 'default', { ...CONSENT_MODE_REFUSE, wait_for_update: 500 });
-      fbq('consent', 'revoke');
       this.regiesPreparees = true;
     }
-    if (choix) {
-      fenetre.gtag?.('consent', 'update', consentModePour(choix));
-      fbq('consent', choix.publicite ? 'grant' : 'revoke');
+    if (choix) fenetre.gtag?.('consent', 'update', consentModePour(choix));
+    this.appliquerConsentementMeta(fenetre, choix?.publicite === true);
+  }
+
+  private appliquerConsentementMeta(fenetre: Window & FenetreRegies, accorde: boolean): void {
+    const avant = this.publiciteAppliquee;
+    this.publiciteAppliquee = accorde;
+    if (!accorde) {
+      this.fileMeta.length = 0;
+      if (this.pixelInitialise) fenetre.fbq?.('consent', 'revoke');
+      return;
     }
+    if (this.pixelInitialise) fenetre.fbq?.('consent', 'grant');
+    else if (this.idPixel) this.initialiserPixel(fenetre);
+    // Accord donné pendant la visite : Meta n'a encore rien reçu de la page affichée
+    if (avant === false && this.dernierePage && this.pageMeta !== this.dernierePage) this.pageVueMeta(this.dernierePage);
+    if (this.inactif()) this.chargerScripts();
+  }
+
+  /** `init` doit précéder tout `track` : les événements qui attendaient partent ensuite, dans l'ordre. */
+  private initialiserPixel(fenetre: Window & FenetreRegies): void {
+    if (this.pixelInitialise || !this.idPixel) return;
+    preparerFbq(fenetre)('init', this.idPixel);
+    this.pixelInitialise = true;
+    this.fileMeta.splice(0).forEach((tache) => tache());
   }
 
   // ------------------------------------------------------------------ configuration et chargement
@@ -161,19 +188,16 @@ export class SuiviService {
       preparerDataLayer(fenetre).push({ 'gtm.start': Date.now(), event: 'gtm.js' });
     }
     if (idPixel && FORMAT_ID_PIXEL_META.test(idPixel)) {
-      // `init` doit précéder tout `track` : les événements qui attendaient partent maintenant, dans l'ordre
-      preparerFbq(fenetre)('init', idPixel);
-      this.pixel = 'pret';
-      this.fileMeta.splice(0).forEach((tache) => tache());
+      this.idPixel = idPixel;
+      if (this.consentement.publicite()) this.initialiserPixel(fenetre);
     } else {
-      this.pixel = 'aucun';
       this.fileMeta.length = 0;
     }
   }
 
   private chargerScripts(): void {
     if (this.idGtm) chargerScript(this.document, `${URL_GTM}?id=${this.idGtm}`);
-    if (this.pixel === 'pret') chargerScript(this.document, URL_PIXEL_META);
+    if (this.pixelInitialise && this.consentement.publicite()) chargerScript(this.document, URL_PIXEL_META);
   }
 
   // ------------------------------------------------------------------ outils
@@ -194,13 +218,24 @@ export class SuiviService {
     dataLayer.push({ event: evenement, event_id: idEvenement, ...donnees });
   }
 
-  /** Événement du pixel Meta avec `eventID`. Mis en attente tant que le pixel n'est pas initialisé. */
+  /**
+   * Événement du pixel Meta avec `eventID`. Abandonné sans consentement publicitaire ; mis en attente tant que
+   * l'identifiant du pixel n'est pas lu.
+   */
   private meta(evenement: string, donnees: Record<string, unknown>, idEvenement = nouvelId()): void {
     const fenetre = this.fenetre();
-    if (!fenetre || this.pixel === 'aucun') return;
+    if (!fenetre || !this.consentement.publicite() || (this.configure() && !this.idPixel)) return;
     const envoyer = (): void => (fenetre.fbq as FbqFile)('track', evenement, donnees, { eventID: idEvenement });
-    if (this.pixel === 'pret') envoyer();
-    else if (this.fileMeta.length < 50) this.fileMeta.push(envoyer);
+    if (this.configure()) {
+      this.initialiserPixel(fenetre);
+      envoyer();
+    } else if (this.fileMeta.length < 50) this.fileMeta.push(envoyer);
+  }
+
+  private pageVueMeta(url: string, idEvenement = nouvelId()): void {
+    if (!this.consentement.publicite()) return;
+    this.pageMeta = url;
+    this.meta('PageView', {}, idEvenement);
   }
 
   private vuePage(url: string): void {
@@ -218,7 +253,7 @@ export class SuiviService {
         },
         idEvenement,
       );
-      this.meta('PageView', {}, idEvenement);
+      if (this.pageMeta !== url) this.pageVueMeta(url, idEvenement);
     }, 300);
   }
 

@@ -1,7 +1,9 @@
 import { PLATFORM_ID, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { Router, Routes, provideRouter } from '@angular/router';
 
 import { ParametresPublics } from '../api/modeles';
+import { ConsentementService } from '../consentement/consentement.service';
 import { ParametresSiteService } from '../donnees/parametres-site.service';
 import { FenetreRegies } from './regies';
 import { ArticleSuivi, SuiviService } from './suivi.service';
@@ -27,11 +29,15 @@ function nettoyer(): void {
   document.querySelectorAll('script[src*="googletagmanager"], script[src*="fbevents"]').forEach((s) => s.remove());
 }
 
-async function demarrer(suivi: ParametresPublics['suivi'] = { idGoogleTagManager: 'GTM-ABC123', idPixelMeta: '1234567890123' }): Promise<SuiviService> {
+async function demarrer(
+  suivi: ParametresPublics['suivi'] = { idGoogleTagManager: 'GTM-ABC123', idPixelMeta: '1234567890123' },
+  routes: Routes = [],
+): Promise<SuiviService> {
   TestBed.resetTestingModule();
   TestBed.configureTestingModule({
     providers: [
       { provide: PLATFORM_ID, useValue: 'browser' },
+      provideRouter(routes),
       { provide: ParametresSiteService, useValue: { parametres: signal({ suivi } as ParametresPublics) } },
     ],
   });
@@ -55,8 +61,91 @@ function fbq(): unknown[][] {
   return ((fenetre.fbq?.queue ?? []) as ArrayLike<unknown>[]).map((a) => Array.from(a));
 }
 
-describe('SuiviService : événements e-commerce', () => {
+function accorderPublicite(): void {
+  document.cookie = `bi_consentement=v1.a1.p1.${Math.floor(Date.now() / 1000)}; Path=/`;
+}
+
+const scriptPixel = (): Element | null => document.querySelector('script[src*="fbevents"]');
+const scriptGtm = (): Element | null => document.querySelector('script[src*="googletagmanager.com/gtm.js"]');
+const pistes = (): unknown[] => fbq().filter((c) => c[0] === 'track').map((c) => c[1]);
+
+describe('SuiviService : pixel Meta seulement avec le consentement publicitaire', () => {
   beforeEach(nettoyer);
+  afterEach(nettoyer);
+
+  /** Applique un choix du bandeau puis laisse les effets s'exécuter. */
+  function choisir(action: (c: ConsentementService) => void): void {
+    action(TestBed.inject(ConsentementService));
+    TestBed.tick();
+  }
+
+  it('sans choix : ni file fbq, ni script, ni événement pour Meta ; GTM chargé', async () => {
+    const suivi = await demarrer();
+    suivi.rechercher('ssd');
+
+    expect(fenetre.fbq).toBeUndefined();
+    expect(scriptPixel()).toBeNull();
+    expect(scriptGtm()).not.toBeNull();
+    expect(evenements().some((e) => e['event'] === 'search')).toBe(true);
+  });
+
+  it('refus (ou audience seule) : Meta n\u2019est jamais contacté', async () => {
+    const suivi = await demarrer();
+    choisir((c) => c.toutRefuser());
+    choisir((c) => c.enregistrer({ audience: true, publicite: false }));
+    suivi.rechercher('ssd');
+
+    expect(fenetre.fbq).toBeUndefined();
+    expect(scriptPixel()).toBeNull();
+    expect(scriptGtm()).not.toBeNull();
+  });
+
+  it('acceptation : init puis script ; les événements d\u2019avant l\u2019accord ne sont pas rejoués', async () => {
+    const suivi = await demarrer();
+    suivi.rechercher('avant');
+    choisir((c) => c.toutAccepter());
+    suivi.rechercher('apres');
+
+    expect(fbq()[0]).toEqual(['init', '1234567890123']);
+    expect(scriptPixel()).not.toBeNull();
+    expect(fbq().filter((c) => c[1] === 'Search').map((c) => c[2])).toEqual([{ search_string: 'apres' }]);
+  });
+
+  it('retrait : consentement révoqué et plus aucun événement envoyé au pixel ; nouvel accord : reprise', async () => {
+    accorderPublicite();
+    const suivi = await demarrer();
+    suivi.rechercher('un');
+    choisir((c) => c.toutRefuser());
+    const nombre = pistes().length;
+    suivi.rechercher('deux');
+    suivi.ajouterAuPanier('SKU', 1000, 1);
+
+    expect(fbq().at(-1)).toEqual(['consent', 'revoke']);
+    expect(pistes().length).toBe(nombre);
+
+    choisir((c) => c.toutAccepter());
+    suivi.rechercher('trois');
+    expect(fbq().some((c) => c[0] === 'consent' && c[1] === 'grant')).toBe(true);
+    expect(pistes().length).toBe(nombre + 1);
+    expect(fbq().filter((c) => c[0] === 'init').length).toBe(1);
+  });
+
+  it('accord donné pendant la visite : un seul PageView pour la page affichée', async () => {
+    await demarrer(undefined, [{ path: 'boutique', children: [] }]);
+    await TestBed.inject(Router).navigateByUrl('/boutique');
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    choisir((c) => c.toutAccepter());
+    await new Promise((resolve) => setTimeout(resolve, 450));
+
+    expect(pistes().filter((p) => p === 'PageView').length).toBe(1);
+  });
+});
+
+describe('SuiviService : événements e-commerce', () => {
+  beforeEach(() => {
+    nettoyer();
+    accorderPublicite();
+  });
   afterEach(nettoyer);
 
   it('add_to_cart : devise XOF, item_id = SKU, event_id, et ecommerce vidé avant', async () => {

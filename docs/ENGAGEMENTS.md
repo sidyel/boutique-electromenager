@@ -266,8 +266,13 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [x] Conversions améliorées de Google : empreintes SHA-256 calculées par le serveur (`HachageConversion`, réutilisé
   par l'API Conversions en 7c), envoyées seulement avec le consentement publicitaire ; aucune donnée en clair.
 - [ ] `add_to_wishlist` / `AddToWishlist` : la méthode existe, aucun écran de liste de souhaits ne l'appelle.
-- [ ] Les événements Meta poussés avant `grant` : vérifier avec l'outil « Événements de test » de Meta s'ils sont
-  conservés ou perdus (comportement non documenté clairement). — *7b*
+- [x] Pixel Meta chargé **uniquement après le consentement publicitaire** : sans accord, ni script, ni file `fbq`,
+  ni contact avec Meta, et les événements de ce moment-là sont abandonnés ; au retrait, `consent revoke` et plus
+  aucun envoi. GTM reste chargé pour tous, signaux refusés par défaut. — *validation 7b*
+- [ ] **Le TBT mesuré en CI varie fortement d'un passage à l'autre** (observé : accueil 216 ms puis 56 ms sur deux
+  commits proches, sans cause dans le code ; inscription 88 puis 140 ms sur le même commit). **Aucune décision de
+  performance ne doit reposer sur un seul passage** : comparer au moins deux passages du même commit, et les deux
+  versions dans les mêmes conditions. — *validation 7b*
 - [ ] Si une politique CSP est ajoutée un jour : autoriser `googletagmanager.com`, `google-analytics.com`,
   `connect.facebook.net` et `facebook.com`. — *7b*
 - [ ] Identifiants factices `DEMO_ID_GTM` / `DEMO_ID_PIXEL_META` (CI Lighthouse seulement) : jamais en production.

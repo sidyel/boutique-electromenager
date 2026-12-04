@@ -228,6 +228,9 @@ notification (`NotificationClient`, journal seulement pour l'instant : WhatsApp/
   l'intention. **Le vrai `Purchase` part du serveur au passage à `LIVREE`** (API Conversions de Meta, avec
   `event_id = achat-{numero}` et l'heure de la livraison, dans la limite de 7 jours de Meta), et la conversion
   Google Ads est importée hors ligne avec le `gclid`. Les algorithmes apprennent sur les ventes réelles.
+- **Pixel Meta** : chargé dans le navigateur seulement après le consentement publicitaire (jamais avant : aucun
+  contact avec Meta sans accord, et près de 100 Ko économisés aux visiteurs qui refusent). GTM est chargé pour
+  tous, avec les signaux du Consent Mode refusés par défaut.
 - **Sans consentement publicitaire**, aucun envoi côté serveur. Le consentement est celui du cookie
   `bi_consentement` au moment de la commande, gardé sur la commande (`consentement_publicitaire`, V36) pour
   l'envoi différé de la livraison.

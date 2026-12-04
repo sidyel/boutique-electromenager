@@ -28,10 +28,6 @@ function commandes(): unknown[][] {
   return (fenetre.dataLayer ?? []).map((entree) => Array.from(entree as ArrayLike<unknown>));
 }
 
-function file(): unknown[][] {
-  return ((fenetre.fbq?.queue ?? []) as ArrayLike<unknown>[]).map((a) => Array.from(a));
-}
-
 describe('SuiviService : consentement (Google Consent Mode v2 et pixel Meta)', () => {
   beforeEach(nettoyerRegies);
   afterEach(nettoyerRegies);
@@ -50,12 +46,12 @@ describe('SuiviService : consentement (Google Consent Mode v2 et pixel Meta)', (
         wait_for_update: 500,
       },
     ]);
-    // Aucune mise à jour tant que le visiteur n'a rien choisi
+    // Aucune mise à jour tant que le visiteur n'a rien choisi, et rien du tout pour Meta
     expect(commandes().some((c) => c[1] === 'update')).toBe(false);
-    expect(file()[0]).toEqual(['consent', 'revoke']);
+    expect(fenetre.fbq).toBeUndefined();
   });
 
-  it('« Tout accepter » accorde les quatre signaux de Google et le pixel Meta', () => {
+  it('« Tout accepter » accorde les quatre signaux de Google', () => {
     const consentement = demarrer();
     consentement.toutAccepter();
     TestBed.tick();
@@ -65,7 +61,6 @@ describe('SuiviService : consentement (Google Consent Mode v2 et pixel Meta)', (
       'update',
       { ad_storage: 'granted', analytics_storage: 'granted', ad_user_data: 'granted', ad_personalization: 'granted' },
     ]);
-    expect(file().at(-1)).toEqual(['consent', 'grant']);
   });
 
   it('l’audience seule n’accorde ni la publicité de Google ni le pixel Meta', () => {
@@ -79,7 +74,7 @@ describe('SuiviService : consentement (Google Consent Mode v2 et pixel Meta)', (
       ad_user_data: 'denied',
       ad_personalization: 'denied',
     });
-    expect(file().at(-1)).toEqual(['consent', 'revoke']);
+    expect(fenetre.fbq).toBeUndefined();
   });
 
   it('retirer le consentement le révoque aussitôt', () => {
@@ -90,7 +85,6 @@ describe('SuiviService : consentement (Google Consent Mode v2 et pixel Meta)', (
     TestBed.tick();
 
     expect(commandes().at(-1)?.[2]).toMatchObject({ ad_storage: 'denied', analytics_storage: 'denied' });
-    expect(file().at(-1)).toEqual(['consent', 'revoke']);
   });
 
   it('un visiteur déjà consentant : la valeur par défaut « refusé » précède la mise à jour', () => {
