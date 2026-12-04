@@ -20,9 +20,10 @@ const CHAMPS: ChampSuivi[] = [
   { cle: 'idPixelMeta', libelle: 'Pixel Meta', exemple: '123456789012345', motif: /^[0-9]{10,20}$/, format: 'un nombre de 10 à 20 chiffres' },
   { cle: 'codeVerificationGoogle', libelle: 'Code de vérification Google (Search Console)', exemple: 'abc123_-=', motif: /^[A-Za-z0-9_=-]{0,100}$/, format: 'lettres, chiffres, - _ =' },
   { cle: 'codeVerificationMeta', libelle: 'Code de vérification du domaine Meta', exemple: 'abc123xyz', motif: /^[A-Za-z0-9_=-]{0,100}$/, format: 'lettres, chiffres, - _ =' },
+  { cle: 'nomConversionHorsLigne', libelle: 'Google Ads (nom de la conversion importée : ventes à la livraison)', exemple: 'Achat à la livraison', motif: /^(?![=+@-]).{0,100}$/, format: '100 caractères au plus, sans commencer par = + - ou @' },
 ];
 
-/** Identifiants de suivi publicitaire : format validé, stockés mais utilisés seulement à partir de la phase 7. */
+/** Suivi publicitaire : identifiants publics (format validé) et nom de la conversion Google Ads importée. */
 @Component({
   selector: 'bi-section-suivi',
   imports: [FormsModule, Bouton],
@@ -32,7 +33,7 @@ const CHAMPS: ChampSuivi[] = [
   template: `
     <form class="adm-carte adm-formulaire" (ngSubmit)="enregistrer()" aria-labelledby="titre-suivi">
       <h2 id="titre-suivi">Suivi publicitaire</h2>
-      <p class="adm-info">Ces identifiants sont publics (ils figurent dans le code des pages). Ils sont enregistrés mais ne servent pas avant la phase 7 : aucune balise n'est chargée pour l'instant. Les clés secrètes (API Conversions) restent dans les variables d'environnement du serveur.</p>
+      <p class="adm-info">Ces identifiants sont publics (ils figurent dans le code des pages). Google Tag Manager est chargé sur les pages publiques ; le pixel Meta seulement après l'accord du visiteur à la publicité. Les clés secrètes (API Conversions) restent dans les variables d'environnement du serveur. Le nom de la conversion doit être écrit exactement comme dans Google Ads.</p>
       @for (c of champs; track c.cle) {
         <label class="adm-etiquette">{{ c.libelle }}
           <input class="adm-saisie mono" [name]="c.cle" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="100" [placeholder]="c.exemple"

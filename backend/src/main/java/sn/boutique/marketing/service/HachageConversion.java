@@ -3,6 +3,7 @@ package sn.boutique.marketing.service;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.text.Normalizer;
 import java.util.HexFormat;
 import java.util.Locale;
 import java.util.Optional;
@@ -14,6 +15,9 @@ import sn.boutique.noyau.telephone.TelephoneSenegal;
  * améliorées de Google Ads, API Conversions de Meta). Les régies comparent des empreintes : une normalisation
  * différente de la leur donne une empreinte différente, donc aucune correspondance.
  * <p>
+ * Les deux régies ne normalisent pas pareil : les méthodes « Meta » suivent la page « Customer Information
+ * Parameters » de l'API Conversions (ADR 0010), les autres les règles de Google.
+ * <p>
  * Règles de Google (conversions améliorées) : e-mail en minuscules sans espaces, points supprimés avant
  * l'arobase pour gmail.com et googlemail.com ; téléphone au format E.164 avec « + » ; prénom et nom en minuscules,
  * sans ponctuation. Empreinte = SHA-256 en hexadécimal minuscule. Une valeur vide ou invalide donne {@code null}
@@ -24,7 +28,8 @@ import sn.boutique.noyau.telephone.TelephoneSenegal;
 public final class HachageConversion {
 
     private static final Pattern PONCTUATION = Pattern.compile("[^\\p{L}\\p{N} ]");
-    private static final Pattern ESPACES = Pattern.compile("\s+");
+    private static final Pattern ESPACES = Pattern.compile("\\s+");
+    private static final Pattern HORS_ALPHABET = Pattern.compile("[^a-z]");
 
     private HachageConversion() {
     }
@@ -72,6 +77,33 @@ public final class HachageConversion {
         }
         String propre = ESPACES.matcher(PONCTUATION.matcher(valeur.strip().toLowerCase(Locale.ROOT)).replaceAll(""))
                 .replaceAll(" ").strip();
+        return propre.isEmpty() ? Optional.empty() : Optional.of(propre);
+    }
+
+    // ------------------------------------------------------------------ Meta (API Conversions)
+
+    /** E-mail pour Meta : espaces de début et de fin retirés, minuscules (les points de Gmail sont gardés). */
+    public static Optional<String> emailMeta(String email) {
+        if (email == null) {
+            return Optional.empty();
+        }
+        String propre = email.strip().toLowerCase(Locale.ROOT);
+        int arobase = propre.indexOf('@');
+        return arobase <= 0 || arobase == propre.length() - 1 ? Optional.empty() : Optional.of(propre);
+    }
+
+    /** Téléphone pour Meta : chiffres seuls, indicatif du pays compris, sans « + » ni zéros de tête (« 221771234567 »). */
+    public static Optional<String> telephoneMeta(String telephone) {
+        return TelephoneSenegal.normaliser(telephone).map(e164 -> e164.substring(1));
+    }
+
+    /** Ville pour Meta : minuscules, sans accents, ponctuation, caractères spéciaux ni espaces (« keurmassar »). */
+    public static Optional<String> villeMeta(String ville) {
+        if (ville == null) {
+            return Optional.empty();
+        }
+        String sansAccents = Normalizer.normalize(ville.toLowerCase(Locale.ROOT), Normalizer.Form.NFD);
+        String propre = HORS_ALPHABET.matcher(sansAccents).replaceAll("");
         return propre.isEmpty() ? Optional.empty() : Optional.of(propre);
     }
 }

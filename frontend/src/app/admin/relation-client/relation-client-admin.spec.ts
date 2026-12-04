@@ -7,6 +7,7 @@ import { provideRouter } from '@angular/router';
 
 import { SessionService } from '../../noyau/auth/session.service';
 import { pomperJusquAuRepos } from '../../test-utils/pomper-jusqu-au-repos';
+import { ApiAdminService } from '../noyau/api-admin.service';
 import { AvisAdminEcran } from './avis-admin';
 import { ClientsAdmin } from './clients-admin';
 import { ConversionsAdmin } from './conversions-admin';
@@ -333,7 +334,7 @@ describe('SavAdmin', () => {
 // ------------------------------------------------------------------------------------------------ conversions
 
 describe('ConversionsAdmin', () => {
-  it('affiche le résumé et la liste en lecture seule, sans aucun bouton d’action', async () => {
+  it('affiche le résumé et la liste en lecture seule ; l’export Google Ads demande la période', async () => {
     preparer('ADMIN');
     const fixture = TestBed.createComponent(ConversionsAdmin);
     const http = TestBed.inject(HttpTestingController);
@@ -361,6 +362,17 @@ describe('ConversionsAdmin', () => {
     const el = fixture.nativeElement as HTMLElement;
     expect(el.querySelector('.resume')?.textContent).toContain('5');
     expect(el.textContent).toContain('evt-1');
-    expect([...el.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Précédent', 'Suivant']);
+    // Journal en lecture seule : seuls l'export Google Ads et la pagination ont un bouton
+    expect([...el.querySelectorAll('button')].map((b) => b.textContent?.trim())).toEqual(['Télécharger le fichier', 'Précédent', 'Suivant']);
+
+    const telecharger = vi.spyOn(TestBed.inject(ApiAdminService), 'telecharger').mockResolvedValue();
+    saisir(el, 'input[name=du]', '2026-11-01');
+    saisir(el, 'input[name=au]', '2026-11-30');
+    bouton(el, 'Télécharger').closest('form')!.dispatchEvent(new Event('submit'));
+    expect(telecharger).toHaveBeenCalledWith(
+      '/api/admin/conversions/export-google-ads.csv',
+      { du: '2026-11-01', au: '2026-11-30' },
+      'conversions-google-ads.csv',
+    );
   });
 });

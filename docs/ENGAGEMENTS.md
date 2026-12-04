@@ -277,6 +277,22 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   `connect.facebook.net` et `facebook.com`. — *7b*
 - [ ] Identifiants factices `DEMO_ID_GTM` / `DEMO_ID_PIXEL_META` (CI Lighthouse seulement) : jamais en production.
 
+### Phase 7c — conversions côté serveur (fait)
+
+- [x] `Purchase` envoyé à l'API Conversions de Meta : paiement en ligne à la confirmation (`event_id =
+  achat-{numero}`, celui du pixel), paiement à la livraison à `LIVREE` avec l'heure de livraison ; inscription
+  idempotente, réessais à délai croissant, abandon après 7 jours, `test_event_code` par configuration, aucune donnée
+  personnelle dans les journaux. — *ADR 0010*
+- [x] Fichier d'import manuel Google Ads des ventes à la livraison par `gclid` (nom de conversion réglable, code
+  TOTP, journal). — *ADR 0010*
+- [ ] À la création des comptes : générer le jeton Meta (`META_CAPI_JETON_ACCES`), vérifier avec « Événements de
+  test » (`META_CAPI_CODE_TEST`, **à retirer ensuite**) le dédoublonnage pixel/serveur et l'acceptation de `XOF`.
+- [ ] Créer dans Google Ads l'action « importation depuis des clics », saisir son nom exact dans les paramètres,
+  vérifier que l'import par fichier (qualifié d'« hérité » par Google) est proposé, et passer par « Aperçu ».
+  Sinon : Data Manager.
+- [ ] Après une longue interruption (> 7 jours), les ventes non envoyées à Meta sont perdues : surveiller le
+  journal des conversions (échecs, abandons).
+
 ## Phase 8 — avis
 
 - [ ] Avis réservés aux clients ayant une commande LIVRÉE contenant le produit (`achatVerifie = true`) si

@@ -216,6 +216,7 @@ public class ParametresSiteAdminService {
             p.setIdPixelMeta(nettoyer(s.idPixelMeta()));
             p.setCodeVerificationGoogle(nettoyer(s.codeVerificationGoogle()));
             p.setCodeVerificationMeta(nettoyer(s.codeVerificationMeta()));
+            p.setNomConversionHorsLigne(nettoyer(s.nomConversionHorsLigne()));
         }, Map.of());
     }
 
@@ -350,7 +351,8 @@ public class ParametresSiteAdminService {
                 new FicheProduit(p.getBoutonPrincipalFiche(), p.getQuantiteMaxParLigne(), p.isAvisReservesAuxAcheteurs(),
                         p.getSeuilMeilleuresVentes(), proprietesAccueil.seuilMeilleuresVentes()),
                 new Suivi(p.getIdGoogleTagManager(), p.getIdGa4(), p.getIdGoogleAds(), p.getLibelleConversionAchat(),
-                        p.getIdPixelMeta(), p.getCodeVerificationGoogle(), p.getCodeVerificationMeta()),
+                        p.getIdPixelMeta(), p.getCodeVerificationGoogle(), p.getCodeVerificationMeta(),
+                        p.getNomConversionHorsLigne()),
                 modes, preparation(p, modes));
     }
 

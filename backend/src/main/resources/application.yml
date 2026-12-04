@@ -113,6 +113,11 @@ springdoc:
 
 boutique:
   url-site: ${URL_SITE:http://localhost:4200}
+  # API Conversions de Meta (ADR 0010) : sans jeton, rien n'est envoyé. Le pixel est celui des paramètres du site.
+  meta-capi:
+    jeton-acces: ${META_CAPI_JETON_ACCES:}
+    code-test: ${META_CAPI_CODE_TEST:}
+    version-graph: ${META_GRAPH_VERSION:v27.0}
   # Indexation par les moteurs de recherche : true UNIQUEMENT en production (ADR 0007). Sinon robots.txt
   # interdit tout et chaque page porte « noindex » (préproduction, démonstration, développement).
   indexation-autorisee: ${INDEXATION_AUTORISEE:false}

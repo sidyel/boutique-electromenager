@@ -24,6 +24,7 @@ export interface ParametresSiteAdmin {
     idGa4: string | null;
     idGoogleAds: string | null;
     libelleConversionAchat: string | null;
+    nomConversionHorsLigne: string | null;
     idPixelMeta: string | null;
     codeVerificationGoogle: string | null;
     codeVerificationMeta: string | null;

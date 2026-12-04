@@ -11,8 +11,9 @@ import { LIBELLES_STATUT_CONVERSION, PageConversions } from './modeles-relation-
 const URL = '/api/admin/conversions';
 
 /**
- * Journal des conversions envoyées côté serveur (API Conversions Meta, Google Ads) : <strong>lecture seule</strong>. Les envois
- * échoués sont repris automatiquement avec un délai croissant ; aucune action manuelle ici.
+ * Journal des conversions envoyées côté serveur (API Conversions Meta) : <strong>lecture seule</strong>, les envois échoués
+ * sont repris automatiquement avec un délai croissant. Et fichier d'import manuel dans Google Ads des ventes à la livraison
+ * (code de vérification demandé, export journalisé).
  */
 @Component({
   selector: 'bi-conversions-admin',
@@ -51,6 +52,16 @@ const URL = '/api/admin/conversions';
           <div><dt>Abandonnées</dt><dd>{{ p.resume.abandonnees }}</dd></div>
         </dl>
       }
+
+      <section class="adm-carte adm-formulaire" aria-labelledby="titre-export">
+        <h2 id="titre-export">Import dans Google Ads</h2>
+        <p class="adm-info">Ventes payées à la livraison, livrées sur la période, venues d'une annonce Google, avec accord publicitaire. Dans Google Ads : Objectifs, Conversions, Importations.</p>
+        <form class="filtres" (ngSubmit)="exporter()">
+          <label class="adm-etiquette">Livrées du <input class="adm-saisie" type="date" name="du" required [(ngModel)]="du" /></label>
+          <label class="adm-etiquette">au <input class="adm-saisie" type="date" name="au" required [(ngModel)]="au" /></label>
+          <button biBouton type="submit" variante="principal" [chargement]="exportEnCours()">Télécharger le fichier</button>
+        </form>
+      </section>
 
       <form class="filtres" (ngSubmit)="filtrer()">
         <label class="adm-etiquette">Statut
@@ -102,6 +113,9 @@ export class ConversionsAdmin implements OnInit {
   protected readonly donnees = signal<PageConversions | null>(null);
   protected readonly erreur = signal<string | null>(null);
   protected readonly chargement = signal(false);
+  protected readonly exportEnCours = signal(false);
+  protected du = '';
+  protected au = '';
   protected statut = '';
   protected plateforme = '';
 
@@ -111,6 +125,19 @@ export class ConversionsAdmin implements OnInit {
 
   ngOnInit(): void {
     void this.charger(1);
+  }
+
+  protected async exporter(): Promise<void> {
+    if (!this.du || !this.au || this.exportEnCours()) return;
+    this.exportEnCours.set(true);
+    this.erreur.set(null);
+    try {
+      await this.api.telecharger(`${URL}/export-google-ads.csv`, { du: this.du, au: this.au }, 'conversions-google-ads.csv');
+    } catch (e) {
+      this.erreur.set(lireErreur(e).message);
+    } finally {
+      this.exportEnCours.set(false);
+    }
   }
 
   protected filtrer(): void {

@@ -85,7 +85,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminAvoirControleur#emettre",
             "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
             "AdminRetourClientControleur#encaisserComplement", "AdminRetourClientControleur#cloturerEnPerte",
-            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminClientControleur#exporter", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
+            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminClientControleur#exporter", "AdminConversionControleur#exporterGoogleAds", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
             "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {

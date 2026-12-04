@@ -95,7 +95,7 @@ public record ParametresSiteAdmin(
                                Integer seuilParDefaut) {
     }
 
-    /** Identifiants publics, stockés mais non utilisés avant la phase 7 (suivi publicitaire). */
+    /** Suivi publicitaire : identifiants publics et nom de la conversion Google Ads importée hors ligne. */
     public record Suivi(
             @Pattern(regexp = "^$|^GTM-[A-Z0-9]{4,12}$", message = "Format attendu : GTM-XXXXXXX") String idGoogleTagManager,
             @Pattern(regexp = "^$|^G-[A-Z0-9]{4,15}$", message = "Format attendu : G-XXXXXXXXXX") String idGa4,
@@ -103,7 +103,8 @@ public record ParametresSiteAdmin(
             @Size(max = 100) String libelleConversionAchat,
             @Pattern(regexp = "^$|^[0-9]{10,20}$", message = "Le pixel Meta est un nombre de 10 à 20 chiffres") String idPixelMeta,
             @Size(max = 100) @Pattern(regexp = "^[A-Za-z0-9_=-]*$", message = "Caractères autorisés : lettres, chiffres, - _ =") String codeVerificationGoogle,
-            @Size(max = 100) @Pattern(regexp = "^[A-Za-z0-9_=-]*$", message = "Caractères autorisés : lettres, chiffres, - _ =") String codeVerificationMeta) {
+            @Size(max = 100) @Pattern(regexp = "^[A-Za-z0-9_=-]*$", message = "Caractères autorisés : lettres, chiffres, - _ =") String codeVerificationMeta,
+            @Size(max = 100) @Pattern(regexp = "^$|^[^=+@\\-\\r\\n][^\\r\\n]*$", message = "Le nom ne doit pas commencer par = + - ou @") String nomConversionHorsLigne) {
     }
 
     /** Moyens de paiement réellement proposés aux clients en ce moment. */

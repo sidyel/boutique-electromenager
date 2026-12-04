@@ -47,4 +47,17 @@ class HachageConversionTest {
         assertThat(HachageConversion.nomPropre("...")).isEmpty();
         assertThat(HachageConversion.nomPropre(null)).isEmpty();
     }
+
+    @Test
+    void metaNormaliseAutrementQueGoogle() {
+        // E-mail : les points de Gmail sont gardés
+        assertThat(HachageConversion.emailMeta(" A.W.A@Gmail.com ")).contains("a.w.a@gmail.com");
+        // Téléphone : indicatif compris, sans « + »
+        assertThat(HachageConversion.telephoneMeta("77 123 45 67")).contains("221771234567");
+        // Ville : sans accents, ponctuation ni espaces
+        assertThat(HachageConversion.villeMeta("Keur Massar")).contains("keurmassar");
+        assertThat(HachageConversion.villeMeta("Thiès")).contains("thies");
+        assertThat(HachageConversion.villeMeta("M'Bour")).contains("mbour");
+        assertThat(HachageConversion.villeMeta("123")).isEmpty();
+    }
 }

@@ -126,6 +126,10 @@ public class ParametresSite {
     @Column(length = 20)
     private String idPixelMeta;
 
+    /** Nom de l'action de conversion Google Ads importée hors ligne (ventes à la livraison). */
+    @Column(length = 100)
+    private String nomConversionHorsLigne;
+
     @Column(length = 100)
     private String codeVerificationGoogle;
 
