@@ -376,6 +376,17 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [ ] Limites de débit : pages 10 r/s, rafale 80 ; commandes par IP 60 par heure ; ajuster ensuite sur les journaux.
   — *décision 11*
 
+### 9a — serveur et réseau (ADR 0012)
+
+- [x] Compose serveur (préproduction et production isolées), nginx frontal, accès protégé, mode préparation fermé et non
+  indexable (contrôlé par `infra/serveur/essai/essai-serveur.sh`), certbot et renouvellement répétés contre Pebble,
+  préparation d'Ubuntu 24.04 essayée dans un conteneur, guides SSH et installation. — *9a*
+- [ ] Lancer `essai-serveur.sh` après toute modification de `infra/` ou des Dockerfiles (la CI n'en vérifie que la
+  syntaxe, pour économiser les minutes). — *9a*
+- [ ] Sur le vrai serveur : réseau de l'hôte, ufw, fail2ban, IPv6, Let's Encrypt réel et `certificats essayer`. — *9a*
+- [ ] 9b — backend : refuser `FACTURE_MENTIONS_OBLIGATOIRES=false` en production réelle hors mode préparation, et le
+  profil `demo` avec indexation (test). — *décision 10*
+
 ### Engagements antérieurs
 
 - [ ] **Recette sur un vrai téléphone, sur le serveur de préproduction** : tester l'ouverture réelle de **WhatsApp** (lien `wa.me`

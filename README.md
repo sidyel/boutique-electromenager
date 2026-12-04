@@ -121,6 +121,12 @@ Les ports par défaut (5432, 6379, 8080, 4200) peuvent être pris par d'autres p
 | nginx en HTTPS (`NGINX_MODE=https`) | `NGINX_PORT_HTTPS_HOTE` (shell) | 443 |
 | Mailpit (mode dev) | `MAILPIT_PORT_WEB_HOTE`, `MAILPIT_PORT_SMTP_HOTE` (shell) | 8025, 1025 |
 
+## Serveur (préproduction et production)
+
+Architecture : [ADR 0012](docs/decisions/0012-serveur-et-deploiement.md). Installation :
+[docs/exploitation/installation-serveur.md](docs/exploitation/installation-serveur.md). Répétition locale sur le domaine
+fictif `boutique.test` : `bash infra/serveur/essai/essai-serveur.sh`.
+
 ## À traiter avant la mise en production (phase 9)
 
 - **Indexation** : mettre `INDEXATION_AUTORISEE=true` dans le `.env` de production, et **uniquement** là

@@ -118,15 +118,15 @@ jobs:
       - name: Le frontend SSR ne reçoit aucun secret
         run: python3 infra/scripts/verifier_env_frontend.py
 
-      # Les deux modes (ADR 0006) : https, base de la production (certificat jetable pour le test), et http,
-      # développement local. Mêmes montages que infra/docker-compose.yml.
-      - name: Configuration nginx valide (modes https et http)
+      # Les trois modes : https (ADR 0006, certificat jetable pour le test), http (développement local) et
+      # derriere-frontal (serveur, ADR 0012). Mêmes montages que infra/docker-compose.yml.
+      - name: Configuration nginx valide (modes https, http et derrière le frontal)
         run: |
           mkdir -p "$RUNNER_TEMP/certificats"
           openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=localhost" \
             -keyout "$RUNNER_TEMP/certificats/privkey.pem" -out "$RUNNER_TEMP/certificats/fullchain.pem"
           chmod 644 "$RUNNER_TEMP/certificats/privkey.pem"
-          for mode in https http; do
+          for mode in https http derriere-frontal; do
             echo "Mode $mode"
             docker run --rm \
               -v "$PWD/infra/nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro" \
@@ -136,6 +136,13 @@ jobs:
               -e NGINX_CERTIFICAT=/etc/nginx/certificats/fullchain.pem -e NGINX_CLE_CERTIFICAT=/etc/nginx/certificats/privkey.pem \
               -e NGINX_DEBIT_API=20r/s -e NGINX_RAFALE_API=100 -e NGINX_DEBIT_RECHERCHE=5r/s -e NGINX_RAFALE_RECHERCHE=40 \
               -e NGINX_DEBIT_PAGES=5r/s -e NGINX_RAFALE_PAGES=40 -e NGINX_TAILLE_MAX_IMPORT=6m nginx:1.29-alpine nginx -t
+          done
+
+      - name: Frontal du serveur et scripts d'exploitation valides
+        run: |
+          bash infra/scripts/verifier_nginx_serveur.sh
+          for script in infra/serveur/boutique.sh infra/serveur/preparer-serveur.sh infra/serveur/essai/essai-serveur.sh; do
+            bash -n "$script"
           done
 
       # Aucun jeton secret (suivi de commande, e-mails de compte) dans les journaux nginx, Referer compris

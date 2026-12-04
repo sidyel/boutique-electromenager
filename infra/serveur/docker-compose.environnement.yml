@@ -1,0 +1,55 @@
+# Un environnement du serveur (préproduction OU production), à ajouter APRÈS infra/docker-compose.yml :
+#
+#   infra/serveur/boutique.sh preprod compose up -d
+#
+# Toujours passer par boutique.sh : il choisit le nom du projet Docker (donc des réseaux et des volumes séparés),
+# le fichier .env de l'environnement et les valeurs imposées ci-dessous (ADR 0012).
+services:
+  postgres:
+    # Aucun port publié sur le serveur : accès par « docker compose exec » seulement
+    ports: !reset []
+    env_file: !override
+      - ${FICHIER_ENV:?Passer par infra/serveur/boutique.sh}
+    mem_limit: 1g
+
+  redis:
+    ports: !reset []
+    env_file: !override
+      - ${FICHIER_ENV:?}
+    mem_limit: 384m
+
+  redis-cache:
+    ports: !reset []
+    env_file: !override
+      - ${FICHIER_ENV:?}
+    mem_limit: 384m
+
+  backend:
+    image: ${IMAGE_BACKEND:-boutique-backend:local}
+    env_file: !override
+      - ${FICHIER_ENV:?}
+    # Valeurs imposées par l'environnement : elles priment sur le .env
+    environment:
+      SPRING_PROFILES_ACTIVE: ${PROFILS:?}
+      URL_SITE: https://${NOM_HOTE:?}
+      CORS_ORIGINES: https://${NOM_HOTE:?}
+      INDEXATION_AUTORISEE: "${INDEXATION:?}"
+      FLUX_ACTIFS: "${FLUX:?}"
+      FACTURE_MENTIONS_OBLIGATOIRES: "${MENTIONS_OBLIGATOIRES:?}"
+      # Dossier Cloudinary propre à l'environnement : la préproduction ne touche jamais aux médias de production
+      BOUTIQUE_MEDIAS_DOSSIERRACINE: ${DOSSIER_MEDIAS:?}
+      SMTP_NOM_EHLO: ${NOM_HOTE:?}
+    mem_limit: 1536m
+
+  frontend:
+    image: ${IMAGE_FRONTEND:-boutique-frontend:local}
+    environment:
+      # localhost : contrôle de santé du conteneur
+      NG_ALLOWED_HOSTS: ${NOM_HOTE:?},localhost
+    mem_limit: 512m
+
+  nginx:
+    # Joignable par le frontal seulement, jamais depuis Internet
+    ports: !override
+      - "127.0.0.1:${PORT_LOCAL:?}:80"
+    mem_limit: 128m

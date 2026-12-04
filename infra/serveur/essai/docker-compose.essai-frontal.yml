@@ -1,0 +1,32 @@
+# ESSAIS LOCAUX UNIQUEMENT (infra/serveur/essai/essai-serveur.sh) : le frontal sur un réseau Docker au lieu du réseau
+# de l'hôte, et Pebble, le serveur ACME de test de Let's Encrypt, à la place de Let's Encrypt. Aucun port publié.
+services:
+  frontal:
+    networks:
+      essai:
+        aliases: [boutique.test, www.boutique.test, preprod.boutique.test]
+      preprod:
+      prod:
+
+  certbot:
+    networks: [essai]
+
+  pebble:
+    image: ghcr.io/letsencrypt/pebble:latest
+    command: ["-config", "/essai/pebble.json"]
+    environment:
+      PEBBLE_VA_NOSLEEP: "1"
+      PEBBLE_WFE_NONCEREJECT: "0"
+    volumes:
+      # Chemin absolu : un chemin relatif serait lu depuis le dossier du premier fichier compose
+      - ${DOSSIER_ESSAI:?}/pebble.json:/essai/pebble.json:ro
+    networks: [essai]
+
+networks:
+  essai:
+  preprod:
+    external: true
+    name: boutique-essai-preprod_default
+  prod:
+    external: true
+    name: boutique-essai-prod_default

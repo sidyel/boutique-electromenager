@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# Exploitation du serveur (ADR 0012) : un seul point d'entrée pour la préproduction, la production et le frontal.
+#
+#   boutique.sh initialiser                    crée la configuration et les secrets manquants (n'écrase jamais rien)
+#   boutique.sh acces preprod|prod             nouveau mot de passe d'accès (affiché une seule fois)
+#   boutique.sh preprod|prod <compose…>        docker compose sur l'environnement (ex. « prod ps », « prod up -d »)
+#   boutique.sh frontal <compose…>             docker compose sur le frontal
+#   boutique.sh frontal appliquer              vérifie la configuration puis recrée le frontal
+#   boutique.sh certificats preparer           certificats provisoires (premier démarrage du frontal)
+#   boutique.sh certificats obtenir            certificats Let's Encrypt (DNS déjà pointé vers le serveur)
+#   boutique.sh certificats renouveler         renouvelle ceux qui approchent de l'échéance, puis recharge nginx
+#   boutique.sh certificats essayer            répétition du renouvellement, sans rien changer
+#
+# Dossier de travail : BOUTIQUE_RACINE (/srv/boutique), avec config/ (serveur.env, preprod.env, prod.env) et secrets/.
+set -euo pipefail
+
+ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+INFRA="$(dirname "$ICI")"
+RACINE="${BOUTIQUE_RACINE:-/srv/boutique}"
+PREFIXE="${PREFIXE_PROJET:-boutique}"
+CONFIG="$RACINE/config"
+SECRETS="$RACINE/secrets"
+
+erreur() { echo "ERREUR : $*" >&2; exit 1; }
+# Docker sous Windows (essais locaux) attend des chemins « C:/… » ; sur le serveur, rien ne change
+chemin() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else printf '%s' "$1"; fi; }
+
+# Valeur d'une clé dans un fichier .env (sans l'exécuter) ; vide si absente
+lire() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -n 1 | tr -d '\r'; }
+
+charger_serveur() {
+  [ -f "$CONFIG/serveur.env" ] || erreur "$CONFIG/serveur.env absent : lancer « boutique.sh initialiser »."
+  DOMAINE="$(lire "$CONFIG/serveur.env" DOMAINE)"
+  EMAIL_ACME="$(lire "$CONFIG/serveur.env" EMAIL_ACME)"
+  PROD_PREPARATION="$(lire "$CONFIG/serveur.env" PROD_PREPARATION)"
+  ACME_SERVEUR="$(lire "$CONFIG/serveur.env" ACME_SERVEUR)"
+  [[ "$DOMAINE" =~ ^[a-z0-9-]+(\.[a-z0-9-]+)+$ ]] || erreur "DOMAINE invalide dans serveur.env : « $DOMAINE »."
+  case "$PROD_PREPARATION" in
+    oui|non) ;;
+    *) erreur "PROD_PREPARATION doit valoir « oui » ou « non » (serveur.env)." ;;
+  esac
+}
+
+alea_hex() { openssl rand -hex "${1:-24}" | tr -d '\r'; }
+
+generer_environnement() { # $1 = preprod|prod
+  local cible="$CONFIG/$1.env" ligne
+  if [ -f "$cible" ]; then echo "Conservé : $cible"; return; fi
+  : > "$cible"; chmod 600 "$cible"
+  # Un tirage par occurrence : aucune valeur n'est partagée entre deux variables ni entre deux environnements
+  while IFS= read -r ligne || [ -n "$ligne" ]; do
+    ligne="${ligne%$'\r'}"
+    case "$ligne" in
+      \#*) ;;
+      *__ALEA_HEX__*) ligne="${ligne/__ALEA_HEX__/$(alea_hex)}" ;;
+      *__ALEA_B64_32__*) ligne="${ligne/__ALEA_B64_32__/$(openssl rand -base64 32 | tr -d '\r\n')}" ;;
+      *__ALEA_B64_48__*) ligne="${ligne/__ALEA_B64_48__/$(openssl rand -base64 48 | tr -d '\r\n')}" ;;
+    esac
+    printf '%s\n' "$ligne" >> "$cible"
+  done < "$ICI/modeles/$1.env.modele"
+  echo "Créé : $cible"
+}
+
+nouvel_acces() { # $1 = preprod|prod
+  local mot_de_passe empreinte
+  mot_de_passe="$(openssl rand -base64 18 | tr -d '\r\n' | tr '+/' '-_')"
+  empreinte="$(openssl passwd -apr1 "$mot_de_passe" | tr -d '\r\n')"
+  printf 'acces:%s\n' "$empreinte" > "$SECRETS/frontal/$1.htpasswd"
+  chmod 644 "$SECRETS/frontal/$1.htpasswd" # lu par nginx ; ne contient qu'une empreinte
+  # Nouveau jeton de cookie : les accès déjà ouverts sont fermés
+  printf '%s\n' "$(alea_hex 32)" > "$SECRETS/jetons/$1"
+  chmod 600 "$SECRETS/jetons/$1"
+  echo "Accès « $1 » — utilisateur : acces  mot de passe : $mot_de_passe  (affiché une seule fois)"
+}
+
+initialiser() {
+  mkdir -p "$CONFIG" "$SECRETS/frontal" "$SECRETS/jetons"
+  chmod 750 "$CONFIG" "$SECRETS"; chmod 755 "$SECRETS/frontal"; chmod 700 "$SECRETS/jetons"
+  if [ ! -f "$CONFIG/serveur.env" ]; then
+    cp "$ICI/modeles/serveur.env.modele" "$CONFIG/serveur.env"
+    echo "Créé : $CONFIG/serveur.env — renseigner DOMAINE et EMAIL_ACME"
+  fi
+  generer_environnement preprod
+  generer_environnement prod
+  local e
+  for e in preprod prod; do
+    [ -f "$SECRETS/frontal/$e.htpasswd" ] && [ -f "$SECRETS/jetons/$e" ] || nouvel_acces "$e"
+  done
+}
+
+environnement() { # $1 = preprod|prod, puis arguments de docker compose
+  local nom="$1"; shift
+  charger_serveur
+  [ -f "$CONFIG/$nom.env" ] || erreur "$CONFIG/$nom.env absent."
+  if [ "$nom" = preprod ]; then
+    export NOM_HOTE="preprod.$DOMAINE" PORT_LOCAL="${PORT_PREPROD:-8082}" PROFILS="prod,demo"
+    export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=true DOSSIER_MEDIAS=preprod/boutique
+  else
+    export NOM_HOTE="$DOMAINE" PORT_LOCAL="${PORT_PROD:-8081}" PROFILS=prod DOSSIER_MEDIAS=boutique
+    if [ "$PROD_PREPARATION" = oui ]; then
+      export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=false
+    else
+      INDEXATION="$(lire "$CONFIG/prod.env" INDEXATION_AUTORISEE)"
+      FLUX="$(lire "$CONFIG/prod.env" FLUX_ACTIFS)"
+      export INDEXATION="${INDEXATION:-false}" FLUX="${FLUX:-false}" MENTIONS_OBLIGATOIRES=true
+    fi
+  fi
+  FICHIER_ENV="$(chemin "$CONFIG/$nom.env")"; export FICHIER_ENV
+  export NGINX_MODE=derriere-frontal
+  docker compose -p "$PREFIXE-$nom" \
+    -f "$(chemin "$INFRA/docker-compose.yml")" -f "$(chemin "$ICI/docker-compose.environnement.yml")" \
+    --env-file "$FICHIER_ENV" "$@"
+}
+
+frontal() { # arguments de docker compose
+  charger_serveur
+  [ -f "$SECRETS/jetons/preprod" ] && [ -f "$SECRETS/jetons/prod" ] || erreur "Accès non initialisés."
+  JETON_PREPROD="$(tr -d '\r\n' < "$SECRETS/jetons/preprod")"
+  JETON_PROD="$(tr -d '\r\n' < "$SECRETS/jetons/prod")"
+  [[ "$JETON_PREPROD" =~ ^[0-9a-f]{64}$ && "$JETON_PROD" =~ ^[0-9a-f]{64}$ ]] || erreur "Jeton d'accès illisible."
+  export DOMAINE JETON_PREPROD JETON_PROD
+  export AMONT_PREPROD="${AMONT_PREPROD:-127.0.0.1:${PORT_PREPROD:-8082}}"
+  export AMONT_PROD="${AMONT_PROD:-127.0.0.1:${PORT_PROD:-8081}}"
+  if [ "$PROD_PREPARATION" = oui ]; then
+    export PROTECTION_PROD=Preparation ROBOTS_PROD="noindex, nofollow"
+    export COOKIE_PROD="acces_site=$JETON_PROD; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000"
+  else
+    # Site ouvert : aucun cookie d'accès n'est distribué
+    export PROTECTION_PROD=off ROBOTS_PROD="" COOKIE_PROD=""
+  fi
+  DOSSIER_SECRETS_FRONTAL="$(chemin "$SECRETS/frontal")"; export DOSSIER_SECRETS_FRONTAL
+  local supplement="${COMPOSE_FRONTAL_SUPPLEMENT:-$ICI/frontal/docker-compose.hote.yml}"
+  docker compose -p "$PREFIXE-frontal" \
+    -f "$(chemin "$ICI/frontal/docker-compose.yml")" -f "$(chemin "$supplement")" "$@"
+}
+
+appliquer_frontal() {
+  # Vérification dans un conteneur jetable : une configuration invalide ne remplace jamais celle qui sert
+  MSYS_NO_PATHCONV=1 frontal run --rm --no-deps -T frontal nginx -t -q
+  frontal up -d --force-recreate --no-deps frontal
+}
+
+recharger_frontal() { MSYS_NO_PATHCONV=1 frontal exec -T frontal nginx -s reload; }
+
+certbot_sh() { MSYS_NO_PATHCONV=1 frontal run --rm --no-deps -T --entrypoint sh certbot -c "$1"; }
+
+certbot() { MSYS_NO_PATHCONV=1 frontal run --rm --no-deps -T certbot "$@"; }
+
+# Certificats : « site » (domaine et www) et « preprod »
+domaines() { case "$1" in site) echo "-d $DOMAINE -d www.$DOMAINE" ;; preprod) echo "-d preprod.$DOMAINE" ;; esac; }
+
+provisoire() { # $1 = site|preprod : certificat autosigné d'un jour, pour que nginx démarre avant Let's Encrypt
+  local d; d="$(mktemp -d)"
+  MSYS_NO_PATHCONV=1 openssl req -x509 -newkey rsa:2048 -nodes -days 1 -subj "/CN=provisoire" \
+    -keyout "$(chemin "$d/privkey.pem")" -out "$(chemin "$d/fullchain.pem")" 2>/dev/null
+  : > "$d/.provisoire"
+  tar -C "$d" -c . | certbot_sh "if [ -e /etc/letsencrypt/live/$1/fullchain.pem ]; then cat >/dev/null; else mkdir -p /etc/letsencrypt/live/$1 && tar -x -C /etc/letsencrypt/live/$1; fi"
+  rm -rf "$d"
+}
+
+certificats() {
+  charger_serveur
+  local n options
+  options=()
+  # Serveur ACME de test (essais locaux seulement) : son propre certificat n'est pas reconnu
+  [ -z "$ACME_SERVEUR" ] || options=(--server "$ACME_SERVEUR" --no-verify-ssl)
+  case "${1:-}" in
+    preparer) for n in site preprod; do provisoire "$n"; done ;;
+    obtenir)
+      [ -n "$EMAIL_ACME" ] || erreur "EMAIL_ACME vide dans serveur.env."
+      for n in site preprod; do
+        if certbot_sh "[ -e /etc/letsencrypt/renewal/$n.conf ]"; then echo "Certificat « $n » déjà obtenu."; continue; fi
+        certbot_sh "rm -rf /etc/letsencrypt/live/$n"
+        # shellcheck disable=SC2046
+        if ! certbot certonly --webroot -w /var/www/acme --cert-name "$n" $(domaines "$n") \
+            --email "$EMAIL_ACME" --agree-tos --non-interactive "${options[@]}"; then
+          provisoire "$n"
+          erreur "Certificat « $n » refusé : vérifier le DNS et le port 80 (certificat provisoire remis)."
+        fi
+      done
+      recharger_frontal ;;
+    renouveler)
+      shift
+      # Sans attente aléatoire de certbot : la tâche planifiée tire déjà son heure au hasard
+      certbot renew --non-interactive --no-random-sleep-on-renew "${options[@]}" "$@"
+      recharger_frontal ;;
+    essayer) certbot renew --dry-run --non-interactive --no-random-sleep-on-renew "${options[@]}" ;;
+    *) erreur "certificats preparer|obtenir|renouveler|essayer" ;;
+  esac
+}
+
+commande="${1:-}"; [ $# -eq 0 ] || shift
+case "$commande" in
+  initialiser) initialiser ;;
+  acces)
+    case "${1:-}" in preprod|prod) ;; *) erreur "acces preprod|prod" ;; esac
+    mkdir -p "$SECRETS/frontal" "$SECRETS/jetons"; nouvel_acces "$1"
+    if [ -n "$(frontal ps -q frontal 2>/dev/null)" ]; then appliquer_frontal; fi ;;
+  preprod|prod) environnement "$commande" "$@" ;;
+  frontal) if [ "${1:-}" = appliquer ]; then appliquer_frontal; else frontal "$@"; fi ;;
+  certificats) certificats "$@" ;;
+  *) sed -n '2,16p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+esac

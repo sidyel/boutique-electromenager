@@ -1,0 +1,5 @@
+# Sur le serveur : le frontal utilise le réseau de l'hôte. Les adresses des visiteurs (IPv4 et IPv6) restent réelles,
+# et le pare-feu ufw s'applique à ses ports (les ports publiés par Docker le contourneraient).
+services:
+  frontal:
+    network_mode: host

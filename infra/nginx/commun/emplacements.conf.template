@@ -51,7 +51,8 @@ proxy_set_header Host $host;
 # (module real_ip avec la liste des adresses du CDN).
 proxy_set_header X-Real-IP $remote_addr;
 proxy_set_header X-Forwarded-For $remote_addr;
-proxy_set_header X-Forwarded-Proto $scheme;
+# $schema_public est fixé par le mode (http, https, derrière le frontal)
+proxy_set_header X-Forwarded-Proto $schema_public;
 proxy_set_header X-Forwarded-Host $host;
 
 # --- Backend --------------------------------------------------------

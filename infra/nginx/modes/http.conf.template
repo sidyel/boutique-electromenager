@@ -3,6 +3,7 @@
 server {
     listen 80;
     server_name _;
+    set $schema_public $scheme;
 
     include /etc/nginx/conf.d/commun/emplacements.conf;
 }

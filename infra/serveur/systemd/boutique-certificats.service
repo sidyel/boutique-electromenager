@@ -1,0 +1,11 @@
+[Unit]
+Description=Renouvellement des certificats Let's Encrypt de la boutique
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+# Tant que les certificats n'ont pas été obtenus, rien à renouveler
+ConditionPathExists=/srv/boutique/config/serveur.env
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /srv/boutique/depot/infra/serveur/boutique.sh certificats renouveler

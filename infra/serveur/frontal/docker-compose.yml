@@ -1,0 +1,33 @@
+# nginx frontal et certbot du serveur (ADR 0012). Lancé par infra/serveur/boutique.sh, qui fournit les variables.
+name: boutique-frontal
+
+services:
+  frontal:
+    image: nginx:1.29-alpine
+    restart: unless-stopped
+    environment:
+      DOMAINE: ${DOMAINE:?}
+      AMONT_PREPROD: ${AMONT_PREPROD:?}
+      AMONT_PROD: ${AMONT_PROD:?}
+      JETON_PREPROD: ${JETON_PREPROD:?}
+      JETON_PROD: ${JETON_PROD:?}
+      PROTECTION_PROD: ${PROTECTION_PROD:?}
+      COOKIE_PROD: ${COOKIE_PROD-}
+      ROBOTS_PROD: ${ROBOTS_PROD-}
+    volumes:
+      - ./frontal.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ${DOSSIER_SECRETS_FRONTAL:?}:/etc/nginx/secrets:ro
+      - certificats:/etc/letsencrypt:ro
+      - defi-acme:/var/www/acme:ro
+    mem_limit: 128m
+
+  certbot:
+    image: certbot/certbot:v5.10.0
+    profiles: [certbot]
+    volumes:
+      - certificats:/etc/letsencrypt
+      - defi-acme:/var/www/acme
+
+volumes:
+  certificats:
+  defi-acme:

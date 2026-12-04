@@ -1,0 +1,152 @@
+# nginx FRONTAL du serveur (ADR 0012) : seul à écouter sur Internet (80 et 443, IPv4 et IPv6). Il termine le TLS,
+# route par nom vers le nginx de chaque environnement et ferme par mot de passe la préproduction, et la production
+# en mode préparation. Les routes, en-têtes et limites de débit sont dans le nginx de chaque environnement.
+# Modèle : les ${…} viennent de infra/serveur/boutique.sh.
+
+server_tokens off;
+client_max_body_size 60m; # le nginx de l'environnement applique les limites par route
+
+# Profil TLS « intermediate » de Mozilla, comme le mode https (ADR 0006)
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305;
+ssl_prefer_server_ciphers off;
+ssl_session_cache shared:TLS:10m;
+ssl_session_timeout 1d;
+ssl_session_tickets off;
+
+# --- Accès protégé --------------------------------------------------
+# L'application envoie « Authorization: Bearer » à l'API, ce qui remplacerait le mot de passe du navigateur. Le mot
+# de passe n'est donc demandé qu'à l'entrée : une fois accepté, un cookie secret ouvre les requêtes suivantes.
+# Correspondance par expression (« ~ ») : une chaîne simple serait comparée sans tenir compte de la casse.
+map $cookie_acces_site $protection_preprod {
+    "~^${JETON_PREPROD}$" off;
+    default "Preproduction";
+}
+map $cookie_acces_site $protection_prod {
+    "~^${JETON_PROD}$" off;
+    default "${PROTECTION_PROD}";
+}
+# Cookie posé seulement après un mot de passe : ces en-têtes n'ont pas « always » (jamais sur un 401) et ne sont
+# ajoutés que dans les emplacements protégés. Une valeur vide n'émet aucun en-tête.
+map $remote_user $pose_cookie_preprod {
+    ""      "";
+    default "acces_site=${JETON_PREPROD}; Path=/; Secure; HttpOnly; SameSite=Lax; Max-Age=2592000";
+}
+map $remote_user $pose_cookie_prod {
+    ""      "";
+    default "${COOKIE_PROD}";
+}
+# Le mot de passe d'accès n'est jamais transmis à l'application
+map $http_authorization $autorisation_amont {
+    "~*^basic " "";
+    default     $http_authorization;
+}
+
+# Le nginx de chaque environnement tient le journal d'accès (jetons masqués). Ici, seuls les refus d'accès sont
+# notés, sans l'adresse demandée.
+log_format refus '$remote_addr [$time_local] $status $host';
+map $status $est_un_refus {
+    401     1;
+    default 0;
+}
+
+proxy_http_version 1.1;
+proxy_set_header Connection "";
+proxy_set_header Host $host;
+# Point d'entrée public : l'adresse du visiteur ÉCRASE toute valeur reçue (ADR 0003 §13)
+proxy_set_header X-Forwarded-For $remote_addr;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header Authorization $autorisation_amont;
+
+# --- Port 80 : défi Let's Encrypt et redirection vers HTTPS ---------
+server {
+    listen 80 default_server;
+    listen [::]:80 default_server;
+    server_name _;
+    access_log off;
+    location /.well-known/acme-challenge/ { root /var/www/acme; }
+    location / { return 444; } # nom inconnu (robots qui visent l'adresse IP) : connexion fermée
+}
+server {
+    listen 80;
+    listen [::]:80;
+    server_name ${DOMAINE} www.${DOMAINE} preprod.${DOMAINE};
+    access_log off;
+    error_log /var/log/nginx/error.log crit;
+    location /.well-known/acme-challenge/ { root /var/www/acme; }
+    location / { return 301 https://$host$request_uri; }
+}
+
+# --- Port 443 -------------------------------------------------------
+server {
+    listen 443 ssl default_server;
+    listen [::]:443 ssl default_server;
+    server_name _;
+    ssl_reject_handshake on;
+}
+
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name www.${DOMAINE};
+    ssl_certificate     /etc/letsencrypt/live/site/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/site/privkey.pem;
+    access_log off;
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    return 301 https://${DOMAINE}$request_uri;
+}
+
+# --- Préproduction --------------------------------------------------
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name preprod.${DOMAINE};
+    ssl_certificate     /etc/letsencrypt/live/preprod/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/preprod/privkey.pem;
+    access_log /var/log/nginx/access.log refus if=$est_un_refus;
+    error_log /var/log/nginx/error.log crit;
+
+    auth_basic $protection_preprod;
+    auth_basic_user_file /etc/nginx/secrets/preprod.htpasswd;
+
+    location / {
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        add_header Set-Cookie $pose_cookie_preprod;
+        proxy_pass http://${AMONT_PREPROD};
+    }
+
+    # Notification de paiement : envoyée par le prestataire, sans mot de passe ; le backend en vérifie
+    # l'authenticité. Aucun cookie d'accès n'est posé ici.
+    location = /api/paiements/paydunya/webhook {
+        auth_basic off;
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Robots-Tag "noindex, nofollow" always;
+        proxy_pass http://${AMONT_PREPROD};
+    }
+}
+
+# --- Production -----------------------------------------------------
+# Mode préparation (PROD_PREPARATION=oui) : tout est fermé par mot de passe, sans exception, et marqué noindex.
+server {
+    listen 443 ssl;
+    listen [::]:443 ssl;
+    http2 on;
+    server_name ${DOMAINE};
+    ssl_certificate     /etc/letsencrypt/live/site/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/site/privkey.pem;
+    access_log /var/log/nginx/access.log refus if=$est_un_refus;
+    error_log /var/log/nginx/error.log crit;
+
+    auth_basic $protection_prod;
+    auth_basic_user_file /etc/nginx/secrets/prod.htpasswd;
+
+    location / {
+        add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+        add_header X-Robots-Tag "${ROBOTS_PROD}" always;
+        add_header Set-Cookie $pose_cookie_prod;
+        proxy_pass http://${AMONT_PROD};
+    }
+}
