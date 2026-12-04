@@ -31,6 +31,18 @@ public final class TransformationsImages {
         return decliner(url, "c_fill,g_auto,w_1200,h_630,f_jpg,q_auto", "jpg");
     }
 
+    /**
+     * Image des flux produits : carré de 1200 px sur fond blanc (le produit n'est pas rogné), en JPEG (accepté par
+     * Google et Meta). Null si l'adresse n'est pas une image Cloudinary transformable : un flux ne diffuse jamais
+     * un original ni une image de démonstration.
+     */
+    public static String flux(String url) {
+        if (url == null || !URL_ENREGISTREE.matcher(url).matches()) {
+            return null;
+        }
+        return decliner(url, "c_pad,b_white,w_1200,h_1200,f_jpg,q_auto", "jpg");
+    }
+
     static String decliner(String url, String transformation, String extension) {
         if (url == null) {
             return null;

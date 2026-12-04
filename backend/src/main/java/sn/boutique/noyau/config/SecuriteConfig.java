@@ -119,6 +119,8 @@ public class SecuriteConfig {
                         .requestMatchers("/api/**", "/error").permitAll()
                         // Référencement (ADR 0007) : lus par les moteurs de recherche
                         .requestMatchers("/robots.txt", "/sitemap.xml", "/sitemap-*.xml").permitAll()
+                        // Flux produits lus par Merchant Center et Meta (ADR 0011) : 404 tant que FLUX_ACTIFS est faux
+                        .requestMatchers("/flux/google-merchant.xml", "/flux/meta-catalogue.xml").permitAll()
                         .requestMatchers("/actuator/health/**").permitAll()
                         .requestMatchers(ROUTES_DOCUMENTATION).permitAll()
                         .anyRequest().denyAll())

@@ -36,5 +36,7 @@ class ReferencementControleurTest {
     @Test
     void horsProductionRobotsTxtInterditToutLeSite() {
         assertThat(controleur(false).robots().getBody()).isEqualTo("User-agent: *\nDisallow: /\n");
+        // Les flux ne sont jamais bloqués en production : Merchant Center doit pouvoir les lire (ADR 0011)
+        assertThat(controleur(true).robots().getBody()).doesNotContain("/flux");
     }
 }

@@ -84,7 +84,7 @@
       "parent": null,
       "position": 0,
       "image": "portable",
-      "categorieGoogle": "Électronique > Ordinateurs",
+      "categorieGoogle": "278",
       "description": "PC portables, PC gaming et PC de bureau, neufs et reconditionnés, garantis.",
       "caracteristiques": []
     },
@@ -94,7 +94,7 @@
       "parent": "ordinateurs",
       "position": 1,
       "image": "portable",
-      "categorieGoogle": "Électronique > Ordinateurs > Ordinateurs portables",
+      "categorieGoogle": "328",
       "description": "PC portables pour les études, le bureau et la création, de 13 à 16 pouces.",
       "caracteristiques": [
         {
@@ -203,7 +203,7 @@
       "parent": "ordinateurs",
       "position": 2,
       "image": "portable-gaming",
-      "categorieGoogle": "Électronique > Ordinateurs > Ordinateurs portables",
+      "categorieGoogle": "328",
       "description": "PC portables équipés de cartes graphiques RTX, écrans 144 Hz et plus.",
       "caracteristiques": [
         {
@@ -312,7 +312,7 @@
       "parent": "ordinateurs",
       "position": 3,
       "image": "pc-bureau",
-      "categorieGoogle": "Électronique > Ordinateurs > Ordinateurs de bureau",
+      "categorieGoogle": "325",
       "description": "Tours et mini-PC pour le bureau, la caisse et la maison.",
       "caracteristiques": [
         {
@@ -385,7 +385,7 @@
       "parent": null,
       "position": 4,
       "image": "processeur",
-      "categorieGoogle": "Électronique > Composants électroniques",
+      "categorieGoogle": "285",
       "description": "Processeurs, cartes graphiques, mémoire et stockage pour monter ou améliorer un PC.",
       "caracteristiques": []
     },
@@ -395,7 +395,7 @@
       "parent": "composants",
       "position": 5,
       "image": "processeur",
-      "categorieGoogle": "Électronique > Composants électroniques",
+      "categorieGoogle": "292",
       "description": "Processeurs AMD Ryzen et Intel Core, en boîte.",
       "caracteristiques": [
         {
@@ -459,7 +459,7 @@
       "parent": "composants",
       "position": 6,
       "image": "carte-graphique",
-      "categorieGoogle": "Électronique > Composants électroniques",
+      "categorieGoogle": "297",
       "description": "Cartes graphiques NVIDIA GeForce et AMD Radeon pour le jeu et la création.",
       "caracteristiques": [
         {
@@ -503,7 +503,7 @@
       "parent": "composants",
       "position": 7,
       "image": "memoire",
-      "categorieGoogle": "Électronique > Composants électroniques",
+      "categorieGoogle": "1733",
       "description": "Barrettes DDR4 et DDR5 pour PC de bureau et portables.",
       "caracteristiques": [
         {
@@ -558,7 +558,7 @@
       "parent": "composants",
       "position": 8,
       "image": "ssd",
-      "categorieGoogle": "Électronique > Composants électroniques",
+      "categorieGoogle": "380",
       "description": "SSD NVMe et SATA pour accélérer un PC ou augmenter sa capacité.",
       "caracteristiques": [
         {
@@ -602,7 +602,7 @@
       "parent": null,
       "position": 9,
       "image": "ecran",
-      "categorieGoogle": "Électronique > Vidéo > Moniteurs d'ordinateur",
+      "categorieGoogle": "305",
       "description": "Écrans bureautiques et gaming, de 24 à 27 pouces.",
       "caracteristiques": [
         {
@@ -657,7 +657,7 @@
       "parent": null,
       "position": 10,
       "image": "clavier-souris",
-      "categorieGoogle": "Électronique > Accessoires d'ordinateurs",
+      "categorieGoogle": "279",
       "description": "Claviers, souris et casques.",
       "caracteristiques": []
     },
@@ -667,7 +667,7 @@
       "parent": "peripheriques",
       "position": 11,
       "image": "clavier-souris",
-      "categorieGoogle": "Électronique > Accessoires d'ordinateurs",
+      "categorieGoogle": "1928",
       "description": "Claviers AZERTY, souris bureautiques et gaming, ensembles sans fil.",
       "caracteristiques": [
         {
@@ -700,7 +700,7 @@
       "parent": "peripheriques",
       "position": 12,
       "image": "casque",
-      "categorieGoogle": "Électronique > Audio",
+      "categorieGoogle": "505771",
       "description": "Casques gaming et micro-casques pour les visioconférences.",
       "caracteristiques": [
         {
@@ -733,7 +733,7 @@
       "parent": null,
       "position": 13,
       "image": "routeur",
-      "categorieGoogle": "Électronique > Réseau",
+      "categorieGoogle": "342",
       "description": "Routeurs Wi-Fi et systèmes maillés pour la maison et le bureau.",
       "caracteristiques": [
         {
@@ -766,7 +766,7 @@
       "parent": null,
       "position": 14,
       "image": "onduleur",
-      "categorieGoogle": "Électronique > Alimentation",
+      "categorieGoogle": "1348",
       "description": "Onduleurs pour protéger PC, box et caisses enregistreuses des coupures et des surtensions.",
       "caracteristiques": [
         {
@@ -821,7 +821,7 @@
       "parent": null,
       "position": 15,
       "image": "accessoire",
-      "categorieGoogle": "Électronique > Accessoires d'ordinateurs",
+      "categorieGoogle": "279",
       "description": "Sacoches, hubs USB-C et petits accessoires.",
       "caracteristiques": [
         {

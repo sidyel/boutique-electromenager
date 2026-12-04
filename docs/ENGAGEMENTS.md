@@ -296,6 +296,18 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   surveiller le journal des conversions.
 - [ ] En production, renseigner `EMAIL_ALERTES` : sans lui, l'alerte reste dans les journaux.
 
+### Phase 7d — flux produits (fait)
+
+- [x] `/flux/google-merchant.xml` et `/flux/meta-catalogue.xml` : une ligne par variante active (`id` = SKU), prix et
+  prix promotionnel, images Cloudinary carrées, exclusions, gzip et ETag, régénération horaire, `noindex`, actifs
+  seulement avec `FLUX_ACTIFS=true`. — *ADR 0011*
+- [ ] **Vérifier dans Merchant Center que le Sénégal et le XOF sont proposés** avant de compter sur Google Shopping.
+  — *ADR 0011*
+- [ ] En production : `FLUX_ACTIFS=true`, déclarer les deux adresses dans Merchant Center et le catalogue Meta,
+  corriger les avertissements des régies, régler la livraison dans les comptes. — *ADR 0011*
+- [ ] Avant la mise en ligne du catalogue réel : numéro de catégorie Google sur chaque catégorie, GTIN ou MPN sur les
+  fiches ; décider d'un GTIN par variante. — *ADR 0011*
+
 ## Phase 8 — avis
 
 - [ ] Avis réservés aux clients ayant une commande LIVRÉE contenant le produit (`achatVerifie = true`) si

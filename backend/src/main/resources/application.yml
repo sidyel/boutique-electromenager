@@ -121,6 +121,9 @@ boutique:
   # Indexation par les moteurs de recherche : true UNIQUEMENT en production (ADR 0007). Sinon robots.txt
   # interdit tout et chaque page porte « noindex » (préproduction, démonstration, développement).
   indexation-autorisee: ${INDEXATION_AUTORISEE:false}
+  # Flux produits Google Merchant et Meta : faux par défaut, jamais de données de démonstration publiées (ADR 0011)
+  flux:
+    actifs: ${FLUX_ACTIFS:false}
   # Sections de produits de l'accueil (GET /api/accueil)
   accueil:
     produits-par-section: 12

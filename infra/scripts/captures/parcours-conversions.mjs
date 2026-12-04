@@ -79,7 +79,7 @@ async function controles(largeur, nom, zone) {
   ok(petits.length === 0, `${largeur} px — ${nom} : zones tactiles ≥ 44 px ${petits.join(', ')}`);
 }
 
-// 1. Réglage du nom de la conversion
+// 1. Réglage du nom de la conversion (avec la devise et le délai d'alerte)
 await aller('/admin/parametres');
 const champ = page.getByLabel(/nom de la conversion importée/);
 await page.locator('.menu button', { hasText: /suivi/i }).click();
@@ -101,7 +101,18 @@ for (const [l, h] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]) {
   await section.screenshot({ path: `${SORTIE}/reglages-suivi-${l}.png` });
 }
 
-// 2. Écran des conversions et export
+// 2. Compteur du tableau de bord
+await aller('/admin');
+const compteur = page.locator('[data-code="CONVERSIONS_EN_ECHEC"]');
+await compteur.waitFor({ timeout: 15000 });
+for (const [l, h] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]) {
+  await page.setViewportSize({ width: l, height: h });
+  await page.waitForTimeout(300);
+  await controles(l, 'tableau de bord', page.locator('bi-tableau-de-bord .compteurs'));
+  await page.locator('bi-tableau-de-bord .compteurs').screenshot({ path: `${SORTIE}/tableau-de-bord-${l}.png` });
+}
+
+// 3. Écran des conversions et export
 await aller('/admin/conversions');
 await page.getByRole('heading', { name: 'Conversions publicitaires' }).waitFor({ timeout: 15000 });
 for (const [l, h] of [[360, 780], [390, 844], [768, 1024], [1440, 900]]) {
