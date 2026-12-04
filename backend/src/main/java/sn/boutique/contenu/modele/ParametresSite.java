@@ -22,6 +22,7 @@ import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 import org.springframework.data.annotation.LastModifiedDate;
 import org.springframework.data.jpa.domain.support.AuditingEntityListener;
+import sn.boutique.marketing.modele.DevisePublicite;
 import sn.boutique.noyau.telephone.TelephoneSenegal;
 
 /**
@@ -129,6 +130,20 @@ public class ParametresSite {
     /** Nom de l'action de conversion Google Ads importée hors ligne (ventes à la livraison). */
     @Column(length = 100)
     private String nomConversionHorsLigne;
+
+    /** Devise des valeurs envoyées à Meta (pixel et API Conversions) : XOF, ou EUR en secours. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    private DevisePublicite deviseMeta = DevisePublicite.XOF;
+
+    /** Devise des valeurs envoyées à Google (dataLayer et fichier d'import) : XOF, ou EUR en secours. */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 3)
+    private DevisePublicite deviseGoogle = DevisePublicite.XOF;
+
+    /** Conversions en échec depuis plus longtemps : e-mail d'alerte, au plus un par période de cette durée. */
+    @Column(nullable = false)
+    private int delaiAlerteConversionsHeures = 6;
 
     @Column(length = 100)
     private String codeVerificationGoogle;

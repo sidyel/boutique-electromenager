@@ -16,6 +16,7 @@ import sn.boutique.contenu.modele.BoutonPrincipalFiche;
 import sn.boutique.contenu.modele.ElementConfiance;
 import sn.boutique.contenu.modele.FraisRetour;
 import sn.boutique.contenu.modele.HoraireOuverture;
+import sn.boutique.marketing.modele.DevisePublicite;
 
 /**
  * Paramètres du site tels que les voit l'écran d'administration, rangés par section. Chaque section sert aussi de
@@ -95,7 +96,10 @@ public record ParametresSiteAdmin(
                                Integer seuilParDefaut) {
     }
 
-    /** Suivi publicitaire : identifiants publics et nom de la conversion Google Ads importée hors ligne. */
+    /**
+     * Suivi publicitaire : identifiants publics, nom de la conversion Google Ads importée hors ligne, devise des envois
+     * et délai d'alerte des conversions en échec. Devise ou délai absents : valeur actuelle conservée.
+     */
     public record Suivi(
             @Pattern(regexp = "^$|^GTM-[A-Z0-9]{4,12}$", message = "Format attendu : GTM-XXXXXXX") String idGoogleTagManager,
             @Pattern(regexp = "^$|^G-[A-Z0-9]{4,15}$", message = "Format attendu : G-XXXXXXXXXX") String idGa4,
@@ -104,7 +108,10 @@ public record ParametresSiteAdmin(
             @Pattern(regexp = "^$|^[0-9]{10,20}$", message = "Le pixel Meta est un nombre de 10 à 20 chiffres") String idPixelMeta,
             @Size(max = 100) @Pattern(regexp = "^[A-Za-z0-9_=-]*$", message = "Caractères autorisés : lettres, chiffres, - _ =") String codeVerificationGoogle,
             @Size(max = 100) @Pattern(regexp = "^[A-Za-z0-9_=-]*$", message = "Caractères autorisés : lettres, chiffres, - _ =") String codeVerificationMeta,
-            @Size(max = 100) @Pattern(regexp = "^$|^[^=+@\\-\\r\\n][^\\r\\n]*$", message = "Le nom ne doit pas commencer par = + - ou @") String nomConversionHorsLigne) {
+            @Size(max = 100) @Pattern(regexp = "^$|^[^=+@\\-\\r\\n][^\\r\\n]*$", message = "Le nom ne doit pas commencer par = + - ou @") String nomConversionHorsLigne,
+            DevisePublicite deviseMeta,
+            DevisePublicite deviseGoogle,
+            @Min(1) @Max(168) Integer delaiAlerteConversionsHeures) {
     }
 
     /** Moyens de paiement réellement proposés aux clients en ce moment. */

@@ -290,8 +290,11 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 - [ ] Créer dans Google Ads l'action « importation depuis des clics », saisir son nom exact dans les paramètres,
   vérifier que l'import par fichier (qualifié d'« hérité » par Google) est proposé, et passer par « Aperçu ».
   Sinon : Data Manager.
-- [ ] Après une longue interruption (> 7 jours), les ventes non envoyées à Meta sont perdues : surveiller le
-  journal des conversions (échecs, abandons).
+- [x] Devise de secours (XOF par défaut, EUR à parité fixe) réglable par régie ; alerte par e-mail et compteur au
+  tableau de bord quand des conversions restent en échec. — *décision (validation 7c)*
+- [ ] Après une longue interruption (> 7 jours), les ventes non envoyées à Meta sont perdues : traiter l'alerte et
+  surveiller le journal des conversions.
+- [ ] En production, renseigner `EMAIL_ALERTES` : sans lui, l'alerte reste dans les journaux.
 
 ## Phase 8 — avis
 

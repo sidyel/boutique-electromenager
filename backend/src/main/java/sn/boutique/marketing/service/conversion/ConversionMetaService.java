@@ -26,6 +26,7 @@ import sn.boutique.commande.modele.LigneCommande;
 import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
+import sn.boutique.marketing.modele.DevisePublicite;
 import sn.boutique.marketing.service.HachageConversion;
 import sn.boutique.noyau.config.ProprietesBoutique;
 
@@ -237,14 +238,14 @@ public class ConversionMetaService {
         if (quand.isBefore(horloge.instant().minus(AGE_MAXIMAL))) {
             return abandon("Événement de plus de 7 jours : Meta le refuserait");
         }
-        return new Preparation(idPixel, evenement(commande, quand), quand, null);
+        return new Preparation(idPixel, evenement(commande, quand, parametres.lire().getDeviseMeta()), quand, null);
     }
 
     private static Preparation abandon(String motif) {
         return new Preparation(null, null, null, motif);
     }
 
-    Map<String, Object> evenement(Commande commande, Instant quand) {
+    Map<String, Object> evenement(Commande commande, Instant quand, DevisePublicite devise) {
         AttributionMarketing attribution = commande.getAttribution();
         Map<String, Object> donneesClient = new LinkedHashMap<>();
         empreinte(donneesClient, "em", HachageConversion.emailMeta(commande.getEmailClient()));
@@ -269,11 +270,12 @@ public class ConversionMetaService {
         List<Map<String, Object>> contenus = new ArrayList<>();
         for (LigneCommande ligne : commande.getLignes()) {
             skus.add(ligne.getSku());
-            contenus.add(Map.of("id", ligne.getSku(), "quantity", ligne.getQuantite(), "item_price", ligne.getPrixUnitaire()));
+            contenus.add(Map.of("id", ligne.getSku(), "quantity", ligne.getQuantite(),
+                    "item_price", devise.convertir(ligne.getPrixUnitaire())));
         }
         Map<String, Object> donnees = new LinkedHashMap<>();
-        donnees.put("currency", "XOF");
-        donnees.put("value", commande.getTotal());
+        donnees.put("currency", devise.name());
+        donnees.put("value", devise.convertir(commande.getTotal()));
         donnees.put("order_id", commande.getNumero());
         donnees.put("content_type", "product");
         donnees.put("content_ids", skus);

@@ -96,6 +96,7 @@ public class TableauDeBordService {
             actions.add(ecarts());
             actions.add(remboursementsEnLigne(maintenant));
             actions.add(remboursementsEnMainPropre(maintenant));
+            actions.add(conversionsEnEchec(maintenant));
         }
         if (RELATION_CLIENT.contains(role)) {
             actions.add(sav(maintenant));
@@ -138,6 +139,26 @@ public class TableauDeBordService {
                 """).query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("somme"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("REMBOURSEMENTS_EN_MAIN_PROPRE", "Remboursements en main propre à remettre", l[0], l[0] == 0 ? null : l[1],
                 l[0] == 0 ? null : l[2], null, null, "/admin/remises");
+    }
+
+    /**
+     * Conversions publicitaires qui ne partent pas : en échec, en attente depuis plus que le délai d'alerte, ou
+     * abandonnées après essai depuis moins de 7 jours.
+     */
+    private Action conversionsEnEchec(Instant maintenant) {
+        long[] l = jdbc.sql("""
+                select count(*) as n, count(*) filter (where j.statut = 'ABANDONNEE') as abandonnees,
+                       min(j.date_creation) as plus_ancien
+                  from journal_conversion j, parametres_site p
+                 where p.id = 1
+                   and (j.statut = 'ECHOUEE'
+                        or (j.statut = 'EN_ATTENTE' and j.date_creation <= :maintenant - make_interval(hours => p.delai_alerte_conversions_heures))
+                        or (j.statut = 'ABANDONNEE' and j.nombre_tentatives > 0 and j.date_creation > :maintenant - interval '7 days'))
+                """)
+                .param("maintenant", java.time.OffsetDateTime.ofInstant(maintenant, ZoneOffset.UTC))
+                .query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("abandonnees"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
+        return new Action("CONVERSIONS_EN_ECHEC", "Conversions publicitaires en échec", l[0], null,
+                l[0] == 0 || l[2] < 0 ? null : l[2], l[1], "abandonnée(s)", "/admin/conversions");
     }
 
     private Action sav(Instant maintenant) {

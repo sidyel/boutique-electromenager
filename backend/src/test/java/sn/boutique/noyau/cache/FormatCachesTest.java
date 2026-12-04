@@ -39,7 +39,8 @@ class FormatCachesTest {
     private static final Map<Integer, String> EMPREINTES = Map.of(
             1, "a4b151be420ae3da8ab09cdc",
             2, "ae2f573e434a4589ab239b60",
-            3, "76add00af2bd0288e0c4f967");
+            3, "76add00af2bd0288e0c4f967",
+            4, "0cfb7a5223808c5c2981aacc");
 
     @Test
     void laVersionDuFormatSuitLaFormeDesDtoMisEnCache() {

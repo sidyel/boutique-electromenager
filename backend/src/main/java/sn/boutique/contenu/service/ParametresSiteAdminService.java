@@ -39,6 +39,8 @@ import sn.boutique.contenu.modele.ElementConfiance;
 import sn.boutique.contenu.modele.HoraireOuverture;
 import sn.boutique.contenu.modele.ParametresSite;
 import sn.boutique.contenu.modele.RegimeTva;
+import sn.boutique.marketing.modele.DevisePublicite;
+import sn.boutique.marketing.service.conversion.RelanceConversions;
 import sn.boutique.noyau.config.ProprietesBoutique;
 import sn.boutique.noyau.erreur.AvertissementRequisException;
 import sn.boutique.noyau.erreur.ConflitException;
@@ -67,6 +69,7 @@ public class ParametresSiteAdminService {
     private final ProprietesBoutique proprietesBoutique;
     private final ApplicationEventPublisher evenements;
     private final JournalAdministration journal;
+    private final RelanceConversions relanceConversions;
 
     @Transactional(readOnly = true)
     public ParametresSiteAdmin lire() {
@@ -208,7 +211,8 @@ public class ParametresSiteAdminService {
     /** Identifiants publics : le format est validé (Bean Validation), ils sont stockés mais pas encore utilisés (phase 7). */
     @Transactional
     public ParametresSiteAdmin modifierSuivi(long version, Suivi s) {
-        return appliquer("suivi", version, true, ParametresSiteAdmin::suivi, p -> {
+        DevisePublicite avant = depot.lire().getDeviseMeta();
+        ParametresSiteAdmin resultat = appliquer("suivi", version, true, ParametresSiteAdmin::suivi, p -> {
             p.setIdGoogleTagManager(nettoyer(s.idGoogleTagManager()));
             p.setIdGa4(nettoyer(s.idGa4()));
             p.setIdGoogleAds(nettoyer(s.idGoogleAds()));
@@ -217,7 +221,21 @@ public class ParametresSiteAdminService {
             p.setCodeVerificationGoogle(nettoyer(s.codeVerificationGoogle()));
             p.setCodeVerificationMeta(nettoyer(s.codeVerificationMeta()));
             p.setNomConversionHorsLigne(nettoyer(s.nomConversionHorsLigne()));
+            if (s.deviseMeta() != null) {
+                p.setDeviseMeta(s.deviseMeta());
+            }
+            if (s.deviseGoogle() != null) {
+                p.setDeviseGoogle(s.deviseGoogle());
+            }
+            if (s.delaiAlerteConversionsHeures() != null) {
+                p.setDelaiAlerteConversionsHeures(s.delaiAlerteConversionsHeures());
+            }
         }, Map.of());
+        if (resultat.suivi().deviseMeta() != avant) {
+            // La devise de secours sert aussi aux ventes que Meta a refusées avec l'ancienne
+            relanceConversions.relancerAbandonnees();
+        }
+        return resultat;
     }
 
     // ---------------------------------------------------------------------------------------------------------
@@ -352,7 +370,8 @@ public class ParametresSiteAdminService {
                         p.getSeuilMeilleuresVentes(), proprietesAccueil.seuilMeilleuresVentes()),
                 new Suivi(p.getIdGoogleTagManager(), p.getIdGa4(), p.getIdGoogleAds(), p.getLibelleConversionAchat(),
                         p.getIdPixelMeta(), p.getCodeVerificationGoogle(), p.getCodeVerificationMeta(),
-                        p.getNomConversionHorsLigne()),
+                        p.getNomConversionHorsLigne(), p.getDeviseMeta(), p.getDeviseGoogle(),
+                        p.getDelaiAlerteConversionsHeures()),
                 modes, preparation(p, modes));
     }
 

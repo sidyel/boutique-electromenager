@@ -20,7 +20,7 @@ function parametres(version: number, surcharge: Partial<ParametresSiteAdmin> = {
     paiementLivraison: { actif: true, montantMax: 500000, maxNonConfirmees: 2, delaiAnnulationHeures: 24, delaiPaiementMobileMinutes: 30 },
     promesses: { messageBarreSuperieure: null, elementsConfiance: [] },
     ficheProduit: { boutonPrincipal: 'PANIER', quantiteMaxParLigne: 5, avisReservesAuxAcheteurs: true, seuilMeilleuresVentes: null, seuilParDefaut: 8 },
-    suivi: { idGoogleTagManager: null, idGa4: null, idGoogleAds: null, libelleConversionAchat: null, idPixelMeta: null, codeVerificationGoogle: null, codeVerificationMeta: null, nomConversionHorsLigne: null },
+    suivi: { idGoogleTagManager: null, idGa4: null, idGoogleAds: null, libelleConversionAchat: null, idPixelMeta: null, codeVerificationGoogle: null, codeVerificationMeta: null, nomConversionHorsLigne: null, deviseMeta: 'XOF', deviseGoogle: 'XOF', delaiAlerteConversionsHeures: 6 },
     modesPaiement: { mobileMoney: false, carte: false, livraison: true },
     preparation: [
       { code: 'MENTIONS_LEGALES', section: 'facturation', gravite: 'BLOQUANT', message: 'Mentions légales des factures incomplètes : NINEA' },

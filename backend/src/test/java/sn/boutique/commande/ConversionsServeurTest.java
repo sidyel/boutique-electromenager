@@ -5,12 +5,17 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockingDetails;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.math.BigDecimal;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -22,16 +27,20 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.ResultActions;
 import sn.boutique.commande.paiement.ConfirmationPaiementService;
 import sn.boutique.compte.modele.Role;
+import sn.boutique.noyau.alerte.AlerteAdminService;
 import sn.boutique.marketing.service.HachageConversion;
+import sn.boutique.marketing.service.conversion.AlerteConversionsService;
 import sn.boutique.marketing.service.conversion.ClientApiConversionsMeta;
 import sn.boutique.marketing.service.conversion.ConversionMetaService;
 import sn.boutique.marketing.service.conversion.ExportConversionsGoogleService;
@@ -51,14 +60,19 @@ class ConversionsServeurTest extends CommandeTestBase {
     ExportConversionsGoogleService export;
     @Autowired
     ConfirmationPaiementService confirmation;
+    @Autowired
+    AlerteConversionsService alerte;
     @MockitoBean
     ClientApiConversionsMeta client;
+    @MockitoBean
+    AlerteAdminService alertes;
 
     private final List<String> numeros = new ArrayList<>();
 
     @BeforeEach
     void configurer() {
         jdbc.sql("delete from journal_conversion").update();
+        jdbc.sql("delete from etat_alerte").update();
         jdbc.sql("update commande set consentement_publicitaire = false").update();
         jdbc.sql("update parametres_site set id_pixel_meta = :p, nom_conversion_hors_ligne = 'Achat à la livraison' where id = 1")
                 .param("p", PIXEL).update();
@@ -68,6 +82,7 @@ class ConversionsServeurTest extends CommandeTestBase {
     @AfterEach
     void nettoyer() {
         jdbc.sql("delete from journal_conversion").update();
+        jdbc.sql("delete from etat_alerte").update();
         jdbc.sql("update commande set consentement_publicitaire = false").update();
         jdbc.sql("update parametres_site set nom_conversion_hors_ligne = null where id = 1").update();
     }
@@ -225,6 +240,114 @@ class ConversionsServeurTest extends CommandeTestBase {
 
         assertThat(etat(numero)).isEqualTo("ABANDONNEE");
         assertThat(envois()).isEmpty();
+    }
+
+    // ------------------------------------------------------------------ devise de secours
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void deviseDeSecours_lesMontantsPartentConvertisEnEurosAuCentime() throws Exception {
+        String numero = commander("A_LA_LIVRAISON");
+        livrer(numero);
+        jdbc.sql("update parametres_site set devise_meta = 'EUR', devise_google = 'EUR' where id = 1").update();
+        conversions.inscrireDues();
+        conversions.envoyerDues();
+
+        Map<String, Object> achat = (Map<String, Object>) envois().getFirst().get("custom_data");
+        // 12 000 / 655,957 = 18,2939… ; 10 000 / 655,957 = 15,2449…
+        assertThat(achat).containsEntry("currency", "EUR").containsEntry("value", new BigDecimal("18.29"));
+        assertThat(((List<Map<String, Object>>) achat.get("contents")).getFirst())
+                .containsEntry("item_price", new BigDecimal("15.24"));
+
+        LocalDate jour = LocalDate.ofInstant(horloge.instant(), ZoneId.of("Africa/Dakar"));
+        assertThat(new String(export.exporter(jour.minusDays(1), jour).octets(), java.nio.charset.StandardCharsets.UTF_8))
+                .contains(",18.29,EUR," + numero + ",");
+    }
+
+    @Test
+    void changerLaDeviseDeMetaRemetEnFileLesVentesRefusees() throws Exception {
+        String numero = commander("MOBILE_MONEY");
+        payer(numero);
+        conversions.inscrireDues();
+        repondre(false, false);
+        conversions.envoyerDues();
+        assertThat(etat(numero)).isEqualTo("ABANDONNEE");
+
+        String admin = acces(utilisateur(Role.ADMIN));
+        long version = jdbc.sql("select version from parametres_site where id = 1").query(Long.class).single();
+        mockMvc.perform(put("/api/admin/parametres/site/suivi?version=" + version).header(HttpHeaders.AUTHORIZATION, admin)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"idPixelMeta\":\"" + PIXEL + "\",\"deviseMeta\":\"EUR\"}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.suivi.deviseMeta").value("EUR"))
+                .andExpect(jsonPath("$.suivi.deviseGoogle").value("XOF"))
+                .andExpect(jsonPath("$.suivi.delaiAlerteConversionsHeures").value(6));
+
+        assertThat(etat(numero)).isEqualTo("EN_ATTENTE");
+        repondre(true, true);
+        assertThat(conversions.envoyerDues()).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ alerte
+
+    @Test
+    void alerteApresLeDelaiAuPlusUneFoisParPeriodeAvecLeNombreEtLePlusAncien() throws Exception {
+        String premiere = commander("MOBILE_MONEY");
+        payer(premiere);
+        conversions.inscrireDues();
+        horloge.avancer(Duration.ofMinutes(10));
+        String seconde = commander("MOBILE_MONEY");
+        payer(seconde);
+        conversions.inscrireDues();
+        repondre(false, true);
+        conversions.envoyerDues();
+
+        horloge.avancer(Duration.ofHours(5));
+        alerte.verifier();
+        verify(alertes, never()).signaler(anyString(), anyString());
+        assertThat(compteurDuTableauDeBord()).isEqualTo(2);
+
+        horloge.avancer(Duration.ofHours(1));
+        alerte.verifier();
+        alerte.verifier();
+        horloge.avancer(Duration.ofHours(5));
+        alerte.verifier();
+        ArgumentCaptor<String> detail = ArgumentCaptor.forClass(String.class);
+        verify(alertes, times(1)).signaler(anyString(), detail.capture());
+        assertThat(detail.getValue()).contains("2 envoi(s) en attente", "commande " + premiere).doesNotContain("awa@exemple.sn");
+
+        horloge.avancer(Duration.ofHours(1));
+        alerte.verifier();
+        verify(alertes, times(2)).signaler(anyString(), anyString());
+    }
+
+    @Test
+    void uneVenteAbandonneeNestSignaleeQuUneFoisEtUnEnvoiReussiNeDeclencheRien() throws Exception {
+        String numero = commander("MOBILE_MONEY");
+        payer(numero);
+        conversions.inscrireDues();
+        repondre(false, false);
+        conversions.envoyerDues();
+        horloge.avancer(Duration.ofHours(7));
+        alerte.verifier();
+        horloge.avancer(Duration.ofHours(7));
+        alerte.verifier();
+        verify(alertes, times(1)).signaler(anyString(), anyString());
+
+        jdbc.sql("update journal_conversion set statut = 'ENVOYEE'").update();
+        horloge.avancer(Duration.ofHours(7));
+        alerte.verifier();
+        verify(alertes, times(1)).signaler(anyString(), anyString());
+        assertThat(compteurDuTableauDeBord()).isZero();
+    }
+
+    private long compteurDuTableauDeBord() throws Exception {
+        for (var action : corps(mockMvc.perform(get("/api/admin/tableau-de-bord/actions")
+                .header(HttpHeaders.AUTHORIZATION, acces(utilisateur(Role.ADMIN)))).andExpect(status().isOk())).get("actions")) {
+            if (action.get("code").asString().equals("CONVERSIONS_EN_ECHEC")) {
+                return action.get("nombre").asLong();
+            }
+        }
+        throw new AssertionError("compteur absent");
     }
 
     // ------------------------------------------------------------------ Google Ads

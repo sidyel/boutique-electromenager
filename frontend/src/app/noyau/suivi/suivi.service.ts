@@ -2,7 +2,7 @@ import { DOCUMENT } from '@angular/common';
 import { Injectable, Injector, effect, inject, signal, untracked } from '@angular/core';
 import { NavigationEnd, Router } from '@angular/router';
 
-import { ModeLivraison, ModePaiement, ProduitResume } from '../api/modeles';
+import { DeviseSuivi, ModeLivraison, ModePaiement, ParametresPublics, ProduitResume } from '../api/modeles';
 import { ChoixConsentement, ConsentementService } from '../consentement/consentement.service';
 import { ParametresSiteService } from '../donnees/parametres-site.service';
 import { quandInactif } from '../inactivite';
@@ -19,6 +19,8 @@ import {
   chargeMeta,
   chargerScript,
   consentModePour,
+  convertirChargeMeta,
+  convertirEcommerce,
   itemGa4,
   nouvelId,
   preparerDataLayer,
@@ -72,8 +74,8 @@ export interface OptionsCommandeSuivie {
  * Point d'entrée UNIQUE du suivi publicitaire (CLAUDE.md, « Règles de suivi publicitaire »).
  * Aucun composant n'appelle gtag ou fbq directement.
  *
- * - **Google** : événements au format e-commerce GA4 dans `dataLayer` (`currency: "XOF"`, `item_id` = SKU de la
- *   variante). Google Tag Manager, chargé depuis l'identifiant de `ParametresSite`, les lit.
+ * - **Google** : événements au format e-commerce GA4 dans `dataLayer` (`currency: "XOF"`, ou euros si la devise de
+ *   secours est réglée ; `item_id` = SKU de la variante). Google Tag Manager, chargé depuis l'identifiant de `ParametresSite`, les lit.
  * - **Meta** : pixel chargé par l'application (pas par GTM), `eventID` sur chaque événement ; `Purchase` partage
  *   `achat-{numero}` avec l'API Conversions du serveur (dédoublonnage).
  * - **Consentement** : pour Google, « tout refusé » est poussé dès la création du service (Consent Mode v2), puis
@@ -100,6 +102,11 @@ export class SuiviService {
   /** Produits vus dans les listes et fiches : complètent nom, marque et catégorie des ajouts au panier. */
   private readonly connus = new Map<string, ArticleSuivi>();
   private idGtm: string | null = null;
+  /** Devises des montants envoyés (réglage de l'administration). */
+  private deviseGoogle: DeviseSuivi = DEVISE;
+  private deviseMeta: DeviseSuivi = DEVISE;
+  /** Objets `ecommerce` poussés avant la lecture de la devise : convertis avant que GTM les lise. */
+  private readonly aConvertir: Record<string, unknown>[] = [];
   /** Identifiant du pixel ; null : pas lu encore ou pas configuré (voir `configure`). */
   private idPixel: string | null = null;
   private pixelInitialise = false;
@@ -126,7 +133,7 @@ export class SuiviService {
       const parametres = this.injecteur.get(ParametresSiteService).parametres();
       if (!parametres) return;
       untracked(() => {
-        if (!this.configure()) this.configurer(parametres.suivi?.idGoogleTagManager, parametres.suivi?.idPixelMeta);
+        if (!this.configure()) this.configurer(parametres.suivi);
         this.chargerScripts();
       });
     });
@@ -178,10 +185,15 @@ export class SuiviService {
 
   // ------------------------------------------------------------------ configuration et chargement
 
-  private configurer(idGtm: string | null | undefined, idPixel: string | null | undefined): void {
+  private configurer(reglages: ParametresPublics['suivi']): void {
     this.configure.set(true);
+    this.deviseGoogle = reglages?.deviseGoogle ?? DEVISE;
+    this.deviseMeta = reglages?.deviseMeta ?? DEVISE;
+    this.aConvertir.splice(0).forEach((e) => convertirEcommerce(e, this.deviseGoogle));
     const fenetre = this.fenetre();
     if (!fenetre) return;
+    const idGtm = reglages?.idGoogleTagManager;
+    const idPixel = reglages?.idPixelMeta;
     if (idGtm && FORMAT_ID_GTM.test(idGtm)) {
       this.idGtm = idGtm;
       // Démarrage de GTM, comme dans l'extrait officiel : poussé avant le chargement du script
@@ -214,7 +226,12 @@ export class SuiviService {
     const fenetre = this.fenetre();
     if (!fenetre) return;
     const dataLayer = preparerDataLayer(fenetre);
-    if ('ecommerce' in donnees) dataLayer.push({ ecommerce: null });
+    if ('ecommerce' in donnees) {
+      dataLayer.push({ ecommerce: null });
+      const ecommerce = donnees['ecommerce'] as Record<string, unknown>;
+      if (this.configure()) convertirEcommerce(ecommerce, this.deviseGoogle);
+      else this.aConvertir.push(ecommerce);
+    }
     dataLayer.push({ event: evenement, event_id: idEvenement, ...donnees });
   }
 
@@ -225,7 +242,9 @@ export class SuiviService {
   private meta(evenement: string, donnees: Record<string, unknown>, idEvenement = nouvelId()): void {
     const fenetre = this.fenetre();
     if (!fenetre || !this.consentement.publicite() || (this.configure() && !this.idPixel)) return;
-    const envoyer = (): void => (fenetre.fbq as FbqFile)('track', evenement, donnees, { eventID: idEvenement });
+    // La devise est lue au moment de l'envoi : un événement en attente part dans la bonne devise
+    const envoyer = (): void =>
+      (fenetre.fbq as FbqFile)('track', evenement, convertirChargeMeta(donnees, this.deviseMeta), { eventID: idEvenement });
     if (this.configure()) {
       this.initialiserPixel(fenetre);
       envoyer();

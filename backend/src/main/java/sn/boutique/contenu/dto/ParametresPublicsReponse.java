@@ -10,6 +10,7 @@ import sn.boutique.contenu.modele.FraisRetour;
 import sn.boutique.contenu.modele.HoraireOuverture;
 import sn.boutique.contenu.modele.ParametresSite;
 import sn.boutique.contenu.modele.RegimeTva;
+import sn.boutique.marketing.modele.DevisePublicite;
 import sn.boutique.media.TransformationsImages;
 
 /** Paramètres du site lisibles par tous : identité, contact, identifiants publics de suivi. */
@@ -85,7 +86,7 @@ public record ParametresPublicsReponse(
 
     /** Identifiants publics des outils de mesure (jamais de secret : voir {@link ParametresSite}). */
     public record Suivi(String idGoogleTagManager, String idGa4, String idGoogleAds, String libelleConversionAchat,
-                        String idPixelMeta) {
+                        String idPixelMeta, DevisePublicite deviseMeta, DevisePublicite deviseGoogle) {
     }
 
     /** Codes de vérification de propriété du site (balises meta). */
@@ -113,7 +114,7 @@ public record ParametresPublicsReponse(
                 // Un élément sans titre est masqué
                 p.getElementsConfiance().stream().filter(ElementConfiance::estAffichable).toList(),
                 new Suivi(p.getIdGoogleTagManager(), p.getIdGa4(), p.getIdGoogleAds(), p.getLibelleConversionAchat(),
-                        p.getIdPixelMeta()),
+                        p.getIdPixelMeta(), p.getDeviseMeta(), p.getDeviseGoogle()),
                 new Verification(p.getCodeVerificationGoogle(), p.getCodeVerificationMeta()),
                 p.isAvisReservesAuxAcheteurs(), p.getBoutonPrincipalFiche(),
                 vide(p.getDelaiLivraison()) ? null : p.getDelaiLivraison().strip(),

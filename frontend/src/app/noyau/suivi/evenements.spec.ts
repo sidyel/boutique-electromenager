@@ -266,3 +266,40 @@ describe('SuiviService : événements e-commerce', () => {
     expect((fbq().find((c) => c[1] === 'CompleteRegistration')![3] as { eventID: string }).eventID).toBe(id);
   });
 });
+
+describe('SuiviService : devise de secours', () => {
+  beforeEach(nettoyer);
+  afterEach(nettoyer);
+
+  it('envoie à Meta et à Google les montants en euros, y compris les événements poussés avant la lecture du réglage', async () => {
+    accorderPublicite();
+    TestBed.resetTestingModule();
+    const parametres = signal<ParametresPublics | undefined>(undefined);
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: PLATFORM_ID, useValue: 'browser' },
+        provideRouter([]),
+        { provide: ParametresSiteService, useValue: { parametres } },
+      ],
+    });
+    const suivi = TestBed.inject(SuiviService);
+    TestBed.tick();
+    suivi.commencerCommande([ARTICLE], 1_300_000);
+    parametres.set({
+      suivi: { idGoogleTagManager: 'GTM-ABC123', idPixelMeta: '1234567890123', deviseMeta: 'EUR', deviseGoogle: 'EUR' },
+    } as ParametresPublics);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    TestBed.tick();
+    suivi.voirPanier([ARTICLE], 1_300_000);
+
+    for (const nom of ['begin_checkout', 'view_cart']) {
+      const ecommerce = dernier(nom)['ecommerce'] as { currency: string; value: number; items: { price: number }[] };
+      expect(ecommerce.currency).toBe('EUR');
+      expect(ecommerce.value).toBe(1981.84);
+      expect(ecommerce.items[0].price).toBe(990.92);
+    }
+    const meta = fbq().find((c) => c[1] === 'InitiateCheckout')![2] as { currency: string; value: number };
+    expect(meta).toMatchObject({ currency: 'EUR', value: 1981.84 });
+  });
+});
+

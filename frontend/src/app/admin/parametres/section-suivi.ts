@@ -23,7 +23,7 @@ const CHAMPS: ChampSuivi[] = [
   { cle: 'nomConversionHorsLigne', libelle: 'Google Ads (nom de la conversion importée : ventes à la livraison)', exemple: 'Achat à la livraison', motif: /^(?![=+@-]).{0,100}$/, format: '100 caractères au plus, sans commencer par = + - ou @' },
 ];
 
-/** Suivi publicitaire : identifiants publics (format validé) et nom de la conversion Google Ads importée. */
+/** Suivi publicitaire : identifiants publics (format validé), conversion Google Ads importée, devise et alerte. */
 @Component({
   selector: 'bi-section-suivi',
   imports: [FormsModule, Bouton],
@@ -41,7 +41,25 @@ const CHAMPS: ChampSuivi[] = [
           @if (invalide(c)) { <span class="pb" role="alert">Format attendu : {{ c.format }}.</span> }
         </label>
       }
-      <div class="adm-actions"><button biBouton type="submit" variante="principal" [chargement]="occupe()" [disabled]="aDesErreurs()">Enregistrer le suivi</button></div>
+      <h3>Devise des montants envoyés</h3>
+      <p class="adm-info">Gardez le franc CFA. L'euro ne sert que si une régie refusait le XOF : les montants sont alors convertis à la parité fixe (1 € = 655,957 XOF), arrondis au centime. La boutique, les factures et les flux produits restent en FCFA.</p>
+      <label class="adm-etiquette">Meta (pixel et API Conversions)
+        <select class="adm-saisie" name="deviseMeta" [(ngModel)]="deviseMeta">
+          <option value="XOF">Franc CFA (XOF)</option>
+          <option value="EUR">Euro (EUR), en secours</option>
+        </select>
+      </label>
+      <label class="adm-etiquette">Google (Analytics, Ads, fichier d'import)
+        <select class="adm-saisie" name="deviseGoogle" [(ngModel)]="deviseGoogle">
+          <option value="XOF">Franc CFA (XOF)</option>
+          <option value="EUR">Euro (EUR), en secours</option>
+        </select>
+      </label>
+      <label class="adm-etiquette">Alerte par e-mail si des conversions sont en échec depuis (heures)
+        <input class="adm-saisie" name="delaiAlerte" type="number" inputmode="numeric" min="1" max="168" required [(ngModel)]="delaiAlerte" />
+        @if (delaiInvalide()) { <span class="pb" role="alert">Un nombre entier de 1 à 168.</span> }
+      </label>
+      <div class="adm-actions"><button biBouton type="submit" variante="principal" [chargement]="occupe()" [disabled]="aDesErreurs() || delaiInvalide()">Enregistrer le suivi</button></div>
     </form>
   `,
 })
@@ -52,10 +70,22 @@ export class SectionSuivi implements OnInit {
 
   protected readonly champs = CHAMPS;
   protected f: Record<string, string> = {};
+  protected deviseMeta: 'XOF' | 'EUR' = 'XOF';
+  protected deviseGoogle: 'XOF' | 'EUR' = 'XOF';
+  protected delaiAlerte: number | null = 6;
 
   ngOnInit(): void {
     const s = this.p().suivi as unknown as Record<string, string | null>;
     this.f = Object.fromEntries(CHAMPS.map((c) => [c.cle, s[c.cle] ?? '']));
+    const suivi = this.p().suivi;
+    this.deviseMeta = suivi.deviseMeta ?? 'XOF';
+    this.deviseGoogle = suivi.deviseGoogle ?? 'XOF';
+    this.delaiAlerte = suivi.delaiAlerteConversionsHeures ?? 6;
+  }
+
+  protected delaiInvalide(): boolean {
+    const d = this.delaiAlerte;
+    return d === null || !Number.isInteger(d) || d < 1 || d > 168;
   }
 
   protected invalide(c: ChampSuivi): boolean {
@@ -68,7 +98,15 @@ export class SectionSuivi implements OnInit {
   }
 
   protected enregistrer(): void {
-    if (this.aDesErreurs()) return;
-    this.sauver.emit({ section: 'suivi', corps: Object.fromEntries(CHAMPS.map((c) => [c.cle, (this.f[c.cle] ?? '').trim()])) });
+    if (this.aDesErreurs() || this.delaiInvalide()) return;
+    this.sauver.emit({
+      section: 'suivi',
+      corps: {
+        ...Object.fromEntries(CHAMPS.map((c) => [c.cle, (this.f[c.cle] ?? '').trim()])),
+        deviseMeta: this.deviseMeta,
+        deviseGoogle: this.deviseGoogle,
+        delaiAlerteConversionsHeures: this.delaiAlerte,
+      },
+    });
   }
 }

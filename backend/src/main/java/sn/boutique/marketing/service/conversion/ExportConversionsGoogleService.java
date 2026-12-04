@@ -15,6 +15,8 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
+import sn.boutique.contenu.modele.ParametresSite;
+import sn.boutique.marketing.modele.DevisePublicite;
 import sn.boutique.noyau.erreur.ParametreInvalideException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 
@@ -54,7 +56,9 @@ public class ExportConversionsGoogleService {
         if (du == null || au == null || au.isBefore(du) || du.plusDays(PERIODE_MAX_JOURS).isBefore(au)) {
             throw new ParametreInvalideException("periode", "Indiquez une période de 92 jours au plus.");
         }
-        String nom = parametres.lire().getNomConversionHorsLigne();
+        ParametresSite reglages = parametres.lire();
+        String nom = reglages.getNomConversionHorsLigne();
+        DevisePublicite devise = reglages.getDeviseGoogle();
         if (nom == null || nom.isBlank()) {
             throw new RegleMetierException("NOM_CONVERSION_MANQUANT", "Indiquez d'abord le nom de la conversion hors ligne dans "
                     + "Paramètres, Suivi publicitaire (exactement comme dans Google Ads).");
@@ -86,7 +90,7 @@ public class ExportConversionsGoogleService {
             csv.append(vente.gclid()).append(',')
                     .append(cellule(nom.strip())).append(',')
                     .append(FORMAT.format(vente.quand().atZoneSameInstant(FUSEAU))).append(',')
-                    .append(vente.total()).append(",XOF,")
+                    .append(devise.convertir(vente.total())).append(',').append(devise.name()).append(',')
                     .append(vente.numero()).append(",Granted,Granted\r\n");
             lignes++;
         }

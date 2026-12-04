@@ -3,6 +3,9 @@
  * Montants : entiers en FCFA.
  */
 
+/** Devise des montants envoyés aux régies publicitaires : XOF, ou EUR en secours. */
+export type DeviseSuivi = 'XOF' | 'EUR';
+
 export interface Lien {
   nom: string;
   slug: string;
@@ -121,7 +124,13 @@ export interface ParametresPublics {
   elementsConfiance: ElementConfiance[];
   verification: { google: string | null; meta: string | null };
   /** Identifiants de suivi saisis dans l'administration ; absents ou null : aucun script de régie n'est chargé. */
-  suivi?: { idGoogleTagManager: string | null; idPixelMeta: string | null } | null;
+  suivi?: {
+    idGoogleTagManager: string | null;
+    idPixelMeta: string | null;
+    /** Devise des montants envoyés à Meta et à Google ; absente (ancien cache) : XOF. */
+    deviseMeta?: DeviseSuivi | null;
+    deviseGoogle?: DeviseSuivi | null;
+  } | null;
   /** Bouton d'achat mis en avant sur la fiche produit ; absent (ancien cache) : PANIER. */
   boutonPrincipalFiche?: BoutonPrincipalFiche | null;
   /** « Livré à Dakar en 24 h, en régions en 2 à 4 jours » ; null : rien n'est affiché. */

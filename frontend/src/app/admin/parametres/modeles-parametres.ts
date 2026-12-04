@@ -28,6 +28,9 @@ export interface ParametresSiteAdmin {
     idPixelMeta: string | null;
     codeVerificationGoogle: string | null;
     codeVerificationMeta: string | null;
+    deviseMeta: 'XOF' | 'EUR';
+    deviseGoogle: 'XOF' | 'EUR';
+    delaiAlerteConversionsHeures: number;
   };
   modesPaiement: { mobileMoney: boolean; carte: boolean; livraison: boolean };
   preparation: PointPreparation[];

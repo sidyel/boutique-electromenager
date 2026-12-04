@@ -63,6 +63,32 @@ Google :
    l'identifiant de trace, avec masquage.
 7. **Activation** : jeton `META_CAPI_JETON_ACCES` **et** pixel des paramètres du site (le même que le navigateur).
 
+## Devise de secours (complément à la validation de la 7c)
+
+- `XOF` reste la devise par défaut. Un réglage par régie (Paramètres, Suivi publicitaire) permet d'envoyer en
+  **euros** si Meta ou Google refusait le XOF. Un réglage par régie : refuser l'une ne dégrade pas les rapports de
+  l'autre. Parité fixe **1 € = 655,957 XOF**.
+- Conversion de chaque montant (total, livraison, prix unitaires), arrondie au centime le plus proche : même
+  formule en Java (`DevisePublicite`) et dans le navigateur (`convertirMontant`), mêmes valeurs testées. La somme des
+  articles arrondis peut différer du total de quelques centimes ; le total est converti directement depuis les FCFA.
+- Meta : pixel **et** API Conversions suivent le même réglage (dédoublonnage cohérent). Google : `dataLayer`
+  (Analytics, Ads) et fichier d'import.
+- **Les flux produits, la boutique, le JSON-LD et les factures restent en XOF** : le prix d'un flux doit être celui
+  de la page produit.
+- Au changement de la devise de Meta, les conversions abandonnées après un refus (moins de 7 jours) sont remises en
+  file.
+- Une valeur de conversion en euros suppose, dans Google Ads, une action de conversion qui accepte la devise de
+  l'événement (réglage « utiliser des valeurs différentes pour chaque conversion »).
+
+## Alerte sur les échecs
+
+- Toutes les 15 minutes : des conversions Meta inscrites depuis plus de N heures (réglable, 6 par défaut, 1 à 168)
+  et toujours pas parties, ou abandonnées après essai, déclenchent un e-mail à `EMAIL_ALERTES` (sans adresse : ligne
+  `ALERTE_ADMIN` dans les journaux) avec les nombres et le plus ancien envoi (numéro de commande, date).
+- **Au plus un e-mail par période de N heures** (heure du dernier envoi dans la table `etat_alerte`). Une ligne
+  abandonnée n'est signalée qu'une fois.
+- Compteur « Conversions publicitaires en échec » au tableau de bord (administration).
+
 ## Import Google Ads (manuel)
 
 - Fichier CSV : ligne `Parameters:TimeZone=Africa/Dakar`, puis `Google Click ID,Conversion Name,Conversion

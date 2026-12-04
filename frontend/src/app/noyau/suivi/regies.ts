@@ -1,3 +1,4 @@
+import { DeviseSuivi } from '../api/modeles';
 import { ChoixConsentement } from '../consentement/consentement.service';
 import type { ArticleSuivi } from './suivi.service';
 
@@ -79,8 +80,45 @@ export function preparerFbq(fenetre: FenetreRegies): FbqFile {
   return fbq;
 }
 
-/** Devise de tous les événements : le franc CFA, sans décimales. */
-export const DEVISE = 'XOF';
+/** Devise de la boutique, et par défaut de tous les événements : le franc CFA, sans décimales. */
+export const DEVISE: DeviseSuivi = 'XOF';
+
+/**
+ * Montant en FCFA exprimé dans la devise demandée. Euro (secours) : parité fixe 1 € = 655,957 XOF, arrondi au
+ * centime le plus proche, calculé en entiers pour donner exactement le résultat du serveur (`DevisePublicite`).
+ */
+export function convertirMontant(francs: number, devise: DeviseSuivi): number {
+  if (devise === 'XOF') return francs;
+  // centimes = francs × 100 000 / 655 957, arrondi au plus proche (le diviseur est impair : jamais à mi-chemin)
+  return Math.floor((francs * 200_000 + 655_957) / (2 * 655_957)) / 100;
+}
+
+/** Convertit sur place un objet `ecommerce` GA4 écrit en FCFA (montant, livraison, prix des articles). */
+export function convertirEcommerce(ecommerce: Record<string, unknown>, devise: DeviseSuivi): void {
+  if (devise === 'XOF') return;
+  const articles = ecommerce['items'] as Record<string, unknown>[] | undefined;
+  const avecMontant = ecommerce['value'] !== undefined || articles?.some((a) => a['price'] !== undefined);
+  if (!avecMontant) return;
+  ecommerce['currency'] = devise;
+  for (const cle of ['value', 'shipping']) {
+    if (typeof ecommerce[cle] === 'number') ecommerce[cle] = convertirMontant(ecommerce[cle] as number, devise);
+  }
+  for (const article of articles ?? []) {
+    if (typeof article['price'] === 'number') article['price'] = convertirMontant(article['price'] as number, devise);
+  }
+}
+
+/** Paramètres d'un événement Meta écrits en FCFA, exprimés dans la devise demandée. */
+export function convertirChargeMeta(donnees: Record<string, unknown>, devise: DeviseSuivi): Record<string, unknown> {
+  if (devise === 'XOF' || typeof donnees['value'] !== 'number') return donnees;
+  const contenus = donnees['contents'] as { item_price: number }[] | undefined;
+  return {
+    ...donnees,
+    currency: devise,
+    value: convertirMontant(donnees['value'], devise),
+    ...(contenus && { contents: contenus.map((c) => ({ ...c, item_price: convertirMontant(c.item_price, devise) })) }),
+  };
+}
 
 /** Identifiant d'un événement du navigateur (dédoublonnage Meta). Jamais pour un achat : `achat-{numero}`. */
 export function nouvelId(): string {
