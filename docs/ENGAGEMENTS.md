@@ -218,22 +218,18 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 
 ## Phase 7 — flux produits, Merchant Center, Meta
 
-- [ ] Tarif de livraison à annoncer à Google (`shippingDetails` / Merchant Center) : décision commerciale
-  (tarif national, livraison offerte au-delà d'un montant…). Google n'accepte `addressRegion` que pour
-  US/AU/JP. — *ADR 0007 « Limites », décision (3d)*
-- [ ] Flux sans produits retirés ni masqués ; `id` = SKU de la variante, identique aux `item_id` /
-  `content_ids` des événements de suivi. — *ADR 0004 §1, ADR 0007, CLAUDE.md*
-- [ ] Images des flux en URL transformée (règle permanente). — *ADR 0005 §4*
+- [x] Tarif de livraison : rien dans les flux ni dans le JSON-LD, réglage dans les comptes des régies (option c).
+  — *ADR 0007 « Limites », décision de la phase 7*
+- [x] Flux sans produits retirés ni masqués ; `id` = SKU de la variante, identique aux `item_id` /
+  `content_ids` des événements de suivi (7d). — *ADR 0004 §1, ADR 0007, CLAUDE.md*
+- [x] Images des flux en URL transformée (7d). — *ADR 0005 §4*
 - [x] `ConsentementService` branché sur le bandeau de consentement (cookie `bi_consentement`, 6 mois) : `gclid`,
   `fbclid`, `_fbp`, `_fbc` ne sont enregistrés qu'avec le consentement publicitaire (7a). — *décision 7 du plan de la
   phase 4, ADR 0008 §9*
-- [ ] Événement « achat » **côté serveur** (API Conversions Meta, Google Ads), partagé par `event_id`
-  (`achat-CMD-…`) avec le navigateur : seule voie pour les commandes à la livraison confirmées par téléphone
-  hors du site. Aujourd'hui, `SuiviService.achat` part du navigateur, une seule fois (`achat_suivi_le`).
+- [x] Événement « achat » côté serveur (API Conversions de Meta, import Google Ads), `event_id` `achat-CMD-…` partagé
+  avec le navigateur (7c). — *ADR 0008 §10, ADR 0010*
+- [x] `SuiviService` rempli (dataLayer GA4, pixel Meta), articles de l'achat avec marque et catégorie (7b).
   — *ADR 0008 §10*
-- [ ] Remplir `SuiviService` (dataLayer GA4, pixel Meta) : `voirPanier`, `commencerCommande`, `choisirLivraison`,
-  `choisirPaiement`, `achat` sont appelés aux bons endroits mais vides ; l'événement `achat` reçoit marque et
-  catégorie vides (la page de suivi ne les connaît pas) : à compléter. — *ADR 0008 §10*
 - [ ] Vrai prestataire WhatsApp/SMS derrière `NotificationClient` (journal seulement aujourd'hui).
   — *décision (validation 4b, point 5)*
 
@@ -309,6 +305,19 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   corriger les avertissements des régies, régler la livraison dans les comptes. — *ADR 0011*
 - [ ] Avant la mise en ligne du catalogue réel : numéro de catégorie Google sur chaque catégorie, GTIN ou MPN sur les
   fiches, et sur les variantes dont le code diffère. — *ADR 0011*
+
+### Phase 7e — guide de mise en route (fait)
+
+- [x] `docs/SUIVI.md` en français simple : comptes à créer dans l'ordre, documents exigés, paramètres, variables,
+  balises GTM, procédure de test, entretien. — *demande de la 7e*
+- [ ] **À la création des comptes**, contrôler à l'écran les points marqués « non vérifié » dans `docs/SUIVI.md`
+  (réglage `send_page_view` dans la balise Google, e-commerce depuis la couche de données, clés hachées des
+  conversions améliorées, outil des événements de test, vérification d'entreprise Meta, catalogue et XOF, sources de
+  données programmées) et corriger le guide. — *7e*
+- [ ] Google Shopping : aucun budget avant d'avoir vu, dans un compte, le Sénégal proposé par Merchant Center.
+  — *validation 7d*
+- [ ] Après les essais Meta : `META_CAPI_CODE_TEST` vidé. Les factures d'essai en production sont annulées par avoir.
+  — *demande de la 7e*
 
 ## Phase 8 — avis
 

@@ -6,6 +6,8 @@ Site e-commerce de matériel informatique pour le Sénégal (prix en FCFA).
 - Cahier des charges : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md)
 - Décisions d'architecture : [`docs/decisions/`](docs/decisions/)
 
+Mise en route du suivi publicitaire (comptes, identifiants, tests) : [docs/SUIVI.md](docs/SUIVI.md).
+
 ## Structure
 
 | Dossier | Contenu |
