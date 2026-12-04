@@ -6,7 +6,10 @@ rien. Ce script lance N passages par page, garde la médiane de chaque métrique
 passage médian (score de performance), puis applique les seuils du projet (CLAUDE.md, « Mobile d'abord ») :
 
   - ÉCHEC si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ;
-  - simple AVERTISSEMENT si le score de performance est < 90.
+  - simple AVERTISSEMENT si le score de performance est < 90 ou le TBT médian > 300 ms.
+
+La colonne « Machine » est l'indice de vitesse mesuré par Lighthouse (benchmarkIndex) : le TBT en dépend fortement,
+deux passages ne se comparent qu'à indice proche.
 
 Usage :
   python3 infra/scripts/lighthouse_mediane.py --base https://localhost --page accueil=/ \\
@@ -46,6 +49,7 @@ SEUIL_LCP_MS = 2500
 SEUIL_CLS = 0.1
 SEUIL_POIDS_OCTETS = 1_000_000  # 1 Mo
 SEUIL_PERFORMANCE = 90
+SEUIL_TBT_MS = 300  # avertissement seulement : le TBT varie avec la machine de mesure
 
 CATEGORIES = "performance,accessibility,best-practices,seo"
 
@@ -84,6 +88,7 @@ def metriques(rapport: dict) -> dict:
         "cls": audits["cumulative-layout-shift"]["numericValue"],
         "tbt_ms": audits["total-blocking-time"]["numericValue"],
         "poids_octets": audits["total-byte-weight"]["numericValue"],
+        "machine": rapport["environment"]["benchmarkIndex"],
     }
 
 
@@ -214,6 +219,9 @@ def verdicts(page: dict) -> tuple[list[str], list[str]]:
         echecs.append(f"{page['nom']} : poids {m['poids_octets'] / 1000:.0f} Ko > 1 Mo")
     if m["performance"] < SEUIL_PERFORMANCE:
         avertissements.append(f"{page['nom']} : performance {m['performance']:.0f} < {SEUIL_PERFORMANCE}")
+    if m["tbt_ms"] > SEUIL_TBT_MS:
+        avertissements.append(f"{page['nom']} : TBT {m['tbt_ms']:.0f} ms > {SEUIL_TBT_MS} ms "
+                              f"(indice de la machine : {m['machine']:.0f})")
     return echecs, avertissements
 
 
@@ -221,8 +229,8 @@ def tableau(pages: list[dict], passages: int) -> str:
     lignes = [
         f"### Lighthouse mobile : médiane de {passages} passages",
         "",
-        "| Page | Perf. | LCP | CLS | TBT | Poids | Access. | Bonnes prat. | SEO | Perf. des passages |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Page | Perf. | LCP | CLS | TBT | Poids | Access. | Bonnes prat. | SEO | Perf. des passages | Machine |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for page in pages:
         m = page["mediane"]
@@ -230,12 +238,13 @@ def tableau(pages: list[dict], passages: int) -> str:
         lignes.append(
             f"| {page['nom']} (`{page['url']}`) | {m['performance']:.0f} | {m['lcp_ms'] / 1000:.2f} s "
             f"| {m['cls']:.3f} | {m['tbt_ms']:.0f} ms | {m['poids_octets'] / 1000:.0f} Ko "
-            f"| {m['accessibilite']:.0f} | {m['bonnes_pratiques']:.0f} | {m['seo']:.0f} | {detail} |"
+            f"| {m['accessibilite']:.0f} | {m['bonnes_pratiques']:.0f} | {m['seo']:.0f} | {detail} | {m['machine']:.0f} |"
         )
     lignes += [
         "",
         f"Seuils : échec si LCP > {SEUIL_LCP_MS / 1000} s, CLS > {SEUIL_CLS} ou poids > 1 Mo ; "
-        f"avertissement si performance < {SEUIL_PERFORMANCE}.",
+        f"avertissement si performance < {SEUIL_PERFORMANCE} ou TBT > {SEUIL_TBT_MS} ms. "
+        "Machine : indice de vitesse (plus haut = plus rapide) ; le TBT baisse quand il monte.",
     ]
     return "\n".join(lignes)
 
@@ -329,7 +338,7 @@ def main() -> int:
         print(
             f"::notice title=Lighthouse {page['nom']} (médiane)::performance {m['performance']:.0f}, "
             f"LCP {m['lcp_ms'] / 1000:.2f} s, CLS {m['cls']:.3f}, TBT {m['tbt_ms']:.0f} ms, "
-            f"poids {m['poids_octets'] / 1000:.0f} Ko ; passages : "
+            f"poids {m['poids_octets'] / 1000:.0f} Ko, machine {m['machine']:.0f} ; passages : "
             + ", ".join(str(r["performance"]) for r in page["passages"])
         )
         echecs, avertissements = verdicts(page)

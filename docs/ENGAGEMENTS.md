@@ -351,6 +351,33 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
 
 ## Phase 9 — mise en production
 
+### Décisions à la validation du plan (2026-12-04)
+
+nginx et certbot ; e-mails par Resend ; sauvegardes toutes les 6 h vers Backblaze B2 (Amsterdam) avec une clé sans droit
+de suppression ; préproduction déployée à la main, production sur étiquette `prod-…` ; Cloudflare Registrar, DNS sans
+proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; flux GA4 et pixel de test en préproduction.
+
+- [ ] **Resend** : alerte (e-mail et tableau de bord) à 80 % du quota d'envoi journalier et mensuel ; dans le runbook,
+  quand et comment passer à l'offre payante. — *décision 2*
+- [ ] **Archivage continu des journaux PostgreSQL (WAL, restauration à un instant précis)** quand le volume de commandes le
+  justifiera : avec une sauvegarde toutes les 6 h, une restauration perd les factures émises entre deux sauvegardes.
+  — *décision 4*
+- [ ] Test de restauration **mensuel**. — *décision 4*
+- [x] Lighthouse : à chaque push sur `main` qui modifie le frontend, chaque lundi et à la main ; consommation mensuelle des
+  minutes suivie par `consommation.yml` (échec, donc e-mail, à 70 % du quota). — *décision 6*
+- [ ] Après l'ajout éventuel d'un moyen de paiement GitHub avec limite de dépense : ajuster la variable
+  `QUOTA_ACTIONS_MINUTES`. — *décision 6*
+- [ ] CSP : liste de domaines autorisés, d'abord en `Report-Only`, puis blocage. **Plus tard : nonce par requête** (sans
+  lui, un script injecté dans la page ne serait pas bloqué). — *décision 7*
+- [ ] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/boutique`, `boutique`). — *décision 9*
+- [ ] **Mode préparation** de la production (mentions non obligatoires pendant la saisie, site fermé par mot de passe,
+  garde-fou rétabli ensuite), avec un test qui vérifie que le site ne peut être ni indexé ni ouvert au public dans ce
+  mode. — *décision 10*
+- [ ] Limites de débit : pages 10 r/s, rafale 80 ; commandes par IP 60 par heure ; ajuster ensuite sur les journaux.
+  — *décision 11*
+
+### Engagements antérieurs
+
 - [ ] **Recette sur un vrai téléphone, sur le serveur de préproduction** : tester l'ouverture réelle de **WhatsApp** (lien `wa.me`
   avec le message prérempli, modifiable) et de **l'appel** (lien `tel:`) depuis l'écran « À confirmer » et la fiche d'une commande,
   sur Android d'entrée de gamme et sur iPhone. Les liens ont été vérifiés (format, 360 px, zones de 44 px), pas l'ouverture

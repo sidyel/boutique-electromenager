@@ -1,0 +1,29 @@
+name: Consommation Actions
+
+# Suivi du quota mensuel de minutes d'un dépôt privé (infra/scripts/consommation_actions.py). Au-delà de 70 %,
+# le workflow échoue volontairement : GitHub envoie alors un e-mail. Coût : environ 1 minute par passage.
+# Quota et seuil réglables par les variables du dépôt QUOTA_ACTIONS_MINUTES (2000) et SEUIL_ALERTE_POURCENT (70),
+# par exemple après l'ajout d'un moyen de paiement avec une limite de dépense.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '43 6 * * 1,4' # lundi et jeudi, 06:43 UTC (heure de Dakar)
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  consommation:
+    name: Minutes du mois
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Minutes consommées depuis le début du mois
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          QUOTA_ACTIONS_MINUTES: ${{ vars.QUOTA_ACTIONS_MINUTES }}
+          SEUIL_ALERTE_POURCENT: ${{ vars.SEUIL_ALERTE_POURCENT }}
+        run: python3 infra/scripts/consommation_actions.py --echec

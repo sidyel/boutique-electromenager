@@ -5,17 +5,20 @@ name: Lighthouse
 # (la CI varie d'environ 0,5 s d'un passage à l'autre).
 # Le site est servi comme en production : nginx en mode HTTPS + HTTP/2 (infra/nginx/modes/https.conf.template),
 # avec un certificat autosigné généré pendant le job, jamais commité (ADR 0006).
-# Échec si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ; avertissement si performance < 90
-# (seuils et calcul : infra/scripts/lighthouse_mediane.py).
+# Échec si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ; avertissement si performance < 90 ou
+# TBT > 300 ms (seuils et calcul : infra/scripts/lighthouse_mediane.py).
+# Lancements : à chaque push sur main qui modifie le frontend, chaque lundi, et à la main (quota de minutes d'un
+# dépôt privé, suivi par consommation.yml). Après une modification du backend ou de l'infra qui peut peser sur les
+# performances, le lancer à la main. Le passage hebdomadaire ne mesure que les 7 pages publiques (environ 16 minutes
+# au lieu de 24, soit à peu près 70 minutes par mois) ; mêmes réglages, donc comparable aux autres passages.
 on:
   workflow_dispatch:
+  schedule:
+    - cron: '17 5 * * 1' # lundi 05:17 UTC (heure de Dakar) ; hors heure pile, moins chargée chez GitHub
   push:
     branches: [main]
     paths:
       - 'frontend/**'
-      - 'backend/**'
-      - 'infra/**'
-      - '.github/workflows/lighthouse.yml'
 
 concurrency:
   group: lighthouse-${{ github.ref }}
@@ -109,29 +112,35 @@ jobs:
       # Pages ajoutées au fil des parties : fiche produit en 3c, panier et commande en 4b (mesurés avec un panier
       # de démonstration : le script crée un panier invité et le présente par l'en-tête Cookie).
       # --certificat-autosigne (Chrome --ignore-certificate-errors) : uniquement dans ce job.
+      # Pages connectées et d'administration : laissées de côté par le suivi hebdomadaire (pas de trafic publicitaire)
       - name: Lighthouse mobile
         env:
           LIGHTHOUSE_CMD: lighthouse
-        run: >-
-          python3 infra/scripts/lighthouse_mediane.py
-          --base https://localhost
-          --certificat-autosigne
-          --passages "${PASSAGES}"
-          --sortie rapports-lighthouse
-          --page accueil=/
-          --page categorie=/categorie/pc-portables
-          --page fiche=/produit/apple-macbook-air-13-m2
-          --page connexion=/connexion
-          --page inscription=/inscription
-          --variante-demo apple-macbook-air-13-m2
-          --page-panier panier=/panier
-          --page-panier commande=/commande
-          --compte-email client@exemple.sn
-          --page-connectee compte=/compte
-          --page-connectee commandes=/compte/commandes
-          --page-connectee-panier commande-connecte=/commande
-          --page-equipe admin-tableau=/admin
-          --page-equipe admin-compte=/admin/mon-compte
+          DECLENCHEUR: ${{ github.event_name }}
+        run: |
+          PAGES_PRIVEES=(
+            --compte-email client@exemple.sn
+            --page-connectee compte=/compte
+            --page-connectee commandes=/compte/commandes
+            --page-connectee-panier commande-connecte=/commande
+            --page-equipe admin-tableau=/admin
+            --page-equipe admin-compte=/admin/mon-compte
+          )
+          if [ "${DECLENCHEUR}" = "schedule" ]; then PAGES_PRIVEES=(); fi
+          python3 infra/scripts/lighthouse_mediane.py \
+            --base https://localhost \
+            --certificat-autosigne \
+            --passages "${PASSAGES}" \
+            --sortie rapports-lighthouse \
+            --page accueil=/ \
+            --page categorie=/categorie/pc-portables \
+            --page fiche=/produit/apple-macbook-air-13-m2 \
+            --page connexion=/connexion \
+            --page inscription=/inscription \
+            --variante-demo apple-macbook-air-13-m2 \
+            --page-panier panier=/panier \
+            --page-panier commande=/commande \
+            "${PAGES_PRIVEES[@]}"
 
       - name: Rapports Lighthouse
         if: always()
