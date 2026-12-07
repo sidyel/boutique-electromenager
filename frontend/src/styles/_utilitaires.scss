@@ -155,13 +155,20 @@ body:has(.barre-mobile, bi-bloc-achat) .pied .pied__bas {
   }
 }
 
+// Aide : une information (délai indicatif…), jamais dans la couleur des erreurs
+.champ-natif__aide,
+.champ-natif__erreur {
+  margin: 0;
+  font-size: var(--taille-sm);
+}
+
 .champ-natif__aide {
   color: var(--couleur-texte-secondaire);
 }
 
 .champ-natif__erreur {
-  margin: 0;
-  font-size: var(--taille-sm);
+  color: var(--couleur-promo-fonce);
+  font-weight: var(--graisse-moyenne);
 }
 
 .lien-bouton {
@@ -174,10 +181,4 @@ body:has(.barre-mobile, bi-bloc-achat) .pied .pied__bas {
   border: 0;
   text-decoration: underline;
   cursor: pointer;
-}
-
-.champ-natif__aide,
-.champ-natif__erreur {
-  color: var(--couleur-promo-fonce);
-  font-weight: var(--graisse-moyenne);
 }
