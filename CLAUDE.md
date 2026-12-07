@@ -53,6 +53,13 @@ Site e-commerce complet de vente de matériel informatique (PC portables, PC de 
 9. **Heure : un seul bean `Clock` (`horloge`)**, en UTC et tronqué à la microseconde (précision de `timestamptz` dans PostgreSQL). Tout le code l'injecte et appelle `horloge.instant()` : jamais `Instant.now()`, `LocalDate.now()`, `System.currentTimeMillis()`… (l'audit JPA l'utilise aussi). Dans les tests, `HorlogeReglable` le remplace pour avancer le temps. Le test `RegleHorlogeTest` fait échouer la compilation en cas d'écart.
 10. **Engagements** : au début de chaque phase, lire `docs/ENGAGEMENTS.md` ; à la fin, cocher ce qui est fait et ajouter les nouveaux engagements.
 11. **Tests indépendants de l'ordre** : un test laisse la base dans l'état où il l'a trouvée ; aucun test ne dépend de l'ordre d'exécution. Les classes et méthodes tournent dans un ordre **aléatoire** dont la graine est affichée (`GRAINE_ORDRE_TESTS=…`, `surefire.runOrder.random.seed`) : pour rejouer un échec, relancer avec `-Dsurefire.runOrder.random.seed=N -Djunit.jupiter.execution.order.random.seed=N`. La ligne partagée `parametres_site` est restaurée automatiquement après chaque test (`RestaurationParametresSite`) ; toute autre donnée partagée (compteurs, ventes, stock global) se remet ou se mesure au moment du test, jamais suppose.
+12. **Migrations compatibles avec la version précédente de l'application** : le retour arrière d'un déploiement ne restaure
+pas la base. Migrations en **deux temps** : d'abord ajouter (colonne nullable ou avec valeur par défaut, nouvelle table),
+retirer seulement dans une version ultérieure, quand plus aucun code déployé ne l'utilise. **Jamais de renommage ni de
+suppression de colonne dans la même version que le code qui l'utilise** (un renommage = ajouter, recopier, puis retirer
+plus tard). Une migration publiée ne se modifie jamais. Contrôle en CI : `infra/scripts/verifier_migrations.py` ; un
+retrait en deuxième temps se justifie par `-- compatibilite-ok: <raison>` juste avant l'instruction. Le contrôle lit le
+texte SQL : une contrainte ou un sens de donnée modifié reste à vérifier à la main.
 
 ## Règles SEO (non négociables)
 - Toute page publique doit être **rendue côté serveur** avec un titre, une meta description, une URL canonique, les balises Open Graph et des données structurées JSON-LD adaptés.

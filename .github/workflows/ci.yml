@@ -26,6 +26,17 @@ jobs:
       image: ${{ steps.filtre.outputs.image }}
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Historique complet : le contrôle des migrations compare au commit précédent la poussée
+          fetch-depth: 0
+      # Ici et non dans un job à part : quelques secondes, sans minute facturée de plus (CLAUDE.md, règle 12)
+      - name: Migrations compatibles avec la version précédente
+        env:
+          AVANT: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 infra/scripts/verifier_migrations.py --auto-test
+          git cat-file -e "$AVANT^{commit}" 2>/dev/null || AVANT=HEAD~1
+          python3 infra/scripts/verifier_migrations.py --base "$AVANT"
       - uses: dorny/paths-filter@v4
         id: filtre
         with:

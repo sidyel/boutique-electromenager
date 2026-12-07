@@ -724,8 +724,8 @@ réelles le justifient.
 
 - [x] Workflow « Déploiement », `boutique.sh deployer` (sauvegarde, contrôle, retour arrière), clé SSH limitée ; répétés
   en local par `essai-serveur.sh`. — *9c*
-- [ ] **Migrations compatibles avec la version précédente** (ajouter d'abord, supprimer ou renommer à la version
-  suivante) : sans cela, le retour arrière ne fonctionne pas. S'applique à toute nouvelle migration. — *9c*
+- [x] **Migrations compatibles avec la version précédente** : règle 12 de CLAUDE.md, contrôlée en CI
+  (`verifier_migrations.py`). — *9c*
 - [ ] Premier vrai passage du workflow « Déploiement » (construction et publication sur le registre GitHub), puis
   déploiement réel quand le serveur existe : jamais exécutés. — *9c*
 - [ ] Surveiller la place occupée par les images sur le registre GitHub (une paire par commit déployé). — *9c*
