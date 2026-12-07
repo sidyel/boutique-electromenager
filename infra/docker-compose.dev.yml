@@ -36,6 +36,8 @@ services:
       CORS_ORIGINES: ${URL_SITE_DOCKER:-http://localhost}
       # Jamais indexable en local, même si .env dit le contraire (ADR 0007)
       INDEXATION_AUTORISEE: "false"
+      # Le profil prod choisirait le dossier Cloudinary de la production : les envois locaux restent dans dev/
+      BOUTIQUE_MEDIAS_DOSSIERRACINE: dev/boutique
       # Pile locale en profil prod sans mentions légales : avertissement seulement (jamais dans docker-compose.yml)
       FACTURE_MENTIONS_OBLIGATOIRES: "false"
       # Dans un conteneur, « localhost » désigne le conteneur lui-même : le SMTP est le service mailpit

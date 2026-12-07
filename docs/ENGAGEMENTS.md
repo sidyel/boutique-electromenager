@@ -402,6 +402,12 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [ ] 9c : le déploiement lance `verifier_image_sans_demo.sh` sur l'image avant de la publier. — *9b*
 
 ### 9b — application
+- [x] Pile Docker locale sur le dossier Cloudinary `dev/boutique` (le profil `prod` lui faisait utiliser `boutique`, le
+  dossier de la production). — *9b*
+- [ ] Avant la mise en ligne : le dossier `boutique` du compte contient des envois faits en local (logo, image de
+  partage…) ; les remettre en place en développement, puis les retirer du dossier de production. — *9b*
+- [ ] Vérifier le listage Cloudinary réel sur un dossier non vide (l'essai à blanc de `dev/boutique` n'a trouvé aucun
+  fichier). — *9b*
 
 - [x] Premier super-administrateur : commande serveur `boutique.sh premier-admin` (aucune route HTTP, refusée dès qu'un
   `SUPER_ADMIN` existe, invitation par e-mail sans secret affiché, TOTP et codes de secours à la première connexion,
