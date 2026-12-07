@@ -367,8 +367,15 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
   minutes suivie par `consommation.yml` (échec, donc e-mail, à 70 % du quota). — *décision 6*
 - [ ] Après l'ajout éventuel d'un moyen de paiement GitHub avec limite de dépense : ajuster la variable
   `QUOTA_ACTIONS_MINUTES`. — *décision 6*
-- [ ] CSP : liste de domaines autorisés, d'abord en `Report-Only`, puis blocage. **Plus tard : nonce par requête** (sans
-  lui, un script injecté dans la page ne serait pas bloqué). — *décision 7*
+- [x] CSP en observation (`Report-Only`), rapports reçus sur `/api/rapports-csp` (limités, sans donnée personnelle,
+  90 jours), résumé par `boutique.sh csp`. — *décision 7, 9b*
+- [ ] **Passage en blocage** (`NGINX_CSP_ENTETE=Content-Security-Policy` dans le `.env`) après au moins deux semaines en
+  préproduction puis en production, avec GTM, pixel, vidéo YouTube, envoi de vidéo et paiement essayés, et un résumé sans
+  violation due au site. — *décision 7, 9b*
+- [ ] **Plus tard : nonce par requête** pour les scripts (sans lui, un script injecté dans la page ne serait pas bloqué).
+  — *décision 7*
+- [ ] Toute nouvelle origine externe (script, image, appel, cadre) s'ajoute à la CSP
+  (`infra/nginx/default.conf.template`). — *9b*
 - [x] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/boutique`, `boutique`) : commande
   `boutique.sh medias`, essai à blanc par défaut, délai de grâce de 7 jours ; la suppression immédiate (média retiré)
   refuse aussi tout fichier hors du dossier. — *décision 9, 9b*
@@ -395,6 +402,10 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [x] Premier super-administrateur : commande serveur `boutique.sh premier-admin` (aucune route HTTP, refusée dès qu'un
   `SUPER_ADMIN` existe, invitation par e-mail sans secret affiché, TOTP et codes de secours à la première connexion,
   ligne `PREMIER_SUPER_ADMIN_CREE` au journal). — *9b*
+
+- [x] Nettoyage Cloudinary, IPv6 /64, limites de débit, CSP en observation, caméra : voir ci-dessus. — *9b*
+- [ ] Vérifier le lecteur de codes-barres sur un vrai Android en préproduction, **en arrivant par la connexion
+  publique** (la page se recharge une fois pour obtenir la caméra). — *9b*
 
 ### Point de référence du TBT (2026-12-04, trois passages du commit 87df9de)
 
@@ -437,7 +448,10 @@ réelles le justifient.
 - [ ] Let's Encrypt (certbot, renouvellement, rechargement de nginx). — *ADR 0006*
 - [ ] Mesures sur de vrais visiteurs (PageSpeed Insights, CrUX) ; ne réduire le nombre de fichiers JS du
   démarrage que si elles le justifient. — *ADR 0006*
-- [ ] En-têtes : HSTS (puis `preload`), CSP complète (d'abord `Report-Only`), `Cross-Origin-Opener-Policy`.
+- [x] CSP `Report-Only` ; `Cross-Origin-Opener-Policy` sur `/admin` et `/compte` seulement (sur les pages publiques elle
+  couperait l'aperçu de Google Tag Assistant) ; caméra permise dans `/admin` seulement
+  (`verifier_entetes_nginx.sh`). — *9b*
+- [ ] HSTS : posé par le frontal (9a) ; envisager `preload` après quelques mois sans incident.
   — *ADR 0003 « À traiter », ADR 0006*
 - [x] IPv6 : clé de limitation par préfixe /64 (backend `CleReseau`, nginx `$cle_client`), testée avec des adresses du
   même /64 (`verifier_limite_ipv6.sh`, `LimitationIpv6Test`). **Toute nouvelle limite par adresse passe par

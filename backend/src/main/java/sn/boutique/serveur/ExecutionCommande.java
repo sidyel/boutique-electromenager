@@ -16,6 +16,7 @@ import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.utilisateur.PremierSuperAdminService;
 import sn.boutique.media.NettoyageOrphelins;
 import sn.boutique.media.NettoyageOrphelins.Etat;
+import sn.boutique.noyau.csp.RapportsCspService;
 import sn.boutique.noyau.erreur.RegleMetierException;
 
 /**
@@ -33,21 +34,24 @@ public class ExecutionCommande implements ApplicationRunner, ExitCodeGenerator {
     private final PremierSuperAdminService premierSuperAdmin;
     private final NettoyageOrphelins nettoyage;
     private final JournalAdministration journal;
+    private final RapportsCspService csp;
     private final PrintStream sortie;
     private int code;
 
     @Autowired
     public ExecutionCommande(Environment environnement, PremierSuperAdminService premierSuperAdmin,
-                             NettoyageOrphelins nettoyage, JournalAdministration journal) {
-        this(environnement, premierSuperAdmin, nettoyage, journal, System.out);
+                             NettoyageOrphelins nettoyage, JournalAdministration journal, RapportsCspService csp) {
+        this(environnement, premierSuperAdmin, nettoyage, journal, csp, System.out);
     }
 
     ExecutionCommande(Environment environnement, PremierSuperAdminService premierSuperAdmin,
-                      NettoyageOrphelins nettoyage, JournalAdministration journal, PrintStream sortie) {
+                      NettoyageOrphelins nettoyage, JournalAdministration journal, RapportsCspService csp,
+                      PrintStream sortie) {
         this.environnement = environnement;
         this.premierSuperAdmin = premierSuperAdmin;
         this.nettoyage = nettoyage;
         this.journal = journal;
+        this.csp = csp;
         this.sortie = sortie;
     }
 
@@ -58,6 +62,7 @@ public class ExecutionCommande implements ApplicationRunner, ExitCodeGenerator {
             switch (commande) {
                 case "premier-admin" -> premierAdmin();
                 case "medias" -> medias();
+                case "csp" -> csp();
                 default -> {
                     sortie.println("Commande inconnue : « " + commande + " ».");
                     code = 1;
@@ -109,6 +114,17 @@ public class ExecutionCommande implements ApplicationRunner, ExitCodeGenerator {
         } else if (rapport.compter(Etat.SUPPRIMABLE) > 0) {
             sortie.println("Pour supprimer les fichiers « SUPPRIMABLE » : relancer avec --supprimer.");
         }
+    }
+
+    private void csp() {
+        int jours = Math.clamp(environnement.getProperty("boutique.serveur.jours", Integer.class, 14), 1, 90);
+        var resumes = csp.resumer(jours);
+        sortie.println("Violations de la CSP signalées sur les " + jours + " derniers jours :");
+        if (resumes.isEmpty()) {
+            sortie.println("  aucune. Attention : sans visite ni test des pages, cela ne prouve rien.");
+        }
+        resumes.forEach(r -> sortie.println("  " + r.nombre() + " × " + r.directive() + "  " + r.origine() + "  (pages : "
+                + r.pages() + " ; dernier : " + r.dernierJour() + (r.blocage() ? " ; BLOQUÉ" : "") + ")"));
     }
 
     @Override

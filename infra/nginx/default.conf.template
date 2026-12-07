@@ -44,6 +44,33 @@ limit_req_zone $cle_pages zone=pages:10m rate=${NGINX_DEBIT_PAGES};
 limit_req_status 429;
 limit_req_log_level warn;
 
+# --- En-têtes qui dépendent de l'adresse --------------------------------------
+# Une valeur vide : l'en-tête n'est pas envoyé. Contrôlés par infra/scripts/verifier_entetes_nginx.sh.
+# Caméra : seulement dans l'administration (lecteur de codes-barres du stock).
+map $uri $politique_permissions {
+    ~^/admin(?:/|$)  "camera=(self), microphone=(), geolocation=()";
+    default          "camera=(), microphone=(), geolocation=()";
+}
+# Isolation de la fenêtre : administration et espace client. Pas sur les pages publiques : elle couperait la liaison avec
+# l'aperçu de Google Tag Assistant.
+map $uri $politique_ouvreur {
+    ~^/(?:admin|compte)(?:/|$)  "same-origin-allow-popups";
+    default                     "";
+}
+# Politique de sécurité du contenu (CSP), sur les documents seulement. D'abord en OBSERVATION (NGINX_CSP_ENTETE =
+# Content-Security-Policy-Report-Only) : rien n'est bloqué, les violations arrivent sur /api/rapports-csp et se lisent
+# avec « boutique.sh csp ». Passage en blocage : NGINX_CSP_ENTETE=Content-Security-Policy.
+# 'unsafe-inline' pour les scripts : Angular (hydratation, CSS critique) et GTM ; à remplacer par un nonce par requête
+# (docs/ENGAGEMENTS.md). Toute nouvelle origine (script, image, appel) s'ajoute ici.
+map $uri $politique_contenu {
+    ~^/(?:api|flux)/   "";
+    ~*\.(?:js|mjs|css|map|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico|webmanifest|txt|xml)$  "";
+    default  "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://www.googletagmanager.com https://connect.facebook.net https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://i.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com https://www.googletagmanager.com https://www.facebook.com https://www.google.com https://www.google.sn https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self'; connect-src 'self' https://api.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net https://googleads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.facebook.com https://connect.facebook.net; media-src 'self' blob: https://res.cloudinary.com; frame-src https://www.youtube-nocookie.com https://www.googletagmanager.com https://td.doubleclick.net https://www.facebook.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com; report-uri /api/rapports-csp";
+}
+
+# Rapports de la CSP : envoyés par les navigateurs, sans authentification
+limit_req_zone $cle_client zone=rapports:1m rate=30r/m;
+
 # --- Journaux sans jeton secret -----------------------------------------------
 # Les adresses de suivi de commande contiennent un jeton secret (/suivi/{jeton}, /api/commandes/suivi/{jeton}/…),
 # celles des e-mails de compte aussi (/compte/verifier-email?jeton=…, /compte/nouveau-mot-de-passe?jeton=…,

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 
@@ -6,6 +6,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SessionService } from '../../noyau/auth/session.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService, Moi } from '../noyau/api-admin.service';
+import { documentOuvertHorsAdmin } from '../noyau/document-admin';
 
 /**
  * Cadre de l'administration : navigation selon le rôle, avertissements permanents (un seul super-administrateur,
@@ -105,6 +106,7 @@ export class CadreAdmin implements OnInit {
   protected readonly api = inject(ApiAdminService);
   private readonly session = inject(SessionService);
   private readonly router = inject(Router);
+  private readonly document = inject(DOCUMENT);
 
   protected readonly moi = signal<Moi | null>(null);
   protected readonly avertissements = computed(() => this.moi()?.avertissements ?? []);
@@ -121,6 +123,11 @@ export class CadreAdmin implements OnInit {
   protected code = '';
 
   async ngOnInit(): Promise<void> {
+    // La session est reprise après le rechargement (cookie), rien n'est à ressaisir
+    if (documentOuvertHorsAdmin(this.document.defaultView)) {
+      this.document.defaultView?.location.reload();
+      return;
+    }
     try {
       this.moi.set(await this.api.get<Moi>('/api/admin/moi'));
     } catch {

@@ -141,6 +141,8 @@ services:
       NGINX_RAFALE_PAGES: ${NGINX_RAFALE_PAGES:-80}
       # Import CSV du catalogue : 5 Mo côté backend (boutique.import-catalogue.taille-max) + marge d'encodage multipart
       NGINX_TAILLE_MAX_IMPORT: ${NGINX_TAILLE_MAX_IMPORT:-6m}
+      # CSP : Content-Security-Policy-Report-Only (observation) puis Content-Security-Policy (blocage)
+      NGINX_CSP_ENTETE: ${NGINX_CSP_ENTETE:-Content-Security-Policy-Report-Only}
     depends_on:
       backend:
         condition: service_healthy

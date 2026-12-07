@@ -15,6 +15,7 @@ import org.springframework.mock.env.MockEnvironment;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.utilisateur.PremierSuperAdminService;
 import sn.boutique.media.NettoyageOrphelins;
+import sn.boutique.noyau.csp.RapportsCspService;
 import sn.boutique.noyau.erreur.RegleMetierException;
 
 /** Sortie et code de sortie des commandes : un refus (dont un e-mail non parti) donne 1, sans pile d'erreur. */
@@ -27,7 +28,7 @@ class ExecutionCommandeTest {
                 .thenThrow(new RegleMetierException("EMAIL_NON_ENVOYE", "aucun compte n'a été créé"));
         var sortie = new ByteArrayOutputStream();
         var commande = new ExecutionCommande(new MockEnvironment().withProperty(ModeCommande.PROPRIETE, "premier-admin"),
-                service, mock(NettoyageOrphelins.class), mock(JournalAdministration.class),
+                service, mock(NettoyageOrphelins.class), mock(JournalAdministration.class), mock(RapportsCspService.class),
                 new PrintStream(sortie, true, StandardCharsets.UTF_8));
 
         commande.run(new DefaultApplicationArguments());

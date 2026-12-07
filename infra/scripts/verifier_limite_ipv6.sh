@@ -27,7 +27,7 @@ docker run -d --name "$nom" --network "$reseau" \
   -v "$nginx/commun/emplacements.conf.template:/etc/nginx/templates/commun/emplacements.conf.template:ro" \
   -v "$nginx/modes/derriere-frontal.conf.template:/etc/nginx/templates/mode/serveurs.conf.template:ro" \
   -e NGINX_DEBIT_API=1r/m -e NGINX_RAFALE_API=1 -e NGINX_DEBIT_RECHERCHE=1r/m -e NGINX_RAFALE_RECHERCHE=1 \
-  -e NGINX_DEBIT_PAGES=1r/m -e NGINX_RAFALE_PAGES=1 -e NGINX_TAILLE_MAX_IMPORT=6m \
+  -e NGINX_DEBIT_PAGES=1r/m -e NGINX_RAFALE_PAGES=1 -e NGINX_TAILLE_MAX_IMPORT=6m -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only \
   nginx:1.29-alpine >/dev/null
 for _ in $(seq 1 30); do
   docker exec "$nom" sh -c 'wget -q -O /dev/null "http://$(hostname -i)/actuator/x" 2>&1 | grep -q . ; nginx -t -q' && break

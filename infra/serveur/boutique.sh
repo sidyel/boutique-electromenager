@@ -8,6 +8,7 @@
 #   boutique.sh frontal appliquer              vérifie la configuration puis recrée le frontal
 #   boutique.sh premier-admin preprod|prod     premier super-administrateur (refusé s'il en existe un)
 #   boutique.sh medias preprod|prod [--supprimer]  fichiers Cloudinary orphelins : essai à blanc, sauf --supprimer
+#   boutique.sh csp preprod|prod [jours]       violations de la CSP signalées par les navigateurs (14 jours)
 #   boutique.sh certificats preparer           certificats provisoires (premier démarrage du frontal)
 #   boutique.sh certificats obtenir            certificats Let's Encrypt (DNS déjà pointé vers le serveur)
 #   boutique.sh certificats renouveler         renouvelle ceux qui approchent de l'échéance, puis recharge nginx
@@ -221,6 +222,12 @@ medias() { # $1 = preprod|prod, $2 = --supprimer (facultatif)
   commande_backend "$1" medias BOUTIQUE_SERVEUR_SUPPRIMER
 }
 
+csp() { # $1 = preprod|prod, $2 = nombre de jours (facultatif)
+  export BOUTIQUE_SERVEUR_JOURS="${2:-14}"
+  [[ "$BOUTIQUE_SERVEUR_JOURS" =~ ^[0-9]{1,2}$ ]] || erreur "csp preprod|prod [jours]"
+  commande_backend "$1" csp BOUTIQUE_SERVEUR_JOURS
+}
+
 exiger_environnement() { case "${1:-}" in preprod|prod) ;; *) erreur "$2 preprod|prod" ;; esac; }
 
 commande="${1:-}"; [ $# -eq 0 ] || shift
@@ -235,5 +242,6 @@ case "$commande" in
   certificats) certificats "$@" ;;
   premier-admin) exiger_environnement "${1:-}" premier-admin; premier_admin "$1" ;;
   medias) exiger_environnement "${1:-}" medias; medias "$@" ;;
-  *) sed -n '2,16p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  csp) exiger_environnement "${1:-}" csp; csp "$@" ;;
+  *) sed -n '2,17p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac
