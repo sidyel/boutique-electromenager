@@ -33,3 +33,9 @@ infra/certificats/
 
 # Captures d'écran de recette (lourdes, régénérables)
 /docs/captures/
+
+# Sauvegardes : configuration, clés privées et fichiers de base
+sauvegarde.env
+*.cle-age
+*.dump
+*.dump.age

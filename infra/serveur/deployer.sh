@@ -4,6 +4,8 @@
 #   boutique.sh deployer preprod|prod <commit de 40 caractères> [--sans-preproduction]
 #   boutique.sh retour-arriere preprod|prod      remet la version précédente (la base n'est PAS restaurée)
 #   boutique.sh sauvegarder preprod|prod         sauvegarde locale de la base
+#   boutique.sh sauvegarde-distante preprod|prod   copie chiffrée chez l'hébergeur de sauvegardes (ADR 0013)
+#   boutique.sh restaurer preprod|prod <fichier.dump>   remplace la base par ce fichier déchiffré
 #   boutique.sh versions                         version en service et précédente de chaque environnement
 #
 # Un jeton GitHub de lecture peut arriver sur l'entrée standard (déploiement depuis GitHub) : il sert à lire le commit et
@@ -30,6 +32,9 @@ etape() { echo "== $*"; }
 lire() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | tail -n 1 | tr -d '\r'; }
 trap 'echo "ERREUR : arrêt inattendu à la ligne $LINENO de deployer.sh." >&2' ERR
 exiger_environnement() { case "${1:-}" in preprod|prod) ;; *) erreur "environnement attendu : preprod ou prod." ;; esac; }
+# shellcheck source=../sauvegarde/commun.sh
+source "$ICI/../sauvegarde/commun.sh"
+CONFIG_SAUVEGARDE="$CONFIG/sauvegarde.env"
 
 JETON=""
 lire_jeton() { # facultatif : une ligne sur l'entrée standard quand elle n'est pas un terminal
@@ -115,22 +120,75 @@ verifier_promotion() { # $1 = commit
 
 # ------------------------------------------------------------------------------------------- base de données
 
-sauvegarder() { # $1 = preprod|prod
+extraire_base() { # $1 = preprod|prod, $2 = fichier de destination
+  bash "$B" "$1" up -d --no-build --wait --wait-timeout "$DELAI_DEMARRAGE" postgres >/dev/null 2>&1 \
+    || erreur "PostgreSQL de « $1 » ne démarre pas."
+  ( umask 077
+    bash "$B" "$1" exec -T postgres sh -c 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$2" ) \
+    || { rm -f "$2"; erreur "sauvegarde de « $1 » en échec."; }
+  # Une sauvegarde illisible ne vaut rien : sa table des matières est relue tout de suite
+  lisible "$1" "$2" || { rm -f "$2"; erreur "sauvegarde illisible."; }
+}
+
+lisible() { bash "$B" "$1" exec -T postgres pg_restore --list < "$2" >/dev/null 2>&1; }
+
+sauvegarder() { # $1 = preprod|prod ; sauvegarde locale (non chiffrée, même disque et mêmes droits que la base)
   local nom="$1" dossier="$SAUVEGARDES/$1" fichier version
   mkdir -p "$dossier"; chmod 700 "$SAUVEGARDES" "$dossier"
   version="$(lire "$ETAT/$nom.env" VERSION)"
   fichier="$dossier/$(date -u +%Y%m%d-%H%M%S)-${version:0:7}.dump"
   [ -n "$version" ] || fichier="${fichier%-.dump}-initiale.dump"
-  bash "$B" "$nom" up -d --no-build --wait --wait-timeout "$DELAI_DEMARRAGE" postgres >/dev/null 2>&1 \
-    || erreur "PostgreSQL de « $nom » ne démarre pas."
-  ( umask 077
-    bash "$B" "$nom" exec -T postgres sh -c 'exec pg_dump -Fc -U "$POSTGRES_USER" -d "$POSTGRES_DB"' > "$fichier" ) \
-    || { rm -f "$fichier"; erreur "sauvegarde de « $nom » en échec : rien n'est déployé."; }
-  # Une sauvegarde illisible ne vaut rien : sa table des matières est relue tout de suite
-  bash "$B" "$nom" exec -T postgres pg_restore --list < "$fichier" >/dev/null 2>&1 \
-    || { rm -f "$fichier"; erreur "sauvegarde illisible : rien n'est déployé."; }
+  extraire_base "$nom" "$fichier"
+  SAUVEGARDE_LOCALE="$fichier"
   echo "Sauvegarde : $fichier"
   find "$dossier" -name '*.dump' | sort -r | tail -n +$((GARDER_SAUVEGARDES + 1)) | xargs -r rm -f
+}
+
+# Sans verrou : la lecture de la base est cohérente pendant que le site (ou un déploiement) travaille
+sauvegarde_distante() { # $1 = preprod|prod
+  local nom="$1" tmp
+  charger_sauvegarde "$CONFIG_SAUVEGARDE"
+  tmp="$(mktemp -d)"
+  # Le fichier en clair ne survit pas à la commande, même interrompue
+  trap "rm -rf '$tmp'" EXIT
+  extraire_base "$nom" "$tmp/base.dump"
+  envoyer_sauvegarde "$nom" "$tmp/base.dump" "$RACINE" 6h
+  mkdir -p "$ETAT"
+  date -u +%Y-%m-%dT%H:%M:%SZ > "$ETAT/sauvegarde-$nom.dernier"
+}
+
+# Restauration dans une base neuve, échangée avec l'actuelle seulement si elle est complète. L'ancienne est gardée.
+restaurer() { # $1 = preprod|prod, $2 = fichier déchiffré
+  local nom="$1" fichier="${2:-}" confirmation
+  [ -s "$fichier" ] || erreur "fichier de sauvegarde introuvable ou vide."
+  echo "La base de « $nom » sera REMPLACÉE par $fichier. Tout ce qui a été enregistré depuis sera absent."
+  read -r -p "Retapez « $nom » pour confirmer : " confirmation || true
+  [ "${confirmation%$'\r'}" = "$nom" ] || erreur "non confirmé : rien n'a été fait."
+  verrouiller
+  etape "Sauvegarde de la base actuelle"
+  sauvegarder "$nom"
+  lisible "$nom" "$fichier" || erreur "ce fichier n'est pas une sauvegarde lisible : rien n'a été fait."
+  etape "Restauration dans une base neuve"
+  base_sql "$nom" 'DROP DATABASE IF EXISTS restauration WITH (FORCE)' && base_sql "$nom" 'CREATE DATABASE restauration' \
+    || erreur "base de restauration non créée."
+  bash "$B" "$nom" exec -T postgres sh -c 'exec pg_restore -U "$POSTGRES_USER" -d restauration --exit-on-error --no-owner' < "$fichier" \
+    || erreur "restauration en échec : la base en service n'a pas été touchée."
+  etape "Échange des bases"
+  bash "$B" "$nom" stop backend >/dev/null || erreur "le backend ne s'arrête pas."
+  base_sql "$nom" 'DROP DATABASE IF EXISTS avant_restauration WITH (FORCE)' \
+    && base_sql "$nom" "SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = :'nom' AND pid <> pg_backend_pid()" \
+    && base_sql "$nom" 'ALTER DATABASE :"nom" RENAME TO avant_restauration' \
+    && base_sql "$nom" 'ALTER DATABASE restauration RENAME TO :"nom"' \
+    || erreur "échange des bases en échec : vérifier avec « $nom exec postgres psql -l » avant de relancer."
+  # Le cache (sans persistance) garde l'ancien catalogue : il est relancé vide
+  bash "$B" "$nom" restart redis-cache >/dev/null || true
+  demarrer "$nom" || erreur "le site ne répond pas après la restauration (l'ancienne base : « avant_restauration »)."
+  echo "RESTAURÉE. L'ancienne base reste sous le nom « avant_restauration » jusqu'à la prochaine restauration."
+}
+
+# Requête sur la base d'administration ; « :nom » désigne la base de l'application
+base_sql() { # $1 = preprod|prod, $2 = requête
+  printf '%s;\n' "$2" | bash "$B" "$1" exec -T postgres sh -c 'exec psql -v ON_ERROR_STOP=1 -q -o /dev/null -U "$POSTGRES_USER" -d postgres -v nom="$POSTGRES_DB"'
 }
 
 # ------------------------------------------------------------------------------------------ bascule et contrôle
@@ -178,6 +236,11 @@ deployer() { # $1 = preprod|prod, $2 = commit, $3 = --sans-preproduction (facult
 
   etape "Sauvegarde de la base avant migration"
   sauvegarder "$nom"
+  if [ -f "$CONFIG_SAUVEGARDE" ]; then
+    # Une panne chez l'hébergeur n'empêche pas un correctif : la sauvegarde locale existe
+    ( charger_sauvegarde "$CONFIG_SAUVEGARDE" && envoyer_sauvegarde "$nom" "$SAUVEGARDE_LOCALE" "$RACINE" avant-deploiement ) \
+      || echo "ATTENTION : copie distante non envoyée ; la sauvegarde locale est faite, le déploiement continue." >&2
+  fi
 
   etape "Bascule de « $nom »"
   rm -f "$ETAT/$nom.avant"
@@ -258,6 +321,8 @@ case "$action" in
   deployer) deployer "$@" ;;
   retour-arriere) retour_arriere "$@" ;;
   sauvegarder) exiger_environnement "${1:-}"; verrouiller; sauvegarder "$1" ;;
+  sauvegarde-distante) exiger_environnement "${1:-}"; sauvegarde_distante "$1" ;;
+  restaurer) exiger_environnement "${1:-}"; restaurer "$@" ;;
   versions) versions ;;
-  *) sed -n '2,13p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  *) sed -n '2,15p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

@@ -42,6 +42,8 @@ entetes() { client -D - -o /dev/null "$@" | tr -d '\r'; }
 nettoyer() {
   [ "${GARDER:-}" = 1 ] && { echo "Pile conservée (BOUTIQUE_RACINE=$BOUTIQUE_RACINE)."; return; }
   docker rm -f boutique-essai-client boutique-essai-mailpit >/dev/null 2>&1
+  bash "$DEPOT/infra/sauvegarde/essai/hebergeur-essai.sh" arreter boutique-essai-hebergeur-serveur
+  docker network rm boutique-essai-hebergeur-serveur >/dev/null 2>&1
   bash "$B" frontal down -v --remove-orphans >/dev/null 2>&1
   bash "$B" preprod down -v --remove-orphans >/dev/null 2>&1
   bash "$B" prod down -v --remove-orphans >/dev/null 2>&1
@@ -252,6 +254,54 @@ egal "… et le site répond" "$(code -b /tmp/preprod.cookies $P/)" 200
 R="$(D preprod up -d --wait)"
 egal "une commande ordinaire garde la version déployée" "$(en_service preprod)" "boutique-essai-registre/backend:$V1"
 contient "versions consultables" "$(D versions)" "preprod : en service $V1 ; précédente $V2"
+
+echo "== Sauvegardes chiffrées et distantes (9d)"
+HEBERGEUR="$DEPOT/infra/sauvegarde/essai/hebergeur-essai.sh"
+POSTE="$DEPOT/infra/sauvegarde/restauration.sh"
+CONFIGS="$BOUTIQUE_RACINE/hebergeur"
+bash "$HEBERGEUR" demarrer boutique-essai-hebergeur-serveur boutique-essai-hebergeur-serveur "$CONFIGS" >/dev/null || exit 1
+CLE_PUBLIQUE="$(bash "$POSTE" nouvelle-cle "$CONFIGS/poste.cle-age" | grep '^age1')"
+cp "$CONFIGS/serveur.env" "$BOUTIQUE_RACINE/config/sauvegarde.env"
+echo "SAUVEGARDE_CLES_PUBLIQUES=$CLE_PUBLIQUE" >> "$BOUTIQUE_RACINE/config/sauvegarde.env"
+echo "SAUVEGARDE_CLE_PRIVEE=$CONFIGS/poste.cle-age" >> "$CONFIGS/poste.env"
+export SAUVEGARDE_CONFIG="$CONFIGS/poste.env"
+
+R="$(D sauvegarde-distante prod)"; CODE=$?
+egal "sauvegarde distante de la production" "$CODE" 0
+[ "$CODE" -eq 0 ] || tail -20 <<<"$R"
+LISTE="$(bash "$POSTE" lister prod 2>&1)"
+for rythme in 6h hebdo mensuel; do contient "rangée sous « $rythme », base et configuration" "$LISTE" "$rythme/.*configuration.tar.age"; done
+verifier "date de la dernière sauvegarde notée sur le serveur" test -s "$BOUTIQUE_RACINE/etat/sauvegarde-prod.dernier"
+D sauvegarde-distante prod >/dev/null
+egal "au deuxième passage, une seule copie hebdomadaire" "$(bash "$POSTE" lister prod | grep -c ';hebdo/.*base')" 1
+R="$(bash "$POSTE" tester prod 2>&1)"; CODE=$?
+egal "test de restauration depuis le poste (clé privée absente du serveur)" "$CODE" 0
+contient "… configuration du serveur comprise" "$R" "prod.env présent"
+[ "$CODE" -eq 0 ] || tail -20 <<<"$R"
+absent "la clé privée n'est pas dans la configuration du serveur" "$(cat "$BOUTIQUE_RACINE/config/sauvegarde.env")" "AGE-SECRET-KEY"
+
+R="$(D deployer preprod "$V2")"; CODE=$?
+egal "déploiement avec les sauvegardes distantes configurées" "$CODE" 0
+contient "copie chiffrée envoyée avant la bascule" "$(bash "$POSTE" lister preprod)" "avant-deploiement/.*base.dump.age"
+
+echo "== Restauration d'un environnement (9d)"
+base() { printf '%s\n' "$1" | bash "$B" preprod exec -T postgres sh -c 'exec psql -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | tr -d '\r'; }
+R="$(D sauvegarder preprod)"
+DUMP="$(sed -n 's/^Sauvegarde : //p' <<<"$R")"
+base 'create table temoin_apres_sauvegarde (id int);' >/dev/null
+temoin() { base "select count(*) from information_schema.tables where table_name = 'temoin_apres_sauvegarde';"; }
+R="$(echo prod | bash "$B" restaurer preprod "$DUMP" 2>&1)"
+contient "restauration refusée sans la bonne confirmation" "$R" "non confirmé"
+echo "ceci n'est pas une sauvegarde" > "$BOUTIQUE_RACINE/faux.dump"
+R="$(echo preprod | bash "$B" restaurer preprod "$BOUTIQUE_RACINE/faux.dump" 2>&1)"
+contient "fichier illisible refusé" "$R" "pas une sauvegarde lisible"
+egal "… la base n'a pas été touchée" "$(temoin)" 1
+R="$(echo preprod | bash "$B" restaurer preprod "$DUMP" 2>&1)"; CODE=$?
+egal "restauration confirmée" "$CODE" 0
+[ "$CODE" -eq 0 ] || tail -30 <<<"$R"
+egal "la base est revenue à l'état de la sauvegarde" "$(temoin)" 0
+egal "l'ancienne base est gardée" "$(base "select count(*) from pg_database where datname = 'avant_restauration';")" 1
+egal "le site répond après la restauration" "$(code -b /tmp/preprod.cookies $P/)" 200
 
 echo "== Sortie du mode préparation : garde-fou rétabli"
 sed -i 's/^PROD_PREPARATION=.*/PROD_PREPARATION=non/' "$BOUTIQUE_RACINE/config/serveur.env"

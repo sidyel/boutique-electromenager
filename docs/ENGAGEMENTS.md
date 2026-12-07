@@ -729,5 +729,18 @@ réelles le justifient.
 - [ ] Premier vrai passage du workflow « Déploiement » (construction et publication sur le registre GitHub), puis
   déploiement réel quand le serveur existe : jamais exécutés. — *9c*
 - [ ] Surveiller la place occupée par les images sur le registre GitHub (une paire par commit déployé). — *9c*
-- [ ] Les sauvegardes d'avant déploiement sont locales et non chiffrées (lisibles par root) : chiffrement et copie
-  distante en 9d. — *9c*
+- [x] Sauvegardes d'avant déploiement : copie chiffrée et distante (les locales restent en clair, ADR 0013 §2). — *9d*
+
+### 9d — sauvegardes (ADR 0013)
+
+- [x] Sauvegarde chiffrée (age) de la base et de la configuration, envoi, restauration et test depuis le poste ; essayés
+  avec un hébergeur d'essai (MinIO) et la base de développement. — *9d*
+- [ ] À l'achat : compartiment B2 privé à Amsterdam **avec Object Lock à la création**, rétention « compliance » 14 jours,
+  quatre règles de cycle de vie, deux clés d'application limitées. — *9d*
+- [ ] Créer la paire de clés `age` sur votre poste, **deux copies de la clé privée hors du poste**. — *9d*
+- [ ] Premier envoi réel vers B2, puis `restauration.sh tester prod` ; vérifier que la clé du serveur ne peut ni lire ni
+  supprimer. — *9d*
+- [ ] Essayer le refus de suppression d'une sauvegarde verrouillée (jamais exécuté, voir le rapport 9d). — *9d*
+- [ ] Rappel mensuel dans votre agenda : `restauration.sh tester prod`. — *9d*
+- [ ] Alerte si la dernière sauvegarde réussie a plus de 7 heures. — *9e*
+

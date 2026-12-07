@@ -12,6 +12,8 @@
 #   boutique.sh deployer preprod|prod <commit>  déploie la version d'un commit de main (voir deployer.sh)
 #   boutique.sh retour-arriere preprod|prod    version précédente ; la base n'est pas restaurée
 #   boutique.sh sauvegarder preprod|prod       sauvegarde locale de la base
+#   boutique.sh sauvegarde-distante preprod|prod   copie chiffrée hors du serveur (toutes les 6 h, ADR 0013)
+#   boutique.sh restaurer preprod|prod <fichier>   remplace la base par une sauvegarde déchiffrée
 #   boutique.sh versions                       versions en service
 #   boutique.sh certificats preparer           certificats provisoires (premier démarrage du frontal)
 #   boutique.sh certificats obtenir            certificats Let's Encrypt (DNS déjà pointé vers le serveur)
@@ -258,6 +260,6 @@ case "$commande" in
   premier-admin) exiger_environnement "${1:-}" premier-admin; premier_admin "$1" ;;
   medias) exiger_environnement "${1:-}" medias; medias "$@" ;;
   csp) exiger_environnement "${1:-}" csp; csp "$@" ;;
-  deployer|retour-arriere|sauvegarder|versions) exec bash "$ICI/deployer.sh" "$commande" "$@" ;;
-  *) sed -n '2,21p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  deployer|retour-arriere|sauvegarder|sauvegarde-distante|restaurer|versions) exec bash "$ICI/deployer.sh" "$commande" "$@" ;;
+  *) sed -n '2,23p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

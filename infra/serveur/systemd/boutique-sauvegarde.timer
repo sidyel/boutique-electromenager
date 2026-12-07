@@ -1,0 +1,10 @@
+[Unit]
+Description=Sauvegarde distante toutes les 6 heures
+
+[Timer]
+OnCalendar=*-*-* 00/6:20:00
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

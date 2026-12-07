@@ -1,0 +1,12 @@
+[Unit]
+Description=Sauvegarde chiffrée et distante de la base de production
+After=docker.service network-online.target
+Wants=network-online.target
+Requires=docker.service
+# Tant que l'hébergeur de sauvegardes n'est pas configuré, rien à faire
+ConditionPathExists=/srv/boutique/config/sauvegarde.env
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /srv/boutique/depot/infra/serveur/boutique.sh sauvegarde-distante prod
+TimeoutStartSec=30min

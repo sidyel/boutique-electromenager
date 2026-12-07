@@ -152,8 +152,9 @@ etape "Dossiers"
 install -d -m 755 /srv/boutique
 
 etape "Renouvellement automatique des certificats"
-install -m 644 "$ICI/systemd/boutique-certificats.service" "$ICI/systemd/boutique-certificats.timer" /etc/systemd/system/
-systeme && { systemctl daemon-reload; systemctl enable --now boutique-certificats.timer; }
+install -m 644 "$ICI/systemd/boutique-certificats.service" "$ICI/systemd/boutique-certificats.timer" \
+  "$ICI/systemd/boutique-sauvegarde.service" "$ICI/systemd/boutique-sauvegarde.timer" /etc/systemd/system/
+systeme && { systemctl daemon-reload; systemctl enable --now boutique-certificats.timer boutique-sauvegarde.timer; }
 
 echo
 echo "Terminé. NE FERMEZ PAS cette session : dans une autre fenêtre, vérifiez « ssh $UTILISATEUR@<adresse> »."
