@@ -6,6 +6,8 @@
 #   boutique.sh preprod|prod <compose…>        docker compose sur l'environnement (ex. « prod ps », « prod up -d »)
 #   boutique.sh frontal <compose…>             docker compose sur le frontal
 #   boutique.sh frontal appliquer              vérifie la configuration puis recrée le frontal
+#   boutique.sh premier-admin preprod|prod     premier super-administrateur (refusé s'il en existe un)
+#   boutique.sh medias preprod|prod [--supprimer]  fichiers Cloudinary orphelins : essai à blanc, sauf --supprimer
 #   boutique.sh certificats preparer           certificats provisoires (premier démarrage du frontal)
 #   boutique.sh certificats obtenir            certificats Let's Encrypt (DNS déjà pointé vers le serveur)
 #   boutique.sh certificats renouveler         renouvelle ceux qui approchent de l'échéance, puis recharge nginx
@@ -189,6 +191,38 @@ certificats() {
   esac
 }
 
+# Commande d'exploitation exécutée par le backend (voir sn.boutique.serveur) : un conteneur jetable à côté de celui qui
+# sert, sans port publié. Les variables « BOUTIQUE_SERVEUR_* » exportées sont transmises par leur nom seulement, pour ne
+# pas apparaître dans la liste des processus.
+commande_backend() { # $1 = preprod|prod, $2 = commande, puis les noms de variables à transmettre
+  local nom="$1" options=(-e "BOUTIQUE_SERVEUR_COMMANDE=$2") variable
+  shift 2
+  for variable in "$@"; do options+=(-e "$variable"); done
+  environnement "$nom" run --rm --no-deps -T "${options[@]}" backend
+}
+
+premier_admin() { # $1 = preprod|prod
+  local confirmation
+  read -r -p "Adresse e-mail du super-administrateur : " BOUTIQUE_SERVEUR_EMAIL
+  read -r -p "La même adresse, pour confirmer : " confirmation
+  [ "$BOUTIQUE_SERVEUR_EMAIL" = "$confirmation" ] || erreur "Les deux adresses diffèrent : rien n'a été fait."
+  read -r -p "Prénom : " BOUTIQUE_SERVEUR_PRENOM
+  read -r -p "Nom : " BOUTIQUE_SERVEUR_NOM
+  export BOUTIQUE_SERVEUR_EMAIL BOUTIQUE_SERVEUR_PRENOM BOUTIQUE_SERVEUR_NOM
+  commande_backend "$1" premier-admin BOUTIQUE_SERVEUR_EMAIL BOUTIQUE_SERVEUR_PRENOM BOUTIQUE_SERVEUR_NOM
+}
+
+medias() { # $1 = preprod|prod, $2 = --supprimer (facultatif)
+  case "${2:-}" in
+    "") export BOUTIQUE_SERVEUR_SUPPRIMER=non ;;
+    --supprimer) export BOUTIQUE_SERVEUR_SUPPRIMER=oui ;;
+    *) erreur "medias preprod|prod [--supprimer]" ;;
+  esac
+  commande_backend "$1" medias BOUTIQUE_SERVEUR_SUPPRIMER
+}
+
+exiger_environnement() { case "${1:-}" in preprod|prod) ;; *) erreur "$2 preprod|prod" ;; esac; }
+
 commande="${1:-}"; [ $# -eq 0 ] || shift
 case "$commande" in
   initialiser) initialiser ;;
@@ -199,5 +233,7 @@ case "$commande" in
   preprod|prod) environnement "$commande" "$@" ;;
   frontal) if [ "${1:-}" = appliquer ]; then appliquer_frontal; else frontal "$@"; fi ;;
   certificats) certificats "$@" ;;
+  premier-admin) exiger_environnement "${1:-}" premier-admin; premier_admin "$1" ;;
+  medias) exiger_environnement "${1:-}" medias; medias "$@" ;;
   *) sed -n '2,16p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

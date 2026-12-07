@@ -1,8 +1,10 @@
 package sn.boutique.media;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -123,6 +125,35 @@ public class StockageCloudinary implements StockageMedia {
         } catch (Exception e) {
             throw new StockageIndisponibleException("Lecture de la vidéo impossible (" + idPublic + ") : "
                     + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public List<FichierDistant> lister(String prefixe, TypeRessource type) {
+        List<FichierDistant> fichiers = new ArrayList<>();
+        Object suite = null;
+        try {
+            do {
+                Map<String, Object> options = optionsCommunes(type.nomCloudinary());
+                options.put("type", "upload");
+                options.put("prefix", prefixe);
+                options.put("max_results", 500);
+                if (suite != null) {
+                    options.put("next_cursor", suite);
+                }
+                Map<?, ?> reponse = client().api().resources(options);
+                for (Object ressource : (List<?>) reponse.get("resources")) {
+                    Map<?, ?> champs = (Map<?, ?>) ressource;
+                    fichiers.add(new FichierDistant((String) champs.get("public_id"), type, nombre(champs.get("bytes"))));
+                }
+                suite = reponse.get("next_cursor");
+            } while (suite != null);
+            return fichiers;
+        } catch (StockageIndisponibleException e) {
+            throw e;
+        } catch (Exception e) {
+            // Une liste partielle ne doit jamais servir : tout ou rien
+            throw new StockageIndisponibleException("Liste des fichiers impossible : " + e.getMessage(), e);
         }
     }
 

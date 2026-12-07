@@ -70,8 +70,8 @@ class BanniereAdminTest extends CatalogueTestBase {
         long n = COMPTEUR.incrementAndGet();
         return """
                 {"emplacement":"%s","categorieId":%s,"imageOrdinateurUrl":"https://res.cloudinary.test/o-%d.jpg",
-                 "imageMobileUrl":"https://res.cloudinary.test/m-%d.jpg","imageOrdinateurIdPublic":"banniere-o-%d",
-                 "imageMobileIdPublic":"banniere-m-%d","texteAlternatif":"Test 6f %d","titre":%s,"position":0,
+                 "imageMobileUrl":"https://res.cloudinary.test/m-%d.jpg","imageOrdinateurIdPublic":"dev/boutique/bannieres/o-%d",
+                 "imageMobileIdPublic":"dev/boutique/bannieres/m-%d","texteAlternatif":"Test 6f %d","titre":%s,"position":0,
                  "actif":true,"version":%s%s}
                 """.formatted(emplacement, categorieId, n, n, n, n, n, titre == null ? "null" : "\"" + titre + "\"", version, supplement);
     }

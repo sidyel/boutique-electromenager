@@ -2,6 +2,7 @@ package sn.boutique.demo;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnExpression;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
@@ -14,6 +15,8 @@ import org.springframework.stereotype.Component;
 @Slf4j
 @Component
 @Profile("demo")
+// Pas pendant une commande d'exploitation (voir ModeCommande)
+@ConditionalOnExpression("'${boutique.serveur.commande:}' == ''")
 @RequiredArgsConstructor
 public class ChargeurDonneesDemo implements ApplicationRunner {
 

@@ -32,6 +32,13 @@ public class NettoyageStockage {
 
     /** @return vrai si le fichier est supprimé (ou n'existait plus) */
     public boolean supprimer(String idPublic, StockageMedia.TypeRessource type, String origine) {
+        // La préproduction et la production partagent le compte : une base recopiée de l'une à l'autre ne doit
+        // jamais faire supprimer les fichiers de l'autre
+        if (!idPublic.startsWith(proprietes.dossierRacine() + "/")) {
+            log.warn("Fichier hors du dossier « {} » de cet environnement, conservé : {} ({})",
+                    proprietes.dossierRacine(), idPublic, origine);
+            return false;
+        }
         int essais = proprietes.suppression().essais();
         String derniereErreur = null;
         for (int essai = 1; essai <= essais; essai++) {

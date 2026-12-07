@@ -44,4 +44,6 @@ public interface UtilisateurDepot extends JpaRepository<Utilisateur, Long> {
     @Query(value = "update utilisateur set totp_dernier_pas = :pas "
             + "where id = :id and (totp_dernier_pas is null or totp_dernier_pas < :pas)", nativeQuery = true)
     int avancerPasTotp(Long id, long pas);
+
+    boolean existsByRole(Role role);
 }

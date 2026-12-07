@@ -369,7 +369,9 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
   `QUOTA_ACTIONS_MINUTES`. — *décision 6*
 - [ ] CSP : liste de domaines autorisés, d'abord en `Report-Only`, puis blocage. **Plus tard : nonce par requête** (sans
   lui, un script injecté dans la page ne serait pas bloqué). — *décision 7*
-- [ ] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/boutique`, `boutique`). — *décision 9*
+- [x] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/boutique`, `boutique`) : commande
+  `boutique.sh medias`, essai à blanc par défaut, délai de grâce de 7 jours ; la suppression immédiate (média retiré)
+  refuse aussi tout fichier hors du dossier. — *décision 9, 9b*
 - [ ] **Mode préparation** de la production (mentions non obligatoires pendant la saisie, site fermé par mot de passe,
   garde-fou rétabli ensuite), avec un test qui vérifie que le site ne peut être ni indexé ni ouvert au public dans ce
   mode. — *décision 10*
@@ -386,6 +388,12 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [ ] Sur le vrai serveur : réseau de l'hôte, ufw, fail2ban, IPv6, Let's Encrypt réel et `certificats essayer`. — *9a*
 - [ ] 9b — backend : refuser `FACTURE_MENTIONS_OBLIGATOIRES=false` en production réelle hors mode préparation, et le
   profil `demo` avec indexation (test). — *décision 10*
+
+### 9b — application
+
+- [x] Premier super-administrateur : commande serveur `boutique.sh premier-admin` (aucune route HTTP, refusée dès qu'un
+  `SUPER_ADMIN` existe, invitation par e-mail sans secret affiché, TOTP et codes de secours à la première connexion,
+  ligne `PREMIER_SUPER_ADMIN_CREE` au journal). — *9b*
 
 ### Point de référence du TBT (2026-12-04, trois passages du commit 87df9de)
 
@@ -434,8 +442,10 @@ réelles le justifient.
   — *ADR 0003 « À traiter »*
 - [ ] Brancher sur la supervision `ALERTE_REDIS_PLEIN`, `ALERTE_REDIS_INDISPONIBLE`,
   `ALERTE_CONNEXION_CIBLEE`. — *ADR 0003, README*
-- [ ] Tâche de nettoyage Cloudinary : `media_orphelin`, signatures vidéo expirées jamais utilisées, images de
-  bannières jamais rattachées. — *ADR 0005, bilan 2*
+- [x] Nettoyage Cloudinary : `media_orphelin`, vidéos envoyées jamais déclarées, images jamais rattachées (tout fichier
+  du dossier cité nulle part en base). — *ADR 0005, bilan 2, 9b*
+- [ ] Planifier un essai à blanc mensuel des médias orphelins (9e, avec les alertes) et le vérifier une fois contre le
+  vrai Cloudinary en préproduction : le listage (API d'administration) n'est testé qu'avec le faux stockage. — *9b*
 - [ ] Revoir les valeurs de la zone nginx `pages` (`5r/s`, rafale `40`). — *README (limitation du débit)*
 - [ ] Vérifier la réception d'une **vraie notification PayDunya** (IPN) sur le premier serveur public : en local,
   pas de tunnel, l'IPN n'est testée qu'avec des notifications simulées. — *décision (validation du plan de la

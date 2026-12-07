@@ -1,6 +1,7 @@
 package sn.boutique.media;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
@@ -46,6 +47,9 @@ public interface StockageMedia {
     /** Vidéo réellement présente sur le stockage (vide si l'envoi n'a pas eu lieu ou n'est pas une vidéo). */
     Optional<MediaStocke> lireVideo(String idPublic);
 
+    /** Tous les fichiers d'un type dont l'idPublic commence par ce préfixe (dossier terminé par « / »). */
+    List<FichierDistant> lister(String prefixe, TypeRessource type);
+
     /** Supprime un fichier ; sans effet s'il n'existe plus. */
     void supprimer(String idPublic, TypeRessource type);
 
@@ -61,6 +65,9 @@ public interface StockageMedia {
         public String nomCloudinary() {
             return nomCloudinary;
         }
+    }
+
+    record FichierDistant(String idPublic, TypeRessource type, long octets) {
     }
 
     /**

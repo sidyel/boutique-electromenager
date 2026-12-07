@@ -572,7 +572,7 @@ class AdminProduitTest extends CatalogueTestBase {
     @Test
     void unProduitJamaisCommandeSeSupprimeAvecSesMediasApresLeCodeEtUnProduitCommandeSeRetireSeulement() throws Exception {
         Produit jamais = produitPublie(unique("DEL"));
-        String idPublic = "boutique/test/" + unique("img");
+        String idPublic = "dev/boutique/produits/" + unique("img");
         enTransaction(em -> {
             MediaProduit media = em.find(Produit.class, jamais.getId()).ajouterMedia(TypeMedia.IMAGE,
                     "https://res.cloudinary.test/x.jpg", "Image stockée");

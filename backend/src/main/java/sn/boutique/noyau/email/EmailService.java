@@ -46,32 +46,35 @@ public class EmailService {
      * @param modele    nom du modèle sous {@code templates/emails/}, sans extension
      * @param variables variables du modèle ; {@code nomSite} et {@code urlSite} sont ajoutées
      */
-    public void envoyer(String destinataire, String sujet, String modele, Map<String, Object> variables) {
-        envoyer(destinataire, sujet, modele, variables, List.of());
+    public boolean envoyer(String destinataire, String sujet, String modele, Map<String, Object> variables) {
+        return envoyer(destinataire, sujet, modele, variables, List.of());
     }
 
     /**
      * Comme {@link #envoyer(String, String, String, Map)} avec des pièces jointes. Le message est toujours
      * multipart/alternative : version texte (dérivée du HTML) et version HTML.
+     *
+     * @return faux si toutes les tentatives ont échoué (l'échec est journalisé, aucune exception)
      */
-    public void envoyer(String destinataire, String sujet, String modele, Map<String, Object> variables,
+    public boolean envoyer(String destinataire, String sujet, String modele, Map<String, Object> variables,
                         List<PieceJointe> pieces) {
         String html = rendre(modele, sujet, variables);
         for (int tentative = 1; tentative <= proprietes.tentatives(); tentative++) {
             try {
                 expediteurMail.send(message(destinataire, sujet, html, pieces));
                 log.info("E-mail « {} » envoyé (modèle {})", sujet, modele);
-                return;
+                return true;
             } catch (MailException | MessagingException e) {
                 if (tentative == proprietes.tentatives()) {
                     log.error("Échec définitif de l'envoi de l'e-mail (modèle {}) après {} tentatives : {}",
                             modele, tentative, e.getMessage());
-                    return;
+                    return false;
                 }
                 log.warn("Échec de l'envoi de l'e-mail (modèle {}), tentative {} : {}", modele, tentative, e.getMessage());
                 attendre(Duration.ofSeconds(2L * tentative));
             }
         }
+        return false;
     }
 
     String rendre(String modele, String sujet, Map<String, Object> variables) {

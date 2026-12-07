@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Stream;
 
 import sn.boutique.media.FichierVerifie;
 import sn.boutique.media.StockageIndisponibleException;
@@ -79,6 +80,15 @@ public class FauxStockageMedia implements StockageMedia {
     public Optional<MediaStocke> lireVideo(String idPublic) {
         echouerSiDemande();
         return Optional.ofNullable(videos.get(idPublic));
+    }
+
+    @Override
+    public List<FichierDistant> lister(String prefixe, TypeRessource type) {
+        echouerSiDemande();
+        Stream<String> ids = type == TypeRessource.IMAGE
+                ? Stream.concat(fichiers.keySet().stream(), imagesDistantes.keySet().stream())
+                : videos.keySet().stream();
+        return ids.filter(id -> id.startsWith(prefixe)).sorted().map(id -> new FichierDistant(id, type, 1_000)).toList();
     }
 
     @Override

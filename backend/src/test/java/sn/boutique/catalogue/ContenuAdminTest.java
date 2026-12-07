@@ -336,17 +336,17 @@ class ContenuAdminTest extends CatalogueTestBase {
     void remplacerLaCouvertureLibereLAncienFichierEtSupprimerLArticleLibereLeDernier() throws Exception {
         String slug = nouveauSlug();
         JsonNode a = corps(appel(post(ARTICLES), article(slug, "Couverture", "<p>x</p>", false, null,
-                "\"imageCouverture\":\"https://res.cloudinary.test/c1.jpg\"", "\"imageCouvertureIdPublic\":\"couv-1\""), "ADMIN")
+                "\"imageCouverture\":\"https://res.cloudinary.test/c1.jpg\"", "\"imageCouvertureIdPublic\":\"dev/boutique/articles/couv-1\""), "ADMIN")
                 .andExpect(status().isCreated()));
         long id = a.get("id").asLong();
         JsonNode b = corps(appel(put(ARTICLES + "/" + id), article(slug, "Couverture", "<p>x</p>", false, a.get("version").asLong(),
-                "\"imageCouverture\":\"https://res.cloudinary.test/c2.jpg\"", "\"imageCouvertureIdPublic\":\"couv-2\""), "ADMIN")
+                "\"imageCouverture\":\"https://res.cloudinary.test/c2.jpg\"", "\"imageCouvertureIdPublic\":\"dev/boutique/articles/couv-2\""), "ADMIN")
                 .andExpect(status().isOk()));
-        attendre(() -> stockage.suppressions().contains("couv-1"));
-        assertThat(stockage.suppressions()).doesNotContain("couv-2");
+        attendre(() -> stockage.suppressions().contains("dev/boutique/articles/couv-1"));
+        assertThat(stockage.suppressions()).doesNotContain("dev/boutique/articles/couv-2");
         appel(delete(ARTICLES + "/" + id), null, "ADMIN").andExpect(status().isNoContent());
-        attendre(() -> stockage.suppressions().contains("couv-2"));
-        assertThat(b.get("imageCouvertureIdPublic").asString()).isEqualTo("couv-2");
+        attendre(() -> stockage.suppressions().contains("dev/boutique/articles/couv-2"));
+        assertThat(b.get("imageCouvertureIdPublic").asString()).isEqualTo("dev/boutique/articles/couv-2");
     }
 
     @Test

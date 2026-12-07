@@ -11,7 +11,8 @@ import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
  * Fichier Cloudinary qui n'est plus référencé par le site mais dont la suppression a échoué après plusieurs
- * essais. Une tâche planifiée les supprimera (phase 9, ADR 0005 §1).
+ * essais, ou trouvé sur le stockage sans être cité en base. {@link NettoyageOrphelins} les supprime (ADR 0005 §1) ;
+ * la date de création est celle à partir de laquelle court le délai de grâce.
  */
 @Entity
 @Getter
