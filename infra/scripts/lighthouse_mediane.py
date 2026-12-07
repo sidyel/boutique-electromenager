@@ -53,6 +53,32 @@ SEUIL_TBT_MS = 300  # avertissement seulement : le TBT varie avec la machine de 
 
 CATEGORIES = "performance,accessibility,best-practices,seo"
 
+# Plantages de l'OUTIL, sans rapport avec le site : Chrome qui ne démarre pas, trace non enregistrée. Un passage ainsi
+# perdu est relancé une seule fois. Rien d'autre ne l'est : ni une page qui n'affiche rien (NO_FCP), ni une erreur du
+# serveur, et les seuils sont évalués après les mesures, sans jamais en refaire.
+PLANTAGES_OUTIL = (
+    "waiting for dynamic debugging port",
+    "Unable to connect to Chrome",
+    "NO_NAVSTART",
+    "NO_TRACING_STARTED",
+    "recording the trace over your page load",
+)
+
+
+def executer_avec_reprise(commande: list[str]) -> None:
+    for essai in (1, 2):
+        resultat = subprocess.run(commande, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        sys.stdout.write(resultat.stdout)
+        sys.stderr.write(resultat.stderr)
+        if resultat.returncode == 0:
+            return
+        plantage = next((p for p in PLANTAGES_OUTIL if p in resultat.stdout + resultat.stderr), None)
+        if essai == 1 and plantage:
+            # « ::warning:: » : visible dans le résumé du workflow, pour remarquer un outil qui plante souvent
+            print(f"::warning::Plantage de Lighthouse ({plantage}) : un seul nouvel essai.", flush=True)
+            continue
+        raise subprocess.CalledProcessError(resultat.returncode, commande)
+
 
 def lancer_lighthouse(url: str, destination: Path, certificat_autosigne: bool, entetes: dict | None = None) -> dict:
     commande = shlex.split(os.environ.get("LIGHTHOUSE_CMD", "lighthouse"))
@@ -70,7 +96,7 @@ def lancer_lighthouse(url: str, destination: Path, certificat_autosigne: bool, e
     if entetes:
         # Envoyés avec toutes les requêtes de la page, y compris les appels à l'API faits par Angular
         commande.append("--extra-headers=" + json.dumps(entetes))
-    subprocess.run(commande, check=True)
+    executer_avec_reprise(commande)
     with open(f"{destination}.report.json", encoding="utf-8") as fichier:
         return json.load(fichier)
 

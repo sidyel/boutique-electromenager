@@ -43,6 +43,9 @@ jobs:
         with:
           node-version: '24'
 
+      - name: Reprise d'un passage planté (contrôle du script de mesure)
+        run: python3 infra/scripts/test_lighthouse_mediane.py
+
       - name: Installation de Lighthouse
         run: npm install --global "lighthouse@${LIGHTHOUSE_VERSION}"
 
