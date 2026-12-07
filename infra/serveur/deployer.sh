@@ -188,7 +188,7 @@ deployer() { # $1 = preprod|prod, $2 = commit, $3 = --sans-preproduction (facult
     rm -f "$ETAT/$nom.avant"
     echo "$sha $(identifiant "$(image backend "$sha")") $(identifiant "$(image frontend "$sha")") $(date -u +%Y-%m-%dT%H:%M:%SZ)" \
       >> "$ETAT/$nom.historique"
-    menage
+    menage || echo "Ménage des anciennes versions incomplet (sans effet sur le déploiement)." >&2
     echo "DÉPLOYÉ : « $nom » sert la version $sha."
     return
   fi
@@ -226,19 +226,23 @@ retour_arriere() { # $1 = preprod|prod
   erreur "retour arrière impossible : la version d'avant la commande a été relancée."
 }
 
-# Dossiers et images des versions qui ne servent plus à rien
+# Dossiers et images des versions qui ne servent plus à rien. Appelé après un déploiement réussi : il ne doit jamais
+# le faire passer pour un échec.
 menage() {
-  local utiles dossier reference registre
-  utiles="$(cat "$ETAT"/*.env "$ETAT"/*.precedent 2>/dev/null | sed -n 's/^VERSION=//p' | sort -u)"
+  local utiles dossier sha registre
+  # Au premier déploiement, il n'y a pas encore de fichier « .precedent »
+  utiles="$({ cat "$ETAT"/*.env "$ETAT"/*.precedent 2>/dev/null || true; } | sed -n 's/^VERSION=//p' | sort -u)"
   # Les plus récentes sont gardées en plus de celles qui servent
   find "$VERSIONS" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%T@ %p\n' | sort -rn | tail -n +$((GARDER_VERSIONS + 1)) \
     | cut -d' ' -f2- | while IFS= read -r dossier; do
       grep -qx "$(basename "$dossier")" <<<"$utiles" || rm -rf "$dossier"
     done
+  # Seules des images déjà déployées ici sont retirées, une fois leur dossier supprimé
   registre="$(lire "$CONFIG/serveur.env" REGISTRE)"
-  docker images --format '{{.Repository}}:{{.Tag}}' | grep -E "^$registre/(backend|frontend):[0-9a-f]{40}$" | while IFS= read -r reference; do
-    # Gardée aussi tant que son dossier existe (versions récentes : promotion en production)
-    grep -qx "${reference##*:}" <<<"$utiles" || [ -d "$VERSIONS/${reference##*:}" ] || docker rmi "$reference" >/dev/null 2>&1 || true
+  { cat "$ETAT"/*.historique 2>/dev/null || true; } | cut -d' ' -f1 | sort -u | while IFS= read -r sha; do
+    if ! grep -qx "$sha" <<<"$utiles" && [ ! -d "$VERSIONS/$sha" ]; then
+      docker rmi "$registre/backend:$sha" "$registre/frontend:$sha" >/dev/null 2>&1 || true
+    fi
   done
 }
 

@@ -209,7 +209,8 @@ MSYS_NO_PATHCONV=1 docker tag "$CURL_IMAGE" "boutique-essai-registre/backend:$V3
 export DELAI_DEMARRAGE=180
 D() { bash "$B" "$@" </dev/null 2>&1; }
 en_service() { docker inspect -f '{{.Config.Image}}' "boutique-essai-$1-backend-1" 2>/dev/null; }
-montages() { docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "boutique-essai-$1-nginx-1" 2>/dev/null; }
+# Sous Windows, Docker écrit les chemins avec des barres inversées
+montages() { docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "boutique-essai-$1-nginx-1" 2>/dev/null | tr '\' '/'; }
 nombre_sauvegardes() { find "$BOUTIQUE_RACINE/sauvegardes/$1" -name '*.dump' -size +1k 2>/dev/null | wc -l | tr -d ' '; }
 
 R="$(D deployer preprod "$V1")"; CODE=$?
