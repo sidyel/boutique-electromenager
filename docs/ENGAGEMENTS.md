@@ -348,6 +348,10 @@ Mis à jour à la fin de la phase 3 (2026-11-26).
   « TTC »). Passer à « assujetti » (18 %) via la même route, après validation de la méthode d'arrondi (ADR 0008).
   — *décision (4d)*
 - [ ] Renseigner `PAYDUNYA_*` (clés de production), `EMAIL_ALERTES`, activer le mobile money dans les réglages.
+- [ ] **CSP** : elle reste en observation (`Report-Only`) en préproduction. Passage en blocage seulement après avoir relu
+  les violations relevées (`boutique.sh csp`) avec le **vrai conteneur GTM et le vrai pixel**. — *décision (9c)*
+- [ ] **Vider le dossier Cloudinary `boutique` de tout fichier de développement** avant la mise en ligne.
+  — *décision (9c)*
 
 ## Phase 9 — mise en production
 
