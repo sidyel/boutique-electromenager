@@ -23,6 +23,7 @@ jobs:
       backend: ${{ steps.filtre.outputs.backend }}
       frontend: ${{ steps.filtre.outputs.frontend }}
       infra: ${{ steps.filtre.outputs.infra }}
+      image: ${{ steps.filtre.outputs.image }}
     steps:
       - uses: actions/checkout@v5
       - uses: dorny/paths-filter@v4
@@ -38,6 +39,13 @@ jobs:
             infra:
               - 'infra/**'
               - '.env.exemple'
+              - '.github/workflows/ci.yml'
+            image:
+              - 'frontend/Dockerfile'
+              - 'frontend/.dockerignore'
+              - 'frontend/angular.json'
+              - 'frontend/public/**'
+              - 'infra/scripts/verifier_image_sans_demo.sh'
               - '.github/workflows/ci.yml'
 
   backend:
@@ -155,3 +163,16 @@ jobs:
       # Aucun jeton secret (suivi de commande, e-mails de compte) dans les journaux nginx, Referer compris
       - name: Les journaux nginx ne contiennent aucun jeton
         run: bash infra/scripts/verifier_journaux_nginx.sh
+
+  # Construit l'image du frontend seulement quand ce qu'elle embarque peut changer (minutes limitées)
+  image-frontend:
+    name: Image du frontend sans fichiers de démonstration
+    needs: changements
+    if: needs.changements.outputs.image == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Aucune image de démonstration dans l'image Docker
+        run: bash infra/scripts/verifier_image_sans_demo.sh

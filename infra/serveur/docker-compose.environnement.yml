@@ -36,6 +36,8 @@ services:
       INDEXATION_AUTORISEE: "${INDEXATION:?}"
       FLUX_ACTIFS: "${FLUX:?}"
       FACTURE_MENTIONS_OBLIGATOIRES: "${MENTIONS_OBLIGATOIRES:?}"
+      # Mode préparation : le backend interdit alors l'indexation et les flux (VerificationEnvironnement)
+      BOUTIQUE_PREPARATION: "${PREPARATION:?}"
       # Dossier Cloudinary propre à l'environnement : la préproduction ne touche jamais aux médias de production
       BOUTIQUE_MEDIAS_DOSSIERRACINE: ${DOSSIER_MEDIAS:?}
       SMTP_NOM_EHLO: ${NOM_HOTE:?}

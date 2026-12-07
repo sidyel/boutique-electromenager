@@ -134,11 +134,9 @@ fictif `boutique.test` : `bash infra/serveur/essai/essai-serveur.sh`.
   Vérifier ensuite `/robots.txt` et soumettre `/sitemap.xml` dans la Search Console.
 - **Paiements** : vérifier la réception d'une vraie notification PayDunya (IPN) sur le premier serveur
   public (en local, elle n'est testée qu'avec des notifications simulées).
-- **Images de démonstration** : `frontend/public/demo/images/` (WebP du profil `demo`) ne doit pas se
-  retrouver dans l'image Docker de production. Angular copie tout `public/` dans `dist/` : exclure le
-  dossier à la compilation de production (par exemple `rm -rf dist/frontend/browser/demo` dans le
-  Dockerfile, ou une configuration `assets` dédiée) et vérifier qu'aucune donnée en base ne pointe
-  vers `/demo/images/`.
+- **Images de démonstration** : `frontend/public/demo/` est écarté de l'image Docker (`frontend/.dockerignore`,
+  contrôle : `infra/scripts/verifier_image_sans_demo.sh`) ; le développement local et la préproduction le montent en
+  volume. Le backend refuse de démarrer une vraie production dont la base pointe vers `/demo/images/`.
 - **HTTPS** : certificat Let's Encrypt et renouvellement automatique ; mesurer les performances sur de
   vrais visiteurs (PageSpeed Insights, données de terrain) et ne réduire le nombre de fichiers JS du
   démarrage que si ces mesures le justifient (ADR 0006).

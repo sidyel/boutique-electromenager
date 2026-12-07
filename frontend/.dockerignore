@@ -4,3 +4,6 @@ dist/
 coverage/
 .vscode/
 *.log
+# Images de démonstration : jamais dans l'image (la même va en préproduction puis en production). La démonstration les
+# monte en volume (infra/docker-compose.dev.yml, infra/serveur/docker-compose.demo.yml).
+public/demo/

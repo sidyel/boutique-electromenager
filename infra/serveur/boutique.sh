@@ -97,22 +97,23 @@ environnement() { # $1 = preprod|prod, puis arguments de docker compose
   [ -f "$CONFIG/$nom.env" ] || erreur "$CONFIG/$nom.env absent."
   if [ "$nom" = preprod ]; then
     export NOM_HOTE="preprod.$DOMAINE" PORT_LOCAL="${PORT_PREPROD:-8082}" PROFILS="prod,demo"
-    export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=true DOSSIER_MEDIAS=preprod/boutique
+    export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=true PREPARATION=false DOSSIER_MEDIAS=preprod/boutique
   else
     export NOM_HOTE="$DOMAINE" PORT_LOCAL="${PORT_PROD:-8081}" PROFILS=prod DOSSIER_MEDIAS=boutique
     if [ "$PROD_PREPARATION" = oui ]; then
-      export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=false
+      export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=false PREPARATION=true
     else
       INDEXATION="$(lire "$CONFIG/prod.env" INDEXATION_AUTORISEE)"
       FLUX="$(lire "$CONFIG/prod.env" FLUX_ACTIFS)"
-      export INDEXATION="${INDEXATION:-false}" FLUX="${FLUX:-false}" MENTIONS_OBLIGATOIRES=true
+      export INDEXATION="${INDEXATION:-false}" FLUX="${FLUX:-false}" MENTIONS_OBLIGATOIRES=true PREPARATION=false
     fi
   fi
   FICHIER_ENV="$(chemin "$CONFIG/$nom.env")"; export FICHIER_ENV
   export NGINX_MODE=derriere-frontal
-  docker compose -p "$PREFIXE-$nom" \
-    -f "$(chemin "$INFRA/docker-compose.yml")" -f "$(chemin "$ICI/docker-compose.environnement.yml")" \
-    --env-file "$FICHIER_ENV" "$@"
+  local fichiers=(-f "$(chemin "$INFRA/docker-compose.yml")" -f "$(chemin "$ICI/docker-compose.environnement.yml")")
+  # Images de démonstration : préproduction seulement
+  [ "$nom" != preprod ] || fichiers+=(-f "$(chemin "$ICI/docker-compose.demo.yml")")
+  docker compose -p "$PREFIXE-$nom" "${fichiers[@]}" --env-file "$FICHIER_ENV" "$@"
 }
 
 frontal() { # arguments de docker compose

@@ -1,0 +1,7 @@
+# Ajouté par boutique.sh à la PRÉPRODUCTION seulement : les images de démonstration, absentes de l'image Docker, sont
+# montées depuis le dépôt. La production ne reçoit jamais ce fichier.
+services:
+  frontend:
+    volumes:
+      # Chemin relatif au dossier du premier fichier compose (infra/)
+      - ../frontend/public/demo:/application/dist/frontend/browser/demo:ro

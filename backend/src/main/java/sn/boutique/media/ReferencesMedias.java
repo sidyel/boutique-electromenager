@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
  */
 @Component
 @RequiredArgsConstructor
-class ReferencesMedias {
+public class ReferencesMedias {
 
     /** Tables qui citent un fichier sans l'afficher : traces et listes de travail du nettoyage lui-même. */
     private static final Set<String> IGNOREES = Set.of("media_orphelin", "signature_envoi_video",

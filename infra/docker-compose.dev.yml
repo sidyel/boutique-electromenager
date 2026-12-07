@@ -48,6 +48,11 @@ services:
   # HTTP simple sur http://localhost par défaut : aucun certificat pour développer (ADR 0006).
   # NGINX_MODE=https (avec un certificat dans infra/certificats/) sert le site comme en production :
   # c'est ce que fait le workflow Lighthouse. Compose remplace le volume de même destination.
+  # Images de démonstration, absentes de l'image Docker du frontend
+  frontend:
+    volumes:
+      - ../frontend/public/demo:/application/dist/frontend/browser/demo:ro
+
   nginx:
     volumes:
       - ./nginx/modes/${NGINX_MODE:-http}.conf.template:/etc/nginx/templates/mode/serveurs.conf.template:ro
