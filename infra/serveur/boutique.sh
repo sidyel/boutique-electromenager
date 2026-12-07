@@ -71,7 +71,8 @@ generer_environnement() { # $1 = preprod|prod
 nouvel_acces() { # $1 = preprod|prod
   local mot_de_passe empreinte
   mot_de_passe="$(openssl rand -base64 18 | tr -d '\r\n' | tr '+/' '-_')"
-  empreinte="$(openssl passwd -apr1 "$mot_de_passe" | tr -d '\r\n')"
+  # Par l'entrée standard : un tirage commençant par « - » serait pris pour une option, et rien n'apparaît dans les processus
+  empreinte="$(printf '%s\n' "$mot_de_passe" | openssl passwd -apr1 -stdin | tr -d '\r\n')"
   printf 'acces:%s\n' "$empreinte" > "$SECRETS/frontal/$1.htpasswd"
   chmod 644 "$SECRETS/frontal/$1.htpasswd" # lu par nginx ; ne contient qu'une empreinte
   # Nouveau jeton de cookie : les accès déjà ouverts sont fermés
