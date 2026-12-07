@@ -1,6 +1,7 @@
 package sn.boutique.catalogue;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -345,7 +346,8 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
                         .file(new MockMultipartFile("fichier", "tuile2.png", "image/png", ImagesDeTest.image("png", 900, 900)))
                         .with(JwtEquipe.pour(jdbc, "ADMIN")))
                 .andExpect(status().isOk());
-        assertThat(stockage.suppressions()).contains(premier);
+        // Suppression asynchrone, après validation de la transaction
+        await().untilAsserted(() -> assertThat(stockage.suppressions()).contains(premier));
 
         mockMvc.perform(multipart("/api/admin/categories/{id}/banniere", id)
                         .file(new MockMultipartFile("fichier", "banniere.png", "image/png", ImagesDeTest.image("png", 1920, 600)))

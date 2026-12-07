@@ -379,19 +379,22 @@ class RelationClientTest extends CommandeTestBase {
                 "{\"commandeId\":%d,\"motif\":\"GARANTIE\",\"description\":\"Question\"}".formatted(c[0])).andExpect(status().isCreated()));
         long id = d.get("id").asLong();
 
+        // La confirmation de la commande part en asynchrone : elle peut lire la nouvelle adresse et arriver ici
+        int dejaRecus = mailpit.compterApresDelai(email);
+
         JsonNode note = corps(appel(post("/api/admin/sav/" + id + "/messages"), admin,
                 "{\"version\":%d,\"contenu\":\"NOTE-SECRETE client difficile\",\"noteInterne\":true}".formatted(d.get("version").asLong()))
                 .andExpect(status().isOk()));
-        assertThat(mailpit.compterApresDelai(email)).isZero();
+        assertThat(mailpit.compterApresDelai(email)).isEqualTo(dejaRecus);
 
         appel(post("/api/admin/sav/" + id + "/messages"), admin,
                 "{\"version\":%d,\"contenu\":\"La garantie couvre le câble.\",\"noteInterne\":false}".formatted(note.get("version").asLong()))
                 .andExpect(status().isOk());
+        assertThat(mailpit.compterApresDelai(email)).isEqualTo(dejaRecus + 1);
         var recu = mailpit.dernier(email);
         assertThat(recu.sujet()).contains("après-vente").contains(d.get("commandeNumero").asString());
         assertThat(recu.html()).contains("La garantie couvre le câble.").doesNotContain("NOTE-SECRETE");
         assertThat(recu.texte()).doesNotContain("NOTE-SECRETE");
-        assertThat(mailpit.compterApresDelai(email)).isEqualTo(1);
     }
 
     @Test
