@@ -14,6 +14,7 @@ import java.util.Map;
 import jakarta.mail.Session;
 import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.Test;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.mail.MailSendException;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.thymeleaf.ITemplateEngine;
@@ -26,7 +27,8 @@ class EmailServiceTest {
     private final ITemplateEngine modeles = mock(ITemplateEngine.class);
     private final EmailService service = new EmailService(expediteur, modeles,
             new ProprietesEmail("Boutique <no-reply@exemple.sn>", "Boutique", 2),
-            new ProprietesBoutique("https://boutique.sn", List.of("https://boutique.sn"), false));
+            new ProprietesBoutique("https://boutique.sn", List.of("https://boutique.sn"), false),
+            mock(ApplicationEventPublisher.class));
 
     @Test
     void reessaieApresUnEchecDuServeurSmtp() throws Exception {

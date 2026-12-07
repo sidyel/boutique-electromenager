@@ -16,6 +16,7 @@ import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.utilisateur.PremierSuperAdminService;
 import sn.boutique.media.NettoyageOrphelins;
 import sn.boutique.media.NettoyageOrphelins.Etat;
+import sn.boutique.media.StockageIndisponibleException;
 import sn.boutique.noyau.csp.RapportsCspService;
 import sn.boutique.noyau.erreur.RegleMetierException;
 
@@ -68,7 +69,7 @@ public class ExecutionCommande implements ApplicationRunner, ExitCodeGenerator {
                     code = 1;
                 }
             }
-        } catch (RegleMetierException e) {
+        } catch (RegleMetierException | StockageIndisponibleException e) {
             sortie.println("REFUSÉ : " + e.getMessage());
             code = 1;
         }

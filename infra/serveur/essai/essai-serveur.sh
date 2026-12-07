@@ -41,7 +41,7 @@ entetes() { client -D - -o /dev/null "$@" | tr -d '\r'; }
 
 nettoyer() {
   [ "${GARDER:-}" = 1 ] && { echo "Pile conservée (BOUTIQUE_RACINE=$BOUTIQUE_RACINE)."; return; }
-  docker rm -f boutique-essai-client >/dev/null 2>&1
+  docker rm -f boutique-essai-client boutique-essai-mailpit >/dev/null 2>&1
   bash "$B" frontal down -v --remove-orphans >/dev/null 2>&1
   bash "$B" preprod down -v --remove-orphans >/dev/null 2>&1
   bash "$B" prod down -v --remove-orphans >/dev/null 2>&1
@@ -62,7 +62,9 @@ MDP_PREPROD="$(sed -n 's/.*« preprod ».*mot de passe : \([^ ]*\).*/\1/p' <<<"$
 MDP_PROD="$(sed -n 's/.*« prod ».*mot de passe : \([^ ]*\).*/\1/p' <<<"$SORTIE")"
 [ -n "$MDP_PREPROD" ] && [ -n "$MDP_PROD" ] || { echo "Mots de passe d'accès introuvables"; exit 1; }
 # Aucun envoi vers un vrai serveur de messagerie pendant la répétition
-sed -i 's/^SMTP_HOTE=.*/SMTP_HOTE=127.0.0.1/; s/^SMTP_PORT=.*/SMTP_PORT=2525/' "$BOUTIQUE_RACINE"/config/preprod.env "$BOUTIQUE_RACINE"/config/prod.env
+sed -i 's/^SMTP_HOTE=.*/SMTP_HOTE=127.0.0.1/; s/^SMTP_PORT=.*/SMTP_PORT=2525/; s/^SMTP_STARTTLS=.*/SMTP_STARTTLS=false/' "$BOUTIQUE_RACINE"/config/preprod.env "$BOUTIQUE_RACINE"/config/prod.env
+# La production envoie vers une boîte de test (Mailpit), pour essayer la commande « premier-admin »
+sed -i 's/^SMTP_HOTE=.*/SMTP_HOTE=boutique-essai-mailpit/; s/^SMTP_PORT=.*/SMTP_PORT=1025/; s/^SMTP_UTILISATEUR=.*/SMTP_UTILISATEUR=/; s/^SMTP_MOT_DE_PASSE=.*/SMTP_MOT_DE_PASSE=/' "$BOUTIQUE_RACINE/config/prod.env"
 secrets_distincts() {
   local cle
   for cle in POSTGRES_PASSWORD REDIS_MOT_DE_PASSE JWT_SECRET ADMIN_CLE_CHIFFREMENT; do
@@ -158,6 +160,37 @@ absent "le serveur SSR ne reçoit aucun secret" "$CONF_SSR" "JWT_SECRET\|POSTGRE
 MEDIAS="$(docker inspect -f '{{range .Config.Env}}{{println .}}{{end}}' boutique-essai-preprod-backend-1)"
 contient "dossier Cloudinary propre à la préproduction" "$MEDIAS" "^BOUTIQUE_MEDIAS_DOSSIERRACINE=preprod/boutique$"
 
+echo "== Images de démonstration"
+verifier "image du frontend sans fichier de démonstration" bash "$DEPOT/infra/scripts/verifier_image_sans_demo.sh" "$IMAGE_FRONTEND"
+egal "préproduction : images de démonstration servies" "$(code -b /tmp/preprod.cookies $P/demo/images/accessoire.webp)" 200
+egal "production : aucune image de démonstration" "$(code -b /tmp/prod.cookies $S/demo/images/accessoire.webp)" 404
+
+echo "== En-têtes et rapports de la CSP"
+R="$(entetes -b /tmp/preprod.cookies $P/)"
+contient "CSP en observation" "$R" "content-security-policy-report-only: default-src 'self'"
+contient "caméra interdite hors de l'administration" "$R" "permissions-policy: camera=()"
+contient "caméra permise dans /admin" "$(entetes -b /tmp/preprod.cookies $P/admin)" "permissions-policy: camera=(self)"
+egal "rapport de violation reçu" "$(code -b /tmp/preprod.cookies -X POST -H 'Content-Type: application/csp-report' --data '{"csp-report":{"document-uri":"https://preprod.boutique.test/produit/x","violated-directive":"script-src","blocked-uri":"https://essai.exemple.com/a.js"}}' $P/api/rapports-csp)" 204
+contient "résumé consultable par la commande « csp »" "$(bash "$B" csp preprod 2>&1)" "https://essai.exemple.com"
+
+echo "== Commandes d'exploitation"
+MSYS_NO_PATHCONV=1 docker run -d --name boutique-essai-mailpit --network boutique-essai-prod_default axllent/mailpit:v1.34 >/dev/null || exit 1
+sleep 3
+admin() { printf '%s\n' "$1" "$1" Awa Diop | bash "$B" premier-admin prod 2>&1; }
+R="$(admin exploitant@boutique.test)"; CODE=$?
+egal "premier administrateur créé" "$CODE" 0
+contient "invitation envoyée, adresse masquée" "$R" "envoyé à e\*\*\*@boutique.test"
+absent "aucun lien ni jeton dans le terminal" "$R" "jeton=\|/admin/invitation"
+R="$(admin second@boutique.test)"; CODE=$?
+egal "second appel refusé (code de sortie)" "$CODE" 1
+contient "second appel refusé (message)" "$R" "existe déjà"
+R="$(printf '%s\n' a@boutique.test b@boutique.test | bash "$B" premier-admin prod 2>&1)"
+contient "adresses différentes : rien n'est fait" "$R" "rien n'a été fait"
+R="$(bash "$B" medias prod 2>&1)"; CODE=$?
+egal "nettoyage sans clé Cloudinary : refus propre" "$CODE" 1
+contient "… avec un message explicite" "$R" "CLOUDINARY_URL"
+absent "aucun jeton dans les journaux de la production" "$(docker logs boutique-essai-prod-backend-1 2>&1)" "jeton=[A-Za-z0-9_-]\{20\}"
+
 echo "== Sortie du mode préparation : garde-fou rétabli"
 sed -i 's/^PROD_PREPARATION=.*/PROD_PREPARATION=non/' "$BOUTIQUE_RACINE/config/serveur.env"
 bash "$B" prod up -d --no-deps backend >/dev/null 2>&1
@@ -168,7 +201,7 @@ for _ in $(seq 1 60); do
 done
 egal "base sans mentions ni pages relues : le backend refuse de démarrer" "$REFUS" oui
 bash "$B" frontal appliquer >/dev/null 2>&1; sleep 3
-R="$(client -D - -o /dev/null -u inconnu:x $S/ | tr -d '')"
+R="$(client -D - -o /dev/null -u inconnu:x $S/ | tr -d '\r')"
 absent "site ouvert : plus de demande de mot de passe" "$R" "www-authenticate: Basic"
 absent "site ouvert : aucun cookie d'accès distribué" "$R" "set-cookie: acces_site"
 egal "la préproduction reste fermée" "$(code $P/)" 401

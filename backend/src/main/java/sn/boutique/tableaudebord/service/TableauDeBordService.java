@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.TreeMap;
 
@@ -20,6 +21,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.commande.modele.MotifAnnulation;
+import sn.boutique.noyau.alerte.SuiviQuotaEmail;
 import sn.boutique.noyau.config.ProprietesBoutique;
 import sn.boutique.noyau.erreur.ParametreInvalideException;
 import sn.boutique.tableaudebord.dto.TableauDeBord.Action;
@@ -82,6 +84,7 @@ public class TableauDeBordService {
     private final JdbcClient jdbc;
     private final Clock horloge;
     private final ProprietesBoutique proprietesBoutique;
+    private final SuiviQuotaEmail quotaEmails;
 
     // ------------------------------------------------------------------------------------------------ actions
 
@@ -97,6 +100,7 @@ public class TableauDeBordService {
             actions.add(remboursementsEnLigne(maintenant));
             actions.add(remboursementsEnMainPropre(maintenant));
             actions.add(conversionsEnEchec(maintenant));
+            quotaEmails().ifPresent(actions::add);
         }
         if (RELATION_CLIENT.contains(role)) {
             actions.add(sav(maintenant));
@@ -113,6 +117,18 @@ public class TableauDeBordService {
                 .query((rs, i) -> new long[] {rs.getLong("n"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("COMMANDES_A_CONFIRMER", "Commandes à confirmer", l[0], null, ancienneteOuNull(l), null, null,
                 "/admin/commandes/a-confirmer");
+    }
+
+    /** Affiché seulement quand le quota d'e-mails du jour ou du mois approche. */
+    private Optional<Action> quotaEmails() {
+        SuiviQuotaEmail.Etat etat = quotaEmails.etat();
+        if (!etat.seuilAtteint()) {
+            return Optional.empty();
+        }
+        return Optional.of(new Action("QUOTA_EMAILS",
+                "E-mails envoyés aujourd'hui" + (etat.quotaJour() > 0 ? " (quota " + etat.quotaJour() + ")" : ""),
+                etat.envoyesJour(), null, null, (long) etat.envoyesMois(),
+                "ce mois-ci" + (etat.quotaMois() > 0 ? " sur " + etat.quotaMois() : ""), "/admin"));
     }
 
     private Action ecarts() {

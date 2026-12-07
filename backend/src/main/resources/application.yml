@@ -70,6 +70,15 @@ spring:
       # (l'expéditeur visible est fixé par boutique.email.expediteur).
       mail.smtp.localhost: ${SMTP_NOM_EHLO:localhost}
       mail.from: ${boutique.email.expediteur}
+      # STARTTLS : obligatoire avec un vrai fournisseur (SMTP_STARTTLS=true, port 587) ; coupé pour Mailpit, qui ne le
+      # propose pas. « required » : l'envoi échoue plutôt que de transmettre identifiants et message en clair.
+      mail.smtp.starttls.enable: ${SMTP_STARTTLS:false}
+      mail.smtp.starttls.required: ${SMTP_STARTTLS:false}
+      mail.smtp.ssl.checkserveridentity: true
+      # Sans ces délais, JavaMail attend indéfiniment un serveur qui ne répond pas
+      mail.smtp.connectiontimeout: 10000
+      mail.smtp.timeout: 20000
+      mail.smtp.writetimeout: 20000
 
 server:
   port: ${PORT_BACKEND:8080}
@@ -146,6 +155,11 @@ boutique:
     expediteur: ${EMAIL_EXPEDITEUR:Boutique <no-reply@exemple.sn>}
     nom-site: ${NOM_SITE:Boutique informatique}
     tentatives: 3
+    # Quota du fournisseur : alerte à 80 % et à 100 % (e-mail et tableau de bord) ; 0 : non surveillé
+    quota:
+      jour: ${EMAIL_QUOTA_JOUR:0}
+      mois: ${EMAIL_QUOTA_MOIS:0}
+      seuil-pourcent: 80
   # Alertes à l'équipe (paiement à rembourser…) : adresse facultative ; sans elle, l'alerte reste dans les journaux
   alertes:
     destinataire: ${EMAIL_ALERTES:}

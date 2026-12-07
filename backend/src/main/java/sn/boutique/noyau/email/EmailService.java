@@ -10,6 +10,7 @@ import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.core.io.ByteArrayResource;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -37,6 +38,7 @@ public class EmailService {
     private final ITemplateEngine moteurModeles;
     private final ProprietesEmail proprietes;
     private final ProprietesBoutique proprietesBoutique;
+    private final ApplicationEventPublisher evenements;
 
     /** Pièce jointe : nom de fichier, contenu et type MIME. */
     public record PieceJointe(String nom, byte[] octets, String type) {
@@ -63,6 +65,7 @@ public class EmailService {
             try {
                 expediteurMail.send(message(destinataire, sujet, html, pieces));
                 log.info("E-mail « {} » envoyé (modèle {})", sujet, modele);
+                evenements.publishEvent(new EmailEnvoye(modele));
                 return true;
             } catch (MailException | MessagingException e) {
                 if (tentative == proprietes.tentatives()) {

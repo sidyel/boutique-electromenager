@@ -357,8 +357,9 @@ nginx et certbot ; e-mails par Resend ; sauvegardes toutes les 6 h vers Backblaz
 de suppression ; préproduction déployée à la main, production sur étiquette `prod-…` ; Cloudflare Registrar, DNS sans
 proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; flux GA4 et pixel de test en préproduction.
 
-- [ ] **Resend** : alerte (e-mail et tableau de bord) à 80 % du quota d'envoi journalier et mensuel ; dans le runbook,
-  quand et comment passer à l'offre payante. — *décision 2*
+- [x] **Resend** : alerte (e-mail et tableau de bord) à 80 % du quota d'envoi journalier et mensuel ; dans le runbook,
+  quand et comment passer à l'offre payante. — *décision 2, 9b*
+- [ ] Sur le vrai serveur : vérifier un envoi réel par Resend (STARTTLS, SPF, DKIM) et la réception d'une alerte. — *9b*
 - [ ] **Archivage continu des journaux PostgreSQL (WAL, restauration à un instant précis)** quand le volume de commandes le
   justifiera : avec une sauvegarde toutes les 6 h, une restauration perd les factures émises entre deux sauvegardes.
   — *décision 4*
@@ -379,9 +380,9 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [x] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/boutique`, `boutique`) : commande
   `boutique.sh medias`, essai à blanc par défaut, délai de grâce de 7 jours ; la suppression immédiate (média retiré)
   refuse aussi tout fichier hors du dossier. — *décision 9, 9b*
-- [ ] **Mode préparation** de la production (mentions non obligatoires pendant la saisie, site fermé par mot de passe,
+- [x] **Mode préparation** de la production (mentions non obligatoires pendant la saisie, site fermé par mot de passe,
   garde-fou rétabli ensuite), avec un test qui vérifie que le site ne peut être ni indexé ni ouvert au public dans ce
-  mode. — *décision 10*
+  mode (`essai-serveur.sh` ; le backend refuse aussi indexation ou flux en préparation). — *décision 10, 9b*
 - [x] Limites de débit : pages 10 r/s, rafale 80 ; commandes par IP 60 par heure. — *décision 11, 9b*
 - [ ] Ajuster ces limites sur les journaux après quelques semaines de trafic (`limiting requests`, réponses 429).
   — *décision 11*
@@ -394,8 +395,11 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [ ] Lancer `essai-serveur.sh` après toute modification de `infra/` ou des Dockerfiles (la CI n'en vérifie que la
   syntaxe, pour économiser les minutes). — *9a*
 - [ ] Sur le vrai serveur : réseau de l'hôte, ufw, fail2ban, IPv6, Let's Encrypt réel et `certificats essayer`. — *9a*
-- [ ] 9b — backend : refuser `FACTURE_MENTIONS_OBLIGATOIRES=false` en production réelle hors mode préparation, et le
-  profil `demo` avec indexation (test). — *décision 10*
+- [x] 9b — backend : refuser `FACTURE_MENTIONS_OBLIGATOIRES=false` en production réelle hors mode préparation, le
+  profil `demo` avec indexation, une URL non HTTPS et une base citant `/demo/images/` (`VerificationEnvironnement`).
+  — *décision 10, 9b*
+- [x] Image Docker du frontend sans fichier de démonstration, contrôlée en CI (`verifier_image_sans_demo.sh`). — *9b*
+- [ ] 9c : le déploiement lance `verifier_image_sans_demo.sh` sur l'image avant de la publier. — *9b*
 
 ### 9b — application
 
