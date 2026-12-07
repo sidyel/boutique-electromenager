@@ -4,6 +4,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 import sn.boutique.compte.modele.Utilisateur;
+import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.Comptage;
 import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.noyau.limitation.ProprietesLimitation;
@@ -33,7 +34,8 @@ public class LimitesAuthentification {
     private final LimiteurDebit limiteur;
     private final ProprietesLimitation regles;
 
-    public void connexion(String ip, String email) {
+    public void connexion(String adresse, String email) {
+        String ip = CleReseau.de(adresse);
         limiteur.verifier("connexion-ip", regles.connexionIp(), ip);
         String empreinte = empreinte(email);
         limiteur.verifier("connexion-email-ip", regles.connexionEmailIp(), empreinte + ":" + ip);
@@ -47,8 +49,8 @@ public class LimitesAuthentification {
         }
     }
 
-    public void inscription(String ip) {
-        limiteur.verifier("inscription-ip", regles.inscriptionIp(), ip);
+    public void inscription(String adresse) {
+        limiteur.verifier("inscription-ip", regles.inscriptionIp(), CleReseau.de(adresse));
     }
 
     /** @return false si l'e-mail a dépassé son quota : répondre 202 comme d'habitude, sans rien envoyer */
@@ -63,12 +65,13 @@ public class LimitesAuthentification {
                 regles.renvoiVerificationEmailIp(), regles.renvoiVerificationEmail(), ip, email);
     }
 
-    public void rafraichir(String ip) {
-        limiteur.verifier("rafraichir-ip", regles.rafraichirIp(), ip);
+    public void rafraichir(String adresse) {
+        limiteur.verifier("rafraichir-ip", regles.rafraichirIp(), CleReseau.de(adresse));
     }
 
-    private boolean autoriserEnvoi(String route, Regle parIp, Regle parEmailEtIp, Regle parEmail, String ip,
+    private boolean autoriserEnvoi(String route, Regle parIp, Regle parEmailEtIp, Regle parEmail, String adresse,
                                    String email) {
+        String ip = CleReseau.de(adresse);
         limiteur.verifier(route + "-ip", parIp, ip);
         String empreinte = empreinte(email);
         limiteur.verifier(route + "-email-ip", parEmailEtIp, empreinte + ":" + ip);

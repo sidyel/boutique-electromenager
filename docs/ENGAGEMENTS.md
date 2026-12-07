@@ -375,7 +375,8 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [ ] **Mode préparation** de la production (mentions non obligatoires pendant la saisie, site fermé par mot de passe,
   garde-fou rétabli ensuite), avec un test qui vérifie que le site ne peut être ni indexé ni ouvert au public dans ce
   mode. — *décision 10*
-- [ ] Limites de débit : pages 10 r/s, rafale 80 ; commandes par IP 60 par heure ; ajuster ensuite sur les journaux.
+- [x] Limites de débit : pages 10 r/s, rafale 80 ; commandes par IP 60 par heure. — *décision 11, 9b*
+- [ ] Ajuster ces limites sur les journaux après quelques semaines de trafic (`limiting requests`, réponses 429).
   — *décision 11*
 
 ### 9a — serveur et réseau (ADR 0012)
@@ -438,7 +439,9 @@ réelles le justifient.
   démarrage que si elles le justifient. — *ADR 0006*
 - [ ] En-têtes : HSTS (puis `preload`), CSP complète (d'abord `Report-Only`), `Cross-Origin-Opener-Policy`.
   — *ADR 0003 « À traiter », ADR 0006*
-- [ ] IPv6 : clé de limitation par préfixe /64 (backend et nginx), tests avec deux adresses du même /64.
+- [x] IPv6 : clé de limitation par préfixe /64 (backend `CleReseau`, nginx `$cle_client`), testée avec des adresses du
+  même /64 (`verifier_limite_ipv6.sh`, `LimitationIpv6Test`). **Toute nouvelle limite par adresse passe par
+  `CleReseau.de`.**
   — *ADR 0003 « À traiter »*
 - [ ] Brancher sur la supervision `ALERTE_REDIS_PLEIN`, `ALERTE_REDIS_INDISPONIBLE`,
   `ALERTE_CONNEXION_CIBLEE`. — *ADR 0003, README*
@@ -446,7 +449,7 @@ réelles le justifient.
   du dossier cité nulle part en base). — *ADR 0005, bilan 2, 9b*
 - [ ] Planifier un essai à blanc mensuel des médias orphelins (9e, avec les alertes) et le vérifier une fois contre le
   vrai Cloudinary en préproduction : le listage (API d'administration) n'est testé qu'avec le faux stockage. — *9b*
-- [ ] Revoir les valeurs de la zone nginx `pages` (`5r/s`, rafale `40`). — *README (limitation du débit)*
+- [x] Valeurs de la zone nginx `pages` revues : `10r/s`, rafale `80`. — *README (limitation du débit)*
 - [ ] Vérifier la réception d'une **vraie notification PayDunya** (IPN) sur le premier serveur public : en local,
   pas de tunnel, l'IPN n'est testée qu'avec des notifications simulées. — *décision (validation du plan de la
   phase 4)*

@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.authentification.config.ProprietesAuthentification;
 import sn.boutique.authentification.depot.EchecConnexionDepot;
 import sn.boutique.authentification.evenement.CompteVerrouille;
@@ -112,8 +113,10 @@ public class AuthService {
         boolean longueurAcceptable = motDePasse.getBytes(StandardCharsets.UTF_8).length <= OCTETS_MAX_MOT_DE_PASSE;
         String empreinteEmail = GenerateurJetons.empreinte(Utilisateur.normaliserEmail(requete.email()));
         String ip = contexte.adresseIp();
+        // Verrouillage par (e-mail, réseau) : en IPv6, changer d'adresse dans son /64 ne le contourne pas
+        String reseau = CleReseau.de(ip);
         Optional<Utilisateur> trouve = utilisateurDepot.trouverParEmail(requete.email());
-        boolean verrouille = echecs.verrouillageEnCours(empreinteEmail, ip, maintenant).isPresent();
+        boolean verrouille = echecs.verrouillageEnCours(empreinteEmail, reseau, maintenant).isPresent();
 
         if (verrouille) {
             // Même le bon mot de passe est refusé, avec la réponse générique
@@ -130,7 +133,7 @@ public class AuthService {
             correct = false;
         }
         if (!correct) {
-            boolean vientDeVerrouiller = echecs.enregistrerEchec(empreinteEmail, ip, maintenant,
+            boolean vientDeVerrouiller = echecs.enregistrerEchec(empreinteEmail, reseau, maintenant,
                     proprietes.echecsAvantVerrouillage(), proprietes.dureeVerrouillage());
             trouve.filter(u -> vientDeVerrouiller).ifPresent(u -> {
                 log.warn("SÉCURITÉ : connexion au compte {} verrouillée depuis l'IP {} pour {} après {} échecs",
@@ -145,7 +148,7 @@ public class AuthService {
         if (!utilisateur.isActif()) {
             throw new IdentifiantsInvalidesException("compte " + utilisateur.getId() + " désactivé");
         }
-        echecs.effacer(empreinteEmail, ip);
+        echecs.effacer(empreinteEmail, reseau);
         if (utilisateur.getRole().estInterne()) {
             // Compte de l'équipe : le mot de passe ne donne aucun accès, seulement l'étape du second facteur (ADR 0009)
             return new ResultatConnexion(null, secondFacteur.ouvrirEtape(utilisateur, contexte));

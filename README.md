@@ -196,7 +196,7 @@ réglables par variables d'environnement du service `nginx` (`infra/docker-compo
 |---|---|---|
 | `api` | `/api/`, `/flux/` | `NGINX_DEBIT_API=20r/s`, `NGINX_RAFALE_API=100` |
 | `recherche` | `/api/recherche` (dont l'autocomplétion) | `NGINX_DEBIT_RECHERCHE=5r/s`, `NGINX_RAFALE_RECHERCHE=40` |
-| `pages` | pages HTML rendues par le SSR (les fichiers statiques ne sont pas comptés) | `NGINX_DEBIT_PAGES=5r/s`, `NGINX_RAFALE_PAGES=40` |
+| `pages` | pages HTML rendues par le SSR (les fichiers statiques ne sont pas comptés) | `NGINX_DEBIT_PAGES=10r/s`, `NGINX_RAFALE_PAGES=80` |
 
 La zone `pages` existe parce que le SSR appelle le backend directement, sans repasser par nginx : sans
 elle, des pages de liste aux filtres aléatoires feraient travailler le backend sans limite. Si un CDN est

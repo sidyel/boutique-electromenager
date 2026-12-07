@@ -201,7 +201,7 @@ boutique:
   # Commande (phase 4b) : limites de débit (par IP : valeur large à cause du CGNAT des opérateurs mobiles),
   # durée de vie des clés d'idempotence, tâches planifiées (expiration des réservations, purge des clés).
   commande:
-    limite-ip: { limite: 20, fenetre: 1h }
+    limite-ip: { limite: 60, fenetre: 1h }
     limite-telephone: { limite: 8, fenetre: 1h }
     limite-suivi-ip: { limite: 120, fenetre: 10m }
     duree-cle-idempotence: 24h

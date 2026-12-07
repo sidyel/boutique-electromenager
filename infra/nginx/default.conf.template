@@ -25,13 +25,20 @@
 #                le backend sans aucune limite. Les fichiers statiques (JS, CSS, polices, images) n'y
 #                sont pas comptés.
 # Au-delà : 429. Si un CDN est placé devant nginx, la clé doit devenir l'IP réelle (module real_ip).
-limit_req_zone $binary_remote_addr zone=api:10m rate=${NGINX_DEBIT_API};
-limit_req_zone $binary_remote_addr zone=recherche:10m rate=${NGINX_DEBIT_RECHERCHE};
+# Clé d'un client : son adresse IPv4, ou son préfixe /64 en IPv6 (un abonné en reçoit un entier et pourrait changer
+# d'adresse à chaque requête). $binary_remote_addr fait 16 octets en IPv6 : les 8 premiers sont le /64.
+# Même règle que le backend (noyau/limitation/CleReseau). Contrôlé par infra/scripts/verifier_limite_ipv6.sh.
+map $binary_remote_addr $cle_client {
+    "~(?s)^(?<prefixe64>.{8}).{8}$"  $prefixe64;
+    default                          $binary_remote_addr;
+}
+limit_req_zone $cle_client zone=api:10m rate=${NGINX_DEBIT_API};
+limit_req_zone $cle_client zone=recherche:10m rate=${NGINX_DEBIT_RECHERCHE};
 # Pages : les fichiers statiques (JS, CSS, polices, images ; une page en charge plusieurs dizaines, sans
 # rendu ni appel au backend) ont une clé vide, et nginx ne compte pas une requête à clé vide.
 map $uri $cle_pages {
     ~*\.(?:js|mjs|css|map|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico|webmanifest|txt)$  "";
-    default  $binary_remote_addr;
+    default  $cle_client;
 }
 limit_req_zone $cle_pages zone=pages:10m rate=${NGINX_DEBIT_PAGES};
 limit_req_status 429;

@@ -137,8 +137,8 @@ services:
       NGINX_RAFALE_API: ${NGINX_RAFALE_API:-100}
       NGINX_DEBIT_RECHERCHE: ${NGINX_DEBIT_RECHERCHE:-5r/s}
       NGINX_RAFALE_RECHERCHE: ${NGINX_RAFALE_RECHERCHE:-40}
-      NGINX_DEBIT_PAGES: ${NGINX_DEBIT_PAGES:-5r/s}
-      NGINX_RAFALE_PAGES: ${NGINX_RAFALE_PAGES:-40}
+      NGINX_DEBIT_PAGES: ${NGINX_DEBIT_PAGES:-10r/s}
+      NGINX_RAFALE_PAGES: ${NGINX_RAFALE_PAGES:-80}
       # Import CSV du catalogue : 5 Mo côté backend (boutique.import-catalogue.taille-max) + marge d'encodage multipart
       NGINX_TAILLE_MAX_IMPORT: ${NGINX_TAILLE_MAX_IMPORT:-6m}
     depends_on:

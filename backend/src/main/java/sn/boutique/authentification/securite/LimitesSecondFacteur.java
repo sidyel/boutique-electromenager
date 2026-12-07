@@ -3,6 +3,7 @@ package sn.boutique.authentification.securite;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import sn.boutique.authentification.config.ProprietesSecondFacteur;
+import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.noyau.limitation.ProprietesLimitation.Regle;
 
@@ -18,7 +19,7 @@ public class LimitesSecondFacteur {
     private final ProprietesSecondFacteur proprietes;
 
     public void code(long utilisateurId, String adresseIp) {
-        limiteur.verifier("second-facteur-ip", new Regle(proprietes.tentativesParIp(), proprietes.fenetreIp()), adresseIp);
+        limiteur.verifier("second-facteur-ip", new Regle(proprietes.tentativesParIp(), proprietes.fenetreIp()), CleReseau.de(adresseIp));
         limiteur.verifier("second-facteur-compte",
                 new Regle(proprietes.tentativesParCompte(), proprietes.fenetreCompte()), String.valueOf(utilisateurId));
     }

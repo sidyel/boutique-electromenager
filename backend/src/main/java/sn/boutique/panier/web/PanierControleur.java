@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.panier.dto.AjoutLigneRequete;
 import sn.boutique.panier.dto.CodePromoRequete;
@@ -80,7 +81,7 @@ public class PanierControleur {
     public ResponseEntity<PanierReponse> appliquerCodePromo(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
                                                             @RequestParam(required = false) Long zone,
                                                             @Valid @RequestBody CodePromoRequete requete) {
-        limiteur.verifier("code-promo-ip", proprietes.codePromoIp(), http.getRemoteAddr());
+        limiteur.verifier("code-promo-ip", proprietes.codePromoIp(), CleReseau.de(http.getRemoteAddr()));
         return repondre(panierService.appliquerCodePromo(demandeur(jwt, http), requete.code(), zone));
     }
 

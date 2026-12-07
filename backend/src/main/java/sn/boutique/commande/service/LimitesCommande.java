@@ -3,6 +3,7 @@ package sn.boutique.commande.service;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import sn.boutique.authentification.securite.GenerateurJetons;
+import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.noyau.telephone.TelephoneSenegal;
 
@@ -20,12 +21,12 @@ public class LimitesCommande {
 
     /** Les règles vont de la plus large à la plus fine : une requête refusée ne consomme pas les quotas suivants. */
     public void creation(String ip, String telephone) {
-        limiteur.verifier("commande-ip", proprietes.limiteIp(), ip);
+        limiteur.verifier("commande-ip", proprietes.limiteIp(), CleReseau.de(ip));
         String numero = TelephoneSenegal.normaliser(telephone).orElse(telephone == null ? "" : telephone.strip());
         limiteur.verifier("commande-telephone", proprietes.limiteTelephone(), GenerateurJetons.empreinte(numero));
     }
 
     public void suivi(String ip) {
-        limiteur.verifier("suivi-ip", proprietes.limiteSuiviIp(), ip);
+        limiteur.verifier("suivi-ip", proprietes.limiteSuiviIp(), CleReseau.de(ip));
     }
 }
