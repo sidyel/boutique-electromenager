@@ -395,9 +395,16 @@ TBT médian des 7 pages publiques : **196, 185 et 165 ms** (indice de machine 30
 variation vient surtout de la machine GitHub, que l'indice ne décrit qu'en partie. `gtm.js` : 55 à 75 ms de
 processeur, moins de 10 ms bloquantes.
 
-- [ ] Pistes **non appliquées**, à n'envisager qu'avec des mesures de vrais visiteurs (INP) : `content-visibility` sur
-  les sections sous la ligne de flottaison (style et mise en page : 160 à 400 ms) ; hydratation incrémentale des mêmes
-  sections ; re-mesurer avec le vrai conteneur GTM en préproduction. — *point de référence TBT*
+**Décision (9a validée)** : la piste retenue est la mesure réelle ; les deux autres ne sont envisagées que si les mesures
+réelles le justifient.
+
+- [ ] Re-mesurer en préproduction avec le **vrai conteneur GTM**, puis arbitrer sur les mesures de **vrais visiteurs**
+  (INP, CrUX). — *point de référence TBT*
+- [ ] Seulement si ces mesures le justifient : `content-visibility` sur les sections sous la ligne de flottaison (style et
+  mise en page : 160 à 400 ms). **Vérifier alors la restauration de la position au retour arrière** : la hauteur d'une
+  section non rendue n'est qu'estimée (`contain-intrinsic-size`), la page peut revenir au mauvais endroit. À tester sur
+  l'accueil et une liste, sur Android et iPhone. — *point de référence TBT*
+- [ ] Seulement si ces mesures le justifient : hydratation incrémentale des mêmes sections. — *point de référence TBT*
 
 ### Engagements antérieurs
 
