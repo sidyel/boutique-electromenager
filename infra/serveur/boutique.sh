@@ -9,6 +9,10 @@
 #   boutique.sh premier-admin preprod|prod     premier super-administrateur (refusé s'il en existe un)
 #   boutique.sh medias preprod|prod [--supprimer]  fichiers Cloudinary orphelins : essai à blanc, sauf --supprimer
 #   boutique.sh csp preprod|prod [jours]       violations de la CSP signalées par les navigateurs (14 jours)
+#   boutique.sh deployer preprod|prod <commit>  déploie la version d'un commit de main (voir deployer.sh)
+#   boutique.sh retour-arriere preprod|prod    version précédente ; la base n'est pas restaurée
+#   boutique.sh sauvegarder preprod|prod       sauvegarde locale de la base
+#   boutique.sh versions                       versions en service
 #   boutique.sh certificats preparer           certificats provisoires (premier démarrage du frontal)
 #   boutique.sh certificats obtenir            certificats Let's Encrypt (DNS déjà pointé vers le serveur)
 #   boutique.sh certificats renouveler         renouvelle ceux qui approchent de l'échéance, puis recharge nginx
@@ -93,6 +97,15 @@ initialiser() {
 
 environnement() { # $1 = preprod|prod, puis arguments de docker compose
   local nom="$1"; shift
+  # Version déployée : ses fichiers (compose, nginx, boutique.sh) et ses images, jamais ceux du dossier courant. Une
+  # préproduction plus récente ne change donc rien à la production.
+  local etat="$RACINE/etat/$nom.env" version
+  if [ -z "${BOUTIQUE_VERSION_FIXEE:-}" ] && [ -f "$etat" ]; then
+    version="$(lire "$etat" VERSION)"
+    [ -f "$RACINE/versions/$version/infra/serveur/boutique.sh" ] || erreur "dossier de la version « $version » absent."
+    IMAGE_BACKEND="$(lire "$etat" IMAGE_BACKEND)" IMAGE_FRONTEND="$(lire "$etat" IMAGE_FRONTEND)" BOUTIQUE_VERSION_FIXEE=1       bash "$RACINE/versions/$version/infra/serveur/boutique.sh" "$nom" "$@"
+    return
+  fi
   charger_serveur
   [ -f "$CONFIG/$nom.env" ] || erreur "$CONFIG/$nom.env absent."
   if [ "$nom" = preprod ]; then
@@ -244,5 +257,6 @@ case "$commande" in
   premier-admin) exiger_environnement "${1:-}" premier-admin; premier_admin "$1" ;;
   medias) exiger_environnement "${1:-}" medias; medias "$@" ;;
   csp) exiger_environnement "${1:-}" csp; csp "$@" ;;
-  *) sed -n '2,17p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  deployer|retour-arriere|sauvegarder|versions) exec bash "$ICI/deployer.sh" "$commande" "$@" ;;
+  *) sed -n '2,21p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

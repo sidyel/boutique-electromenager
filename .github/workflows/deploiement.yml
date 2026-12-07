@@ -1,0 +1,131 @@
+name: Déploiement
+
+# Les images sont construites UNE fois, au déploiement en préproduction (à la main), étiquetées par le commit. La
+# production (étiquette Git « prod-… ») reprend exactement les mêmes : rien n'est reconstruit (ADR 0012 §8).
+# Le serveur revérifie tout de son côté (commit sur main, images validées en préproduction) : la clé SSH de ce workflow ne
+# permet que de demander un déploiement.
+#
+# Secrets du dépôt (tant qu'ils manquent, les images sont construites mais rien n'est déployé) :
+#   DEPLOIEMENT_HOTE        adresse du serveur
+#   DEPLOIEMENT_CLE         clé SSH privée de déploiement
+#   DEPLOIEMENT_EMPREINTE   ligne « known_hosts » du serveur
+on:
+  workflow_dispatch:
+  push:
+    tags: ['prod-*']
+
+# Un seul déploiement à la fois, jamais interrompu au milieu d'une bascule
+concurrency:
+  group: deploiement
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  REGISTRE: ghcr.io/${{ github.repository }}
+
+jobs:
+  verification:
+    name: Commit déployable
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      environnement: ${{ steps.cible.outputs.environnement }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - id: cible
+        name: Environnement visé
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then echo environnement=prod >> "$GITHUB_OUTPUT"
+          else echo environnement=preprod >> "$GITHUB_OUTPUT"; fi
+
+      - name: Le commit est sur main
+        run: git merge-base --is-ancestor "$GITHUB_SHA" origin/main || { echo "::error::Ce commit n'est pas sur main."; exit 1; }
+
+      - name: La CI de ce commit a réussi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          reussites=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" --jq .total_count)
+          [ "$reussites" -gt 0 ] || { echo "::error::Aucune CI réussie pour ce commit."; exit 1; }
+
+  images:
+    name: Images de la version
+    needs: verification
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Identification au registre
+        run: echo '${{ github.token }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+
+      - name: Les images existent-elles déjà ?
+        id: existantes
+        run: |
+          if docker manifest inspect "$REGISTRE/backend:$GITHUB_SHA" >/dev/null 2>&1 \
+              && docker manifest inspect "$REGISTRE/frontend:$GITHUB_SHA" >/dev/null 2>&1; then
+            echo oui=true >> "$GITHUB_OUTPUT"
+          elif [ "${{ needs.verification.outputs.environnement }}" = prod ]; then
+            echo "::error::Aucune image pour ce commit : déployez-le d'abord en préproduction."; exit 1
+          fi
+
+      # Une image publiée n'est jamais remplacée : le même commit désigne toujours le même contenu
+      - name: Construction
+        if: steps.existantes.outputs.oui != 'true'
+        run: |
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$REGISTRE/backend:$GITHUB_SHA" backend
+          docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$REGISTRE/frontend:$GITHUB_SHA" frontend
+
+      - name: Aucune image de démonstration dans l'image du frontend
+        if: steps.existantes.outputs.oui != 'true'
+        run: bash infra/scripts/verifier_image_sans_demo.sh "$REGISTRE/frontend:$GITHUB_SHA"
+
+      - name: Publication
+        if: steps.existantes.outputs.oui != 'true'
+        run: |
+          docker push -q "$REGISTRE/backend:$GITHUB_SHA"
+          docker push -q "$REGISTRE/frontend:$GITHUB_SHA"
+
+  deploiement:
+    name: Déploiement sur le serveur (${{ needs.verification.outputs.environnement }})
+    needs: [verification, images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Le jeton transmis au serveur ne peut que lire
+    permissions:
+      contents: read
+      packages: read
+    env:
+      HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
+    steps:
+      - name: Serveur non configuré
+        if: env.HOTE == ''
+        run: echo "::notice::Images prêtes. Secrets DEPLOIEMENT_* absents - rien n'est déployé."
+
+      - name: Déploiement
+        if: env.HOTE != ''
+        env:
+          CLE: ${{ secrets.DEPLOIEMENT_CLE }}
+          EMPREINTE: ${{ secrets.DEPLOIEMENT_EMPREINTE }}
+          JETON: ${{ github.token }}
+          ENVIRONNEMENT: ${{ needs.verification.outputs.environnement }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$CLE" > ~/.ssh/deploiement && chmod 600 ~/.ssh/deploiement
+          printf '%s\n' "$EMPREINTE" > ~/.ssh/known_hosts
+          printf '%s\n' "$JETON" | ssh -i ~/.ssh/deploiement -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
+            "deploiement@$HOTE" "deployer $ENVIRONNEMENT $GITHUB_SHA"
+          rm -f ~/.ssh/deploiement

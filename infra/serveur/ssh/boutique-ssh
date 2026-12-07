@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Commande imposée à la clé SSH de déploiement (authorized_keys) : quoi que demande le client, seule la forme
+# « deployer preprod|prod <commit> » est acceptée. Installé en /usr/local/sbin par preparer-serveur.sh.
+set -euo pipefail
+demande="${SSH_ORIGINAL_COMMAND:-}"
+if [[ ! "$demande" =~ ^deployer\ (preprod|prod)\ ([0-9a-f]{40})$ ]]; then
+  echo "Refusé : cette clé ne permet que « deployer preprod|prod <commit> »." >&2
+  exit 2
+fi
+exec sudo -n /usr/local/sbin/boutique-deployer "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"

@@ -45,6 +45,7 @@ nettoyer() {
   bash "$B" frontal down -v --remove-orphans >/dev/null 2>&1
   bash "$B" preprod down -v --remove-orphans >/dev/null 2>&1
   bash "$B" prod down -v --remove-orphans >/dev/null 2>&1
+  docker images --format '{{.Repository}}:{{.Tag}}' | grep '^boutique-essai-registre/' | xargs -r docker rmi >/dev/null 2>&1
   rm -rf "$BOUTIQUE_RACINE"
 }
 trap nettoyer EXIT
@@ -191,6 +192,66 @@ egal "nettoyage sans clé Cloudinary : refus propre" "$CODE" 1
 contient "… avec un message explicite" "$R" "CLOUDINARY_URL"
 absent "aucun jeton dans les journaux de la production" "$(docker logs boutique-essai-prod-backend-1 2>&1)" "jeton=[A-Za-z0-9_-]\{20\}"
 
+echo "== Déploiement, sauvegarde et retour arrière (9c)"
+# Dépôt d'essai : le commit courant (v1), un deuxième (v2), un troisième dont l'image est cassée (v3), et un hors de main
+ORIGINE="$BOUTIQUE_RACINE/origine"
+git clone -q "$DEPOT" "$ORIGINE" || exit 1
+git -C "$ORIGINE" checkout -q -B main
+commit_vide() { git -C "$ORIGINE" -c user.name=essai -c user.email=essai@boutique.test commit -q --allow-empty -m "$1" && git -C "$ORIGINE" rev-parse HEAD; }
+V1="$(git -C "$ORIGINE" rev-parse HEAD)"; V2="$(commit_vide v2)"; V3="$(commit_vide v3)"
+git -C "$ORIGINE" checkout -q -b autre; V4="$(commit_vide hors-main)"; git -C "$ORIGINE" checkout -q main
+if command -v cygpath >/dev/null 2>&1; then ORIGINE="$(cygpath -m "$ORIGINE")"; fi
+sed -i "s#^DEPOT_URL=.*#DEPOT_URL=$ORIGINE#; s#^REGISTRE=.*#REGISTRE=boutique-essai-registre#" "$BOUTIQUE_RACINE/config/serveur.env"
+for v in "$V1" "$V2" "$V4"; do
+  docker tag "$IMAGE_BACKEND" "boutique-essai-registre/backend:$v"; docker tag "$IMAGE_FRONTEND" "boutique-essai-registre/frontend:$v"
+done
+MSYS_NO_PATHCONV=1 docker tag "$CURL_IMAGE" "boutique-essai-registre/backend:$V3"; docker tag "$IMAGE_FRONTEND" "boutique-essai-registre/frontend:$V3"
+export DELAI_DEMARRAGE=180
+D() { bash "$B" "$@" </dev/null 2>&1; }
+en_service() { docker inspect -f '{{.Config.Image}}' "boutique-essai-$1-backend-1" 2>/dev/null; }
+montages() { docker inspect -f '{{range .Mounts}}{{.Source}} {{end}}' "boutique-essai-$1-nginx-1" 2>/dev/null; }
+nombre_sauvegardes() { find "$BOUTIQUE_RACINE/sauvegardes/$1" -name '*.dump' -size +1k 2>/dev/null | wc -l | tr -d ' '; }
+
+R="$(D deployer preprod "$V1")"; CODE=$?
+egal "déploiement de la v1 en préproduction" "$CODE" 0 || true
+[ "$CODE" -eq 0 ] || tail -40 <<<"$R"
+egal "le backend en service est l'image de la v1" "$(en_service preprod)" "boutique-essai-registre/backend:$V1"
+contient "nginx lit la configuration du dossier de la version" "$(montages preprod)" "versions/$V1/infra/nginx"
+egal "le site répond après la bascule" "$(code -b /tmp/preprod.cookies $P/)" 200
+egal "images de démonstration toujours montées" "$(code -b /tmp/preprod.cookies $P/demo/images/accessoire.webp)" 200
+egal "base sauvegardée avant la bascule" "$(nombre_sauvegardes preprod)" 1
+
+R="$(D deployer preprod "$V3")"; CODE=$?
+egal "version cassée : le déploiement échoue" "$CODE" 1
+contient "… et revient en arrière" "$R" "sert de nouveau la version $V1"
+egal "… la v1 est de nouveau en service" "$(en_service preprod)" "boutique-essai-registre/backend:$V1"
+egal "… et le site répond" "$(code -b /tmp/preprod.cookies $P/)" 200
+egal "… la base a été sauvegardée avant la tentative" "$(nombre_sauvegardes preprod)" 2
+
+R="$(D deployer prod "$V2")"
+contient "production : refus d'images jamais passées par la préproduction" "$R" "préproduction"
+R="$(D deployer preprod "$V4")"
+contient "refus d'un commit hors de main" "$R" "pas sur la branche main\|inconnu"
+R="$(D deployer preprod abc)"
+contient "refus d'une version mal formée" "$R" "40 caractères"
+R="$(D deployer prod "$V1")"; CODE=$?
+egal "promotion de la v1 en production" "$CODE" 0
+[ "$CODE" -eq 0 ] || tail -40 <<<"$R"
+egal "la production sert les images de la préproduction" "$(en_service prod)" "boutique-essai-registre/backend:$V1"
+egal "production toujours fermée sans mot de passe" "$(code $S/)" 401
+
+R="$(printf 'jetonSecretDEssai123\n' | bash "$B" deployer preprod "$V2" 2>&1)"; CODE=$?
+egal "déploiement de la v2 avec un jeton sur l'entrée" "$CODE" 0
+absent "aucun jeton écrit sur le serveur" "$(grep -rl jetonSecretDEssai123 "$BOUTIQUE_RACINE" 2>/dev/null; echo "$R")" "jetonSecretDEssai123"
+contient "la production garde ses propres fichiers" "$(montages prod)" "versions/$V1/infra/nginx"
+R="$(D retour-arriere preprod)"; CODE=$?
+egal "retour arrière à la demande" "$CODE" 0
+egal "… la v1 est de nouveau en service" "$(en_service preprod)" "boutique-essai-registre/backend:$V1"
+egal "… et le site répond" "$(code -b /tmp/preprod.cookies $P/)" 200
+R="$(D preprod up -d --wait)"
+egal "une commande ordinaire garde la version déployée" "$(en_service preprod)" "boutique-essai-registre/backend:$V1"
+contient "versions consultables" "$(D versions)" "preprod : en service $V1 ; précédente $V2"
+
 echo "== Sortie du mode préparation : garde-fou rétabli"
 sed -i 's/^PROD_PREPARATION=.*/PROD_PREPARATION=non/' "$BOUTIQUE_RACINE/config/serveur.env"
 bash "$B" prod up -d --no-deps backend >/dev/null 2>&1
@@ -205,6 +266,9 @@ R="$(client -D - -o /dev/null -u inconnu:x $S/ | tr -d '\r')"
 absent "site ouvert : plus de demande de mot de passe" "$R" "www-authenticate: Basic"
 absent "site ouvert : aucun cookie d'accès distribué" "$R" "set-cookie: acces_site"
 egal "la préproduction reste fermée" "$(code $P/)" 401
+
+echo "== Clé SSH de déploiement (9c)"
+bash "$ICI/essai-deploiement-ssh.sh" || ECHECS=$((ECHECS + 1))
 
 echo
 if [ "$ECHECS" -eq 0 ]; then echo "RÉSULTAT : tous les contrôles passent."; else echo "RÉSULTAT : $ECHECS échec(s)."; exit 1; fi

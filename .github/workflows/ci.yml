@@ -150,7 +150,7 @@ jobs:
       - name: Frontal du serveur et scripts d'exploitation valides
         run: |
           bash infra/scripts/verifier_nginx_serveur.sh
-          for script in infra/serveur/boutique.sh infra/serveur/preparer-serveur.sh infra/serveur/essai/essai-serveur.sh; do
+          for script in infra/serveur/boutique.sh infra/serveur/preparer-serveur.sh infra/serveur/deployer.sh infra/serveur/ssh/* infra/serveur/essai/*.sh; do
             bash -n "$script"
           done
 

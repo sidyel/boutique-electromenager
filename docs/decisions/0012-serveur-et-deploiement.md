@@ -73,6 +73,27 @@ renouvelle les certificats auprès de **Pebble** (serveur ACME de test), puis co
 journaux et garde-fou. Elle construit les images : à lancer après toute modification de `infra/` ou des Dockerfiles.
 La CI vérifie seulement la syntaxe (minutes limitées).
 
+### 8. Déploiement (9c)
+
+- **Une construction, deux environnements.** Le workflow « Déploiement » construit les images au déploiement en
+  préproduction (lancé à la main), les étiquette par le commit et les publie sur le registre privé de GitHub. L'étiquette
+  Git `prod-…` déploie en production **les mêmes images** ; le serveur le vérifie (identifiants relevés en préproduction).
+- **Seul un commit de `main` à la CI réussie** est déployable.
+- **Un dossier par version** (`/srv/boutique/versions/<commit>`) : une préproduction plus récente ne change ni les
+  fichiers nginx ni le compose de la production. `boutique.sh` utilise toujours la version en service.
+- **Avant toute bascule, sauvegarde de la base** (`/srv/boutique/sauvegardes`, 10 dernières, relue aussitôt). La
+  sauvegarde chiffrée et distante est l'objet de la 9d.
+- **Contrôle puis retour arrière automatique** : conteneurs sains, puis `/`, `/api/parametres` et `/api/categories` à
+  travers le nginx de l'environnement ; sinon la version précédente est relancée.
+- **La base n'est jamais restaurée automatiquement** : des commandes ont pu arriver depuis la sauvegarde. Le retour
+  arrière suppose donc des **migrations compatibles avec la version précédente** : ajouter d'abord, supprimer ou renommer
+  seulement à la version suivante.
+- **Accès de GitHub au serveur** : utilisateur `deploiement`, clé SSH limitée à `deployer preprod|prod <commit>`, sans
+  sudo général ni groupe docker. Aucun jeton GitHub n'est conservé sur le serveur : celui du workflow, en lecture seule
+  et valable le temps du job, arrive sur l'entrée standard.
+- **Interruption** : le backend est recréé à chaque déploiement, le site est indisponible quelques dizaines de secondes.
+  Pas de bascule sans coupure sur un seul VPS pour l'instant.
+
 ## Limites
 
 - Non répété en local : réseau de l'hôte, pare-feu et fail2ban actifs, IPv6 public, Let's Encrypt réel.

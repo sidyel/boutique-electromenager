@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # Préparation d'un serveur Ubuntu 24.04 neuf (ADR 0012). À lancer UNE FOIS en root, relançable sans danger :
 #
-#   sudo bash preparer-serveur.sh --utilisateur exploitant --cle "ssh-ed25519 AAAA… vps-boutique"
+#   sudo bash preparer-serveur.sh --utilisateur exploitant --cle "ssh-ed25519 AAAA… vps-boutique" #        [--cle-deploiement "ssh-ed25519 AAAA… deploiement-github"]
+#
+# --cle-deploiement : utilisateur « deploiement » dont la clé ne permet QUE de déployer un commit.
 #
 # Fait : utilisateur non root avec sudo ; SSH par clé uniquement, root interdit ; pare-feu (22, 80, 443) ; fail2ban ;
 # mises à jour de sécurité automatiques ; Docker (dépôt officiel) ; mémoire d'échange ; dossiers /srv/boutique ;
@@ -12,11 +14,12 @@
 # SANS_SYSTEME=1 : essai dans un conteneur (aucun service démarré, pas de pare-feu activé, pas de swap).
 set -euo pipefail
 
-UTILISATEUR=""; CLE=""
+UTILISATEUR=""; CLE=""; CLE_DEPLOIEMENT=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --utilisateur) UTILISATEUR="${2:-}"; shift 2 ;;
     --cle) CLE="${2:-}"; shift 2 ;;
+    --cle-deploiement) CLE_DEPLOIEMENT="${2:-}"; shift 2 ;;
     *) echo "Option inconnue : $1" >&2; exit 2 ;;
   esac
 done
@@ -27,6 +30,7 @@ systeme() { [ "${SANS_SYSTEME:-}" = 1 ] && return 1; return 0; }
 [ "$(id -u)" = 0 ] || erreur "à lancer en root (sudo)."
 [[ "$UTILISATEUR" =~ ^[a-z][a-z0-9_-]{1,30}$ ]] && [ "$UTILISATEUR" != root ] || erreur "--utilisateur : nom simple, différent de root."
 [ -n "$CLE" ] || erreur "--cle : la clé PUBLIQUE (contenu du fichier .pub)."
+[ "$CLE_DEPLOIEMENT" != "$CLE" ] || erreur "la clé de déploiement doit être différente de la clé d'exploitation."
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export DEBIAN_FRONTEND=noninteractive
 
@@ -50,6 +54,27 @@ chown "$UTILISATEUR:$UTILISATEUR" "$dossier/authorized_keys"; chmod 600 "$dossie
 if [ "$(passwd -S "$UTILISATEUR" | cut -d' ' -f2)" != P ]; then
   if [ -t 0 ]; then echo "Choisissez le mot de passe demandé par sudo (il ne sert pas à la connexion SSH) :"; passwd "$UTILISATEUR"
   else echo "ATTENTION : définir le mot de passe sudo avec « passwd $UTILISATEUR » avant de vous déconnecter."; fi
+fi
+
+if [ -n "$CLE_DEPLOIEMENT" ]; then
+  etape "Utilisateur deploiement (clé limitée à une commande)"
+  printf '%s
+' "$CLE_DEPLOIEMENT" | ssh-keygen -l -f - >/dev/null 2>&1 || erreur "clé de déploiement illisible."
+  case "$CLE_DEPLOIEMENT" in ssh-*|ecdsa-*) ;; *) erreur "clé de déploiement : sans option devant le type." ;; esac
+  # Ni sudo général ni groupe docker (qui vaudrait root)
+  id deploiement >/dev/null 2>&1 || adduser --disabled-password --gecos "" deploiement
+  # « * » : aucun mot de passe utilisable, sans verrouiller le compte (sshd refuserait la clé)
+  usermod -p '*' deploiement
+  install -m 755 "$ICI/ssh/boutique-ssh" "$ICI/ssh/boutique-deployer" /usr/local/sbin/
+  # Dossier et fichier à root : l'utilisateur ne peut pas retirer la restriction de sa propre clé
+  install -d -m 755 -o root -g root /home/deploiement/.ssh
+  printf 'restrict,command="/usr/local/sbin/boutique-ssh" %s
+' "$CLE_DEPLOIEMENT" > /home/deploiement/.ssh/authorized_keys
+  chmod 644 /home/deploiement/.ssh/authorized_keys
+  printf 'deploiement ALL=(root) NOPASSWD: /usr/local/sbin/boutique-deployer
+' > /etc/sudoers.d/boutique-deploiement
+  chmod 440 /etc/sudoers.d/boutique-deploiement
+  visudo -cq -f /etc/sudoers.d/boutique-deploiement || { rm -f /etc/sudoers.d/boutique-deploiement; erreur "règle sudo refusée."; }
 fi
 
 etape "SSH : clé uniquement, root interdit"

@@ -399,7 +399,7 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
   profil `demo` avec indexation, une URL non HTTPS et une base citant `/demo/images/` (`VerificationEnvironnement`).
   — *décision 10, 9b*
 - [x] Image Docker du frontend sans fichier de démonstration, contrôlée en CI (`verifier_image_sans_demo.sh`). — *9b*
-- [ ] 9c : le déploiement lance `verifier_image_sans_demo.sh` sur l'image avant de la publier. — *9b*
+- [x] 9c : le déploiement lance `verifier_image_sans_demo.sh` sur l'image avant de la publier. — *9b, 9c*
 
 ### 9b — application
 - [x] Pile Docker locale sur le dossier Cloudinary `dev/boutique` (le profil `prod` lui faisait utiliser `boutique`, le
@@ -715,3 +715,15 @@ réelles le justifient.
   (10 s) sur la condition. Les classes concernées (`AdminProduitTest`, `ImportCatalogueTest`, `SuppressionCompteTest`, `TableauDeBordTest`) passent avec les
   graines 7919, 1 et 42 ; la **suite complète n'a pas pu être rejouée en local** avec ces trois graines (arrêtée deux fois par manque de
   mémoire de la machine) : la CI la rejoue (graines 314159265, 7919, 20261127). — *corrections avant la phase 7*
+
+### 9c — déploiement
+
+- [x] Workflow « Déploiement », `boutique.sh deployer` (sauvegarde, contrôle, retour arrière), clé SSH limitée ; répétés
+  en local par `essai-serveur.sh`. — *9c*
+- [ ] **Migrations compatibles avec la version précédente** (ajouter d'abord, supprimer ou renommer à la version
+  suivante) : sans cela, le retour arrière ne fonctionne pas. S'applique à toute nouvelle migration. — *9c*
+- [ ] Premier vrai passage du workflow « Déploiement » (construction et publication sur le registre GitHub), puis
+  déploiement réel quand le serveur existe : jamais exécutés. — *9c*
+- [ ] Surveiller la place occupée par les images sur le registre GitHub (une paire par commit déployé). — *9c*
+- [ ] Les sauvegardes d'avant déploiement sont locales et non chiffrées (lisibles par root) : chiffrement et copie
+  distante en 9d. — *9c*

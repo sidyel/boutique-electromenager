@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Seule commande que l'utilisateur « deploiement » peut lancer avec sudo. Les arguments sont revérifiés ici, puisque sudo
+# les transmet tels quels ; « --sans-preproduction » n'est jamais accessible par cette voie.
+set -euo pipefail
+[ $# -eq 2 ] || exit 2
+case "$1" in preprod|prod) ;; *) exit 2 ;; esac
+[[ "$2" =~ ^[0-9a-f]{40}$ ]] || exit 2
+exec bash /srv/boutique/depot/infra/serveur/boutique.sh deployer "$1" "$2"
