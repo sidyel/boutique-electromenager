@@ -26,7 +26,9 @@ DELAI_DEMARRAGE="${DELAI_DEMARRAGE:-300}"
 
 erreur() { echo "ERREUR : $*" >&2; exit 1; }
 etape() { echo "== $*"; }
-lire() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -n 1 | tr -d '\r'; }
+# Vide si le fichier n'existe pas encore (premier déploiement) : sed échouerait et arrêterait tout, sans message
+lire() { [ -f "$1" ] || return 0; sed -n "s/^$2=//p" "$1" | tail -n 1 | tr -d '\r'; }
+trap 'echo "ERREUR : arrêt inattendu à la ligne $LINENO de deployer.sh." >&2' ERR
 exiger_environnement() { case "${1:-}" in preprod|prod) ;; *) erreur "environnement attendu : preprod ou prod." ;; esac; }
 
 JETON=""
