@@ -49,6 +49,7 @@ function montrerFiche(): void {
     .message--interne { background: var(--couleur-accent-leger); border-style: dashed; border-width: 1px; border-color: var(--couleur-accent); }
     .message__entete { color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
     .message p { margin: var(--espace-1) 0 0; white-space: pre-line; }
+    .formats { margin: var(--espace-1) 0 0; font-size: var(--taille-sm); color: var(--couleur-texte-secondaire); }
     .photos { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
     .photos img { width: 5rem; height: 5rem; object-fit: cover; border-radius: var(--rayon-sm); }
     .case { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; }
@@ -177,7 +178,9 @@ function montrerFiche(): void {
             @if (d.photos.length) {
               <div class="photos">@for (p of d.photos; track p) { <div class="photo"><a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo jointe à la demande" loading="lazy" /></a><button biBouton type="button" variante="fantome" [disabled]="envoiPhoto()" (click)="retirerPhoto(d, p)">Retirer</button></div> }</div>
             }
-            <input type="file" accept="image/jpeg,image/png,image/webp" [disabled]="envoiPhoto() || d.photos.length >= 10" (change)="ajouterPhoto(d, $event)" aria-label="Ajouter une photo" />
+            <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" [disabled]="envoiPhoto() || d.photos.length >= 10" (change)="ajouterPhoto(d, $event)" aria-label="Ajouter une photo" />
+            <p class="formats">JPEG, PNG, WebP ou HEIC (iPhone, converti en JPEG), 5 Mo au plus.</p>
+            @if (erreurPhoto(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
 
             <h3>Échanges</h3>
             <ul class="fil">
@@ -221,6 +224,7 @@ export class SavAdmin implements OnInit {
   protected readonly chargement = signal(false);
   protected readonly envoi = signal(false);
   protected readonly envoiPhoto = signal(false);
+  protected readonly erreurPhoto = signal<string | null>(null);
   protected readonly resultats = signal<CommandeSav[] | null>(null);
   protected readonly choisie = signal<CommandeSav | null>(null);
   protected readonly rechercheEnCours = signal(false);
@@ -260,6 +264,7 @@ export class SavAdmin implements OnInit {
   }
 
   protected async ouvrir(id: number): Promise<void> {
+    this.erreurPhoto.set(null);
     this.erreur.set(null);
     this.erreurFiche.set(null);
     this.confirmation.set(null);
@@ -364,6 +369,7 @@ export class SavAdmin implements OnInit {
     if (!fichier) return;
     this.envoiPhoto.set(true);
     this.erreurFiche.set(null);
+    this.erreurPhoto.set(null);
     const corps = new FormData();
     corps.append('fichier', fichier);
     try {
@@ -371,7 +377,7 @@ export class SavAdmin implements OnInit {
       await this.ouvrir(d.id);
       this.confirmation.set('Photo ajoutée.');
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.erreurPhoto.set(lireErreur(e).message);
     } finally {
       champ.value = '';
       this.envoiPhoto.set(false);

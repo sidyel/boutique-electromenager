@@ -11,6 +11,7 @@ import java.util.Optional;
 import com.cloudinary.Cloudinary;
 import com.cloudinary.api.exceptions.NotFound;
 import lombok.extern.slf4j.Slf4j;
+import sn.boutique.noyau.erreur.RegleMetierException;
 import org.springframework.stereotype.Component;
 
 /**
@@ -44,16 +45,49 @@ public class StockageCloudinary implements StockageMedia {
 
     @Override
     public MediaStocke envoyerImage(FichierVerifie fichier, String idPublic) {
-        return envoyer(fichier.contenu(), idPublic, "de l'image");
+        if (!fichier.aConvertirEnJpeg()) {
+            return envoyer(fichier.contenu(), idPublic, "de l'image", null);
+        }
+        MediaStocke stocke;
+        try {
+            // « format » : Cloudinary convertit avant de stocker (tuiles assemblées, rotation appliquée)
+            stocke = envoyer(fichier.contenu(), idPublic, "de l'image", "jpg");
+        } catch (StockageIndisponibleException e) {
+            throw echecDeConversion(e);
+        }
+        // Jamais de HEIC enregistré : aucun navigateur courant ne l'afficherait
+        if (!"jpg".equals(stocke.format())) {
+            supprimer(stocke.idPublic(), TypeRessource.IMAGE);
+            throw new StockageIndisponibleException("Photo HEIC stockée sans conversion (" + idPublic + ")", null);
+        }
+        return stocke;
+    }
+
+    /**
+     * Pour un HEIC qu'il ne sait pas convertir, Cloudinary répond seulement « General Error » (essai réel) : impossible
+     * de le distinguer d'une panne. Le message invite donc à réessayer, puis à envoyer un JPEG. Sans cause, c'est la
+     * configuration qui manque : l'erreur reste celle du stockage.
+     */
+    static RuntimeException echecDeConversion(StockageIndisponibleException e) {
+        if (e.getCause() == null) {
+            return e;
+        }
+        log.warn("Conversion HEIC en échec : {}", e.getMessage());
+        return new RegleMetierException("CONVERSION_HEIC_IMPOSSIBLE",
+                "Cette photo HEIC n'a pas pu être convertie. Réessayez ; si cela recommence, envoyez-la en JPEG. "
+                        + VerificationFichiers.AIDE_IPHONE);
     }
 
     @Override
     public MediaStocke envoyerImageDistante(String url, String idPublic) {
-        return envoyer(url, idPublic, "de la miniature");
+        return envoyer(url, idPublic, "de la miniature", null);
     }
 
-    private MediaStocke envoyer(Object source, String idPublic, String quoi) {
+    private MediaStocke envoyer(Object source, String idPublic, String quoi, String conversion) {
         Map<String, Object> options = optionsCommunes("image");
+        if (conversion != null) {
+            options.put("format", conversion);
+        }
         options.put("public_id", idPublic);
         // Mode « dossiers dynamiques » de Cloudinary : range aussi le fichier dans la médiathèque
         options.put("asset_folder", dossierDe(idPublic));

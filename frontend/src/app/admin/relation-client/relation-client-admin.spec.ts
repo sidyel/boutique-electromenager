@@ -312,6 +312,24 @@ describe('SavAdmin', () => {
     expect(el.textContent).toContain('au moins 3 caractères');
   });
 
+  it('envoie une photo HEIC d’iPhone et affiche sous le champ le message du serveur en cas d’échec', async () => {
+    const { fixture, http, vus, repondeur, el } = await monter();
+    el.querySelector<HTMLButtonElement>('.ligne')!.click();
+    await repos(fixture, http, repondeur, vus);
+    const champ = el.querySelector<HTMLInputElement>('input[type=file]')!;
+    expect(champ.accept).toContain('image/heic');
+    const message = 'Cette photo HEIC n’a pas pu être convertie. Sur l’iPhone : « Le plus compatible ».';
+    const refus: Repondeur = (r) =>
+      r.request.method === 'POST' && r.request.url === '/api/admin/sav/5/photos'
+        ? { corps: { detail: message, code: 'CONVERSION_HEIC_IMPOSSIBLE' }, statut: 422 }
+        : repondeur(r);
+    Object.defineProperty(champ, 'files', { value: [new File(['x'], 'IMG_0001.HEIC')] });
+    champ.dispatchEvent(new Event('change'));
+    await repos(fixture, http, refus, vus);
+    fixture.detectChanges();
+    expect(champ.parentElement!.querySelector('[role=alert]')?.textContent).toContain('Le plus compatible');
+  });
+
   it('retire une photo après confirmation', async () => {
     const { fixture, http, vus, repondeur, el } = await monter();
     vi.stubGlobal('confirm', () => true);

@@ -160,6 +160,21 @@ mais jamais rattachée sera repérée par la tâche de nettoyage de la phase 9 (
      net sur la fiche et les minimums de Google Merchant. Bannières et image de partage : 600 px.
    - limites configurables : `boutique.medias.images.cote-max`, `boutique.medias.images.cote-min.<usage>`.
 
+## 2 bis. HEIC et HEIF (iPhone)
+
+Acceptés pour les **photos produit** et les **photos d'après-vente** seulement ; ailleurs, refus avec la marche à suivre
+pour obtenir un JPEG.
+
+- Type réel détecté sur le contenu, même limite de poids (5 Mo) et mêmes bornes de dimensions.
+- Dimensions lues par `DimensionsHeif` dans les boîtes du fichier, sans décoder : taille de l'image principale (pas des
+  tuiles de 512 px), rotation comprise.
+- Envoi à Cloudinary avec `format=jpg` : conversion **avant** stockage, seul un JPEG est conservé. Essai réel du
+  2026-12-08 (dossier `dev/boutique`) : tuiles assemblées, rotation appliquée, dimensions renvoyées dans le bon sens.
+- Un échec de conversion ne se distingue pas d'une panne (Cloudinary répond « General Error ») : le message invite à
+  réessayer puis à envoyer un JPEG.
+- **Non essayé : un fichier sorti d'un vrai iPhone** (essais faits avec des fichiers produits par libheif). Les photos
+  de 48 mégapixels (8064 px de côté) dépassent la limite de 8000 px et sont refusées.
+
 ## 3. idPublic : jamais le nom du fichier d'origine
 
 `<racine>/<dossier>/<slug>-<8 caractères aléatoires>`, par exemple

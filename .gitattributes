@@ -4,5 +4,6 @@
 *.woff2 binary
 *.png binary
 *.jpg binary
+*.heic binary
 *.ico binary
 *.jar binary

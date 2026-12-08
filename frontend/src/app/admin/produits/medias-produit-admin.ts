@@ -106,9 +106,9 @@ export function reordonner(ids: number[], de: number, vers: number): number[] {
 
         <form class="adm-carte adm-formulaire" (ngSubmit)="envoyer()">
           <h2>Ajouter des images</h2>
-          <p class="fige">JPEG, PNG ou WebP, 5 Mo au plus par fichier. Chaque image a besoin d'un texte alternatif : il décrit l'image aux personnes qui ne la voient pas et à Google.</p>
+          <p class="fige">JPEG, PNG, WebP ou HEIC (iPhone, converti en JPEG), 5 Mo au plus par fichier. Chaque image a besoin d'un texte alternatif : il décrit l'image aux personnes qui ne la voient pas et à Google.</p>
           <label class="adm-etiquette">Fichiers
-            <input class="adm-saisie" type="file" name="fichiers" accept="image/jpeg,image/png,image/webp" multiple (change)="choisir($event)" />
+            <input class="adm-saisie" type="file" name="fichiers" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple (change)="choisir($event)" />
           </label>
           @for (f of fichiers(); track f.fichier.name + $index; let i = $index) {
             <label class="adm-etiquette">Texte alternatif de « {{ f.fichier.name }} »

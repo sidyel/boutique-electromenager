@@ -76,4 +76,16 @@ class IdentifiantsEtStockageTest {
                 .isInstanceOf(StockageIndisponibleException.class)
                 .hasMessageContaining("CLOUDINARY_URL");
     }
+
+    @Test
+    void unEchecDeConversionHeicExpliqueCommentEnvoyerUnJpeg() {
+        RuntimeException refus = StockageCloudinary.echecDeConversion(
+                new StockageIndisponibleException("Envoi impossible", new RuntimeException("General Error")));
+        assertThat(refus).hasFieldOrPropertyWithValue("code", "CONVERSION_HEIC_IMPOSSIBLE")
+                .hasMessageContaining("Le plus compatible").hasMessageNotContaining("General Error");
+
+        // Stockage non configuré : ce n'est pas la photo
+        StockageIndisponibleException configuration = new StockageIndisponibleException("Non configuré", null);
+        assertThat(StockageCloudinary.echecDeConversion(configuration)).isSameAs(configuration);
+    }
 }

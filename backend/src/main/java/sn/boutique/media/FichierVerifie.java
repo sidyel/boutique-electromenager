@@ -12,4 +12,9 @@ public record FichierVerifie(byte[] contenu, String typeMime, String extension, 
     public boolean estSvg() {
         return "image/svg+xml".equals(typeMime);
     }
+
+    /** HEIC ou HEIF : les navigateurs ne l'affichent pas, il est converti en JPEG à l'envoi. */
+    public boolean aConvertirEnJpeg() {
+        return VerificationFichiers.HEIC.equals(typeMime) || VerificationFichiers.HEIF.equals(typeMime);
+    }
 }

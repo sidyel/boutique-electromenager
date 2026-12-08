@@ -26,9 +26,10 @@ import sn.boutique.noyau.erreur.RegleMetierException;
  * <ol>
  *   <li>poids maximal ;</li>
  *   <li>type réel détecté par Tika sur les premiers octets (signature), sans tenir compte du nom du fichier ni
- *       du Content-Type annoncé : JPEG, PNG ou WebP, et SVG pour le logo seulement ;</li>
+ *       du Content-Type annoncé : JPEG, PNG ou WebP, SVG pour le logo seulement, et HEIC/HEIF (iPhone) pour les
+ *       photos produit et après-vente, converties en JPEG par Cloudinary à l'envoi ;</li>
  *   <li>dimensions lues dans les en-têtes par les analyseurs de Tika ({@code SOF} JPEG, {@code IHDR} PNG,
- *       {@code VP8}/{@code VP8X} WebP) : l'image n'est jamais décodée dans le backend. Une image de plus de
+ *       {@code VP8}/{@code VP8X} WebP, et {@link DimensionsHeif}) : l'image n'est jamais décodée dans le backend. Une image de plus de
  *       8 000 px de côté est refusée (« bombe de décompression » : quelques Ko qui occupent des gigaoctets une
  *       fois décodés par Cloudinary ou un navigateur), une photo produit de moins de 800 px aussi.</li>
  * </ol>
@@ -42,6 +43,12 @@ public class VerificationFichiers {
     public static final String PNG = "image/png";
     public static final String WEBP = "image/webp";
     public static final String SVG = "image/svg+xml";
+    public static final String HEIC = "image/heic";
+    public static final String HEIF = "image/heif";
+
+    /** Dit à la personne comment obtenir un JPEG depuis son iPhone. */
+    public static final String AIDE_IPHONE = "Sur l'iPhone : Réglages, Appareil photo, Formats, « Le plus compatible », "
+            + "puis reprenez la photo : elle sera en JPEG.";
 
     /** Analyseur choisi explicitement par type : aucun autre format n'est jamais analysé. */
     private static final Map<String, Parser> ANALYSEURS = Map.of(
@@ -67,16 +74,33 @@ public class VerificationFichiers {
             throw refus("FICHIER_TROP_LOURD", "L'image pèse %s Mo, le maximum est %s Mo."
                     .formatted(enMo(contenu.length), enMo(tailleMax)));
         }
-        Parser analyseur = ANALYSEURS.get(type);
-        if (analyseur == null) {
-            throw refus("TYPE_NON_AUTORISE", "Format non accepté (%s) : JPEG, PNG ou WebP%s."
-                    .formatted(type, usage.svgAccepte() ? ", ou SVG" : ""));
+        boolean heic = HEIC.equals(type) || HEIF.equals(type);
+        if (heic && !usage.heicAccepte()) {
+            throw refus("TYPE_NON_AUTORISE",
+                    "Les photos HEIC (iPhone) ne sont pas acceptées ici : envoyez un JPEG, PNG ou WebP. " + AIDE_IPHONE);
         }
-        int[] dimensions = dimensions(analyseur, contenu, type);
-        int largeur = dimensions[0];
-        int hauteur = dimensions[1];
+        Parser analyseur = ANALYSEURS.get(type);
+        if (analyseur == null && !heic) {
+            throw refus("TYPE_NON_AUTORISE", "Format non accepté (%s) : JPEG, PNG%s%s."
+                    .formatted(type, usage.heicAccepte() ? ", WebP ou HEIC" : " ou WebP",
+                            usage.svgAccepte() ? ", ou SVG" : ""));
+        }
+        int largeur;
+        int hauteur;
+        int plusGrandCote;
+        if (heic) {
+            DimensionsHeif.Dimensions lues = dimensionsHeif(contenu);
+            largeur = lues.largeur();
+            hauteur = lues.hauteur();
+            plusGrandCote = lues.plusGrandCote();
+        } else {
+            int[] dimensions = dimensions(analyseur, contenu, type);
+            largeur = dimensions[0];
+            hauteur = dimensions[1];
+            plusGrandCote = Math.max(largeur, hauteur);
+        }
         int coteMax = proprietes.images().coteMax();
-        if (Math.max(largeur, hauteur) > coteMax) {
+        if (Math.max(plusGrandCote, Math.max(largeur, hauteur)) > coteMax) {
             throw refus("IMAGE_TROP_GRANDE", "L'image mesure %d × %d px : %d px de côté au maximum."
                     .formatted(largeur, hauteur, coteMax));
         }
@@ -96,7 +120,8 @@ public class VerificationFichiers {
             throw refus("IMAGE_NON_CARREE", "Le favicon doit être carré (%d × %d px envoyé), au moins %d × %d px."
                     .formatted(largeur, hauteur, coteMin, coteMin));
         }
-        return new FichierVerifie(contenu, type, EXTENSIONS.get(type), largeur, hauteur);
+        // L'extension d'un HEIC est celle du fichier qui sera stocké : un JPEG
+        return new FichierVerifie(contenu, type, heic ? "jpg" : EXTENSIONS.get(type), largeur, hauteur);
     }
 
     private FichierVerifie verifierSvg(byte[] contenu, UsageImage usage) {
@@ -114,6 +139,14 @@ public class VerificationFichiers {
             log.warn("SVG nettoyé, éléments retirés : {}", nettoye.retraits());
         }
         return new FichierVerifie(nettoye.contenu(), SVG, "svg", null, null);
+    }
+
+    private static DimensionsHeif.Dimensions dimensionsHeif(byte[] contenu) {
+        try {
+            return DimensionsHeif.lire(contenu);
+        } catch (IllegalArgumentException e) {
+            throw refus("IMAGE_ILLISIBLE", "Photo HEIC illisible ou endommagée. " + AIDE_IPHONE);
+        }
     }
 
     /** Largeur et hauteur lues dans les métadonnées, sans décoder les pixels. */

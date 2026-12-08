@@ -7,6 +7,10 @@ import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.Map;
 
+import java.io.IOException;
+import java.nio.ByteBuffer;
+import java.util.Arrays;
+import java.util.Random;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -26,6 +30,91 @@ class VerificationFichiersTest {
         assertThat(fichier.extension()).isEqualTo("jpg");
         assertThat(fichier.largeur()).isEqualTo(1200);
         assertThat(fichier.hauteur()).isEqualTo(900);
+    }
+
+    // Fichiers produits par libheif : en tuiles comme un iPhone, avec rotation, et trop petit
+
+    @Test
+    void unePhotoIphoneEnTuilesEstAccepteeAvecSaTailleCompleteEtSeraConvertie() throws IOException {
+        for (UsageImage usage : new UsageImage[] {UsageImage.PRODUIT, UsageImage.SAV}) {
+            FichierVerifie fichier = verification.verifierImage(heic("iphone-tuiles"), usage);
+
+            assertThat(fichier.typeMime()).isEqualTo("image/heic");
+            assertThat(fichier.extension()).isEqualTo("jpg");
+            assertThat(fichier.aConvertirEnJpeg()).isTrue();
+            // La taille de l'image principale, pas celle d'une tuile de 512 px
+            assertThat(new int[] {fichier.largeur(), fichier.hauteur()}).containsExactly(1200, 900);
+        }
+    }
+
+    @Test
+    void laRotationDeLIphoneEchangeLargeurEtHauteur() throws IOException {
+        FichierVerifie fichier = verification.verifierImage(heic("iphone-tournee"), UsageImage.PRODUIT);
+
+        assertThat(new int[] {fichier.largeur(), fichier.hauteur()}).containsExactly(900, 1200);
+    }
+
+    @Test
+    void unHeicTropPetitEstRefuseCommeUnJpeg() {
+        assertThatThrownBy(() -> verification.verifierImage(heic("petite"), UsageImage.PRODUIT))
+                .hasFieldOrPropertyWithValue("code", "IMAGE_TROP_PETITE");
+    }
+
+    @Test
+    void unHeicTropGrandOuTropLourdEstRefuse() throws IOException {
+        byte[] geant = heic("iphone-tournee");
+        int ispe = new String(geant, StandardCharsets.ISO_8859_1).indexOf("ispe");
+        ByteBuffer.wrap(geant).putInt(ispe + 8, 20_000);
+        assertThatThrownBy(() -> verification.verifierImage(geant, UsageImage.PRODUIT))
+                .hasFieldOrPropertyWithValue("code", "IMAGE_TROP_GRANDE");
+
+        VerificationFichiers stricte = new VerificationFichiers(proprietes(DataSize.ofBytes(100)), new NettoyeurSvg());
+        assertThatThrownBy(() -> stricte.verifierImage(heic("iphone-tuiles"), UsageImage.PRODUIT))
+                .hasFieldOrPropertyWithValue("code", "FICHIER_TROP_LOURD");
+    }
+
+    @Test
+    void unHeicTronqueOuAbimeEstRefuseSansErreurInterne() throws IOException {
+        byte[] entier = heic("iphone-tuiles");
+        // Coupé dans l'en-tête ; coupé après, seul Cloudinary peut le voir à la conversion
+        int donnees = new String(entier, StandardCharsets.ISO_8859_1).indexOf("mdat") - 4;
+        assertThat(donnees).isGreaterThan(200);
+        for (int longueur = 32; longueur < donnees; longueur += 17) {
+            byte[] tronque = Arrays.copyOf(entier, longueur);
+            assertThatThrownBy(() -> verification.verifierImage(tronque, UsageImage.PRODUIT))
+                    .as("%d octets", longueur).isInstanceOf(RegleMetierException.class);
+        }
+        // Octets abîmés au hasard : accepté ou refusé proprement, jamais d'autre erreur
+        Random hasard = new Random(20261208);
+        for (int essai = 0; essai < 2000; essai++) {
+            byte[] abime = entier.clone();
+            for (int k = 0; k < 4; k++) {
+                abime[24 + hasard.nextInt(abime.length - 24)] = (byte) hasard.nextInt(256);
+            }
+            try {
+                verification.verifierImage(abime, UsageImage.PRODUIT);
+            } catch (RegleMetierException attendu) {
+                // refus normal
+            }
+        }
+    }
+
+    @Test
+    void leHeicEstRefuseAvecLaMarcheASuivreHorsPhotosProduitEtApresVente() {
+        for (UsageImage usage : UsageImage.values()) {
+            if (usage.heicAccepte()) {
+                continue;
+            }
+            assertThatThrownBy(() -> verification.verifierImage(heic("iphone-tuiles"), usage)).as(usage.name())
+                    .hasFieldOrPropertyWithValue("code", "TYPE_NON_AUTORISE")
+                    .hasMessageContaining("Le plus compatible");
+        }
+    }
+
+    private static byte[] heic(String nom) throws IOException {
+        try (var flux = VerificationFichiersTest.class.getResourceAsStream("/images/" + nom + ".heic")) {
+            return flux.readAllBytes();
+        }
     }
 
     @Test
