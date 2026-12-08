@@ -16,12 +16,12 @@ interne, et une protection contre le vol de jeton et le CSRF sans alourdir le fr
 | | Jeton d'accès | Jeton de rafraîchissement |
 |---|---|---|
 | Format | JWT HS256 signé avec `JWT_SECRET` | 256 bits aléatoires (Base64 URL, 43 caractères) |
-| Transport | en-tête `Authorization: Bearer` | cookie `jeton_rafraichissement` |
+| Transport | en-tête `Authorization: Bearer` | cookie `em_jeton_rafraichissement` |
 | Stockage côté client | mémoire du frontend (jamais `localStorage`) | cookie HttpOnly, illisible par JavaScript |
 | Stockage serveur | aucun | empreinte SHA-256 seulement (table `jeton_rafraichissement`) |
 | Durée | 15 minutes | 30 jours (CLIENT) / 12 heures (rôles internes) |
 
-**Contenu du JWT** : `iss` (`boutique-informatique`), `sub` (identifiant), `iat`, `exp`, `email`,
+**Contenu du JWT** : `iss` (`boutique-electromenager`), `sub` (identifiant), `iat`, `exp`, `email`,
 `roles` (liste), `emailVerifie`. Rien d'autre : un JWT est signé, pas chiffré.
 
 **Décodage** : HS256 uniquement (« alg: none » et tout autre algorithme refusés), signature, expiration
@@ -36,7 +36,7 @@ en base (rôle, `actif`, `emailVerifie`).
 ### 2. Cookie
 
 ```
-Set-Cookie: jeton_rafraichissement=<jeton>; Path=/api/auth; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict
+Set-Cookie: em_jeton_rafraichissement=<jeton>; Path=/api/auth; Max-Age=2592000; HttpOnly; Secure; SameSite=Strict
 ```
 
 - `Path=/api/auth` : le cookie n'est jamais envoyé au reste de l'API.

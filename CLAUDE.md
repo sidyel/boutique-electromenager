@@ -1,13 +1,26 @@
-# CLAUDE.md — Boutique en ligne de matériel informatique
+# CLAUDE.md — Boutique en ligne d'électroménager, de climatisation et de froid
 
 > Ce fichier est lu automatiquement par Claude Code à chaque session.
-> Le cahier des charges complet se trouve dans `docs/CAHIER_DES_CHARGES.md` : le lire avant toute nouvelle fonctionnalité.
+> Ce projet est une **copie** de la boutique informatique (dépôt `boutique-informatique`, à ne jamais modifier d'ici).
+> **Avant toute nouvelle fonctionnalité**, lire `docs/CAHIER_DES_CHARGES_ELECTROMENAGER.md` : il décrit ce qui change
+> ou s'ajoute (phases E0 à E8) et prime sur `docs/CAHIER_DES_CHARGES.md`, qui reste la référence pour tout le reste.
 
 ## Le projet
-Site e-commerce complet de vente de matériel informatique (PC portables, PC de bureau, composants, écrans, périphériques, réseau, accessoires).
-- Marché principal : **Sénégal**, devise **FCFA (code ISO `XOF`, sans décimales)**, langue **français**.
+Site e-commerce de vente d'**électroménager, climatisation et froid** (climatiseurs, réfrigérateurs, congélateurs,
+chambres froides, cuisson, lavage, petit électroménager), **avec installation par nos techniciens**, packs et devis.
+- Marché principal : **Sénégal** (Dakar et les régions), devise **FCFA (code ISO `XOF`, sans décimales)**, langue **français**.
+- Clients : particuliers et professionnels (restaurants, boutiques, hôtels, pharmacies, commerces alimentaires).
 - Priorités : site **professionnel et crédible**, **très bien référencé sur Google (SEO)**, **prêt pour les campagnes Meta Ads et Google Ads** (suivi des conversions fiable).
 - Le design ne doit **pas** ressembler à un site généré par une IA (voir section Design).
+- Nom de la boutique **provisoire** (« Boutique »), réglable dans l'admin.
+
+## Coexistence avec la boutique informatique
+Les deux boutiques tournent sur le même poste, **une seule pile à la fois**. Ne jamais réutiliser un nom de l'autre :
+projet Docker `electromenager` ; site `8088` (HTTPS `8448`), Mailpit `8035` (SMTP `1035`), PostgreSQL `5442`, Redis
+`6389`, cache `6390` ; backend, `ng serve` et SSR lancés à la main : `8090`, `4210`, `4010` ; base `electromenager` ;
+cookies préfixés `em_` ; clés Redis préfixées `electromenager:` ; dossiers Cloudinary `dev/electromenager`,
+`preprod/electromenager`, `electromenager`, **jamais** ceux de la boutique informatique (`dev/boutique`, `boutique`).
+Les noms internes (paquet Java `sn.boutique`, préfixe de composants `bi-`) sont conservés.
 
 ## Stack technique
 - **Backend** : Java 21+ (LTS), Spring Boot (dernière version stable), Spring Security (JWT d'accès + jeton de rafraîchissement), Spring Data JPA, PostgreSQL, Flyway, Redis, Cloudinary (images et vidéos), Spring Mail + Thymeleaf (e-mails), springdoc-openapi, MapStruct, Lombok, Apache Tika (vérification des fichiers).
@@ -64,7 +77,7 @@ texte SQL : une contrainte ou un sens de donnée modifié reste à vérifier à 
 ## Règles SEO (non négociables)
 - Toute page publique doit être **rendue côté serveur** avec un titre, une meta description, une URL canonique, les balises Open Graph et des données structurées JSON-LD adaptés.
 - Une page introuvable renvoie un **vrai code HTTP 404** depuis le serveur SSR, et un ancien slug renvoie une **redirection 301**.
-- Les URL utilisent des slugs lisibles : `/categorie/pc-portables`, `/produit/asus-tuf-gaming-a15-fa507`.
+- Les URL utilisent des slugs lisibles : `/categorie/climatiseurs`, `/produit/nom-du-modele-1-5-cv`.
 - Aucun code navigateur (`window`, `localStorage`, scripts de suivi) ne s'exécute pendant le rendu serveur : utiliser `isPlatformBrowser` ou `afterNextRender`.
 
 ## Règles de suivi publicitaire (Meta Ads / Google Ads)
@@ -75,7 +88,7 @@ texte SQL : une contrainte ou un sens de donnée modifié reste à vérifier à 
 
 ## Design : éviter l'aspect « généré par IA »
 - Interdit : dégradés violet-bleu, effet verre dépoli généralisé, émojis servant d'icônes, illustrations 3D génériques, slogans creux (« Élevez votre expérience »), cartes très arrondies avec de grandes ombres partout.
-- À faire : une couleur d'accent forte et une base neutre, une typographie avec du caractère (titres en *Space Grotesk* ou *Inter Tight*, caractéristiques techniques en *JetBrains Mono*), des polices **hébergées sur le site**, une forte densité d'information comme sur les vrais sites d'informatique, des textes concrets et locaux (« Livraison à Dakar en 24 h »), des icônes cohérentes (Lucide ou Phosphor), des animations discrètes et des squelettes de chargement.
+- À faire : une couleur d'accent forte (**bleu** : jetons et contrastes sur `/guide-style` ; l'accent n'est jamais un texte sur un fond sombre ni sur un fond d'accent léger) et une base neutre, une typographie avec du caractère (titres en *Space Grotesk* ou *Inter Tight*, caractéristiques techniques en *JetBrains Mono*), des polices **hébergées sur le site**, une information dense et lisible comme chez les vrais marchands d'électroménager (la vitrine doit rester claire pour des clients peu techniques), des textes concrets et locaux (« Livraison à Dakar en 24 h »), des icônes cohérentes (Lucide ou Phosphor), des animations discrètes et des squelettes de chargement.
 - Toutes les couleurs, tailles et espacements passent par des variables CSS (`--couleur-accent`, `--espace-4`…). Aucune couleur écrite en dur dans les composants.
 - **Mobile d'abord** : la majorité du trafic publicitaire arrivera sur téléphone, souvent des Android d'entrée de gamme avec un forfait data limité. Pour toutes les pages (vitrine, panier, commande, compte) :
   - **Largeurs testées** : 360 px (Android courant au Sénégal, le plus contraignant), 390 px, 768 px et 1440 px. Les captures de chaque livraison incluent 360 px. Aucun défilement horizontal parasite, aucun texte coupé.
@@ -96,6 +109,6 @@ cd frontend && npm start
 cd frontend && npm run build && npm run serve:ssr
 cd frontend && npm test
 
-# Tout l'environnement
-docker compose -f infra/docker-compose.yml up -d
+# Tout l'environnement (arrêter d'abord la pile de la boutique informatique)
+docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d --build   # http://localhost:8088
 ```

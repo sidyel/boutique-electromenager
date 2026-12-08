@@ -6,10 +6,77 @@
 Sources : **ADR** = `docs/decisions/` ; **bilan N** = bilan de fin de phase validé ; **décision** = choix
 exprimé lors d'une validation ; **README** = section « À traiter avant la mise en production ».
 
-Mis à jour à la fin de la phase 9 (2026-12-08).
+Mis à jour à la fin de la phase E0 (2026-12-08).
 
 Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, dans
 [exploitation/liste-de-lancement.md](exploitation/liste-de-lancement.md) : la cocher, puis reporter ici.
+
+## Seconde boutique : électroménager, climatisation et froid (E0, 2026-12-08)
+
+Ce dépôt est une copie de la boutique informatique. Les phases 0 à 9 ci-dessous ont été réalisées là-bas : leurs
+engagements restent valables ici, sauf ceux marqués **« Sans objet »**. Les cases cochées décrivent du code présent
+dans ce dépôt.
+
+- [x] E0 — Dépôt copié avec son historique, secrets neufs, noms distincts (projet Docker, ports, bases, cookies, clés
+  Redis, dossiers Cloudinary), identité bleue, `CLAUDE.md`, guides. — *cahier §12*
+- [x] E0 — Mot de passe du client de démo retiré des scripts de capture (lu dans le `.env`). L'ancien reste lisible dans
+  l'historique Git : il ne sert plus à rien ici.
+- [x] E0 — Lighthouse seulement quand le frontend change, et à la main ; **pas de passage hebdomadaire** pour
+  l'instant. — *décision (validation du plan E0)*
+- [ ] **Le quota de minutes GitHub Actions est partagé** avec le dépôt `boutique-informatique` (et tout autre dépôt
+  privé du compte) ; `consommation.yml` et son alerte à 70 % **ne voient qu'un seul dépôt** : additionner les deux, ou
+  consulter la page de facturation du compte.
+- [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
+
+- [ ] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
+  liste des produits (4,46), « Aucune image envoyée » sur l'aperçu sombre des paramètres (illisible, 1,17). Les éléments
+  inactifs grisés (variante inexistante, étape à venir) sont volontaires.
+- [ ] E0 — En mode `https` sur le poste, la redirection de HTTP vers HTTPS vise le port 443 et non 8448 (`$host` sans
+  port) : sans effet en production ni en CI ; ouvrir directement `https://localhost:8448`.
+
+## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
+
+### E1 — catalogue, classe de livraison, démo, calculateur
+- [ ] Catégories et caractéristiques électroménager, classe de livraison (`PETIT`, `MOYEN`, `VOLUMINEUX`,
+  `TRES_VOLUMINEUX`), nouvelles données de démo et images neutres. — *cahier §3*
+- [ ] Calculateur de puissance de climatisation : page indexable, formule réglable, **validée par un technicien**. — *§3.3*
+- [ ] Retirer les contenus propres à l'informatique encore présents : titre et description de l'accueil, texte d'aide de
+  la recherche, panier vide, exemples du guide de style, modèles de pages, données et images de démo, exemples des
+  tests et de `docs/echantillons/`. — *cahier §11*
+- [ ] Logo et favicon définitifs (provisoires : carré bleu, initiale « B ») et nom de la boutique. — *cahier §2*
+
+### E2 — installation, rendez-vous, techniciens
+- [ ] Prestations à prix fixe et suppléments ; créneaux par demi-journée ; rôle `TECHNICIEN` avec double
+  authentification obligatoire (ajouter à la matrice des droits) ; écran technicien à 360 px ; planning ; garantie
+  d'installation. — *cahier §4*
+- [ ] Photos d'intervention : réutiliser `reduirePhoto` et les contrôles de fichiers existants. — *§4.4*
+
+### E3 — packs
+- [ ] Prix du pack ventilé entre les lignes selon une règle documentée, composition figée à la commande, stock calculé,
+  fiche SEO. — *cahier §5*
+
+### E4 — devis
+- [ ] Demande de devis, visite technique, éditeur, `DEV-2026-000001`, PDF aux couleurs du site, acceptation par lien à
+  jeton (masqué dans les journaux), devis accepté transformé en commande, événement Lead. — *cahier §6*
+
+### E5 — paiement en plusieurs fois
+- [ ] Acompte + solde et échéancier avant livraison ; crédit après livraison : interface seulement. — *cahier §7*
+- [ ] **Comptable** : facturation des acomptes. **Juriste** : paiement échelonné, remboursements, crédit. — *§7*
+
+### E6 — livraison et zones
+- [ ] Tarif = zone × classe de livraison ; installation par zone (disponibilité, supplément, délai, capacité). — *cahier §8*
+
+### E7 — après-vente, SEO, suivi
+- [ ] Demande d'intervention depuis le SAV ; guides SEO ; événements propres au commerce sans donnée personnelle ; flux
+  sans les prestations seules. Contrats d'entretien : plus tard. — *cahier §9, §10*
+
+### E8 — recette et mise en ligne
+- [ ] **Prévoir que les deux boutiques partagent un même VPS** : chemins `/srv` distincts (aujourd'hui `/srv/boutique`,
+  `boutique.sh` et les unités `boutique-*` sont identiques dans les deux dépôts), minuteries distinctes, ports internes
+  distincts et **frontal nginx commun avec routage par domaine**, sauvegardes (compartiments, clés, rétention) et
+  surveillance (contrôles, alertes) séparées. **Ne pas installer cette boutique sur le serveur de l'autre avant cela.**
+- [ ] Revoir la mémoire et le disque nécessaires pour deux boutiques sur la même machine, et les guides de
+  `docs/exploitation/`. — *décision (validation du plan E0)*
 
 ## Règles permanentes (toutes les phases)
 
@@ -190,7 +257,7 @@ Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, 
   accueil mobile 358 Ko) — **faits**, à rejouer à chaque phase qui touche l'administration.
 - [ ] 6c — Les champs de variante du formulaire n'ont pas d'attribut `name` dans le DOM (`[name]` va à `ngModel`) : sans effet pour
   l'usage, mais l'autocomplétion du navigateur ne les reconnaît pas. À régler avec `[attr.name]` si besoin.
-- [ ] 6c — Le compte de démonstration des captures est `captures@exemple.sn` (`DEMO_ADMIN_EMAIL` du `.env` local) : `admin@exemple.sn`
+- **Sans objet** (propre au poste de la boutique informatique) : 6c — Le compte de démonstration des captures est `captures@exemple.sn` (`DEMO_ADMIN_EMAIL` du `.env` local) : `admin@exemple.sn`
   existait déjà en base locale avec un autre mot de passe, et l'import de démo ne l'écrase pas.
 - [ ] 6c — Lignes de journal détaillées pour les **médias produit** (toujours la ligne générique) ; celles des produits et variantes
   (avant/après) sont faites.
@@ -226,7 +293,7 @@ Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, 
 - [x] Flux sans produits retirés ni masqués ; `id` = SKU de la variante, identique aux `item_id` /
   `content_ids` des événements de suivi (7d). — *ADR 0004 §1, ADR 0007, CLAUDE.md*
 - [x] Images des flux en URL transformée (7d). — *ADR 0005 §4*
-- [x] `ConsentementService` branché sur le bandeau de consentement (cookie `bi_consentement`, 6 mois) : `gclid`,
+- [x] `ConsentementService` branché sur le bandeau de consentement (cookie `em_consentement`, 6 mois) : `gclid`,
   `fbclid`, `_fbp`, `_fbc` ne sont enregistrés qu'avec le consentement publicitaire (7a). — *décision 7 du plan de la
   phase 4, ADR 0008 §9*
 - [x] Événement « achat » côté serveur (API Conversions de Meta, import Google Ads), `event_id` `achat-CMD-…` partagé
@@ -248,7 +315,7 @@ Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, 
   ventes. À faire plus tard. — *décision 2 de la phase 7, ADR 0008 §10*
 - [ ] **Page de confidentialité à faire relire par un juriste** : liste des cookies et finalités mise à jour dans le
   modèle (les pages déjà créées gardent leur ancien texte : à reprendre dans l'administration). Points à valider :
-  `bi_attribution` (origine de la visite, sans identifiant, hors consentement), transferts vers Google et Meta.
+  `em_attribution` (origine de la visite, sans identifiant, hors consentement), transferts vers Google et Meta.
 - [ ] Le choix du bandeau n'est lu par le serveur que si le cookie est envoyé (même domaine) : en développement avec
   l'API sur un autre port, le serveur refuse toujours. — *7a*
 - [ ] Un consentement donné après un rechargement complet de la page d'arrivée ne retrouve les `gclid`/`fbclid` que
@@ -353,7 +420,7 @@ Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, 
 - [ ] Renseigner `PAYDUNYA_*` (clés de production), `EMAIL_ALERTES`, activer le mobile money dans les réglages.
 - [ ] **CSP** : elle reste en observation (`Report-Only`) en préproduction. Passage en blocage seulement après avoir relu
   les violations relevées (`boutique.sh csp`) avec le **vrai conteneur GTM et le vrai pixel**. — *décision (9c)*
-- [ ] **Vider le dossier Cloudinary `boutique` de tout fichier de développement** avant la mise en ligne.
+- **Sans objet** (le dossier `electromenager` est neuf) : **Vider le dossier Cloudinary `boutique` de tout fichier de développement** avant la mise en ligne.
   — *décision (9c)*
 
 ## Phase 9 — mise en production
@@ -371,7 +438,7 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
   justifiera : avec une sauvegarde toutes les 6 h, une restauration perd les factures émises entre deux sauvegardes.
   — *décision 4*
 - [ ] Test de restauration **mensuel**. — *décision 4*
-- [x] Lighthouse : à chaque push sur `main` qui modifie le frontend, chaque lundi et à la main ; consommation mensuelle des
+- **Sans objet** (remplacé : voir « Seconde boutique ») : Lighthouse : à chaque push sur `main` qui modifie le frontend, chaque lundi et à la main ; consommation mensuelle des
   minutes suivie par `consommation.yml` (échec, donc e-mail, à 70 % du quota). — *décision 6*
 - [ ] Après l'ajout éventuel d'un moyen de paiement GitHub avec limite de dépense : ajuster la variable
   `QUOTA_ACTIONS_MINUTES`. — *décision 6*
@@ -384,7 +451,7 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
   — *décision 7*
 - [ ] Toute nouvelle origine externe (script, image, appel, cadre) s'ajoute à la CSP
   (`infra/nginx/default.conf.template`). — *9b*
-- [x] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/boutique`, `boutique`) : commande
+- [x] Nettoyage Cloudinary **strictement limité au dossier de l'environnement** (`preprod/electromenager`, `electromenager`) : commande
   `boutique.sh medias`, essai à blanc par défaut, délai de grâce de 7 jours ; la suppression immédiate (média retiré)
   refuse aussi tout fichier hors du dossier. — *décision 9, 9b*
 - [x] **Mode préparation** de la production (mentions non obligatoires pendant la saisie, site fermé par mot de passe,
@@ -409,11 +476,11 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 - [x] 9c : le déploiement lance `verifier_image_sans_demo.sh` sur l'image avant de la publier. — *9b, 9c*
 
 ### 9b — application
-- [x] Pile Docker locale sur le dossier Cloudinary `dev/boutique` (le profil `prod` lui faisait utiliser `boutique`, le
+- [x] Pile Docker locale sur le dossier Cloudinary `dev/electromenager` (le profil `prod` lui faisait utiliser `electromenager`, le
   dossier de la production). — *9b*
-- [x] Logo et image de partage remis dans `dev/boutique`. Le retrait des deux anciens fichiers de `boutique` est suivi
+- **Sans objet** (propre à la boutique informatique) : Logo et image de partage remis dans `dev/boutique`. Le retrait des deux anciens fichiers de `boutique` est suivi
   dans « Avant le lancement ». — *9b, 9c*
-- [ ] Vérifier le listage Cloudinary réel sur un dossier non vide (l'essai à blanc de `dev/boutique` n'a trouvé aucun
+- [ ] Vérifier le listage Cloudinary réel sur un dossier non vide (l'essai à blanc de `dev/electromenager` ne trouvera aucun
   fichier). — *9b*
 
 - [x] Premier super-administrateur : commande serveur `boutique.sh premier-admin` (aucune route HTTP, refusée dès qu'un
@@ -425,6 +492,8 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
   publique** (la page se recharge une fois pour obtenir la caméra). — *9b*
 
 ### Point de référence du TBT (2026-12-04, trois passages du commit 87df9de)
+
+**Sans objet comme référence** : chiffres mesurés sur les pages de la boutique informatique. La méthode et les engagements ci-dessous restent valables ; refaire le point de référence après E1.
 
 TBT médian des 7 pages publiques : **196, 185 et 165 ms** (indice de machine 3029, 3440, 3523) ; par page, de 92 à
 271 ms ; aucune au-dessus de 300 ms. Même fichier Angular (`chunk-CXZASTVD.js`) et même page : à indice de machine
@@ -497,17 +566,6 @@ réelles le justifient.
   supervision sur `ALERTE_ADMIN`. — *corrections de la 4b*
 - [ ] Si le backend tourne en plusieurs instances : `ExpirationCommandes` est idempotente (verrous), mais une
   tâche qui ne doit tourner qu'une fois demandera ShedLock. — *ADR 0008 « Limites »*
-
-## Boutique en pause et seconde boutique (2026-12-08)
-
-- [x] Lighthouse hebdomadaire désactivé (rien n'est supprimé : push sur le frontend et lancement à la main restent).
-- [ ] À la reprise : réactiver avec la variable du dépôt `LIGHTHOUSE_HEBDOMADAIRE` = `oui`.
-- [ ] **Le quota de minutes GitHub Actions est partagé** par tous les dépôts privés du compte (dont
-  `boutique-electromenager`) ; `consommation.yml` et son alerte à 70 % **ne voient qu'un seul dépôt** : additionner les
-  deux, ou consulter la page de facturation du compte.
-- [ ] Retirer le **mot de passe du client de démo écrit en dur** dans `infra/scripts/captures/mesure-cls.mjs` et
-  `parcours-suppression.mjs` : le lire depuis le `.env` (`DEMO_CLIENT_MOT_DE_PASSE`), puis le changer dans le `.env` (il
-  reste lisible dans l'historique Git).
 
 ## Sans phase fixée
 
@@ -796,7 +854,7 @@ réelles le justifient.
 - [ ] Essayer avec un **vrai iPhone** (recette) : les essais ont utilisé des fichiers produits par libheif.
 - [ ] Le dépôt de photos d'après-vente **par le client** n'existe pas encore (phase 8) : y reprendre `UsageImage.SAV`,
   qui accepte déjà le HEIC.
-- [x] Fichiers d'essai du dossier Cloudinary `dev/boutique/essai-heic` supprimés.
+- **Sans objet** (propre à la boutique informatique) : Fichiers d'essai du dossier Cloudinary `dev/boutique/essai-heic` supprimés.
 - [x] Photos de très haute résolution : réduites à 2400 px dans le navigateur avant l'envoi (produit, après-vente,
   catégorie, article, bannière ; `reduire-photo.ts`). Essai réel dans Chrome avec 50 à 108 mégapixels ; contrôles
   serveur inchangés.

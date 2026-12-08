@@ -1,9 +1,11 @@
-# Boutique informatique
+# Boutique d'électroménager, climatisation et froid
 
-Site e-commerce de matériel informatique pour le Sénégal (prix en FCFA).
+Site e-commerce d'électroménager, de climatisation et de froid pour le Sénégal (prix en FCFA), avec installation.
+Copie de la boutique informatique ; les deux coexistent sur un même poste (une seule pile à la fois).
 
 - Conventions de code : [`CLAUDE.md`](CLAUDE.md)
-- Cahier des charges : [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md)
+- Cahier des charges : [`docs/CAHIER_DES_CHARGES_ELECTROMENAGER.md`](docs/CAHIER_DES_CHARGES_ELECTROMENAGER.md)
+  (ce qui change ou s'ajoute), complété par [`docs/CAHIER_DES_CHARGES.md`](docs/CAHIER_DES_CHARGES.md)
 - Décisions d'architecture : [`docs/decisions/`](docs/decisions/)
 
 Mise en route du suivi publicitaire (comptes, identifiants, tests) : [docs/SUIVI.md](docs/SUIVI.md).
@@ -27,7 +29,7 @@ Mise en route du suivi publicitaire (comptes, identifiants, tests) : [docs/SUIVI
 
 Le fichier `.env` (copié depuis `.env.exemple`) est écrit pour le **mode 1**. En **mode 2**, le fichier
 `infra/docker-compose.dev.yml` surcharge seulement ce qui change quand tout tourne dans Docker
-(`URL_SITE` et `CORS_ORIGINES` = `http://localhost`, `SMTP_HOTE` = `mailpit`) et ajoute Mailpit.
+(`URL_SITE` et `CORS_ORIGINES` = `http://localhost:8088`, `SMTP_HOTE` = `mailpit`) et ajoute Mailpit.
 Il s'ajoute **toujours après** `infra/docker-compose.yml` ; sans lui, on obtient la configuration de production.
 
 ```bash
@@ -37,13 +39,13 @@ cp .env.exemple .env          # une seule fois, puis adapter (JWT_SECRET : opens
 ### Mode 1 — backend et frontend lancés à la main (rechargement à chaud)
 
 ```bash
-# Services : PostgreSQL, Redis (principal + cache), Mailpit (e-mails : http://localhost:8025)
+# Services : PostgreSQL, Redis (principal + cache), Mailpit (e-mails : http://localhost:8035)
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d postgres redis redis-cache mailpit
 
-# Backend (profil dev) → http://localhost:8080/swagger-ui.html
+# Backend (profil dev) → http://localhost:8090/swagger-ui.html
 cd backend && ./mvnw spring-boot:run
 
-# Frontend → http://localhost:4200
+# Frontend → http://localhost:4210
 cd frontend && npm install && npm start
 ```
 
@@ -51,7 +53,7 @@ cd frontend && npm install && npm start
 
 ```bash
 docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d --build
-# Site : http://localhost   API : http://localhost/api   E-mails : http://localhost:8025
+# Site : http://localhost:8088   API : http://localhost:8088/api   E-mails : http://localhost:8035
 ```
 
 Après la reconstruction d'un seul service (`... up -d --build backend`), nginx le retrouve tout seul
@@ -64,8 +66,8 @@ La configuration nginx de production est en **HTTPS + HTTP/2** (redirection 80 �
 
 | Mode | Quand | Adresse | Certificat |
 |---|---|---|---|
-| `http` | développement (défaut de `docker-compose.dev.yml`) | http://localhost | aucun |
-| `https` | production (défaut de `docker-compose.yml`), workflow Lighthouse, essai local | https://localhost | `infra/certificats/fullchain.pem` et `privkey.pem` |
+| `http` | développement (défaut de `docker-compose.dev.yml`) | http://localhost:8088 | aucun |
+| `https` | production (défaut de `docker-compose.yml`), workflow Lighthouse, essai local | https://localhost:8448 | `infra/certificats/fullchain.pem` et `privkey.pem` |
 
 Essayer le mode production en local (certificat autosigné, jamais commité : `infra/certificats/` est ignoré
 par Git ; le navigateur affichera un avertissement) :
@@ -75,9 +77,9 @@ mkdir -p infra/certificats
 openssl req -x509 -newkey rsa:2048 -nodes -days 30 -subj "/CN=localhost" \
   -addext "subjectAltName=DNS:localhost,IP:127.0.0.1" \
   -keyout infra/certificats/privkey.pem -out infra/certificats/fullchain.pem
-NGINX_MODE=https URL_SITE_DOCKER=https://localhost \
+NGINX_MODE=https URL_SITE_DOCKER=https://localhost:8448 \
   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d --build
-# Site : https://localhost (http://localhost redirige)
+# Site : https://localhost:8448
 ```
 
 Revenir en HTTP simple : relancer la même commande sans `NGINX_MODE` ni `URL_SITE_DOCKER`.
@@ -108,18 +110,18 @@ cd frontend && npm test
 
 ## Ports déjà utilisés sur la machine
 
-Les ports par défaut (5432, 6379, 8080, 4200) peuvent être pris par d'autres projets. Ils sont tous configurables :
+Les ports par défaut (5442, 6389, 8090, 4210) peuvent être pris par d'autres projets. Ils sont tous configurables :
 
 | Service | Variable | Défaut |
 |---|---|---|
-| PostgreSQL exposé par docker-compose | `POSTGRES_PORT_HOTE` (shell) + `BASE_DONNEES_PORT` (`.env`) | 5432 |
-| Redis exposé par docker-compose | `REDIS_PORT_HOTE` (shell) + `REDIS_PORT` (`.env`) | 6379 |
-| Redis du cache exposé par docker-compose | `REDIS_CACHE_PORT_HOTE` (shell) + `REDIS_CACHE_PORT` (`.env`) | 6380 |
-| Backend en dev | `PORT_BACKEND` (`.env`) | 8080 |
-| Frontend en dev | `npm start -- --port 4300` | 4200 |
-| nginx (docker-compose) | `NGINX_PORT_HOTE` + `URL_SITE_DOCKER` (shell), ex. 8088 et `http://localhost:8088` | 80 |
+| PostgreSQL exposé par docker-compose | `POSTGRES_PORT_HOTE` (shell) + `BASE_DONNEES_PORT` (`.env`) | 5442 |
+| Redis exposé par docker-compose | `REDIS_PORT_HOTE` (shell) + `REDIS_PORT` (`.env`) | 6389 |
+| Redis du cache exposé par docker-compose | `REDIS_CACHE_PORT_HOTE` (shell) + `REDIS_CACHE_PORT` (`.env`) | 6390 |
+| Backend en dev | `PORT_BACKEND` (`.env`) | 8090 |
+| Frontend en dev | `npm start -- --port 4300` | 4210 |
+| nginx (docker-compose) | `NGINX_PORT_HOTE`, `NGINX_PORT_HTTPS_HOTE` + `URL_SITE_DOCKER` (shell) | 8088, 8448 |
 | nginx en HTTPS (`NGINX_MODE=https`) | `NGINX_PORT_HTTPS_HOTE` (shell) | 443 |
-| Mailpit (mode dev) | `MAILPIT_PORT_WEB_HOTE`, `MAILPIT_PORT_SMTP_HOTE` (shell) | 8025, 1025 |
+| Mailpit (mode dev) | `MAILPIT_PORT_WEB_HOTE`, `MAILPIT_PORT_SMTP_HOTE` (shell) | 8035, 1035 |
 
 ## Serveur (préproduction et production)
 
@@ -158,7 +160,7 @@ fictif `boutique.test` : `bash infra/serveur/essai/essai-serveur.sh`.
   politique d'éviction valent pour toute l'instance, toutes bases confondues. Si le cache tombe, le site lit
   la base (erreur journalisée, testé dans `CacheCatalogueTest`).
 
-  **Format des valeurs en cache** : les clés commencent par `boutique:v{N}:`, où `N` est
+  **Format des valeurs en cache** : les clés commencent par `electromenager:v{N}:`, où `N` est
   `CachesPublics.VERSION_FORMAT`. Dès qu'un DTO mis en cache change de forme, `FormatCachesTest` échoue :
   incrémenter `VERSION_FORMAT` et y ajouter la nouvelle empreinte. Pendant un déploiement, l'ancienne et la
   nouvelle version du backend partagent Redis sans jamais lire les entrées de l'autre ; les entrées de
@@ -170,7 +172,7 @@ Règles complètes : [ADR 0005](docs/decisions/0005-medias-cloudinary.md).
 
 - **Clé** : `CLOUDINARY_URL` dans `.env` (jamais dans Git). Sans clé, l'application démarre et les envois
   répondent `503`. Les tests n'appellent jamais Cloudinary (faux stockage en mémoire).
-- **Dossiers** : `dev/boutique` en développement, `boutique` en production (`boutique.medias.dossier-racine`).
+- **Dossiers** : `dev/electromenager` en développement, `electromenager` en production (`boutique.medias.dossier-racine`).
 - **Photos produit** : JPEG, PNG ou WebP, 5 Mo, 800 px au moins sur le plus petit côté, 8 000 px au plus,
   15 par produit, texte alternatif descriptif obligatoire.
 - **Vidéo produit** : une par produit, MP4 ou WebM, 100 Mo au plus, envoyée directement du navigateur à

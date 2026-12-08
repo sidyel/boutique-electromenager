@@ -13,7 +13,7 @@ clé `CLOUDINARY_URL` du `.env` local est vidée dans leur contexte : **aucun te
 
 - La clé vient de l'environnement (`CLOUDINARY_URL`), n'est jamais journalisée ni recopiée dans un message.
   Sans clé, l'application démarre ; seuls les envois échouent (`503 STOCKAGE_INDISPONIBLE`).
-- Un dossier par environnement : `boutique.medias.dossier-racine` = `dev/boutique` en développement,
+- Un dossier par environnement : `boutique.medias.dossier-racine` = `dev/electromenager` en développement,
   `boutique` en production. Une erreur en développement ne touche jamais les fichiers du site réel.
 - Les appels à Cloudinary sont faits **hors transaction** de base de données ; si l'écriture en base échoue
   après un envoi (ou si un envoi échoue au milieu d'un lot), les fichiers déjà envoyés sont supprimés
@@ -169,7 +169,7 @@ pour obtenir un JPEG.
 - Dimensions lues par `DimensionsHeif` dans les boîtes du fichier, sans décoder : taille de l'image principale (pas des
   tuiles de 512 px), rotation comprise.
 - Envoi à Cloudinary avec `format=jpg` : conversion **avant** stockage, seul un JPEG est conservé. Essai réel du
-  2026-12-08 (dossier `dev/boutique`) : tuiles assemblées, rotation appliquée, dimensions renvoyées dans le bon sens.
+  2026-12-08 (dossier `dev/boutique` de la boutique informatique) : tuiles assemblées, rotation appliquée, dimensions renvoyées dans le bon sens.
 - Un échec de conversion ne se distingue pas d'une panne (Cloudinary répond « General Error ») : le message invite à
   réessayer puis à envoyer un JPEG.
 - **Non essayé : un fichier sorti d'un vrai iPhone** (essais faits avec des fichiers produits par libheif). Les photos

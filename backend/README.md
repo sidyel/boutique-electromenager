@@ -9,8 +9,8 @@ docker compose -f ../infra/docker-compose.yml up -d postgres redis
 ./mvnw spring-boot:run            # profil dev par défaut
 ```
 
-- Swagger UI (dev uniquement) : http://localhost:8080/swagger-ui.html
-- Santé : http://localhost:8080/actuator/health
+- Swagger UI (dev uniquement) : http://localhost:8090/swagger-ui.html
+- Santé : http://localhost:8090/actuator/health
 
 Sans docker-compose, la classe de test `LancementLocalAvecConteneurs` démarre l'application avec PostgreSQL et Redis dans des conteneurs jetables.
 
@@ -92,7 +92,7 @@ HttpOnly `SameSite=Strict` limité à `/api/auth` (30 jours pour un client, 12 h
 l'ajouter explicitement.
 
 ```bash
-API=http://localhost:8080; ORIGINE=http://localhost:4200
+API=http://localhost:8090; ORIGINE=http://localhost:4210
 curl -i -X POST $API/api/auth/inscription -H 'Content-Type: application/json'   -d '{"email":"awa.diop@exemple.sn","motDePasse":"Thieboudienne-2026","prenom":"Awa","nom":"Diop"}'
 curl -i -c cookies.txt -X POST $API/api/auth/connexion -H 'Content-Type: application/json'   -d '{"email":"awa.diop@exemple.sn","motDePasse":"Thieboudienne-2026"}'
 curl -i $API/api/compte/profil -H "Authorization: Bearer <jetonAcces>"
@@ -103,7 +103,7 @@ curl -i -b cookies.txt -c cookies.txt -X POST $API/api/auth/deconnexion -H "Orig
 ### E-mails en développement (Mailpit)
 
 ```bash
-docker compose -f ../infra/docker-compose.yml -f ../infra/docker-compose.dev.yml up -d mailpit   # interface : http://localhost:8025
+docker compose -f ../infra/docker-compose.yml -f ../infra/docker-compose.dev.yml up -d mailpit   # interface : http://localhost:8035
 ```
 
 Vérification de l'adresse : ouvrir l'e-mail dans Mailpit, copier le jeton du lien (`…?jeton=XXXX`), puis :

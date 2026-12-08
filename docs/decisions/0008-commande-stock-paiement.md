@@ -210,7 +210,7 @@ notification (`NotificationClient`, journal seulement pour l'instant : WhatsApp/
   mobiles) et par numéro de téléphone (8/h, haché dans Redis). Réglables dans `boutique.commande`.
 - **Attribution** : UTM, page d'arrivée et référent sont enregistrés (nettoyés, tronqués), premier et dernier
   contact. `gclid`, `fbclid`, `_fbp`, `_fbc` ne le sont qu'avec le consentement : `ConsentementService` lit le
-  cookie `bi_consentement` du bandeau (phase 7a) et refuse en son absence. L'adresse IP est celle vue par le serveur (valve RemoteIp).
+  cookie `em_consentement` du bandeau (phase 7a) et refuse en son absence. L'adresse IP est celle vue par le serveur (valve RemoteIp).
 
 ### 10. Événement « achat » des régies
 
@@ -232,7 +232,7 @@ notification (`NotificationClient`, journal seulement pour l'instant : WhatsApp/
   contact avec Meta sans accord, et près de 100 Ko économisés aux visiteurs qui refusent). GTM est chargé pour
   tous, avec les signaux du Consent Mode refusés par défaut.
 - **Sans consentement publicitaire**, aucun envoi côté serveur. Le consentement est celui du cookie
-  `bi_consentement` au moment de la commande, gardé sur la commande (`consentement_publicitaire`, V36) pour
+  `em_consentement` au moment de la commande, gardé sur la commande (`consentement_publicitaire`, V36) pour
   l'envoi différé de la livraison.
 - **Limite connue** : GA4 ne reçoit pas le chiffre d'affaires des commandes à la livraison tant qu'il n'y a
   pas d'envoi serveur vers GA4 (Measurement Protocol) ; reporté, voir `ENGAGEMENTS.md`.
