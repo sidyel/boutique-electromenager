@@ -37,7 +37,7 @@ export DEBIAN_FRONTEND=noninteractive
 etape "Paquets de base et mises à jour"
 apt-get update -q
 apt-get upgrade -y -q
-apt-get install -y -q openssh-server sudo ufw fail2ban unattended-upgrades ca-certificates curl openssl git
+apt-get install -y -q openssh-server sudo ufw fail2ban unattended-upgrades ca-certificates curl openssl git python3
 
 # Contrôlée AVANT de toucher à SSH : une clé mal copiée enfermerait dehors
 printf '%s\n' "$CLE" | ssh-keygen -l -f - >/dev/null 2>&1 || erreur "clé publique illisible : copiez la ligne entière du fichier .pub."
@@ -140,6 +140,16 @@ if ! command -v docker >/dev/null 2>&1; then
 fi
 systeme && systemctl enable --now docker
 
+etape "Journaux conservés 30 jours (Docker vers journald)"
+install -d -m 755 /etc/docker /etc/systemd/journald.conf.d
+printf '[Journal]\nStorage=persistent\nMaxRetentionSec=30day\nSystemMaxUse=2G\n' > /etc/systemd/journald.conf.d/boutique.conf
+# Un réglage de Docker déjà présent n'est pas écrasé
+if [ ! -f /etc/docker/daemon.json ]; then
+  printf '{ "log-driver": "journald" }\n' > /etc/docker/daemon.json
+  if systeme; then systemctl restart docker; fi
+fi
+if systeme; then systemctl restart systemd-journald; fi
+
 etape "Mémoire d'échange (2 Go)"
 if systeme && ! swapon --show | grep -q .; then
   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
@@ -151,10 +161,12 @@ etape "Dossiers"
 # L'exploitant administre la configuration avec sudo : les secrets ne sont lisibles que par root
 install -d -m 755 /srv/boutique
 
-etape "Renouvellement automatique des certificats"
+etape "Tâches planifiées (certificats, sauvegardes, surveillance, médias)"
 install -m 644 "$ICI/systemd/boutique-certificats.service" "$ICI/systemd/boutique-certificats.timer" \
-  "$ICI/systemd/boutique-sauvegarde.service" "$ICI/systemd/boutique-sauvegarde.timer" /etc/systemd/system/
-systeme && { systemctl daemon-reload; systemctl enable --now boutique-certificats.timer boutique-sauvegarde.timer; }
+  "$ICI/systemd/boutique-sauvegarde.service" "$ICI/systemd/boutique-sauvegarde.timer" \
+  "$ICI/systemd/boutique-surveillance.service" "$ICI/systemd/boutique-surveillance.timer" \
+  "$ICI/systemd/boutique-medias.service" "$ICI/systemd/boutique-medias.timer" /etc/systemd/system/
+systeme && { systemctl daemon-reload; systemctl enable --now boutique-certificats.timer boutique-sauvegarde.timer boutique-surveillance.timer boutique-medias.timer; }
 
 echo
 echo "Terminé. NE FERMEZ PAS cette session : dans une autre fenêtre, vérifiez « ssh $UTILISATEUR@<adresse> »."

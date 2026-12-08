@@ -1,0 +1,10 @@
+[Unit]
+Description=Surveillance du serveur de la boutique : horaire
+
+[Timer]
+OnCalendar=*:0/5
+RandomizedDelaySec=30s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

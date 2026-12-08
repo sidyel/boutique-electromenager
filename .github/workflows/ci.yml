@@ -165,6 +165,9 @@ jobs:
             bash -n "$script"
           done
 
+      - name: Surveillance du serveur (décisions d'alerte et lectures)
+        run: python3 infra/surveillance/test_surveillance.py
+
       - name: En-têtes de sécurité de nginx (caméra, CSP, isolation) selon l'adresse
         run: bash infra/scripts/verifier_entetes_nginx.sh
 

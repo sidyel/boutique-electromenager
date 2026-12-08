@@ -14,6 +14,7 @@
 #   boutique.sh sauvegarder preprod|prod       sauvegarde locale de la base
 #   boutique.sh sauvegarde-distante preprod|prod   copie chiffrée hors du serveur (toutes les 6 h, ADR 0013)
 #   boutique.sh restaurer preprod|prod <fichier>   remplace la base par une sauvegarde déchiffrée
+#   boutique.sh surveillance [essai|medias]    un passage de surveillance, un e-mail d'essai ou le rapport des médias
 #   boutique.sh versions                       versions en service
 #   boutique.sh certificats preparer           certificats provisoires (premier démarrage du frontal)
 #   boutique.sh certificats obtenir            certificats Let's Encrypt (DNS déjà pointé vers le serveur)
@@ -36,6 +37,20 @@ chemin() { if command -v cygpath >/dev/null 2>&1; then cygpath -m "$1"; else pri
 
 # Valeur d'une clé dans un fichier .env (sans l'exécuter) ; vide si absente
 lire() { sed -n "s/^$2=//p" "$1" 2>/dev/null | tail -n 1 | tr -d '\r'; }
+
+# Signal de vie Healthchecks.io (ADR 0014) : sans configuration, ou si le service ne répond pas, rien ne s'arrête
+signaler() { # $1 = nom de la variable, $2 = « /start », « /fail » ou vide
+  # Sans ce test, lire un fichier absent arrêterait le script : plus aucun certificat renouvelé
+  [ -f "$CONFIG/surveillance.env" ] || return 0
+  local url; url="$(lire "$CONFIG/surveillance.env" "$1")"
+  [ -z "$url" ] || curl -fsS -m 10 --retry 2 -X POST "$url${2:-}" >/dev/null 2>&1 || true
+}
+
+surveillance() {
+  local python=python3
+  "$python" -c '' >/dev/null 2>&1 || python=python
+  BOUTIQUE_RACINE="$(chemin "$RACINE")" PREFIXE_PROJET="$PREFIXE" BOUTIQUE_BASH="$(chemin "$BASH")" exec "$python" "$(chemin "$INFRA/surveillance/surveillance.py")" "$@"
+}
 
 charger_serveur() {
   [ -f "$CONFIG/serveur.env" ] || erreur "$CONFIG/serveur.env absent : lancer « boutique.sh initialiser »."
@@ -202,8 +217,13 @@ certificats() {
     renouveler)
       shift
       # Sans attente aléatoire de certbot : la tâche planifiée tire déjà son heure au hasard
-      certbot renew --non-interactive --no-random-sleep-on-renew "${options[@]}" "$@"
-      recharger_frontal ;;
+      signaler PING_CERTIFICATS /start
+      if certbot renew --non-interactive --no-random-sleep-on-renew "${options[@]}" "$@" && recharger_frontal; then
+        signaler PING_CERTIFICATS
+      else
+        signaler PING_CERTIFICATS /fail
+        erreur "renouvellement des certificats en échec."
+      fi ;;
     essayer) certbot renew --dry-run --non-interactive --no-random-sleep-on-renew "${options[@]}" ;;
     *) erreur "certificats preparer|obtenir|renouveler|essayer" ;;
   esac
@@ -259,7 +279,8 @@ case "$commande" in
   certificats) certificats "$@" ;;
   premier-admin) exiger_environnement "${1:-}" premier-admin; premier_admin "$1" ;;
   medias) exiger_environnement "${1:-}" medias; medias "$@" ;;
+  surveillance) surveillance "$@" ;;
   csp) exiger_environnement "${1:-}" csp; csp "$@" ;;
   deployer|retour-arriere|sauvegarder|sauvegarde-distante|restaurer|versions) exec bash "$ICI/deployer.sh" "$commande" "$@" ;;
-  *) sed -n '2,23p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
+  *) sed -n '2,24p' "${BASH_SOURCE[0]}" >&2; exit 2 ;;
 esac

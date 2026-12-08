@@ -1,0 +1,10 @@
+[Unit]
+Description=Surveillance du serveur de la boutique
+After=network-online.target
+Wants=network-online.target
+ConditionPathExists=/srv/boutique/config/surveillance.env
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /srv/boutique/depot/infra/serveur/boutique.sh surveillance
+TimeoutStartSec=4min

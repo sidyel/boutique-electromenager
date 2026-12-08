@@ -36,6 +36,10 @@ infra/certificats/
 
 # Sauvegardes : configuration, clés privées et fichiers de base
 sauvegarde.env
+surveillance.env
 *.cle-age
 *.dump
 *.dump.age
+
+# Python
+__pycache__/

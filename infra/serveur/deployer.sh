@@ -144,17 +144,27 @@ sauvegarder() { # $1 = preprod|prod ; sauvegarde locale (non chiffrée, même di
   find "$dossier" -name '*.dump' | sort -r | tail -n +$((GARDER_SAUVEGARDES + 1)) | xargs -r rm -f
 }
 
+# Signal de vie Healthchecks.io, pour la production seulement (la préproduction n'est pas sauvegardée sur horaire)
+NOM_SAUVEGARDE=""
+signaler_sauvegarde() { # $1 = « /start », « /fail » ou vide
+  local url; url="$(lire "$CONFIG/surveillance.env" PING_SAUVEGARDE)"
+  [ "$NOM_SAUVEGARDE" != prod ] || [ -z "$url" ] || curl -fsS -m 10 --retry 2 -X POST "$url${1:-}" >/dev/null 2>&1 || true
+}
+
 # Sans verrou : la lecture de la base est cohérente pendant que le site (ou un déploiement) travaille
 sauvegarde_distante() { # $1 = preprod|prod
   local nom="$1" tmp
-  charger_sauvegarde "$CONFIG_SAUVEGARDE"
+  NOM_SAUVEGARDE="$nom"
+  signaler_sauvegarde /start
   tmp="$(mktemp -d)"
-  # Le fichier en clair ne survit pas à la commande, même interrompue
-  trap "rm -rf '$tmp'" EXIT
+  # Le fichier en clair ne survit pas à la commande, même interrompue ; tout échec est signalé (ADR 0014)
+  trap "code=\$?; rm -rf '$tmp'; [ \$code -eq 0 ] || signaler_sauvegarde /fail" EXIT
+  charger_sauvegarde "$CONFIG_SAUVEGARDE"
   extraire_base "$nom" "$tmp/base.dump"
   envoyer_sauvegarde "$nom" "$tmp/base.dump" "$RACINE" 6h
   mkdir -p "$ETAT"
   date -u +%Y-%m-%dT%H:%M:%SZ > "$ETAT/sauvegarde-$nom.dernier"
+  signaler_sauvegarde
 }
 
 # Restauration dans une base neuve, échangée avec l'actuelle seulement si elle est complète. L'ancienne est gardée.

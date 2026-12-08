@@ -41,7 +41,8 @@ entetes() { client -D - -o /dev/null "$@" | tr -d '\r'; }
 
 nettoyer() {
   [ "${GARDER:-}" = 1 ] && { echo "Pile conservée (BOUTIQUE_RACINE=$BOUTIQUE_RACINE)."; return; }
-  docker rm -f boutique-essai-client boutique-essai-mailpit >/dev/null 2>&1
+  docker rm -f boutique-essai-client boutique-essai-mailpit boutique-essai-alertes >/dev/null 2>&1
+  [ -z "${RECEPTEUR:-}" ] || kill "$RECEPTEUR" >/dev/null 2>&1
   bash "$DEPOT/infra/sauvegarde/essai/hebergeur-essai.sh" arreter boutique-essai-hebergeur-serveur
   docker network rm boutique-essai-hebergeur-serveur >/dev/null 2>&1
   bash "$B" frontal down -v --remove-orphans >/dev/null 2>&1
@@ -302,6 +303,9 @@ egal "restauration confirmée" "$CODE" 0
 egal "la base est revenue à l'état de la sauvegarde" "$(temoin)" 0
 egal "l'ancienne base est gardée" "$(base "select count(*) from pg_database where datname = 'avant_restauration';")" 1
 egal "le site répond après la restauration" "$(code -b /tmp/preprod.cookies $P/)" 200
+
+# shellcheck source=essai-surveillance.sh
+source "$ICI/essai-surveillance.sh"
 
 echo "== Sortie du mode préparation : garde-fou rétabli"
 sed -i 's/^PROD_PREPARATION=.*/PROD_PREPARATION=non/' "$BOUTIQUE_RACINE/config/serveur.env"

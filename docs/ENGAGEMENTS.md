@@ -471,11 +471,11 @@ réelles le justifient.
   même /64 (`verifier_limite_ipv6.sh`, `LimitationIpv6Test`). **Toute nouvelle limite par adresse passe par
   `CleReseau.de`.**
   — *ADR 0003 « À traiter »*
-- [ ] Brancher sur la supervision `ALERTE_REDIS_PLEIN`, `ALERTE_REDIS_INDISPONIBLE`,
+- [x] Brancher sur la supervision `ALERTE_REDIS_PLEIN`, `ALERTE_REDIS_INDISPONIBLE`,
   `ALERTE_CONNEXION_CIBLEE`. — *ADR 0003, README*
 - [x] Nettoyage Cloudinary : `media_orphelin`, vidéos envoyées jamais déclarées, images jamais rattachées (tout fichier
   du dossier cité nulle part en base). — *ADR 0005, bilan 2, 9b*
-- [ ] Planifier un essai à blanc mensuel des médias orphelins (9e, avec les alertes) et le vérifier une fois contre le
+- [ ] Essai à blanc mensuel des médias orphelins : planifié (9e). Reste à le vérifier une fois contre le
   vrai Cloudinary en préproduction : le listage (API d'administration) n'est testé qu'avec le faux stockage. — *9b*
 - [x] Valeurs de la zone nginx `pages` revues : `10r/s`, rafale `80`. — *README (limitation du débit)*
 - [ ] Vérifier la réception d'une **vraie notification PayDunya** (IPN) sur le premier serveur public : en local,
@@ -742,5 +742,17 @@ réelles le justifient.
   supprimer. — *9d*
 - [ ] Essayer le refus de suppression d'une sauvegarde verrouillée (jamais exécuté, voir le rapport 9d). — *9d*
 - [ ] Rappel mensuel dans votre agenda : `restauration.sh tester prod`. — *9d*
-- [ ] Alerte si la dernière sauvegarde réussie a plus de 7 heures. — *9e*
+- [x] Alerte si la dernière sauvegarde réussie a plus de 7 heures. — *9e*
+
+### 9e — surveillance (ADR 0014)
+
+- [x] Contrôles, e-mails groupés avec retour à la normale, signaux de vie, rapport mensuel des médias ; chaque panne
+  provoquée en répétition. — *9e*
+- [x] Journaux conservés 30 jours (journald). — *9e, à vérifier sur le serveur*
+- [ ] Jour de l'achat : comptes Healthchecks.io et UptimeRobot, `surveillance.env`, clé Resend dédiée, boîte d'alerte
+  indépendante du domaine (guide d'installation §4 ter). — *9e*
+- [ ] Sur le vrai serveur : arrêter le backend, puis la minuterie de surveillance, et vérifier la réception des alertes ;
+  vérifier `docker logs` avec le pilote journald. — *9e*
+- [ ] Quand une nouvelle tâche planifiée ou un nouveau repère `ALERTE_*` apparaît : l'ajouter à la surveillance. — *9e*
+- [ ] Après quelques semaines : ajuster les seuils (5xx, mémoire, disque). — *9e*
 
