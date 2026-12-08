@@ -6,7 +6,10 @@
 Sources : **ADR** = `docs/decisions/` ; **bilan N** = bilan de fin de phase validé ; **décision** = choix
 exprimé lors d'une validation ; **README** = section « À traiter avant la mise en production ».
 
-Mis à jour à la fin de la phase 3 (2026-11-26).
+Mis à jour à la fin de la phase 9 (2026-12-08).
+
+Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, dans
+[exploitation/liste-de-lancement.md](exploitation/liste-de-lancement.md) : la cocher, puis reporter ici.
 
 ## Règles permanentes (toutes les phases)
 
@@ -408,8 +411,8 @@ proxy, redirection de `contact@` ; un compte Cloudinary à dossiers séparés ; 
 ### 9b — application
 - [x] Pile Docker locale sur le dossier Cloudinary `dev/boutique` (le profil `prod` lui faisait utiliser `boutique`, le
   dossier de la production). — *9b*
-- [ ] Avant la mise en ligne : le dossier `boutique` du compte contient des envois faits en local (logo, image de
-  partage…) ; les remettre en place en développement, puis les retirer du dossier de production. — *9b*
+- [x] Logo et image de partage remis dans `dev/boutique`. Le retrait des deux anciens fichiers de `boutique` est suivi
+  dans « Avant le lancement ». — *9b, 9c*
 - [ ] Vérifier le listage Cloudinary réel sur un dossier non vide (l'essai à blanc de `dev/boutique` n'a trouvé aucun
   fichier). — *9b*
 
@@ -456,10 +459,10 @@ réelles le justifient.
   — *bilan phase 5*
 - [ ] `INDEXATION_AUTORISEE=true` en production **uniquement** ; vérifier `/robots.txt`, soumettre
   `/sitemap.xml` dans la Search Console. — *ADR 0007 §1, décision (3d), README*
-- [ ] Exclure `public/demo` de l'image Docker de production ; aucune donnée en base ne pointe vers
-  `/demo/images/`. — *bilans 1 et 2, README*
-- [ ] Ne jamais exposer le port du backend. — *bilan 1*
-- [ ] Let's Encrypt (certbot, renouvellement, rechargement de nginx). — *ADR 0006*
+- [x] Exclure `public/demo` de l'image Docker de production ; aucune donnée en base ne pointe vers
+  `/demo/images/`. — *bilans 1 et 2, README* — **9b** (contrôle en CI et refus au démarrage)
+- [x] Ne jamais exposer le port du backend. — *bilan 1* — **9a** (aucun port publié ; nginx sur `127.0.0.1` seulement)
+- [x] Let's Encrypt (certbot, renouvellement, rechargement de nginx). — *ADR 0006* — **9a**, répété contre Pebble ; le vrai reste à faire
 - [ ] Mesures sur de vrais visiteurs (PageSpeed Insights, CrUX) ; ne réduire le nombre de fichiers JS du
   démarrage que si elles le justifient. — *ADR 0006*
 - [x] CSP `Report-Only` ; `Cross-Origin-Opener-Policy` sur `/admin` et `/compte` seulement (sur les pages publiques elle
@@ -756,3 +759,13 @@ réelles le justifient.
 - [ ] Quand une nouvelle tâche planifiée ou un nouveau repère `ALERTE_*` apparaît : l'ajouter à la surveillance. — *9e*
 - [ ] Après quelques semaines : ajuster les seuils (5xx, mémoire, disque). — *9e*
 
+### 9f — documents
+
+- [x] Jour de l'achat, achats et prix (relevés le 2026-12-08), liste de lancement, recette sur téléphone, DNS et e-mail,
+  secrets (`docs/exploitation/`). Relus contre les scripts, **jamais exécutés sur un vrai serveur**. — *9f*
+- [ ] Au jour de l'achat : corriger les guides là où l'écran ou la commande diffèrent, et noter les durées réelles. — *9f*
+- [ ] Relire à la commande les prix et points non vérifiés : taxes et frais Contabo, prix Cloudflare du domaine,
+  tarif B2 en Europe, commissions et pièces PayDunya (site illisible), usage commercial de Healthchecks.io. — *9f*
+- [ ] Demander au juriste la déclaration des données personnelles (CDP du Sénégal) : non étudiée. — *9f*
+- [ ] La phase 8 (avis déposés par les clients) n'est pas faite ; la page publique des collections et la liste du blog non
+  plus. Aucune ne bloque le lancement : à décider. — *bilan 9*

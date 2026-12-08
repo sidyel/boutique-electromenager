@@ -89,7 +89,8 @@ Sans attendre les documents, vous pouvez avancer : lignes 1 à 3 et 7 à 9, bali
 | `META_GRAPH_VERSION` | `v27.0` | À monter quand Meta retire la version |
 | `DEMO_ID_GTM`, `DEMO_ID_PIXEL_META` | **vides** | Identifiants factices de démonstration |
 
-Après une modification du `.env` :
+Sur le serveur, les fichiers sont `preprod.env` et `prod.env`, et la commande est `boutique.sh <environnement> up -d` puis
+`restart nginx` ([guide](exploitation/installation-serveur.md) §9). En local, après une modification du `.env` :
 `docker compose -f infra/docker-compose.yml up -d backend`, puis
 `docker compose -f infra/docker-compose.yml restart nginx`.
 Les autres variables de production sont décrites dans `.env.exemple`.
