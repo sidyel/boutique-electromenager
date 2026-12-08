@@ -75,7 +75,7 @@ Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, 
   sous le pied de page (`--reserve-whatsapp`), absent des pages à barre fixe (fiche, panier, commande), effacé quand un
   champ a le focus et pendant le défilement vers le bas. Critère : chaque élément reste atteignable (audit Playwright
   à 360/390/768/1440 px, 0 inatteignable). — *captures de recette, validation des correctifs*
-- [ ] Phase 4 (bilan) — Ajouter `/suivi/:jeton` et `/commande/retour/:jeton` au workflow Lighthouse (aujourd'hui :
+- [x] Phase 4 (bilan) — Ajouter `/suivi/:jeton` et `/commande/retour/:jeton` au workflow Lighthouse (fait ; avant :
   accueil, catégorie, fiche, panier, commande). Le SEO à 69 (accueil) et 54 (panier, commande) vient de
   `noindex` en CI (`INDEXATION_AUTORISEE=false`) : à re-mesurer en production. — *Lighthouse, bilan 4*
 - [ ] Phase 4 (bilan) — Noms en arabe (et autres écritures à mise en forme complexe) : écrits « ? » sur le PDF. Si la
@@ -104,8 +104,8 @@ Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, 
   (base, Redis, Mailpit). — *ADR 0004 §3, 5d*
 - [ ] Durée de conservation des factures et de leurs coordonnées (10 ans OHADA ?) à confirmer avec le comptable ;
   purge automatique à écrire une fois la durée fixée. — *ADR 0004 §3, ADR 0008 §8, 5d*
-- [ ] Redis : les clés de limitation par adresse IP (hors identité du compte) expirent seules en quelques minutes ;
-  vérifier leur durée de vie maximale avant la mise en production. — *5d*
+- [x] Redis : les clés de limitation par adresse IP (hors identité du compte) expirent seules ; durée de vie maximale
+  **une heure** (`DureeCompteursTest`, `LimitationDebitTest`). — *5d*
 - [ ] Jeton d'accès déjà émis : valable jusqu'à 15 minutes après la suppression (la session et le compte n'existent
   plus, les routes du compte répondent 404). Acceptable ; à réexaminer si la durée augmente. — *5d*
 - [x] « Télécharger mes données » (droit d'accès) : JSON lisible (profil, adresses, commandes, consentements, avis),
@@ -729,9 +729,17 @@ réelles le justifient.
   en local par `essai-serveur.sh`. — *9c*
 - [x] **Migrations compatibles avec la version précédente** : règle 12 de CLAUDE.md, contrôlée en CI
   (`verifier_migrations.py`). — *9c*
-- [ ] Premier vrai passage du workflow « Déploiement » (construction et publication sur le registre GitHub), puis
-  déploiement réel quand le serveur existe : jamais exécutés. — *9c*
-- [ ] Surveiller la place occupée par les images sur le registre GitHub (une paire par commit déployé). — *9c*
+- [x] Premier vrai passage du workflow « Déploiement » : construction et publication réussies (2026-12-08). — *9c*
+- [ ] Déploiement réel quand le serveur existe : jamais exécuté. — *9c*
+- [x] Place occupée par les images : anciennes versions supprimées automatiquement après chaque publication
+  (`purger_images.py` : `en-preprod`, `en-prod`, 3 dernières étiquettes `prod-…`, 5 plus récentes ; variable
+  `IMAGES_A_GARDER`), taille écrite dans le résumé du workflow. — *9c, validation de la phase 9*
+  Premier passage du workflow (2026-12-08, sans serveur) : backend 160,4 Mo, frontend 64,4 Mo, total 224,8 Mo.
+- [ ] Au deuxième déploiement : relever l'espace total, pour savoir si les couches communes sont bien partagées d'une
+  version à l'autre ; réduire `IMAGES_A_GARDER` à 2 ou 3 si le registre devenait payant. — *validation de la phase 9*
+- [ ] Au premier déploiement réel : vérifier que les étiquettes `en-preprod` et `en-prod` sont posées. La suppression
+  n'a pas encore eu de version à retirer. — *validation de la phase 9*
+- [ ] GitHub annonce un préavis d'un mois avant de facturer le registre d'images : surveiller ces annonces. — *idem*
 - [x] Sauvegardes d'avant déploiement : copie chiffrée et distante (les locales restent en clair, ADR 0013 §2). — *9d*
 
 ### 9d — sauvegardes (ADR 0013)
@@ -769,3 +777,11 @@ réelles le justifient.
 - [ ] Demander au juriste la déclaration des données personnelles (CDP du Sénégal) : non étudiée. — *9f*
 - [ ] La phase 8 (avis déposés par les clients) n'est pas faite ; la page publique des collections et la liste du blog non
   plus. Aucune ne bloque le lancement : à décider. — *bilan 9*
+
+### Photos HEIC (validation de la phase 9)
+
+- [x] HEIC et HEIF acceptés pour les photos produit et après-vente, convertis en JPEG par Cloudinary (ADR 0005 §2 bis).
+- [ ] Essayer avec un **vrai iPhone** (recette) : les essais ont utilisé des fichiers produits par libheif.
+- [ ] Le dépôt de photos d'après-vente **par le client** n'existe pas encore (phase 8) : y reprendre `UsageImage.SAV`,
+  qui accepte déjà le HEIC.
+- [ ] Fichiers d'essai laissés dans le dossier Cloudinary `dev/boutique/essai-heic` : à supprimer.
