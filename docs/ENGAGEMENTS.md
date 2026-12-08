@@ -732,11 +732,11 @@ réelles le justifient.
 - [x] Premier vrai passage du workflow « Déploiement » : construction et publication réussies (2026-12-08). — *9c*
 - [ ] Déploiement réel quand le serveur existe : jamais exécuté. — *9c*
 - [x] Place occupée par les images : anciennes versions supprimées automatiquement après chaque publication
-  (`purger_images.py` : `en-preprod`, `en-prod`, 3 dernières étiquettes `prod-…`, 5 plus récentes ; variable
-  `IMAGES_A_GARDER`), taille écrite dans le résumé du workflow. — *9c, validation de la phase 9*
+  (`purger_images.py` : `en-preprod`, `en-prod`, 3 dernières étiquettes `prod-…`, 3 plus récentes ; variable
+  `IMAGES_A_GARDER`, réglée à 3), taille écrite dans le résumé du workflow. — *9c, validation de la phase 9*
   Premier passage du workflow (2026-12-08, sans serveur) : backend 160,4 Mo, frontend 64,4 Mo, total 224,8 Mo.
 - [ ] Au deuxième déploiement : relever l'espace total, pour savoir si les couches communes sont bien partagées d'une
-  version à l'autre ; réduire `IMAGES_A_GARDER` à 2 ou 3 si le registre devenait payant. — *validation de la phase 9*
+  version à l'autre. Les versions protégées s'ajoutent aux 3 récentes : jusqu'à 6 dans le pire cas. — *validation de la phase 9*
 - [ ] Au premier déploiement réel : vérifier que les étiquettes `en-preprod` et `en-prod` sont posées. La suppression
   n'a pas encore eu de version à retirer. — *validation de la phase 9*
 - [ ] GitHub annonce un préavis d'un mois avant de facturer le registre d'images : surveiller ces annonces. — *idem*
@@ -784,4 +784,10 @@ réelles le justifient.
 - [ ] Essayer avec un **vrai iPhone** (recette) : les essais ont utilisé des fichiers produits par libheif.
 - [ ] Le dépôt de photos d'après-vente **par le client** n'existe pas encore (phase 8) : y reprendre `UsageImage.SAV`,
   qui accepte déjà le HEIC.
-- [ ] Fichiers d'essai laissés dans le dossier Cloudinary `dev/boutique/essai-heic` : à supprimer.
+- [x] Fichiers d'essai du dossier Cloudinary `dev/boutique/essai-heic` supprimés.
+- [x] Photos de très haute résolution : réduites à 2400 px dans le navigateur avant l'envoi (produit, après-vente,
+  catégorie, article, bannière ; `reduire-photo.ts`). Essai réel dans Chrome avec 50 à 108 mégapixels ; contrôles
+  serveur inchangés.
+- [ ] Essayer la réduction sur de **vrais téléphones** (Android modeste : mémoire ; iPhone : Safari). Un HEIC que le
+  navigateur ne sait pas lire part tel quel : au-delà de 8000 px ou 5 Mo, il reste refusé.
+- [ ] Phase 8 : réutiliser `reduirePhoto` pour les photos envoyées par les clients.

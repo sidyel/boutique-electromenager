@@ -173,7 +173,15 @@ pour obtenir un JPEG.
 - Un échec de conversion ne se distingue pas d'une panne (Cloudinary répond « General Error ») : le message invite à
   réessayer puis à envoyer un JPEG.
 - **Non essayé : un fichier sorti d'un vrai iPhone** (essais faits avec des fichiers produits par libheif). Les photos
-  de 48 mégapixels (8064 px de côté) dépassent la limite de 8000 px et sont refusées.
+  de 48 mégapixels (8064 px de côté) dépassent la limite de 8000 px : l'administration les réduit avant l'envoi quand
+  le navigateur sait les lire (ci-dessous).
+
+### Réduction dans le navigateur (administration)
+
+`reduire-photo.ts` ramène le plus grand côté à 2400 px (JPEG, ou WebP pour garder la transparence) avant l'envoi, sans
+descendre sous le minimum de l'usage et sans agrandir. Pour les données mobiles et pour les photos de 50 à 108
+mégapixels. C'est un confort : le serveur garde tous ses contrôles. Un fichier illisible par le navigateur (HEIC hors
+Safari) part tel quel. Logos, favicon et SVG ne sont pas touchés.
 
 ## 3. idPublic : jamais le nom du fichier d'origine
 

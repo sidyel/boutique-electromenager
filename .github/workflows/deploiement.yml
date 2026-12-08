@@ -180,5 +180,5 @@ jobs:
       - name: Suppression des anciennes versions et place occupée
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          GARDER: ${{ vars.IMAGES_A_GARDER || '5' }}
+          GARDER: ${{ vars.IMAGES_A_GARDER || '3' }}
         run: python3 infra/scripts/purger_images.py

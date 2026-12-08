@@ -4,7 +4,7 @@
 Une version est CONSERVÉE si elle remplit l'une de ces conditions :
   - elle porte « en-preprod » ou « en-prod » (posées par le workflow après un déploiement réussi) ;
   - son commit est celui d'une des 3 dernières étiquettes Git « prod-… » (production et retour arrière) ;
-  - elle fait partie des GARDER versions les plus récentes (5 par défaut) ;
+  - elle fait partie des GARDER versions les plus récentes (3 par défaut) ;
   - elle ne porte aucun commit (étiquette inconnue ou sans étiquette) : elle n'est pas touchée, seulement signalée.
 
 Environnement : GITHUB_TOKEN (droit « packages »), GITHUB_REPOSITORY, GARDER. Option --essai : rien n'est supprimé.
@@ -101,7 +101,7 @@ def main() -> int:
     essai = "--essai" in sys.argv[1:]
     jeton = os.environ["GITHUB_TOKEN"]
     proprietaire, depot = os.environ["GITHUB_REPOSITORY"].lower().split("/", 1)
-    garder = int(os.environ.get("GARDER") or 5)
+    garder = int(os.environ.get("GARDER") or 3)
     if garder < 2:
         raise SystemExit("GARDER doit valoir au moins 2 (version en service et précédente).")
     api = {"Authorization": f"Bearer {jeton}", "Accept": "application/vnd.github+json",

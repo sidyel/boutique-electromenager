@@ -81,7 +81,7 @@ La CI vérifie seulement la syntaxe (minutes limitées).
 - **Seul un commit de `main` à la CI réussie** est déployable.
 - **Anciennes images supprimées** après chaque publication (`infra/scripts/purger_images.py`). Restent : les versions
   `en-preprod` et `en-prod` (étiquettes posées après un déploiement réussi), les commits des 3 dernières étiquettes
-  `prod-…` et les 5 plus récentes. Une version supprimée est restaurable 30 jours depuis la page du paquet.
+  `prod-…` et les 3 plus récentes (variable `IMAGES_A_GARDER`). Une version supprimée est restaurable 30 jours depuis la page du paquet.
 - **Un dossier par version** (`/srv/boutique/versions/<commit>`) : une préproduction plus récente ne change ni les
   fichiers nginx ni le compose de la production. `boutique.sh` utilise toujours la version en service.
 - **Avant toute bascule, sauvegarde de la base** (`/srv/boutique/sauvegardes`, 10 dernières, relue aussitôt). La
