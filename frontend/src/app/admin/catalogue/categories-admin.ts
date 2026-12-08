@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { COTE_MIN_BANNIERE, COTE_MIN_PRODUIT, reduirePhoto } from '../noyau/reduire-photo';
 import { DetailCategorie, LigneArbre, NoeudCategorie, construireArbre } from './modeles-catalogue';
 
 interface Formulaire {
@@ -334,10 +335,10 @@ export class CategoriesAdmin implements OnInit {
     const fichier = champ.files?.[0];
     const s = this.selection();
     if (!fichier || !s) return;
-    const corps = new FormData();
-    corps.append('fichier', fichier);
     this.erreurFiche.set(null);
     try {
+      const corps = new FormData();
+      corps.append('fichier', await reduirePhoto(fichier, quoi === 'banniere' ? COTE_MIN_BANNIERE : COTE_MIN_PRODUIT));
       this.majImages(await this.api.post<DetailCategorie>(`${URL}/${s.id}/${quoi}`, corps));
     } catch (e) {
       this.erreurFiche.set(lireErreur(e).message);

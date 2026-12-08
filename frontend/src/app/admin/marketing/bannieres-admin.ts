@@ -6,6 +6,7 @@ import { SeoService } from '../../noyau/seo/seo.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { NoeudCategorie } from '../catalogue/modeles-catalogue';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { COTE_MIN_BANNIERE, reduirePhoto } from '../noyau/reduire-photo';
 import {
   DetailBanniere, EmplacementBanniere, ImageBanniere, LIBELLES_EMPLACEMENT, LIBELLES_ETAT_BANNIERE, LigneBanniere, depuisChampDate, versChampDate,
 } from './modeles-marketing';
@@ -266,10 +267,10 @@ export class BannieresAdmin implements OnInit {
     if (!fichier) return;
     this.erreurFiche.set(null);
     this.envoiImage.set(true);
-    const corps = new FormData();
-    corps.append('fichier', fichier);
-    corps.append('format', format);
     try {
+      const corps = new FormData();
+      corps.append('fichier', await reduirePhoto(fichier, COTE_MIN_BANNIERE));
+      corps.append('format', format);
       const image = await this.api.post<ImageBanniere>(`${URL}/images`, corps);
       (format === 'ORDINATEUR' ? this.ordinateur : this.mobile).set({ url: image.url, idPublic: image.idPublic, avertissements: image.avertissements });
     } catch (e) {

@@ -6,6 +6,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SeoService } from '../../noyau/seo/seo.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { COTE_MIN_PRODUIT, reduirePhoto } from '../noyau/reduire-photo';
 
 interface MediaAdmin {
   id: number;
@@ -106,7 +107,7 @@ export function reordonner(ids: number[], de: number, vers: number): number[] {
 
         <form class="adm-carte adm-formulaire" (ngSubmit)="envoyer()">
           <h2>Ajouter des images</h2>
-          <p class="fige">JPEG, PNG, WebP ou HEIC (iPhone, converti en JPEG), 5 Mo au plus par fichier. Chaque image a besoin d'un texte alternatif : il décrit l'image aux personnes qui ne la voient pas et à Google.</p>
+          <p class="fige">JPEG, PNG, WebP ou HEIC (iPhone, converti en JPEG). Les grandes photos sont réduites avant l'envoi ; 5 Mo au plus par fichier envoyé. Chaque image a besoin d'un texte alternatif : il décrit l'image aux personnes qui ne la voient pas et à Google.</p>
           <label class="adm-etiquette">Fichiers
             <input class="adm-saisie" type="file" name="fichiers" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" multiple (change)="choisir($event)" />
           </label>
@@ -182,12 +183,13 @@ export class MediasProduitAdmin {
   }
 
   protected envoyer(): Promise<void> {
-    const corps = new FormData();
-    for (const f of this.fichiers()) {
-      corps.append('fichiers', f.fichier);
-      corps.append('textesAlternatifs', f.texte.trim());
-    }
     return this.executer(async () => {
+      const corps = new FormData();
+      // Une photo à la fois : plusieurs images de 50 mégapixels en mémoire feraient tomber un téléphone modeste
+      for (const f of this.fichiers()) {
+        corps.append('fichiers', await reduirePhoto(f.fichier, COTE_MIN_PRODUIT));
+        corps.append('textesAlternatifs', f.texte.trim());
+      }
       const reponse = await this.api.post<MediasProduit>(this.base(), corps);
       this.fichiers.set([]);
       return reponse;

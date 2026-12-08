@@ -7,6 +7,7 @@ import { SeoService } from '../../noyau/seo/seo.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { NoeudCategorie } from '../catalogue/modeles-catalogue';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { reduirePhoto } from '../noyau/reduire-photo';
 import { ApercuGoogle } from './apercu-google';
 import { EditeurHtml } from './editeur-html';
 import { DetailArticle, ImageArticle, LigneArticle, ProduitLie, slugDepuis } from './modeles-contenu';
@@ -263,9 +264,9 @@ export class ArticlesAdmin implements OnInit {
     if (!fichier) return;
     this.erreurFiche.set(null);
     this.envoiImage.set(true);
-    const corps = new FormData();
-    corps.append('fichier', fichier);
     try {
+      const corps = new FormData();
+      corps.append('fichier', await reduirePhoto(fichier));
       const image = await this.api.post<ImageArticle>(`${URL}/images`, corps);
       this.couverture.set({ url: image.url, idPublic: image.idPublic });
     } catch (e) {

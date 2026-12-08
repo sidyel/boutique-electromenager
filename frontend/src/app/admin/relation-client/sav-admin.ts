@@ -7,6 +7,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SeoService } from '../../noyau/seo/seo.service';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { reduirePhoto } from '../noyau/reduire-photo';
 import { CommandeSav, DetailSav, LIBELLES_MOTIF_SAV, LIBELLES_STATUT_SAV, LigneSav, MotifSav, PageApi, StatutSav } from './modeles-relation-client';
 
 const URL = '/api/admin/sav';
@@ -179,7 +180,7 @@ function montrerFiche(): void {
               <div class="photos">@for (p of d.photos; track p) { <div class="photo"><a [href]="p" target="_blank" rel="noopener"><img [src]="p" alt="Photo jointe à la demande" loading="lazy" /></a><button biBouton type="button" variante="fantome" [disabled]="envoiPhoto()" (click)="retirerPhoto(d, p)">Retirer</button></div> }</div>
             }
             <input type="file" accept="image/jpeg,image/png,image/webp,image/heic,image/heif,.heic,.heif" [disabled]="envoiPhoto() || d.photos.length >= 10" (change)="ajouterPhoto(d, $event)" aria-label="Ajouter une photo" />
-            <p class="formats">JPEG, PNG, WebP ou HEIC (iPhone, converti en JPEG), 5 Mo au plus.</p>
+            <p class="formats">JPEG, PNG, WebP ou HEIC (iPhone, converti en JPEG). Les grandes photos sont réduites avant l'envoi.</p>
             @if (erreurPhoto(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
 
             <h3>Échanges</h3>
@@ -370,9 +371,9 @@ export class SavAdmin implements OnInit {
     this.envoiPhoto.set(true);
     this.erreurFiche.set(null);
     this.erreurPhoto.set(null);
-    const corps = new FormData();
-    corps.append('fichier', fichier);
     try {
+      const corps = new FormData();
+      corps.append('fichier', await reduirePhoto(fichier));
       await this.api.post(`${URL}/${d.id}/photos`, corps);
       await this.ouvrir(d.id);
       this.confirmation.set('Photo ajoutée.');
