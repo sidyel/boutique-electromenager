@@ -7,7 +7,7 @@ import { ParametresSiteService } from '../../noyau/donnees/parametres-site.servi
  * Logo du site, lien vers l'accueil.
  * - Logo envoyé dans l'admin (`ParametresSite.logoUrl`, ou `logoSombreUrl` sur fond sombre) : affiché par
  *   `<img src>` uniquement (un SVG ne s'exécute jamais ainsi : ADR 0005 §5).
- * - Sinon, logo texte provisoire : le nom en Space Grotesk, précédé d'un petit carré orange.
+ * - Sinon, logo texte provisoire : le nom en Space Grotesk, précédé d'un petit carré bleu.
  */
 @Component({
   selector: 'bi-logo',
@@ -51,7 +51,7 @@ import { ParametresSiteService } from '../../noyau/donnees/parametres-site.servi
       object-fit: contain;
     }
 
-    /* Détail graphique : un carré d'accent, comme un témoin lumineux de façade de PC */
+    /* Détail graphique : un carré d'accent, comme un voyant d'appareil allumé */
     .logo__repere {
       flex: none;
       width: 0.625rem;

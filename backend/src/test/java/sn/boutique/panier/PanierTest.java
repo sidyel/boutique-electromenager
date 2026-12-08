@@ -56,7 +56,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import({TestcontainersConfiguration.class, HorlogeReglable.Configuration.class})
 class PanierTest {
 
-    private static final String COOKIE = "panier_invite";
+    private static final String COOKIE = "em_panier_invite";
 
     @Autowired
     MockMvc mockMvc;

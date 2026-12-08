@@ -46,7 +46,7 @@ import sn.boutique.panier.modele.LignePanier;
 import sn.boutique.panier.modele.Panier;
 
 /**
- * Panier d'un client connecté ou d'un visiteur (cookie {@code panier_invite}).
+ * Panier d'un client connecté ou d'un visiteur (cookie {@code em_panier_invite}).
  * <ul>
  *   <li>Le frontend n'envoie qu'une variante et une quantité : prix, remise et total sont recalculés ici à chaque
  *   réponse, à partir de la base.</li>

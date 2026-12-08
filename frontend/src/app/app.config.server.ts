@@ -15,7 +15,7 @@ import { URL_API } from './noyau/api/url-api';
 const serverConfig: ApplicationConfig = {
   providers: [
     provideServerRendering(withRoutes(serverRoutes)),
-    { provide: URL_API, useFactory: () => process.env['API_URL_SERVEUR'] ?? 'http://localhost:8080' },
+    { provide: URL_API, useFactory: () => process.env['API_URL_SERVEUR'] ?? 'http://localhost:8090' },
     // Remplace le transport HTTP (fourni par withFetch) : préfixe l'URL du backend au dernier maillon
     { provide: HttpBackend, useClass: BackendServeur },
   ],

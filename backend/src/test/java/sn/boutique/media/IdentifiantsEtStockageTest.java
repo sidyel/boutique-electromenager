@@ -23,13 +23,13 @@ class IdentifiantsEtStockageTest {
     void lIdPublicVientDuSlugAvecUnSuffixeAleatoire() {
         String idPublic = identifiants.nouvelIdPublic(UsageImage.PRODUIT, "asus-vivobook-15-x1504va");
 
-        assertThat(idPublic).matches("dev/boutique/produits/asus-vivobook-15-x1504va-[a-z2-9]{8}");
+        assertThat(idPublic).matches("dev/electromenager/produits/asus-vivobook-15-x1504va-[a-z2-9]{8}");
         Set<String> tires = new HashSet<>();
         for (int i = 0; i < 1_000; i++) {
             tires.add(identifiants.nouvelIdPublic(UsageImage.PRODUIT, "asus-vivobook-15-x1504va"));
         }
         assertThat(tires).as("aucune collision sur 1 000 tirages").hasSize(1_000);
-        assertThat(identifiants.nouvelIdPublic(UsageImage.LOGO, "logo")).startsWith("dev/boutique/site/logo-");
+        assertThat(identifiants.nouvelIdPublic(UsageImage.LOGO, "logo")).startsWith("dev/electromenager/site/logo-");
     }
 
     @ParameterizedTest
@@ -72,7 +72,7 @@ class IdentifiantsEtStockageTest {
         StockageCloudinary stockage = new StockageCloudinary(VerificationFichiersTest.proprietes(DataSize.ofMegabytes(5)));
         FichierVerifie fichier = new FichierVerifie(new byte[] {1}, "image/png", "png", 900, 900);
 
-        assertThatThrownBy(() -> stockage.envoyerImage(fichier, "dev/boutique/produits/x-abcdefgh"))
+        assertThatThrownBy(() -> stockage.envoyerImage(fichier, "dev/electromenager/produits/x-abcdefgh"))
                 .isInstanceOf(StockageIndisponibleException.class)
                 .hasMessageContaining("CLOUDINARY_URL");
     }

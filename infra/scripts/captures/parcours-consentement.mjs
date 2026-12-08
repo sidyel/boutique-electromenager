@@ -6,11 +6,11 @@
 // - gclid/fbclid : jamais gardés avant le consentement publicitaire, gardés après, effacés au retrait ;
 // - le lien « Gérer mes cookies » du pied de page rouvre le choix ; rien dans /admin.
 //
-// Aucun compte requis. Variables : BASE (défaut http://localhost), SORTIE, CHROME, PIXEL=1.
+// Aucun compte requis. Variables : BASE (défaut http://localhost:8088), SORTIE, CHROME, PIXEL=1.
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const SORTIE = process.env.SORTIE ?? './sorties-7a';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 mkdirSync(SORTIE, { recursive: true });
@@ -125,9 +125,9 @@ for (const [largeur, hauteur] of LARGEURS) {
   await page.waitForTimeout(500);
 
   const avant = await cookies(contexte);
-  ok(!('bi_consentement' in avant), 'avant le choix : aucun cookie de consentement');
-  ok(!('bi_identifiants' in avant), 'avant le choix : gclid et fbclid ne sont pas enregistrés');
-  ok('bi_attribution' in avant && !decodeURIComponent(avant.bi_attribution).match(/GCL-TEST|FBC-TEST/), 'les UTM sont gardés, sans identifiant de régie');
+  ok(!('em_consentement' in avant), 'avant le choix : aucun cookie de consentement');
+  ok(!('em_identifiants' in avant), 'avant le choix : gclid et fbclid ne sont pas enregistrés');
+  ok('em_attribution' in avant && !decodeURIComponent(avant.em_attribution).match(/GCL-TEST|FBC-TEST/), 'les UTM sont gardés, sans identifiant de régie');
   ok(!('_fbp' in avant), 'avant le choix : aucun cookie de Meta');
   const defaut = await page.evaluate(() => Array.from(window.dataLayer?.[0] ?? []));
   ok(defaut[0] === 'consent' && defaut[1] === 'default' && defaut[2]?.ad_storage === 'denied' && defaut[2]?.analytics_storage === 'denied', 'Consent Mode : « refusé » par défaut', JSON.stringify(defaut));
@@ -139,8 +139,8 @@ for (const [largeur, hauteur] of LARGEURS) {
   await page.waitForTimeout(1500);
   if (PIXEL_ATTENDU) ok(page.requetesMeta.some((u) => u.includes('fbevents.js')), 'après « Tout accepter » : le script du pixel est demandé', page.requetesMeta.join(' '));
   const apres = await cookies(contexte);
-  ok(/^v1\.a1\.p1\.\d{10}$/.test(apres.bi_consentement ?? ''), 'après « Tout accepter » : cookie v1.a1.p1', apres.bi_consentement);
-  ok(typeof apres.bi_identifiants === 'string' && apres.bi_identifiants.includes('GCL-TEST'), 'consentement donné après l’arrivée : gclid gardé');
+  ok(/^v1\.a1\.p1\.\d{10}$/.test(apres.em_consentement ?? ''), 'après « Tout accepter » : cookie v1.a1.p1', apres.em_consentement);
+  ok(typeof apres.em_identifiants === 'string' && apres.em_identifiants.includes('GCL-TEST'), 'consentement donné après l’arrivée : gclid gardé');
   const maj = await page.evaluate(() => window.dataLayer.map((e) => Array.from(e)).filter((e) => e[1] === 'update').at(-1));
   ok(maj?.[2]?.ad_storage === 'granted' && maj?.[2]?.analytics_storage === 'granted', 'Consent Mode : mise à jour « accordé »');
   ok((await page.locator('.bandeau').count()) === 0, 'le bandeau se ferme');
@@ -160,8 +160,8 @@ for (const [largeur, hauteur] of LARGEURS) {
   await page.getByRole('button', { name: 'Enregistrer mon choix' }).click();
   await page.waitForTimeout(500);
   const retrait = await cookies(contexte);
-  ok(/^v1\.a1\.p0\./.test(retrait.bi_consentement ?? ''), 'retrait de la publicité : cookie v1.a1.p0');
-  ok(!('bi_identifiants' in retrait), 'retrait de la publicité : gclid et fbclid effacés');
+  ok(/^v1\.a1\.p0\./.test(retrait.em_consentement ?? ''), 'retrait de la publicité : cookie v1.a1.p0');
+  ok(!('em_identifiants' in retrait), 'retrait de la publicité : gclid et fbclid effacés');
   const revoque = await page.evaluate(() => window.dataLayer.map((e) => Array.from(e)).filter((e) => e[1] === 'update').at(-1));
   ok(revoque?.[2]?.ad_storage === 'denied' && revoque?.[2]?.analytics_storage === 'granted', 'Consent Mode : publicité révoquée, audience conservée');
   await contexte.close();
@@ -175,8 +175,8 @@ for (const [largeur, hauteur] of LARGEURS) {
   await page.getByRole('button', { name: 'Tout refuser' }).click();
   await page.waitForTimeout(500);
   const c = await cookies(contexte);
-  ok(/^v1\.a0\.p0\./.test(c.bi_consentement ?? ''), '« Tout refuser » : cookie v1.a0.p0');
-  ok(!('bi_identifiants' in c) && !('_fbp' in c) && !('_fbc' in c), '« Tout refuser » : aucun identifiant publicitaire');
+  ok(/^v1\.a0\.p0\./.test(c.em_consentement ?? ''), '« Tout refuser » : cookie v1.a0.p0');
+  ok(!('em_identifiants' in c) && !('_fbp' in c) && !('_fbc' in c), '« Tout refuser » : aucun identifiant publicitaire');
   await page.waitForTimeout(3500);
   ok(page.requetesMeta.length === 0 && (await page.evaluate(() => typeof window.fbq)) === 'undefined', '« Tout refuser » : Meta n’est jamais contacté', page.requetesMeta.join(' '));
   await page.reload({ waitUntil: 'load' });

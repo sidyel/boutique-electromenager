@@ -25,7 +25,7 @@ class NettoyeurSvgTest {
 
     private static final String DEBUT = "<svg xmlns=\"http://www.w3.org/2000/svg\" "
             + "xmlns:xlink=\"http://www.w3.org/1999/xlink\" viewBox=\"0 0 100 40\">";
-    private static final String FIN = "<rect id=\"fond\" width=\"100\" height=\"40\" fill=\"#C2410C\"/></svg>";
+    private static final String FIN = "<rect id=\"fond\" width=\"100\" height=\"40\" fill=\"#1E6FD9\"/></svg>";
 
     private final NettoyeurSvg nettoyeur = new NettoyeurSvg();
 
@@ -37,7 +37,7 @@ class NettoyeurSvgTest {
                 <svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 120 40" width="120" height="40">
                   <title>Boutique</title>
                   <defs>
-                    <linearGradient id="degrade" x1="0" x2="1"><stop offset="0" stop-color="#C2410C"/><stop offset="1" stop-color="#9A3412"/></linearGradient>
+                    <linearGradient id="degrade" x1="0" x2="1"><stop offset="0" stop-color="#1E6FD9"/><stop offset="1" stop-color="#1F5FBF"/></linearGradient>
                     <path id="forme" d="M0 0 L10 10 Z"/>
                   </defs>
                   <style>.texte { fill: url(#degrade); font-family: 'Space Grotesk'; }</style>

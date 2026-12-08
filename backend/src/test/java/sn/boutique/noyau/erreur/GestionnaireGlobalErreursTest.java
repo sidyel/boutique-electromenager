@@ -34,8 +34,8 @@ import sn.boutique.noyau.config.SecuriteConfig;
 @Import({SecuriteConfig.class, ReponsesSecurite.class, ProblemesHttp.class, HorlogeConfig.class, GestionnaireGlobalErreursTest.ControleurEssai.class})
 @EnableConfigurationProperties(ProprietesBoutique.class)
 @TestPropertySource(properties = {
-        "boutique.url-site=http://localhost:4200",
-        "boutique.cors-origines=http://localhost:4200"
+        "boutique.url-site=http://localhost:4210",
+        "boutique.cors-origines=http://localhost:4210"
 })
 class GestionnaireGlobalErreursTest {
 

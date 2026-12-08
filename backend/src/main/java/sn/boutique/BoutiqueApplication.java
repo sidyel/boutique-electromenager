@@ -6,7 +6,7 @@ import org.springframework.boot.context.properties.ConfigurationPropertiesScan;
 import sn.boutique.serveur.ModeCommande;
 
 /**
- * Point d'entrée de l'API de la boutique en ligne de matériel informatique.
+ * Point d'entrée de l'API de la boutique en ligne d'électroménager, de climatisation et de froid.
  */
 @SpringBootApplication
 @ConfigurationPropertiesScan

@@ -57,7 +57,7 @@ class ParcoursAuthentificationTest extends AuthentificationTestBase {
         Jwt jwt = decodeurJwt.decode(jetonAcces(connexion));
         assertThat(jwt.getHeaders()).containsEntry("alg", "HS256");
         assertThat(jwt.getSubject()).isEqualTo(String.valueOf(idUtilisateur(connexion)));
-        assertThat(jwt.getClaimAsString("iss")).isEqualTo("boutique-informatique");
+        assertThat(jwt.getClaimAsString("iss")).isEqualTo("boutique-electromenager");
         assertThat(jwt.getClaimAsString("email")).isEqualTo(email);
         assertThat(jwt.getClaimAsStringList("roles")).containsExactly("CLIENT");
         assertThat(jwt.getClaimAsBoolean("emailVerifie")).isFalse();

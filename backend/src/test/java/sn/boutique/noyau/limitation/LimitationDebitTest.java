@@ -32,7 +32,7 @@ import sn.boutique.noyau.limitation.ProprietesLimitation.Regle;
 @Import(TestcontainersConfiguration.class)
 class LimitationDebitTest {
 
-    private static final String ORIGINE = "http://localhost:4200";
+    private static final String ORIGINE = "http://localhost:4210";
 
     @LocalServerPort
     private int port;
@@ -159,7 +159,7 @@ class LimitationDebitTest {
         String email = "secret-" + UUID.randomUUID() + "@exemple.sn";
         connexion(email, null);
 
-        assertThat(redis.keys("limite:*")).isNotEmpty().noneMatch(cle -> cle.contains("@") || cle.contains("secret-"));
+        assertThat(redis.keys("electromenager:limite:*")).isNotEmpty().noneMatch(cle -> cle.contains("@") || cle.contains("secret-"));
     }
 
     @Test

@@ -38,9 +38,9 @@ import tools.jackson.databind.json.JsonMapper;
 @Import({TestcontainersConfiguration.class, HorlogeReglable.Configuration.class})
 abstract class AuthentificationTestBase {
 
-    static final String ORIGINE_SITE = "http://localhost:4200";
+    static final String ORIGINE_SITE = "http://localhost:4210";
     static final String MOT_DE_PASSE = "Thieboudienne-2026";
-    static final String NOM_COOKIE = "jeton_rafraichissement";
+    static final String NOM_COOKIE = "em_jeton_rafraichissement";
     /** Secret TOTP (Base32) des comptes internes créés par les tests : connu, donc les codes se calculent. */
     static final String SECRET_TOTP_TEST = "JBSWY3DPEHPK3PXP";
     private static final java.util.Random ALEATOIRE = new java.util.Random();

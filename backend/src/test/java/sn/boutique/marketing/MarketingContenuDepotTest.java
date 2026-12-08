@@ -147,7 +147,7 @@ class MarketingContenuDepotTest {
         em.clear();
 
         ParametresSite relus = parametresDepot.lire();
-        assertThat(relus.getNomSite()).isEqualTo("Boutique informatique");
+        assertThat(relus.getNomSite()).isEqualTo("Boutique");
         // Avis réservés aux acheteurs : actif par défaut (ADR 0004 §5)
         assertThat(relus.isAvisReservesAuxAcheteurs()).isTrue();
         assertThat(relus.getWhatsapp()).isEqualTo("+221771234567");

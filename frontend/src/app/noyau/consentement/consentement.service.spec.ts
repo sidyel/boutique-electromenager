@@ -51,7 +51,7 @@ describe('ConsentementService', () => {
     expect(service.audience()).toBe(true);
     expect(service.publicite()).toBe(true);
     expect(service.bandeauVisible()).toBe(false);
-    expect(document.cookie).toMatch(/bi_consentement=v1\.a1\.p1\.\d{10}/);
+    expect(document.cookie).toMatch(/em_consentement=v1\.a1\.p1\.\d{10}/);
   });
 
   it('« Tout refuser » enregistre un refus : le bandeau ne revient pas', () => {
@@ -61,13 +61,13 @@ describe('ConsentementService', () => {
 
     expect(service.publicite()).toBe(false);
     expect(service.bandeauVisible()).toBe(false);
-    expect(document.cookie).toMatch(/bi_consentement=v1\.a0\.p0\.\d{10}/);
+    expect(document.cookie).toMatch(/em_consentement=v1\.a0\.p0\.\d{10}/);
   });
 
   it('une personnalisation garde les finalités indépendantes', () => {
     const service = creer();
     service.enregistrer({ audience: true, publicite: false });
-    expect(document.cookie).toMatch(/bi_consentement=v1\.a1\.p0\./);
+    expect(document.cookie).toMatch(/em_consentement=v1\.a1\.p0\./);
     expect(service.audience()).toBe(true);
     expect(service.publicite()).toBe(false);
   });

@@ -1,3 +1,4 @@
+@use 'information';
 @use 'points-rupture' as pr;
 
 .page-panier {
@@ -140,6 +141,10 @@
   font-size: var(--taille-sm);
   background: var(--couleur-info-fond);
   border-radius: var(--rayon-1);
+}
+
+.message:not(.message--erreur) {
+  @include information.encadre;
 }
 
 .message--erreur {

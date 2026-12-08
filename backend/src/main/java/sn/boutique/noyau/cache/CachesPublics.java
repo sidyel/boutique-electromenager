@@ -18,8 +18,8 @@ public final class CachesPublics {
      * de l'ancien format expirent d'elles-mêmes (durée de vie du cache).
      */
     public static final int VERSION_FORMAT = 5;
-    /** Préfixe des clés Redis : « boutique:v1:fiche-produit::… ». */
-    public static final String PREFIXE = "boutique:v" + VERSION_FORMAT + ":";
+    /** Préfixe des clés Redis : « electromenager:v1:fiche-produit::… ». */
+    public static final String PREFIXE = "electromenager:v" + VERSION_FORMAT + ":";
 
     public static final String ARBRE_CATEGORIES = "arbre-categories";
     public static final String CATEGORIE = "categorie";

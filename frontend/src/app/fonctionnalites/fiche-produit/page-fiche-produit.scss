@@ -1,3 +1,4 @@
+@use 'information';
 @use 'points-rupture' as pr;
 
 .page {
@@ -90,6 +91,13 @@
   margin: calc(-1 * var(--espace-2)) 0 0;
   font-size: var(--taille-sm);
   color: var(--couleur-info);
+
+  &::before {
+    @include information.pictogramme(1rem);
+    display: inline-block;
+    margin-inline-end: var(--espace-1);
+    vertical-align: -0.15em;
+  }
 
   &:empty {
     display: none;

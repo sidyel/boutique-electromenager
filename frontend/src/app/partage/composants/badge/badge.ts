@@ -46,10 +46,23 @@ export type TypeBadge =
       border-color: var(--couleur-bordure);
     }
 
-    :host(.badge--reconditionne),
+    :host(.badge--reconditionne) {
+      color: var(--couleur-reconditionne);
+      background: var(--couleur-reconditionne-fond);
+    }
+
     :host(.badge--info) {
       color: var(--couleur-info);
       background: var(--couleur-info-fond);
+    }
+
+    /* Icône d'information (Lucide « info ») */
+    :host(.badge--info)::before {
+      content: '';
+      width: 1em;
+      height: 1em;
+      background: currentColor;
+      mask: var(--icone-information) center / contain no-repeat;
     }
 
     :host(.badge--occasion) {

@@ -1,10 +1,22 @@
 # Profil de développement local : valeurs par défaut alignées sur .env.exemple et infra/docker-compose.yml.
-POSTGRES_DB: boutique
-POSTGRES_USER: boutique
-POSTGRES_PASSWORD: boutique-dev
-REDIS_MOT_DE_PASSE: boutique-dev
+POSTGRES_DB: electromenager
+POSTGRES_USER: electromenager
+POSTGRES_PASSWORD: electromenager-dev
+REDIS_MOT_DE_PASSE: electromenager-dev
+
+# Ports de cette boutique sur la machine de développement, différents de ceux de la boutique informatique pour que les
+# deux projets coexistent. Dans Docker (profil prod), les ports internes des conteneurs ne changent pas.
+server:
+  port: ${PORT_BACKEND:8090}
 
 spring:
+  datasource:
+    url: jdbc:postgresql://${BASE_DONNEES_HOTE:localhost}:${BASE_DONNEES_PORT:5442}/${POSTGRES_DB}
+  data:
+    redis:
+      port: ${REDIS_PORT:6389}
+  mail:
+    port: ${SMTP_PORT:1035}
   jpa:
     show-sql: false
     properties:
@@ -23,6 +35,9 @@ springdoc:
     enabled: true
 
 boutique:
+  cache:
+    redis:
+      port: ${REDIS_CACHE_PORT:6390}
   authentification:
     secret-ephemere-autorise: true
     # HTTP en local (test depuis un téléphone du réseau local, curl) : cookie sans l'attribut Secure

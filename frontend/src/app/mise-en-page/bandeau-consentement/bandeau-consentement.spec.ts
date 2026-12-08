@@ -18,7 +18,7 @@ describe('BandeauConsentement', () => {
   }
 
   function monter(): void {
-    document.cookie = 'bi_consentement=; Max-Age=0; Path=/';
+    document.cookie = 'em_consentement=; Max-Age=0; Path=/';
     TestBed.resetTestingModule();
     TestBed.configureTestingModule({
       imports: [BandeauConsentement],
@@ -30,7 +30,7 @@ describe('BandeauConsentement', () => {
   }
 
   beforeEach(monter);
-  afterEach(() => (document.cookie = 'bi_consentement=; Max-Age=0; Path=/'));
+  afterEach(() => (document.cookie = 'em_consentement=; Max-Age=0; Path=/'));
 
   it('n’affiche rien avant l’hydratation', () => {
     expect(fixture.nativeElement.querySelector('.bandeau')).toBeNull();

@@ -118,7 +118,7 @@ class UtilisateursInternesTest extends AuthentificationTestBase {
 
         var recu = mailpit.dernier(email);
         assertThat(recu.sujet()).isEqualTo("Votre accès à l'administration de la boutique");
-        assertThat(recu.html()).contains("Service client", "48 heures", "http://localhost:4200/admin/invitation?jeton=");
+        assertThat(recu.html()).contains("Service client", "48 heures", "http://localhost:4210/admin/invitation?jeton=");
         assertThat(jdbc.queryForObject("select count(*) from journal_administration where action = 'UTILISATEUR_INVITE' "
                 + "and utilisateur_id = ?", Integer.class, s.id())).isEqualTo(1);
 

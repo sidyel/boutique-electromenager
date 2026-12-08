@@ -56,7 +56,7 @@ class EmailsAuthentificationTest extends AuthentificationTestBase {
         assertThat(recu.expediteur()).isEqualTo("no-reply@exemple.sn");
         assertThat(recu.html())
                 .contains("Bonjour <span>Awa</span>", "Confirmer mon adresse", "24 heures",
-                        "http://localhost:4200/compte/verifier-email?jeton=")
+                        "http://localhost:4210/compte/verifier-email?jeton=")
                 .doesNotContain("<!--", "th:text", "th:href");
 
         MvcResult connexion = connecter(email, MOT_DE_PASSE).andExpect(status().isOk()).andReturn();
@@ -125,8 +125,8 @@ class EmailsAuthentificationTest extends AuthentificationTestBase {
         Email recu = mailpit.attendre(email, 2).getFirst();
         assertThat(recu.sujet()).isEqualTo("Vous avez déjà un compte");
         assertThat(recu.html())
-                .contains("aucun nouveau compte n'a été créé", "http://localhost:4200/connexion",
-                        "http://localhost:4200/mot-de-passe-oublie")
+                .contains("aucun nouveau compte n'a été créé", "http://localhost:4210/connexion",
+                        "http://localhost:4210/mot-de-passe-oublie")
                 .doesNotContain("jeton=");
     }
 
@@ -149,7 +149,7 @@ class EmailsAuthentificationTest extends AuthentificationTestBase {
         demander("/api/auth/mot-de-passe-oublie", email).andExpect(status().isAccepted());
         Email recu = mailpit.attendre(email, 2).getFirst();
         assertThat(recu.sujet()).isEqualTo("Choisissez un nouveau mot de passe");
-        assertThat(recu.html()).contains("1 heure", "http://localhost:4200/compte/nouveau-mot-de-passe?jeton=");
+        assertThat(recu.html()).contains("1 heure", "http://localhost:4210/compte/nouveau-mot-de-passe?jeton=");
 
         reinitialiser(recu.jeton(), "Nouveau-mot-de-passe-2026")
                 .andExpect(status().isOk())

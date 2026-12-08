@@ -447,12 +447,12 @@ class GestionCommandeTest extends CommandeTestBase {
                 .andExpect(jsonPath("$.conversionAmelioree").doesNotExist());
         // Consentement à l'audience seule : rien non plus
         mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)
-                        .cookie(new jakarta.servlet.http.Cookie("bi_consentement", "v1.a1.p0." + horloge.instant().getEpochSecond())))
+                        .cookie(new jakarta.servlet.http.Cookie("em_consentement", "v1.a1.p0." + horloge.instant().getEpochSecond())))
                 .andExpect(jsonPath("$.conversionAmelioree").doesNotExist());
 
         // Avec le consentement publicitaire : empreintes SHA-256 hexadécimales, jamais de donnée en clair
         var reponse = mockMvc.perform(get("/api/commandes/suivi/{jeton}", suivi)
-                        .cookie(new jakarta.servlet.http.Cookie("bi_consentement", "v1.a0.p1." + horloge.instant().getEpochSecond())))
+                        .cookie(new jakarta.servlet.http.Cookie("em_consentement", "v1.a0.p1." + horloge.instant().getEpochSecond())))
                 .andExpect(jsonPath("$.conversionAmelioree.emailHache")
                         .value(sn.boutique.marketing.service.HachageConversion.sha256("awa@exemple.sn")))
                 .andExpect(jsonPath("$.conversionAmelioree.telephoneHache")

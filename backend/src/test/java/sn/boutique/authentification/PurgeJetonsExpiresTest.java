@@ -154,6 +154,6 @@ class PurgeJetonsExpiresTest {
     private static ProprietesAuthentification proprietes() {
         return new ProprietesAuthentification(null, true, "essai", Duration.ofMinutes(15), Duration.ofDays(30),
                 Duration.ofHours(12), 5, Duration.ofMinutes(15), Duration.ofHours(24), Duration.ofHours(1),
-                Duration.ofHours(1), CONSERVATION, new ProprietesAuthentification.Cookie("jeton_rafraichissement", "/api/auth", true));
+                Duration.ofHours(1), CONSERVATION, new ProprietesAuthentification.Cookie("em_jeton_rafraichissement", "/api/auth", true));
     }
 }

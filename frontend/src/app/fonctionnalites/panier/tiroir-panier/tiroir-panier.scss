@@ -1,3 +1,4 @@
+@use 'information';
 @use 'points-rupture' as pr;
 
 // Plein écran sur mobile ; panneau à droite à partir de la tablette.
@@ -89,6 +90,10 @@
   font-size: var(--taille-sm);
   background: var(--couleur-info-fond);
   border-radius: var(--rayon-1);
+}
+
+.tiroir__message:not(.tiroir__message--erreur) {
+  @include information.encadre;
 }
 
 .tiroir__message--erreur {

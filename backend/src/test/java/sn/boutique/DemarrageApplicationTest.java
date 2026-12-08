@@ -43,7 +43,7 @@ class DemarrageApplicationTest {
     void lesTestsNUtilisentJamaisLeVraiCloudinary() {
         assertThat(stockageMedia).isInstanceOf(FauxStockageMedia.class);
         assertThat(proprietesMedias.cloudinaryUrl()).as("clé du .env local ignorée").isEmpty();
-        assertThat(proprietesMedias.dossierRacine()).isEqualTo("dev/boutique");
+        assertThat(proprietesMedias.dossierRacine()).isEqualTo("dev/electromenager");
     }
 
     @Test
@@ -83,6 +83,6 @@ class DemarrageApplicationTest {
     void laDocumentationOpenApiEstPublieeEnDeveloppement() throws Exception {
         mockMvc.perform(get("/v3/api-docs"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.info.title").value("API Boutique informatique"));
+                .andExpect(jsonPath("$.info.title").value("API Boutique"));
     }
 }

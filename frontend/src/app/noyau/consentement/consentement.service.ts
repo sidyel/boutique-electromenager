@@ -4,7 +4,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { PlateformeService } from '../plateforme.service';
 
 /** Cookie premier-partie lu aussi par le serveur (`ConsentementService` Java) : même format, même durée. */
-export const NOM_COOKIE_CONSENTEMENT = 'bi_consentement';
+export const NOM_COOKIE_CONSENTEMENT = 'em_consentement';
 /** Six mois : au-delà, le bandeau revient. */
 export const DUREE_CONSENTEMENT_JOURS = 183;
 
@@ -22,7 +22,7 @@ const FORMAT = /^v1\.a([01])\.p([01])\.(\d{1,12})$/;
  * Choix de consentement aux cookies de mesure et de publicité (bandeau, lien du pied de page).
  *
  * - Rien n'est déposé ni envoyé tant que le visiteur n'a pas accepté : sans choix, tout est refusé.
- * - Le choix est un cookie premier-partie (`bi_consentement`, 6 mois) que le serveur relit : il ne croit
+ * - Le choix est un cookie premier-partie (`em_consentement`, 6 mois) que le serveur relit : il ne croit
  *   jamais une valeur envoyée dans le corps d'une requête.
  * - Aucun accès au navigateur pendant le rendu serveur : le bandeau n'apparaît qu'après l'hydratation
  *   (`initialiser`), ce qui évite tout décalage de page.

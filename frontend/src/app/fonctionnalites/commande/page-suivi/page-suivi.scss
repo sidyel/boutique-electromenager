@@ -1,3 +1,4 @@
+@use 'information';
 @use 'points-rupture' as pr;
 
 .suivi {
@@ -329,4 +330,8 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+.message--info {
+  @include information.encadre(var(--espace-4), var(--espace-4));
 }

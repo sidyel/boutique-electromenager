@@ -8,7 +8,7 @@
 import { chromium } from 'playwright-core';
 import { codeTotp } from './totp.mjs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const env = process.env;
 

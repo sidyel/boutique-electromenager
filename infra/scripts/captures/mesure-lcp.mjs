@@ -2,7 +2,7 @@
 // Usage : node mesure-lcp.mjs /panier [--panier]   (--panier : ajoute d'abord un article au panier du visiteur)
 import { chromium } from 'playwright-core';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const chemin = process.argv[2] ?? '/';
 const avecPanier = process.argv.includes('--panier');

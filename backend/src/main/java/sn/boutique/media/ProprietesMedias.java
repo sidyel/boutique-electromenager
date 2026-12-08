@@ -20,7 +20,7 @@ import org.springframework.validation.annotation.Validated;
  *
  * @param cloudinaryUrl  {@code cloudinary://cle:secret@nom-du-cloud} (variable CLOUDINARY_URL, jamais dans Git) ;
  *                       vide = stockage indisponible (l'application démarre, les envois échouent)
- * @param dossierRacine  dossier Cloudinary de l'environnement : {@code dev/boutique}, {@code boutique} en production
+ * @param dossierRacine  dossier Cloudinary de l'environnement : {@code dev/electromenager}, {@code electromenager} en production
  * @param delai          délai maximal d'un appel à Cloudinary
  */
 @Validated

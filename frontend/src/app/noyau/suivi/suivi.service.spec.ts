@@ -12,7 +12,7 @@ function nettoyerRegies(): void {
   delete fenetre.gtag;
   delete fenetre.fbq;
   delete fenetre._fbq;
-  document.cookie = 'bi_consentement=; Max-Age=0; Path=/';
+  document.cookie = 'em_consentement=; Max-Age=0; Path=/';
 }
 
 function demarrer(plateforme: 'browser' | 'server' = 'browser'): ConsentementService {
@@ -88,7 +88,7 @@ describe('SuiviService : consentement (Google Consent Mode v2 et pixel Meta)', (
   });
 
   it('un visiteur déjà consentant : la valeur par défaut « refusé » précède la mise à jour', () => {
-    document.cookie = `bi_consentement=v1.a1.p1.${Math.floor(Date.now() / 1000)}; Path=/`;
+    document.cookie = `em_consentement=v1.a1.p1.${Math.floor(Date.now() / 1000)}; Path=/`;
     demarrer();
 
     expect(commandes().map((c) => c[1])).toEqual(['default', 'update']);

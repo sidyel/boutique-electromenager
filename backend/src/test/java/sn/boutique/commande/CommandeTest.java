@@ -518,7 +518,7 @@ class CommandeTest extends CommandeTestBase {
                 + ",\"attribution\":{\"utmSource\":\"facebook\",\"gclid\":\"abc123\",\"fbclid\":\"def456\","
                 + "\"fbp\":\"fb.1.1\",\"fbc\":\"fb.1.2\"}}";
         var requeteHttp = MockMvcRequestBuilders.post("/api/commandes").header("Idempotency-Key", cle())
-                .cookie(new Cookie("bi_consentement", "v1.a0.p1." + horloge.instant().getEpochSecond()));
+                .cookie(new Cookie("em_consentement", "v1.a0.p1." + horloge.instant().getEpochSecond()));
 
         envoyer(requeteHttp, jeton, null, corps).andExpect(status().isCreated());
 
@@ -536,7 +536,7 @@ class CommandeTest extends CommandeTestBase {
         String corps = base.substring(0, base.length() - 1)
                 + ",\"attribution\":{\"utmSource\":\"facebook\",\"gclid\":\"abc123\",\"fbclid\":\"def456\"}}";
         var requeteHttp = MockMvcRequestBuilders.post("/api/commandes").header("Idempotency-Key", cle())
-                .cookie(new Cookie("bi_consentement", "v1.a1.p0." + horloge.instant().getEpochSecond()));
+                .cookie(new Cookie("em_consentement", "v1.a1.p0." + horloge.instant().getEpochSecond()));
 
         envoyer(requeteHttp, jeton, null, corps).andExpect(status().isCreated());
 

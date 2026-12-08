@@ -1,0 +1,22 @@
+// La couleur d'information (gris ardoise) est neutre : une icône (Lucide « info ») la fait reconnaître.
+/// L'icône seule, à placer sur un pseudo-élément ::before.
+@mixin pictogramme($taille: 1.125rem) {
+  content: '';
+  width: $taille;
+  height: $taille;
+  background: var(--couleur-info);
+  mask: var(--icone-information) center / contain no-repeat;
+}
+
+/// Encadré d'information : l'icône prend place à gauche du texte.
+@mixin encadre($retrait: var(--espace-3), $haut: var(--espace-2)) {
+  position: relative;
+  padding-inline-start: calc(#{$retrait} + 1.125rem + var(--espace-2));
+
+  &::before {
+    @include pictogramme;
+    position: absolute;
+    inset-inline-start: $retrait;
+    inset-block-start: calc(#{$haut} + 0.15em);
+  }
+}

@@ -25,7 +25,7 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 @Service
 public class ConsentementService {
 
-    public static final String NOM_COOKIE = "bi_consentement";
+    public static final String NOM_COOKIE = "em_consentement";
     /** Six mois, comme la durée du cookie posé par le navigateur. */
     public static final Duration VALIDITE = Duration.ofDays(183);
 

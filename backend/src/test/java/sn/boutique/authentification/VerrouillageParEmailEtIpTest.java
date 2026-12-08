@@ -78,7 +78,7 @@ class VerrouillageParEmailEtIpTest extends AuthentificationTestBase {
         Email recu = mailpit.dernier(email);
         assertThat(recu.sujet()).isEqualTo("Connexion bloquée sur votre compte");
         assertThat(recu.html()).contains("Débloquer mon compte", "1 heure", "15 minutes",
-                "http://localhost:4200/compte/deverrouiller?jeton=", "http://localhost:4200/mot-de-passe-oublie");
+                "http://localhost:4210/compte/deverrouiller?jeton=", "http://localhost:4210/mot-de-passe-oublie");
         assertThat(mailpit.compterApresDelai(email)).as("un seul e-mail tant que le lien est valable").isEqualTo(1);
 
         deverrouiller(recu.jeton())

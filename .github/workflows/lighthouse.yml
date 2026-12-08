@@ -7,16 +7,11 @@ name: Lighthouse
 # avec un certificat autosigné généré pendant le job, jamais commité (ADR 0006).
 # Échec si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ; avertissement si performance < 90 ou
 # TBT > 300 ms (seuils et calcul : infra/scripts/lighthouse_mediane.py).
-# Lancements : à chaque push sur main qui modifie le frontend, chaque lundi, et à la main (quota de minutes d'un
-# dépôt privé, suivi par consommation.yml). Après une modification du backend ou de l'infra qui peut peser sur les
-# performances, le lancer à la main. Le passage hebdomadaire ne mesure que les 7 pages publiques (environ 16 minutes
-# au lieu de 24, soit à peu près 70 minutes par mois) ; mêmes réglages, donc comparable aux autres passages.
-# EN PAUSE (boutique en sommeil, quota de minutes partagé avec les autres dépôts du compte) : le passage hebdomadaire
-# est ignoré, sans minute consommée. Réactivation : variable du dépôt LIGHTHOUSE_HEBDOMADAIRE = oui.
+# Lancements : à chaque push sur main qui modifie le frontend, et à la main. Pas de passage hebdomadaire pour l'instant :
+# le quota de minutes est partagé avec la boutique informatique. Après une modification du backend ou de l'infra qui
+# peut peser sur les performances, le lancer à la main.
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '17 5 * * 1' # lundi 05:17 UTC (heure de Dakar) ; hors heure pile, moins chargée chez GitHub
   push:
     branches: [main]
     paths:
@@ -99,6 +94,9 @@ jobs:
           DEMO: '1'
           NGINX_MODE: https
           URL_SITE_DOCKER: https://localhost
+          # Machine de CI neuve : ports standards, pour mesurer comme en production
+          NGINX_PORT_HOTE: '80'
+          NGINX_PORT_HTTPS_HOTE: '443'
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.ci-sans-limitation-debit.yml
           up -d --build --wait --wait-timeout 900
@@ -118,11 +116,9 @@ jobs:
       # Pages ajoutées au fil des parties : fiche produit en 3c, panier et commande en 4b (mesurés avec un panier
       # de démonstration : le script crée un panier invité et le présente par l'en-tête Cookie).
       # --certificat-autosigne (Chrome --ignore-certificate-errors) : uniquement dans ce job.
-      # Pages connectées et d'administration : laissées de côté par le suivi hebdomadaire (pas de trafic publicitaire)
       - name: Lighthouse mobile
         env:
           LIGHTHOUSE_CMD: lighthouse
-          DECLENCHEUR: ${{ github.event_name }}
         run: |
           PAGES_PRIVEES=(
             --compte-email client@exemple.sn
@@ -138,7 +134,6 @@ jobs:
             --page-commande retour
             --psql "docker compose -f infra/docker-compose.yml exec -T postgres sh -c 'exec psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" \"\$@\"' psql"
           )
-          if [ "${DECLENCHEUR}" = "schedule" ]; then PAGES_PRIVEES=(); fi
           python3 infra/scripts/lighthouse_mediane.py \
             --base https://localhost \
             --certificat-autosigne \

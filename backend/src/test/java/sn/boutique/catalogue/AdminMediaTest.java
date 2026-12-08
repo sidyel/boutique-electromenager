@@ -129,7 +129,7 @@ class AdminMediaTest extends CatalogueTestBase {
                 .param(produit.getId()).query(String.class).list();
         for (int i = 0; i < 2; i++) {
             String idPublic = idsPublics.get(i);
-            assertThat(idPublic).matches("dev/boutique/produits/" + produit.getSlug() + "-[a-z2-9]{8}")
+            assertThat(idPublic).matches("dev/electromenager/produits/" + produit.getSlug() + "-[a-z2-9]{8}")
                     .doesNotContainIgnoringCase("awa").doesNotContainIgnoringCase("dsc");
             assertThat(stockage.contient(idPublic)).isTrue();
             assertThat(medias.get(i).get("url").asString()).contains("/f_auto,q_auto/v").endsWith(idPublic + ".png");

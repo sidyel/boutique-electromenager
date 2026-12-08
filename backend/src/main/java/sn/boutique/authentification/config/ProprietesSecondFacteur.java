@@ -34,7 +34,7 @@ import org.springframework.validation.annotation.Validated;
 public record ProprietesSecondFacteur(
         String cleChiffrement,
         String cleChiffrementPrecedente,
-        @NotBlank @DefaultValue("Boutique informatique") String emetteur,
+        @NotBlank @DefaultValue("Boutique") String emetteur,
         String secretFixeDemo,
         @NotNull @DefaultValue("5m") Duration dureeEtape,
         @NotNull @DefaultValue("30m") Duration dureeEtapeMaximale,

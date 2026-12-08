@@ -25,7 +25,7 @@ services:
     mem_limit: 384m
 
   backend:
-    image: ${IMAGE_BACKEND:-boutique-backend:local}
+    image: ${IMAGE_BACKEND:-electromenager-backend:local}
     env_file: !override
       - ${FICHIER_ENV:?}
     # Valeurs imposées par l'environnement : elles priment sur le .env
@@ -44,7 +44,7 @@ services:
     mem_limit: 1536m
 
   frontend:
-    image: ${IMAGE_FRONTEND:-boutique-frontend:local}
+    image: ${IMAGE_FRONTEND:-electromenager-frontend:local}
     environment:
       # localhost : contrôle de santé du conteneur
       NG_ALLOWED_HOSTS: ${NOM_HOTE:?},localhost

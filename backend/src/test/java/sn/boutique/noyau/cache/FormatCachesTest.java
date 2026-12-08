@@ -66,7 +66,7 @@ class FormatCachesTest {
 
     @Test
     void lePrefixeDesClesContientLaVersion() {
-        assertThat(CachesPublics.PREFIXE).isEqualTo("boutique:v" + CachesPublics.VERSION_FORMAT + ":");
+        assertThat(CachesPublics.PREFIXE).isEqualTo("electromenager:v" + CachesPublics.VERSION_FORMAT + ":");
     }
 
     static String empreinte() {

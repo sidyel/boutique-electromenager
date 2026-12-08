@@ -4,8 +4,8 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
-const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
+const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8035';
 const SORTIE = process.env.SORTIE ?? './sorties';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 mkdirSync(SORTIE, { recursive: true });

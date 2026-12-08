@@ -4,13 +4,13 @@
 //
 // Prérequis : pile de développement lancée avec DEMO_ADMIN_MOT_DE_PASSE et DEMO_ADMIN_TOTP_SECRET définis, puis
 //   cd infra/scripts/captures && npm install --no-save playwright-core
-// Variables : BASE (http://localhost), CHROME, SORTIE (./sorties), ADMIN_EMAIL (admin@exemple.sn),
+// Variables : BASE (http://localhost:8088), CHROME, SORTIE (./sorties), ADMIN_EMAIL (admin@exemple.sn),
 //             ADMIN_MOT_DE_PASSE et ADMIN_TOTP_SECRET (mêmes valeurs que DEMO_ADMIN_*).
 import { chromium } from 'playwright-core';
 import { createHmac } from 'node:crypto';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const SORTIE = process.env.SORTIE ?? './sorties';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@exemple.sn';

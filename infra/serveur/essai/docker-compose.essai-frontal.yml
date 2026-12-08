@@ -26,7 +26,7 @@ networks:
   essai:
   preprod:
     external: true
-    name: boutique-essai-preprod_default
+    name: electromenager-essai-preprod_default
   prod:
     external: true
-    name: boutique-essai-prod_default
+    name: electromenager-essai-prod_default

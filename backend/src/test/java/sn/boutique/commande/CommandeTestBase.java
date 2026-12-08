@@ -50,7 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
 @Import({TestcontainersConfiguration.class, HorlogeReglable.Configuration.class})
 abstract class CommandeTestBase {
 
-    static final String COOKIE = "panier_invite";
+    static final String COOKIE = "em_panier_invite";
 
     @Autowired
     MockMvc mockMvc;

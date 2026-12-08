@@ -5,14 +5,14 @@ import { AttributionCommande } from '../api/modeles';
 import { ConsentementService } from '../consentement/consentement.service';
 import { PlateformeService } from '../plateforme.service';
 
-const NOM_COOKIE = 'bi_attribution';
+const NOM_COOKIE = 'em_attribution';
 const DUREE_JOURS = 90;
 /** Identifiants individuels de régies (gclid, fbclid) : cookie à part, déposé seulement avec le consentement publicitaire. */
-const NOM_COOKIE_IDENTIFIANTS = 'bi_identifiants';
+const NOM_COOKIE_IDENTIFIANTS = 'em_identifiants';
 /** Longueurs réduites : le cookie garde deux contacts et ne doit pas dépasser 4 Ko. */
 const LONGUEUR_MAX = 100;
 
-/** Identifiants individuels de régies publicitaires : jamais dans le cookie des contacts ci-dessus (voir `bi_identifiants`). */
+/** Identifiants individuels de régies publicitaires : jamais dans le cookie des contacts ci-dessus (voir `em_identifiants`). */
 const PARAMETRES_IDENTIFIANTS = new Set(['gclid', 'fbclid', 'msclkid', 'wbraid', 'gbraid', 'dclid', 'ttclid']);
 const MOTEURS_DE_RECHERCHE = /(^|\.)(google|bing|duckduckgo|yahoo|ecosia|qwant|yandex|baidu)\./;
 
@@ -36,11 +36,11 @@ interface Attribution {
 
 /**
  * Origine marketing du visiteur (UTM, page d'arrivée, référent), gardée 90 jours dans un cookie premier-partie
- * (`bi_attribution`) et envoyée avec la commande, pour savoir quelle publicité a vendu.
+ * (`em_attribution`) et envoyée avec la commande, pour savoir quelle publicité a vendu.
  *
  * - **Premier contact** : le premier contact connu, gardé tel quel. **Dernier contact** : le dernier contact non direct.
  * - **Identifiants individuels** (gclid, fbclid) : retirés de l'URL gardée. Ils ne sont enregistrés (cookie
- *   `bi_identifiants`, 90 jours, avec `fbc` construit à partir de fbclid) qu'avec le consentement publicitaire. S'il
+ *   `em_identifiants`, 90 jours, avec `fbc` construit à partir de fbclid) qu'avec le consentement publicitaire. S'il
  *   est donné après l'arrivée (le bandeau s'affiche sur la page d'atterrissage), ils attendent en mémoire. Un
  *   retrait du consentement les efface, ainsi que `_fbp` et `_fbc`. Le serveur ne les garde de toute façon qu'avec
  *   le cookie de consentement (`ConsentementService` Java).

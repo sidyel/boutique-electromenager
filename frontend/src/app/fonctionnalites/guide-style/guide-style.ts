@@ -7,17 +7,28 @@ import { Bouton, TailleBouton, VarianteBouton } from '../../partage/composants/b
 import { Champ } from '../../partage/composants/champ/champ';
 import { Prix } from '../../partage/composants/prix/prix';
 import { Squelette } from '../../partage/composants/squelette/squelette';
+import { contraste, formaterContraste } from '../../partage/outils/contraste';
+import { COULEURS, Couleur, PAIRES } from './couleurs';
 
 interface Nuance {
   jeton: string;
   valeur: string;
-  /** Contraste WCAG mesuré, avec le fond indiqué. */
+  /** Contraste WCAG calculé, avec la couleur indiquée. */
   contraste?: string;
 }
 
 interface GroupeNuances {
   titre: string;
   nuances: Nuance[];
+}
+
+/** Nuance affichée ; le contraste est calculé avec la couleur donnée. */
+function nuance(jeton: string, couleur: Couleur, avec?: Couleur, libelle?: string): Nuance {
+  return {
+    jeton,
+    valeur: COULEURS[couleur],
+    contraste: avec && `${formaterContraste(contraste(COULEURS[couleur], COULEURS[avec]))} ${libelle}`,
+  };
 }
 
 /**
@@ -36,36 +47,49 @@ export class GuideStyle {
     {
       titre: 'Neutres (graphite)',
       nuances: [
-        { jeton: '--couleur-fond', valeur: '#F6F7F8' },
-        { jeton: '--couleur-surface', valeur: '#FFFFFF' },
-        { jeton: '--couleur-surface-alt', valeur: '#EEF0F2' },
-        { jeton: '--couleur-bordure', valeur: '#E4E7EB' },
-        { jeton: '--couleur-bordure-champ', valeur: '#6B7480', contraste: '4,74:1 sur blanc' },
-        { jeton: '--couleur-texte-secondaire', valeur: '#5B6573', contraste: '5,51:1 sur fond' },
-        { jeton: '--couleur-texte', valeur: '#1C2128', contraste: '15,09:1 sur fond' },
-        { jeton: '--couleur-sombre', valeur: '#0E1116', contraste: '18,91:1 avec blanc' },
+        nuance('--couleur-fond', 'fond'),
+        nuance('--couleur-surface', 'surface'),
+        nuance('--couleur-surface-alt', 'surfaceAlt'),
+        nuance('--couleur-bordure', 'bordure'),
+        nuance('--couleur-bordure-champ', 'bordureChamp', 'surface', 'sur blanc'),
+        nuance('--couleur-texte-secondaire', 'texteSecondaire', 'fond', 'sur le fond'),
+        nuance('--couleur-texte', 'texte', 'fond', 'sur le fond'),
+        nuance('--couleur-sombre', 'sombre', 'surface', 'avec du blanc'),
       ],
     },
     {
-      titre: 'Accent (orange signal)',
+      titre: 'Accent (bleu)',
       nuances: [
-        { jeton: '--couleur-accent-leger', valeur: '#FFF1E8' },
-        { jeton: '--couleur-accent-decor', valeur: '#EA580C', contraste: 'décor uniquement' },
-        { jeton: '--couleur-accent', valeur: '#C2410C', contraste: '5,18:1 avec blanc' },
-        { jeton: '--couleur-accent-survol', valeur: '#9A3412', contraste: '7,31:1 avec blanc' },
+        nuance('--couleur-accent', 'accent', 'surface', 'avec du blanc'),
+        nuance('--couleur-accent-survol', 'accentSurvol', 'surface', 'avec du blanc'),
+        nuance('--couleur-accent-leger', 'accentLeger', 'texte', 'avec le texte'),
+        { ...nuance('--couleur-accent-decor', 'accentDecor'), contraste: 'décor sans texte' },
       ],
     },
     {
       titre: 'États',
       nuances: [
-        { jeton: '--couleur-succes', valeur: '#15803D', contraste: '4,60:1 sur son fond' },
-        { jeton: '--couleur-alerte', valeur: '#806000', contraste: '5,43:1 sur son fond' },
-        { jeton: '--couleur-promo', valeur: '#DC2626', contraste: '4,83:1 avec blanc' },
-        { jeton: '--couleur-promo-fonce', valeur: '#B91C1C', contraste: '5,74:1 sur son fond' },
-        { jeton: '--couleur-info', valeur: '#1D4ED8', contraste: '6,03:1 sur son fond' },
+        nuance('--couleur-succes', 'succes', 'succesFond', 'sur son fond'),
+        nuance('--couleur-alerte', 'alerte', 'alerteFond', 'sur son fond'),
+        nuance('--couleur-promo', 'promo', 'surface', 'avec du blanc'),
+        nuance('--couleur-promo-fonce', 'promoFonce', 'promoFond', 'sur son fond'),
+        nuance('--couleur-info', 'info', 'infoFond', 'sur son fond'),
+        nuance('--couleur-reconditionne', 'reconditionne', 'reconditionneFond', 'sur son fond'),
       ],
     },
   ];
+
+  protected readonly paires = PAIRES.map((paire) => {
+    const valeur = contraste(COULEURS[paire.texte], COULEURS[paire.fond]);
+    return {
+      usage: paire.usage,
+      texte: COULEURS[paire.texte],
+      fond: COULEURS[paire.fond],
+      valeur: formaterContraste(valeur),
+      minimum: String(paire.minimum).replace('.', ','),
+      conforme: valeur >= paire.minimum,
+    };
+  });
 
   protected readonly tailles = [
     { jeton: '--taille-4xl', usage: 'Titre de page (h1)' },

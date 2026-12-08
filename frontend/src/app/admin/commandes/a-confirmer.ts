@@ -42,7 +42,7 @@ const INTERVALLE_MS = 30_000;
     .conf__liste { margin: 0; padding: 0; list-style: none; }
     .conf__liste li { display: flex; justify-content: space-between; gap: var(--espace-3); padding-block: var(--espace-2); border-bottom: 1px solid var(--couleur-bordure); }
     .conf__alerte--risque { background: var(--couleur-danger-leger); border-color: var(--couleur-danger); color: var(--couleur-danger-fonce); }
-    .conf__alerte--prudence { background: var(--couleur-accent-leger); border-color: var(--couleur-accent); }
+    .conf__alerte--prudence { background: var(--couleur-alerte-fond); border-color: var(--couleur-alerte); }
     .conf__alerte--aucun { background: var(--couleur-succes-leger); border-color: var(--couleur-succes); color: var(--couleur-succes-fonce); }
     .conf__barre {
       position: fixed; inset-inline: 0; inset-block-end: 0; z-index: 20;

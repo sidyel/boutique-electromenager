@@ -25,7 +25,7 @@ public final class ImagesDeTest {
     public static byte[] image(String format, int largeur, int hauteur) {
         BufferedImage image = new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_RGB);
         Graphics2D dessin = image.createGraphics();
-        dessin.setColor(Color.ORANGE);
+        dessin.setColor(Color.BLUE);
         dessin.fillRect(0, 0, largeur / 2, hauteur / 2);
         dessin.dispose();
         ByteArrayOutputStream sortie = new ByteArrayOutputStream();

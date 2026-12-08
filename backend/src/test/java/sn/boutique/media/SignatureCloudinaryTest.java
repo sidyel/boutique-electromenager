@@ -23,7 +23,7 @@ class SignatureCloudinaryTest {
 
     @Test
     void laSignatureNeCouvreQueCetIdPublicEnVideoSansEcrasement() throws Exception {
-        String idPublic = "dev/boutique/produits/42/videos/vivobook-15-k3f9q2mz";
+        String idPublic = "dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz";
         Instant horodatage = Instant.parse("2026-11-25T09:30:00Z");
 
         StockageMedia.SignatureEnvoi envoi = stockage.signerEnvoiVideo(idPublic, horodatage);
@@ -31,7 +31,7 @@ class SignatureCloudinaryTest {
         assertThat(envoi.urlEnvoi()).isEqualTo("https://api.cloudinary.com/v1_1/nuage-test/video/upload");
         Map<String, String> parametres = envoi.parametres();
         assertThat(parametres).containsEntry("public_id", idPublic)
-                .containsEntry("asset_folder", "dev/boutique/produits/42/videos")
+                .containsEntry("asset_folder", "dev/electromenager/produits/42/videos")
                 .containsEntry("overwrite", "false")
                 .containsEntry("allowed_formats", "mp4,webm")
                 .containsEntry("timestamp", String.valueOf(horodatage.getEpochSecond()))
@@ -52,21 +52,21 @@ class SignatureCloudinaryTest {
     @Test
     void laVideoEtSaMiniatureSontServiesEnUrlsTransformees() {
         StockageMedia.MediaStocke video = new StockageMedia.MediaStocke(
-                "dev/boutique/produits/42/videos/vivobook-15-k3f9q2mz", 1732520000L, "mp4", 1920, 1080, 50_000_000L);
+                "dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz", 1732520000L, "mp4", 1920, 1080, 50_000_000L);
 
         assertThat(stockage.urlVideo(video)).isEqualTo("https://res.cloudinary.com/nuage-test/video/upload/f_auto,q_auto"
-                + "/v1732520000/dev/boutique/produits/42/videos/vivobook-15-k3f9q2mz.mp4");
+                + "/v1732520000/dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz.mp4");
         assertThat(stockage.urlMiniatureVideo(video)).isEqualTo("https://res.cloudinary.com/nuage-test/video/upload/"
-                + "so_auto,f_auto,q_auto/v1732520000/dev/boutique/produits/42/videos/vivobook-15-k3f9q2mz.jpg");
+                + "so_auto,f_auto,q_auto/v1732520000/dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz.jpg");
     }
 
     @Test
     void unSvgEstServiEnVectorielNettoyeEtJamaisConvertiParFAuto() {
         assertThat(StockageCloudinary.urlImage("nuage-test", new StockageMedia.MediaStocke(
-                "dev/boutique/site/logo-k3f9q2mz", 12L, "svg", null, null, 300L)))
-                .isEqualTo("https://res.cloudinary.com/nuage-test/image/upload/fl_sanitize/v12/dev/boutique/site/logo-k3f9q2mz.svg");
+                "dev/electromenager/site/logo-k3f9q2mz", 12L, "svg", null, null, 300L)))
+                .isEqualTo("https://res.cloudinary.com/nuage-test/image/upload/fl_sanitize/v12/dev/electromenager/site/logo-k3f9q2mz.svg");
         assertThat(StockageCloudinary.urlImage("nuage-test", new StockageMedia.MediaStocke(
-                "dev/boutique/produits/pc-k3f9q2mz", 12L, "png", 1000, 1000, 300L)))
+                "dev/electromenager/produits/pc-k3f9q2mz", 12L, "png", 1000, 1000, 300L)))
                 .contains("/image/upload/f_auto,q_auto/v12/");
     }
 

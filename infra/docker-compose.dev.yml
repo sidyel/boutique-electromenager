@@ -11,18 +11,18 @@
 #
 # Le fichier .env de la racine est écrit pour le développement local (backend lancé avec ./mvnw,
 # frontend avec npm start). Ici, on ne surcharge que ce qui change quand tout tourne dans Docker :
-# le site est servi par nginx sur http://localhost, et le SMTP est le conteneur Mailpit.
+# le site est servi par nginx sur http://localhost:8088, et le SMTP est le conteneur Mailpit.
 # Un seul .env sert donc aux deux modes de lancement (voir README).
 
 services:
-  # Capture tous les e-mails envoyés : interface sur http://localhost:8025, SMTP sur 1025.
+  # Capture tous les e-mails envoyés : interface sur http://localhost:8035, SMTP sur 1035.
   # Jamais présent en production (il n'est déclaré que dans ce fichier).
   mailpit:
     image: axllent/mailpit:v1.34
     restart: unless-stopped
     ports:
-      - "127.0.0.1:${MAILPIT_PORT_WEB_HOTE:-8025}:8025"
-      - "127.0.0.1:${MAILPIT_PORT_SMTP_HOTE:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_PORT_WEB_HOTE:-8035}:8025"
+      - "127.0.0.1:${MAILPIT_PORT_SMTP_HOTE:-1035}:1025"
 
   backend:
     environment:
@@ -30,14 +30,13 @@ services:
       # Jamais dans infra/docker-compose.yml : la production ne peut pas charger la démonstration.
       SPRING_PROFILES_ACTIVE: prod${DEMO:+,demo}
       # Adresse du site vue par le navigateur : nginx (liens des e-mails, contrôle de l'en-tête Origin).
-      # Si nginx n'est pas publié sur le port 80 (NGINX_PORT_HOTE), définir URL_SITE_DOCKER dans le shell,
-      # par exemple http://localhost:8088.
-      URL_SITE: ${URL_SITE_DOCKER:-http://localhost}
-      CORS_ORIGINES: ${URL_SITE_DOCKER:-http://localhost}
+      # Si nginx n'est pas publié sur le port 8088 (NGINX_PORT_HOTE), définir URL_SITE_DOCKER dans le shell.
+      URL_SITE: ${URL_SITE_DOCKER:-http://localhost:8088}
+      CORS_ORIGINES: ${URL_SITE_DOCKER:-http://localhost:8088}
       # Jamais indexable en local, même si .env dit le contraire (ADR 0007)
       INDEXATION_AUTORISEE: "false"
       # Le profil prod choisirait le dossier Cloudinary de la production : les envois locaux restent dans dev/
-      BOUTIQUE_MEDIAS_DOSSIERRACINE: dev/boutique
+      BOUTIQUE_MEDIAS_DOSSIERRACINE: dev/electromenager
       # Pile locale en profil prod sans mentions légales : avertissement seulement (jamais dans docker-compose.yml)
       FACTURE_MENTIONS_OBLIGATOIRES: "false"
       # Dans un conteneur, « localhost » désigne le conteneur lui-même : le SMTP est le service mailpit
@@ -47,7 +46,7 @@ services:
       mailpit:
         condition: service_started
 
-  # HTTP simple sur http://localhost par défaut : aucun certificat pour développer (ADR 0006).
+  # HTTP simple sur http://localhost:8088 par défaut : aucun certificat pour développer (ADR 0006).
   # NGINX_MODE=https (avec un certificat dans infra/certificats/) sert le site comme en production :
   # c'est ce que fait le workflow Lighthouse. Compose remplace le volume de même destination.
   # Images de démonstration, absentes de l'image Docker du frontend

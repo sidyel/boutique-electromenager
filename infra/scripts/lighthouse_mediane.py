@@ -136,7 +136,7 @@ def creer_panier_demo(base: str, produit: str, certificat_autosigne: bool) -> di
     with urllib.request.urlopen(requete, timeout=60, context=contexte) as reponse:
         cookie = reponse.headers.get("Set-Cookie", "")
     jeton = cookie.split(";", 1)[0]
-    if not jeton.startswith("panier_invite="):
+    if not jeton.startswith("em_panier_invite="):
         raise SystemExit(f"Panier de démonstration non créé (en-tête Set-Cookie : « {cookie[:40]} »)")
     return {"Cookie": jeton}
 
@@ -185,7 +185,7 @@ def creer_commande_demo(base: str, produit: str, certificat_autosigne: bool, psq
 
 
 def ouvrir_session(base: str, email: str, mot_de_passe: str, certificat_autosigne: bool) -> str:
-    """Connecte le compte de test et renvoie le cookie de rafraîchissement (`jeton_rafraichissement=…`).
+    """Connecte le compte de test et renvoie le cookie de rafraîchissement (`em_jeton_rafraichissement=…`).
 
     Le cookie tourne à chaque utilisation (rotation + détection de réutilisation) : une session neuve par passage,
     sinon le 2e passage présenterait un ancien cookie et passerait pour un vol (session révoquée)."""
@@ -200,7 +200,7 @@ def ouvrir_session(base: str, email: str, mot_de_passe: str, certificat_autosign
     with urllib.request.urlopen(requete, timeout=60, context=contexte) as reponse:
         cookie = reponse.headers.get("Set-Cookie", "")
     jeton = cookie.split(";", 1)[0]
-    if not jeton.startswith("jeton_rafraichissement="):
+    if not jeton.startswith("em_jeton_rafraichissement="):
         raise SystemExit("Connexion du compte de test impossible (pas de cookie de rafraîchissement)")
     return jeton
 
@@ -246,7 +246,7 @@ def ouvrir_session_equipe(base: str, email: str, mot_de_passe: str, secret_totp:
     _, cookie = poster("/api/auth/second-facteur/verifier",
                        {"jetonEtape": etape["jetonEtape"], "code": code_totp(secret_totp)})
     jeton = cookie.split(";", 1)[0]
-    if not jeton.startswith("jeton_rafraichissement="):
+    if not jeton.startswith("em_jeton_rafraichissement="):
         raise SystemExit("Connexion de l'équipe impossible (pas de cookie de rafraîchissement)")
     return jeton
 

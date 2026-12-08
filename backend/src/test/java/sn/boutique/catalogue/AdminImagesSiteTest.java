@@ -56,7 +56,7 @@ class AdminImagesSiteTest extends CatalogueTestBase {
 
         String logo = parametres().get("logoUrl").asString();
         assertThat(logo).startsWith("https://res.cloudinary.test/").contains("/f_auto,q_auto/v")
-                .contains("/dev/boutique/site/logo-");
+                .contains("/dev/electromenager/site/logo-");
     }
 
     @Test
@@ -129,7 +129,7 @@ class AdminImagesSiteTest extends CatalogueTestBase {
     void uneImageDeBanniereAuFormatConseilleNaPasDAvertissement() throws Exception {
         banniere(png(1920, 600), "ORDINATEUR", "ADMIN")
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.idPublic").value(org.hamcrest.Matchers.startsWith("dev/boutique/bannieres/banniere-ordinateur-")))
+                .andExpect(jsonPath("$.idPublic").value(org.hamcrest.Matchers.startsWith("dev/electromenager/bannieres/banniere-ordinateur-")))
                 .andExpect(jsonPath("$.url").value(org.hamcrest.Matchers.containsString("/f_auto,q_auto/v")))
                 .andExpect(jsonPath("$.formatConseille").value("1920 × 600 px"))
                 .andExpect(jsonPath("$.avertissements.length()").value(0));
@@ -195,7 +195,7 @@ class AdminImagesSiteTest extends CatalogueTestBase {
 
     private static byte[] svg() {
         return ("<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 10 10\"><script>alert(1)</script>"
-                + "<rect width=\"10\" height=\"10\" fill=\"#C2410C\"/></svg>").getBytes(StandardCharsets.UTF_8);
+                + "<rect width=\"10\" height=\"10\" fill=\"#1E6FD9\"/></svg>").getBytes(StandardCharsets.UTF_8);
     }
 
     private String idPublic(String colonne) {

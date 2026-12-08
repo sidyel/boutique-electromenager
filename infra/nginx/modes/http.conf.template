@@ -1,4 +1,4 @@
-# Mode HTTP simple : DÉVELOPPEMENT LOCAL uniquement (http://localhost, aucun certificat nécessaire).
+# Mode HTTP simple : DÉVELOPPEMENT LOCAL uniquement (http://localhost:8088, aucun certificat nécessaire).
 # Choisi par défaut par docker-compose.dev.yml ; jamais en production (voir ADR 0006).
 server {
     listen 80;

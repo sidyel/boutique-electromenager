@@ -269,3 +269,38 @@ code {
     width: 40%;
   }
 }
+
+/* --- Contrastes ------------------------------------------------------------- */
+.paires {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+}
+
+.paire {
+  display: grid;
+  grid-template-columns: 3rem 1fr;
+  column-gap: var(--espace-3);
+  align-items: center;
+  font-size: var(--taille-sm);
+}
+
+.paire__essai {
+  grid-row: span 2;
+  display: grid;
+  place-items: center;
+  height: 3rem;
+  font-weight: var(--graisse-semi-gras);
+  border: var(--epaisseur-bordure) solid var(--couleur-bordure);
+  border-radius: var(--rayon-1);
+}
+
+.paire__valeur {
+  font-family: var(--police-mono);
+  color: var(--couleur-texte-secondaire);
+}
+
+.paire__valeur--refus {
+  color: var(--couleur-promo-fonce);
+}

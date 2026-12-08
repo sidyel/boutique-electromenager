@@ -10,7 +10,7 @@ racine="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 sources="$racine/frontend/public/demo"
 image="${1:-}"
 if [ -z "$image" ]; then
-  image=boutique-frontend:verification
+  image=electromenager-frontend:verification
   contexte="$racine/frontend"
   if command -v cygpath >/dev/null 2>&1; then contexte="$(cygpath -m "$contexte")"; fi
   docker build -q -t "$image" "$contexte" >/dev/null

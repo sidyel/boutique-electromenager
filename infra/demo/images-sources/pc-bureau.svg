@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="PC de bureau">
   <rect width="800" height="600" fill="#EEF0F2"/>
   <rect x="12" y="12" width="776" height="576" fill="none" stroke="#E4E7EB" stroke-width="2"/>
-  <g transform="translate(0.0 -30.0)" fill="none" stroke="#5B6573" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><style>.a{stroke:#C2410C}</style><rect x="200" y="180" width="270" height="180" rx="6"/><path d="M335 360 v40 M290 400 h90"/><rect x="500" y="170" width="100" height="240" rx="6"/><circle cx="550" cy="210" r="10"/><path d="M520 250 h60 M520 270 h60"/></g>
+  <g transform="translate(0.0 -30.0)" fill="none" stroke="#5B6573" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><style>.a{stroke:#1E6FD9}</style><rect x="200" y="180" width="270" height="180" rx="6"/><path d="M335 360 v40 M290 400 h90"/><rect x="500" y="170" width="100" height="240" rx="6"/><circle cx="550" cy="210" r="10"/><path d="M520 250 h60 M520 270 h60"/></g>
   <text x="400.0" y="522" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="600" fill="#1C2128">PC de bureau</text>
   <text x="400.0" y="558" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#5B6573">Image de démonstration</text>
 </svg>

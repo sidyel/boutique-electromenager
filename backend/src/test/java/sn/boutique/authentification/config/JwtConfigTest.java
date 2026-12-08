@@ -48,6 +48,6 @@ class JwtConfigTest {
         return new ProprietesAuthentification(secret, ephemere, "essai", Duration.ofMinutes(15),
                 Duration.ofDays(30), Duration.ofHours(12), 5, Duration.ofMinutes(15),
                 Duration.ofHours(24), Duration.ofHours(1), Duration.ofHours(1), Duration.ofDays(7),
-                new ProprietesAuthentification.Cookie("jeton_rafraichissement", "/api/auth", true));
+                new ProprietesAuthentification.Cookie("em_jeton_rafraichissement", "/api/auth", true));
     }
 }

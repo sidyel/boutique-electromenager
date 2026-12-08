@@ -8,7 +8,7 @@ T="$BOUTIQUE_RACINE/surveillance-essai"; mkdir -p "$T"
 SIGNAUX="$T/signaux.txt"; : > "$SIGNAUX"; : > "$T/pannes-systemd.txt"
 printf 'MemTotal: 1000 kB\nMemAvailable: 600 kB\n' > "$T/meminfo"
 
-MSYS_NO_PATHCONV=1 docker run -d --name boutique-essai-alertes -p 127.0.0.1:18025:8025 -p 127.0.0.1:11025:1025 axllent/mailpit:v1.34 >/dev/null || exit 1
+MSYS_NO_PATHCONV=1 docker run -d --name electromenager-essai-alertes -p 127.0.0.1:18025:8025 -p 127.0.0.1:11025:1025 axllent/mailpit:v1.34 >/dev/null || exit 1
 BOITE=http://127.0.0.1:18025
 "$PYTHON" "$OUTILS" recepteur 18026 "$(hote "$SIGNAUX")" & RECEPTEUR=$!
 sleep 3
@@ -40,7 +40,7 @@ nouveaux() { "$PYTHON" "$OUTILS" nouveaux "$BOITE" "$AVANT_MESSAGES" | tr -d '\r
 oublier() { mkdir -p "$BOUTIQUE_RACINE/etat/surveillance"; echo '{}' > "$BOUTIQUE_RACINE/etat/surveillance/problemes.json"; marquer; }
 sain_de_nouveau() { # $1 = environnement, $2 = service
   for _ in $(seq 1 60); do
-    [ "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "boutique-essai-$1-$2-1" 2>/dev/null)" = healthy ] && return 0
+    [ "$(docker inspect -f '{{if .State.Health}}{{.State.Health.Status}}{{else}}{{.State.Status}}{{end}}' "electromenager-essai-$1-$2-1" 2>/dev/null)" = healthy ] && return 0
     sleep 3
   done
   return 1
@@ -60,9 +60,9 @@ contient "signal de vie envoyé à chaque passage" "$(cat "$SIGNAUX")" "^/survei
 # --- Backend arrêté : conteneur, site injoignable, erreurs 5xx, sans aucun message de l'application
 oublier
 bash "$B" prod stop backend >/dev/null 2>&1
-for _ in $(seq 1 25); do MSYS_NO_PATHCONV=1 docker exec boutique-essai-prod-nginx-1 wget -q -O /dev/null --header "Host: boutique.test" http://127.0.0.1/api/categories >/dev/null 2>&1; done
+for _ in $(seq 1 25); do MSYS_NO_PATHCONV=1 docker exec electromenager-essai-prod-nginx-1 wget -q -O /dev/null --header "Host: boutique.test" http://127.0.0.1/api/categories >/dev/null 2>&1; done
 S >/dev/null; R="$(nouveaux)"
-contient "backend arrêté : alerte « conteneur arrêté »" "$R" "Conteneur arrêté : boutique-essai-prod-backend-1"
+contient "backend arrêté : alerte « conteneur arrêté »" "$R" "Conteneur arrêté : electromenager-essai-prod-backend-1"
 contient "rafale d'erreurs 5xx : alerte" "$R" "Erreurs 5xx sur « prod »"
 S >/dev/null; R="$(nouveaux)"
 contient "site qui ne répond pas : alerte au deuxième passage" "$R" "Le site « prod » ne répond pas"
@@ -74,9 +74,9 @@ retour "backend" "prod-backend-1"
 
 # --- Redémarrages en boucle
 oublier; S >/dev/null
-for _ in 1 2 3; do MSYS_NO_PATHCONV=1 docker exec boutique-essai-preprod-redis-cache-1 kill 1 >/dev/null 2>&1; sleep 8; done
+for _ in 1 2 3; do MSYS_NO_PATHCONV=1 docker exec electromenager-essai-preprod-redis-cache-1 kill 1 >/dev/null 2>&1; sleep 8; done
 S >/dev/null
-contient "redémarrages répétés : alerte « en boucle »" "$(nouveaux)" "Redémarrages en boucle : boutique-essai-preprod-redis-cache-1"
+contient "redémarrages répétés : alerte « en boucle »" "$(nouveaux)" "Redémarrages en boucle : electromenager-essai-preprod-redis-cache-1"
 
 # --- Disque et mémoire (seuil abaissé et mémoire simulée : rien n'est réellement rempli)
 oublier; reglage SEUIL_DISQUE_POURCENT 1; S >/dev/null
@@ -128,7 +128,7 @@ egal "deux problèmes : un seul e-mail" "$(( $(nombre) - AVANT_MESSAGES ))" 1
 oublier; S >/dev/null; marquer
 bash "$B" prod stop redis >/dev/null 2>&1
 for _ in 1 2 3; do
-  MSYS_NO_PATHCONV=1 docker exec boutique-essai-prod-nginx-1 wget -q -O /dev/null --header "Host: boutique.test" \
+  MSYS_NO_PATHCONV=1 docker exec electromenager-essai-prod-nginx-1 wget -q -O /dev/null --header "Host: boutique.test" \
     --header "Content-Type: application/json" --header "Origin: https://boutique.test" \
     --post-data '{"email":"inconnu@boutique.test","motDePasse":"faux"}' http://127.0.0.1/api/auth/connexion >/dev/null 2>&1
 done

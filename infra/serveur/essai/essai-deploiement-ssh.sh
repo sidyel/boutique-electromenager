@@ -7,7 +7,7 @@ export MSYS_NO_PATHCONV=1
 ICI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 INFRA="$(cd "$ICI/../.." && pwd)"
 if command -v cygpath >/dev/null 2>&1; then INFRA="$(cygpath -m "$INFRA")"; fi
-C=boutique-essai-ubuntu
+C=electromenager-essai-ubuntu
 SHA=0123456789abcdef0123456789abcdef01234567
 
 ECHECS=0

@@ -64,11 +64,11 @@ class JetonAccesTest extends AuthentificationTestBase {
         JwtEncoder autreCle = new NimbusJwtEncoder(new ImmutableSecret<>(
                 new SecretKeySpec("une-autre-cle-de-trente-deux-octets-au-moins".getBytes(StandardCharsets.UTF_8),
                         "HmacSHA256")));
-        profil(encoder(autreCle, id, "boutique-informatique")).andExpect(status().isUnauthorized());
+        profil(encoder(autreCle, id, "boutique-electromenager")).andExpect(status().isUnauthorized());
 
         profil(encoder(encodeurJwt, id, "https://autre-emetteur.example")).andExpect(status().isUnauthorized());
         // Contrôle : le même jeton avec le bon émetteur est accepté
-        profil(encoder(encodeurJwt, id, "boutique-informatique")).andExpect(status().isOk());
+        profil(encoder(encodeurJwt, id, "boutique-electromenager")).andExpect(status().isOk());
     }
 
     @Test

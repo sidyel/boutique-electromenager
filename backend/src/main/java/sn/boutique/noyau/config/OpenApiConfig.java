@@ -19,10 +19,10 @@ public class OpenApiConfig {
     OpenAPI documentationApi() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("API Boutique informatique")
+                        .title("API Boutique")
                         .version("v1")
                         .description("""
-                                API de la boutique en ligne de matériel informatique (Sénégal).
+                                API de la boutique en ligne d'électroménager, de climatisation et de froid (Sénégal).
                                 Montants en FCFA (XOF), entiers sans décimales.
                                 Les erreurs suivent le format ProblemDetail (RFC 9457)."""))
                 .components(new Components()

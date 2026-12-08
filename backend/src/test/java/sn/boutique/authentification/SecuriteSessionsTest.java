@@ -70,7 +70,7 @@ class SecuriteSessionsTest extends AuthentificationTestBase {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("ORIGINE_REFUSEE"));
         // Site tiers et sous-domaine : refusés (dès le contrôle CORS)
-        for (String origine : new String[] {"https://site-pirate.com", "http://blog.localhost:4200"}) {
+        for (String origine : new String[] {"https://site-pirate.com", "http://blog.localhost:4210"}) {
             mockMvc.perform(post("/api/auth/rafraichir").with(depuisIpClient()).header(HttpHeaders.ORIGIN, origine)
                             .cookie(new Cookie(NOM_COOKIE, jeton)))
                     .andExpect(status().isForbidden());

@@ -128,7 +128,7 @@ environnement() { # $1 = preprod|prod, puis arguments de docker compose
   [ -f "$CONFIG/$nom.env" ] || erreur "$CONFIG/$nom.env absent."
   if [ "$nom" = preprod ]; then
     export NOM_HOTE="preprod.$DOMAINE" PORT_LOCAL="${PORT_PREPROD:-8082}" PROFILS="prod,demo"
-    export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=true PREPARATION=false DOSSIER_MEDIAS=preprod/boutique
+    export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=true PREPARATION=false DOSSIER_MEDIAS=preprod/electromenager
   else
     export NOM_HOTE="$DOMAINE" PORT_LOCAL="${PORT_PROD:-8081}" PROFILS=prod DOSSIER_MEDIAS=boutique
     if [ "$PROD_PREPARATION" = oui ]; then

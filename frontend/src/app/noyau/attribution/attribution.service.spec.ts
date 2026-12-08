@@ -56,7 +56,7 @@ describe('AttributionService', () => {
   }
 
   function viderCookie(): void {
-    for (const nom of ['bi_attribution', 'bi_identifiants', 'bi_consentement', '_fbp', '_fbc']) {
+    for (const nom of ['em_attribution', 'em_identifiants', 'em_consentement', '_fbp', '_fbc']) {
       document.cookie = `${nom}=; Max-Age=0; Path=/`;
     }
   }
@@ -67,7 +67,7 @@ describe('AttributionService', () => {
   it('ne touche à aucun cookie pendant le rendu serveur', () => {
     const service = creer('server');
     service.capturer();
-    expect(document.cookie).not.toContain('bi_attribution');
+    expect(document.cookie).not.toContain('em_attribution');
     expect(service.lire()).toBeNull();
   });
 
@@ -78,7 +78,7 @@ describe('AttributionService', () => {
     expect(service.lire()).toMatchObject({ utmSource: '(direct)', premiereSource: '(direct)' });
 
     // Un contact publicitaire remplace le dernier contact, jamais le premier
-    document.cookie = `bi_attribution=${encodeURIComponent(
+    document.cookie = `em_attribution=${encodeURIComponent(
       JSON.stringify({
         premier: { source: 'google', medium: 'organic', campagne: null, contenu: null, terme: null, page: '/', referent: null, direct: false },
         dernier: { source: 'facebook', medium: 'cpc', campagne: 'soldes', contenu: null, terme: null, page: '/promo', referent: null, direct: false },
@@ -96,7 +96,7 @@ describe('AttributionService', () => {
   });
 
   it('ignore un cookie illisible', () => {
-    document.cookie = 'bi_attribution=%7Bpas-du-json; Path=/';
+    document.cookie = 'em_attribution=%7Bpas-du-json; Path=/';
     expect(creer().lire()).toBeNull();
   });
 
@@ -117,7 +117,7 @@ describe('AttributionService', () => {
       const service = creer();
       poserUneVisite(service, TestBed.inject(ConsentementService), false);
 
-      expect(document.cookie).not.toContain('bi_identifiants');
+      expect(document.cookie).not.toContain('em_identifiants');
       expect(service.lire()).toMatchObject({ gclid: null, fbclid: null, fbp: null, fbc: null });
     });
 
@@ -125,7 +125,7 @@ describe('AttributionService', () => {
       const service = creer();
       poserUneVisite(service, TestBed.inject(ConsentementService), true);
 
-      expect(document.cookie).toContain('bi_identifiants');
+      expect(document.cookie).toContain('em_identifiants');
       expect(service.lire()).toMatchObject({
         gclid: 'GCL123',
         fbclid: 'FBC456',
@@ -148,12 +148,12 @@ describe('AttributionService', () => {
       const consentement = TestBed.inject(ConsentementService);
       document.cookie = '_fbp=fb.1.111.222; Path=/';
       poserUneVisite(service, consentement, true);
-      expect(document.cookie).toContain('bi_identifiants');
+      expect(document.cookie).toContain('em_identifiants');
 
       consentement.enregistrer({ audience: false, publicite: false });
       TestBed.tick();
 
-      expect(document.cookie).not.toContain('bi_identifiants');
+      expect(document.cookie).not.toContain('em_identifiants');
       expect(document.cookie).not.toContain('_fbp');
       expect(service.lire()).toMatchObject({ gclid: null, fbclid: null, fbp: null, fbc: null });
     });

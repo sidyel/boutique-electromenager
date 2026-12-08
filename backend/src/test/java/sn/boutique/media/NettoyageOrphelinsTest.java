@@ -26,7 +26,7 @@ import sn.boutique.support.HorlogeReglable;
 class NettoyageOrphelinsTest {
 
     /** Dossier des tests : boutique.medias.dossier-racine d'application.yml. */
-    private static final String RACINE = "dev/boutique/";
+    private static final String RACINE = "dev/electromenager/";
 
     @Autowired
     NettoyageOrphelins nettoyage;
@@ -122,8 +122,8 @@ class NettoyageOrphelinsTest {
         String cite = envoyer(RACINE + "site/logo");
         citerParUrl(cite);
         String production = envoyer("boutique/produits/de-la-production");
-        String preproduction = envoyer("preprod/boutique/produits/de-la-preproduction");
-        String voisin = envoyer("dev/boutique-bis/produits/voisin");
+        String preproduction = envoyer("preprod/electromenager/produits/de-la-preproduction");
+        String voisin = envoyer("dev/electromenager-bis/produits/voisin");
         // Base recopiée d'un autre environnement : une entrée désigne son dossier
         orphelins.save(new MediaOrphelin(production, TypeRessource.IMAGE, "base recopiée"));
 

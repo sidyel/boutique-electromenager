@@ -1,9 +1,9 @@
 // Poids du premier chargement de l'accueil sur mobile (cache vide, 360 px) : octets réellement transférés (compressés),
 // par type de ressource. Objectif du projet : moins de 1 Mo (HTML, JS, CSS, polices, images visibles).
-// Variables : BASE (http://localhost), CHROME, PAGE (/), PASSES (3 : la médiane est affichée).
+// Variables : BASE (http://localhost:8088), CHROME, PAGE (/), PASSES (3 : la médiane est affichée).
 import { chromium } from 'playwright-core';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const CHEMIN = process.env.PAGE ?? '/';
 const PASSES = Number(process.env.PASSES ?? 3);

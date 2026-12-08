@@ -67,7 +67,7 @@ class AdminVideoTest extends CatalogueTestBase {
         JsonNode signature = signer(produit);
 
         String idPublic = signature.get("idPublic").asString();
-        assertThat(idPublic).matches("dev/boutique/produits/" + produit.getId() + "/videos/" + produit.getSlug()
+        assertThat(idPublic).matches("dev/electromenager/produits/" + produit.getId() + "/videos/" + produit.getSlug()
                 + "-[a-z2-9]{8}");
         assertThat(Instant.parse(signature.get("expiration").asString())).isEqualTo(maintenant.plus(Duration.ofMinutes(50)));
         assertThat(signature.get("tailleMax").asLong()).isEqualTo(100L * 1024 * 1024);
@@ -79,7 +79,7 @@ class AdminVideoTest extends CatalogueTestBase {
         var trace = jdbc.sql("select produit_id, dossier, date_expiration, date_utilisation from signature_envoi_video "
                         + "where id_public = ?").param(idPublic).query().singleRow();
         assertThat(trace.get("produit_id")).isEqualTo(produit.getId());
-        assertThat(trace.get("dossier")).isEqualTo("dev/boutique/produits/" + produit.getId() + "/videos");
+        assertThat(trace.get("dossier")).isEqualTo("dev/electromenager/produits/" + produit.getId() + "/videos");
         assertThat(trace.get("date_utilisation")).isNull();
     }
 
@@ -122,7 +122,7 @@ class AdminVideoTest extends CatalogueTestBase {
         assertThat(stockage.contient(idAutre)).as("la vidéo de l'autre produit reste intacte").isTrue();
 
         // idPublic forgé dans le dossier du produit, sans signature émise
-        String forge = "dev/boutique/produits/" + produit.getId() + "/videos/" + produit.getSlug() + "-abcdefgh";
+        String forge = "dev/electromenager/produits/" + produit.getId() + "/videos/" + produit.getSlug() + "-abcdefgh";
         stockage.simulerEnvoiVideo(forge, "mp4", 1_000_000L);
         declarer(produit, forge, "Démonstration du Vivobook 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
@@ -248,7 +248,7 @@ class AdminVideoTest extends CatalogueTestBase {
         assertThat(video.get("url").asString()).isEqualTo("https://www.youtube.com/watch?v=" + ID_YOUTUBE);
         String idMiniature = jdbc.sql("select id_public from media_produit where id = ?")
                 .param(video.get("id").asLong()).query(String.class).single();
-        assertThat(idMiniature).startsWith("dev/boutique/produits/" + produit.getSlug() + "-youtube-");
+        assertThat(idMiniature).startsWith("dev/electromenager/produits/" + produit.getSlug() + "-youtube-");
         assertThat(stockage.urlDistante(idMiniature)).isEqualTo("https://i.ytimg.com/vi/" + ID_YOUTUBE + "/hqdefault.jpg");
         assertThat(video.get("urlMiniature").asString()).contains("/image/upload/f_auto,q_auto/v");
         JsonNode fiche = corps(lire("/api/produits/" + produit.getSlug()));

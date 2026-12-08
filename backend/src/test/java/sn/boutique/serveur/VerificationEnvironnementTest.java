@@ -75,7 +75,7 @@ class VerificationEnvironnementTest {
         refuse(new Cas("dev").url("http://boutique.sn").indexation(), "https");
         // Pile locale en profil prod : sur la machine seulement
         accepte(new Cas("prod").url("http://localhost").sansMentions());
-        accepte(new Cas("dev").url("http://localhost:4200"));
+        accepte(new Cas("dev").url("http://localhost:4210"));
     }
 
     @Test

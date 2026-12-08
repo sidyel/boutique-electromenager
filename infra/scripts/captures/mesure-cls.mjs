@@ -2,10 +2,11 @@
 // Usage : node mesure-cls.mjs /compte   (BASE, CHROME, DEMO_CLIENT_EMAIL, DEMO_CLIENT_MOT_DE_PASSE comme ailleurs)
 import { chromium } from 'playwright-core';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const EMAIL = process.env.DEMO_CLIENT_EMAIL ?? 'client@exemple.sn';
-const MDP = process.env.DEMO_CLIENT_MOT_DE_PASSE ?? 'Client-Demo-Local-2026';
+const MDP = process.env.DEMO_CLIENT_MOT_DE_PASSE;
+if (!MDP) throw new Error('DEMO_CLIENT_MOT_DE_PASSE est requis (valeur du .env)');
 const chemin = process.argv[2] ?? '/compte';
 
 const navigateur = await chromium.launch({ executablePath: CHROME, headless: true });

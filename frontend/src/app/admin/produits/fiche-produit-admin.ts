@@ -94,10 +94,10 @@ function entierOuNull(texte: string): number | null {
     .bloc { display: flex; flex-direction: column; gap: var(--espace-3); margin-block: var(--espace-4); }
     .bloc > h2 { margin: 0; }
     .compteur { font-size: var(--taille-petite, 0.875rem); color: var(--couleur-texte-secondaire); }
-    .compteur--long { color: var(--couleur-accent-survol); font-weight: 600; }
+    .compteur--long { color: var(--couleur-alerte); font-weight: 600; }
     .compteur--trop { color: var(--couleur-promo); font-weight: 700; }
     .google { border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); padding: var(--espace-3); background: var(--couleur-surface); }
-    .google__titre { color: var(--couleur-info); font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; }
+    .google__titre { color: var(--couleur-apercu-google); font-size: 1.125rem; margin: 0; overflow-wrap: anywhere; }
     .google__url { color: var(--couleur-succes); font-size: var(--taille-petite, 0.875rem); margin: 0; overflow-wrap: anywhere; }
     .google__desc { color: var(--couleur-texte-secondaire); margin: var(--espace-1) 0 0; overflow-wrap: anywhere; }
     .case { display: flex; gap: var(--espace-2); align-items: center; min-height: 2.75rem; }

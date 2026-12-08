@@ -6,11 +6,12 @@
 #   docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d postgres redis mailpit
 #                                                                    # services seuls, backend et frontend lancés à la main
 #
-# Ports exposés sur la machine : POSTGRES_PORT_HOTE (5432), REDIS_PORT_HOTE (6379) et REDIS_CACHE_PORT_HOTE (6380),
+# Ports exposés sur la machine : POSTGRES_PORT_HOTE (5442), REDIS_PORT_HOTE (6389) et REDIS_CACHE_PORT_HOTE (6390),
 # à définir dans le shell si ces ports sont déjà pris (et reporter dans BASE_DONNEES_PORT / REDIS_PORT / REDIS_CACHE_PORT).
 #
 # Les variables viennent du fichier .env à la racine du dépôt (voir .env.exemple).
-name: boutique
+# Nom, ports et volumes (préfixés par le nom du projet) distincts de la boutique informatique.
+name: electromenager
 
 services:
   postgres:
@@ -18,7 +19,7 @@ services:
     restart: unless-stopped
     env_file: ../.env
     ports:
-      - "127.0.0.1:${POSTGRES_PORT_HOTE:-5432}:5432"
+      - "127.0.0.1:${POSTGRES_PORT_HOTE:-5442}:5432"
     volumes:
       - donnees-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -37,7 +38,7 @@ services:
     env_file: ../.env
     command: ["sh", "-c", "exec redis-server --requirepass \"$$REDIS_MOT_DE_PASSE\" --appendonly yes --maxmemory 256mb --maxmemory-policy volatile-ttl"]
     ports:
-      - "127.0.0.1:${REDIS_PORT_HOTE:-6379}:6379"
+      - "127.0.0.1:${REDIS_PORT_HOTE:-6389}:6379"
     volumes:
       - donnees-redis:/data
     healthcheck:
@@ -55,7 +56,7 @@ services:
     env_file: ../.env
     command: ["sh", "-c", "exec redis-server --requirepass \"$${REDIS_CACHE_MOT_DE_PASSE:-$$REDIS_MOT_DE_PASSE}\" --maxmemory 256mb --maxmemory-policy allkeys-lru --save '' --appendonly no"]
     ports:
-      - "127.0.0.1:${REDIS_CACHE_PORT_HOTE:-6380}:6379"
+      - "127.0.0.1:${REDIS_CACHE_PORT_HOTE:-6390}:6379"
     healthcheck:
       test: ["CMD-SHELL", "redis-cli -a \"$${REDIS_CACHE_MOT_DE_PASSE:-$$REDIS_MOT_DE_PASSE}\" --no-auth-warning ping | grep PONG"]
       interval: 5s
@@ -71,7 +72,10 @@ services:
     environment:
       SPRING_PROFILES_ACTIVE: prod
       BASE_DONNEES_HOTE: postgres
+      # Le .env donne les ports de la machine : entre conteneurs, ce sont les ports internes
+      BASE_DONNEES_PORT: "5432"
       REDIS_HOTE: redis
+      REDIS_PORT: "6379"
       REDIS_CACHE_HOTE: redis-cache
       REDIS_CACHE_PORT: "6379"
     depends_on:
@@ -118,8 +122,8 @@ services:
     image: nginx:1.29-alpine
     restart: unless-stopped
     ports:
-      - "${NGINX_PORT_HOTE:-80}:80"
-      - "${NGINX_PORT_HTTPS_HOTE:-443}:443"
+      - "${NGINX_PORT_HOTE:-8088}:80"
+      - "${NGINX_PORT_HTTPS_HOTE:-8448}:443"
     volumes:
       # Modèles : les ${NGINX_…} sont remplacés au démarrage (voir l'en-tête de default.conf.template).
       # Les sous-dossiers de templates/ sont rendus dans conf.d/ et inclus par default.conf.

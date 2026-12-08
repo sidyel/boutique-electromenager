@@ -5,12 +5,13 @@
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
-const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
+const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8035';
 const SORTIE = process.env.SORTIE ?? './sorties';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const DEMO_EMAIL = process.env.DEMO_CLIENT_EMAIL ?? 'client@exemple.sn';
-const DEMO_MDP = process.env.DEMO_CLIENT_MOT_DE_PASSE ?? 'Client-Demo-Local-2026';
+const DEMO_MDP = process.env.DEMO_CLIENT_MOT_DE_PASSE;
+if (!DEMO_MDP) throw new Error('DEMO_CLIENT_MOT_DE_PASSE est requis (valeur du .env)');
 mkdirSync(SORTIE, { recursive: true });
 
 const EMAIL = `suppression-${Date.now().toString(36)}@exemple.sn`;

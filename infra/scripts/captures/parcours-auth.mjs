@@ -1,14 +1,14 @@
 // Parcours de bout en bout de l'authentification (partie 5a) contre la pile locale, avec captures à 360, 390 et 1440 px.
 //
-// Prérequis : la pile de développement tourne (http://localhost, Mailpit sur http://localhost:8025) et
+// Prérequis : la pile de développement tourne (http://localhost:8088, Mailpit sur http://localhost:8035) et
 //   cd infra/scripts/captures && npm install --no-save playwright-core
-// Variables : BASE (http://localhost), MAILPIT (http://localhost:8025), CHROME (chemin de Chrome/Chromium),
+// Variables : BASE (http://localhost:8088), MAILPIT (http://localhost:8035), CHROME (chemin de Chrome/Chromium),
 //             SORTIE (dossier des captures, ./sorties par défaut, ignoré par Git).
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
-const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8025';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
+const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8035';
 const SORTIE = process.env.SORTIE ?? './sorties';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 mkdirSync(SORTIE, { recursive: true });

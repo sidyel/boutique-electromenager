@@ -41,7 +41,7 @@ import sn.boutique.noyau.limitation.ProprietesLimitation.Regle;
 @Component
 public class LimiteurDebit {
 
-    static final String PREFIXE = "limite:";
+    static final String PREFIXE = "electromenager:limite:";
     /** Marqueur des journaux : Redis plein (écritures refusées). Recherché par l'alerte de supervision. */
     public static final String ALERTE_REDIS_PLEIN = "ALERTE_REDIS_PLEIN";
     /** Marqueur des journaux : Redis arrêté ou injoignable. */

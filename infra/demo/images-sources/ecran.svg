@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600" role="img" aria-label="Écran">
   <rect width="800" height="600" fill="#EEF0F2"/>
   <rect x="12" y="12" width="776" height="576" fill="none" stroke="#E4E7EB" stroke-width="2"/>
-  <g transform="translate(0.0 -30.0)" fill="none" stroke="#5B6573" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><style>.a{stroke:#C2410C}</style><rect x="180" y="170" width="440" height="260" rx="8"/><rect x="200" y="190" width="400" height="220" rx="2"/><path d="M400 430 v30 M330 460 h140"/><path d="M230 380 h120" class="a"/></g>
+  <g transform="translate(0.0 -30.0)" fill="none" stroke="#5B6573" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><style>.a{stroke:#1E6FD9}</style><rect x="180" y="170" width="440" height="260" rx="8"/><rect x="200" y="190" width="400" height="220" rx="2"/><path d="M400 430 v30 M330 460 h140"/><path d="M230 380 h120" class="a"/></g>
   <text x="400.0" y="522" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="30" font-weight="600" fill="#1C2128">Écran</text>
   <text x="400.0" y="558" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="18" fill="#5B6573">Image de démonstration</text>
 </svg>

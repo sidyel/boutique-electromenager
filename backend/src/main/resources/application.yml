@@ -121,7 +121,7 @@ springdoc:
   paths-to-match: /api/**
 
 boutique:
-  url-site: ${URL_SITE:http://localhost:4200}
+  url-site: ${URL_SITE:http://localhost:4210}
   # API Conversions de Meta (ADR 0010) : sans jeton, rien n'est envoyé. Le pixel est celui des paramètres du site.
   meta-capi:
     jeton-acces: ${META_CAPI_JETON_ACCES:}
@@ -140,7 +140,7 @@ boutique:
     # en dessous, la section s'appelle « Sélection du moment » (produits mis en avant)
     seuil-meilleures-ventes: 8
     anciennete-nouveautes: 90d
-  cors-origines: ${CORS_ORIGINES:http://localhost:4200}
+  cors-origines: ${CORS_ORIGINES:http://localhost:4210}
   # Import CSV du catalogue (6c) : taille du fichier et nombre de lignes, par envoi (nginx : NGINX_TAILLE_MAX_IMPORT)
   import-catalogue:
     taille-max: ${IMPORT_CATALOGUE_TAILLE_MAX:5MB}
@@ -153,7 +153,7 @@ boutique:
   # E-mails transactionnels
   email:
     expediteur: ${EMAIL_EXPEDITEUR:Boutique <no-reply@exemple.sn>}
-    nom-site: ${NOM_SITE:Boutique informatique}
+    nom-site: ${NOM_SITE:Boutique}
     tentatives: 3
     # Quota du fournisseur : alerte à 80 % et à 100 % (e-mail et tableau de bord) ; 0 : non surveillé
     quota:
@@ -169,7 +169,7 @@ boutique:
     jwt-secret: ${JWT_SECRET:}
     # true uniquement en dev : sans JWT_SECRET valide, une clé jetable est générée au démarrage
     secret-ephemere-autorise: false
-    emetteur: boutique-informatique
+    emetteur: boutique-electromenager
     duree-jeton-acces: 15m
     # Jeton de rafraîchissement : glissant pour les clients, absolu pour les rôles internes
     duree-session-client: 30d
@@ -184,14 +184,14 @@ boutique:
     conservation-jetons-expires: 7d
     purge-cron: "0 30 3 * * *"
     cookie:
-      nom: jeton_rafraichissement
+      nom: em_jeton_rafraichissement
       chemin: /api/auth
       secure: true
   # Second facteur des comptes internes (ADR 0009). ADMIN_CLE_CHIFFREMENT est obligatoire : openssl rand -base64 32
   second-facteur:
     cle-chiffrement: ${ADMIN_CLE_CHIFFREMENT:}
     cle-chiffrement-precedente: ${ADMIN_CLE_CHIFFREMENT_PRECEDENTE:}
-    emetteur: ${NOM_SITE:Boutique informatique}
+    emetteur: ${NOM_SITE:Boutique}
     secret-fixe-demo: ${DEMO_ADMIN_TOTP_SECRET:}
     duree-etape: 5m
     duree-etape-maximale: 30m
@@ -205,7 +205,7 @@ boutique:
   # valeur large à cause du CGNAT des opérateurs mobiles).
   panier:
     cookie:
-      nom: panier_invite
+      nom: em_panier_invite
       chemin: /api
       secure: true
       duree: 30d
@@ -240,14 +240,14 @@ boutique:
       cle-privee: ${PAYDUNYA_CLE_PRIVEE:}
       jeton: ${PAYDUNYA_JETON:}
       mode: ${PAYDUNYA_MODE:test}
-      nom-boutique: ${PAYDUNYA_NOM_BOUTIQUE:Boutique informatique}
+      nom-boutique: ${PAYDUNYA_NOM_BOUTIQUE:Boutique}
   planification:
     expiration-commandes: PT1M
     purge-commandes-cron: "0 50 3 * * *"
   medias:
     cloudinary-url: ${CLOUDINARY_URL:}
-    # Dossier propre à l'environnement : dev/boutique ici, boutique en production
-    dossier-racine: dev/boutique
+    # Dossier propre à l'environnement : dev/electromenager ici, electromenager en production
+    dossier-racine: dev/electromenager
     delai: 30s
     images:
       taille-max: 5MB

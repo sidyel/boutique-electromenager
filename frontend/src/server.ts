@@ -10,7 +10,7 @@ import { join } from 'node:path';
 /**
  * Serveur de rendu (SSR).
  * Variables d'environnement :
- *  - PORT              : port d'écoute (4000 par défaut) ;
+ *  - PORT              : port d'écoute (4010 par défaut) ;
  *  - API_URL_SERVEUR   : URL du backend vue depuis ce serveur (lue par app.config.server.ts) ;
  *  - NG_ALLOWED_HOSTS  : noms d'hôte acceptés, séparés par des virgules (protection SSRF),
  *                        en plus de ceux d'angular.json — y mettre le domaine de production.
@@ -58,7 +58,7 @@ app.use((requete, reponse, suivant) => {
 });
 
 if (isMainModule(import.meta.url) || process.env['pm_id']) {
-  const port = process.env['PORT'] || 4000;
+  const port = process.env['PORT'] || 4010;
   app.listen(port, (erreur) => {
     if (erreur) {
       throw erreur;

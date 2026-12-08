@@ -5,7 +5,7 @@ import { chromium } from 'playwright-core';
 import { createHmac } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 
-const BASE = process.env.BASE ?? 'http://localhost';
+const BASE = process.env.BASE ?? 'http://localhost:8088';
 const SORTIE = process.env.SORTIE ?? './sorties';
 const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application/chrome.exe';
 const EMAIL = process.env.ADMIN_EMAIL ?? 'admin@exemple.sn';

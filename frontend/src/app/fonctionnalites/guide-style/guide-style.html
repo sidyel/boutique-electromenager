@@ -1,6 +1,6 @@
 <div class="conteneur guide">
   <header class="guide__entete">
-    <p class="guide__surtitre">Système de design · palette Graphite &amp; Orange signal</p>
+    <p class="guide__surtitre">Système de design · palette Graphite &amp; Bleu</p>
     <h1>Guide de style</h1>
     <p class="guide__chapeau">
       Jetons et composants de base de la boutique. Toute valeur visuelle passe par une variable CSS
@@ -65,6 +65,19 @@
         }
       </ul>
     }
+
+    <h3 class="guide__sous-titre">Contrastes calculés (texte : 4,5 au moins ; interface : 3)</h3>
+    <ul class="paires" role="list">
+      @for (paire of paires; track paire.usage) {
+        <li class="paire">
+          <span class="paire__essai" [style.color]="paire.texte" [style.background]="paire.fond" aria-hidden="true">Aa</span>
+          <span class="paire__usage">{{ paire.usage }}</span>
+          <span class="paire__valeur" [class.paire__valeur--refus]="!paire.conforme">
+            {{ paire.valeur }} (min. {{ paire.minimum }}) {{ paire.conforme ? 'conforme' : 'non conforme' }}
+          </span>
+        </li>
+      }
+    </ul>
   </section>
 
   <section class="guide__section" aria-labelledby="titre-typo">
@@ -169,7 +182,7 @@
     </div>
     <p class="guide__note">
       Une carte en promotion n'affiche que le badge « −x % » du prix : jamais « Promo » en plus.
-      « Stock faible » (ambre) et le bouton d'action (orange) ne se confondent pas :
+      « Stock faible » (ambre) et le bouton d'action (bleu) ne se confondent pas :
     </p>
     <div class="grappe">
       <bi-badge type="stock-faible">Plus que 2</bi-badge>

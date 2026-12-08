@@ -216,7 +216,7 @@ class VerificationFichiersTest {
     void leSvgDuLogoEstNettoye() {
         byte[] svg = """
                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10">
-                  <script>alert(1)</script><rect width="10" height="10" fill="#C2410C"/>
+                  <script>alert(1)</script><rect width="10" height="10" fill="#1E6FD9"/>
                 </svg>""".getBytes(StandardCharsets.UTF_8);
 
         FichierVerifie fichier = verification.verifierImage(svg, UsageImage.LOGO);
@@ -226,7 +226,7 @@ class VerificationFichiersTest {
     }
 
     static ProprietesMedias proprietes(DataSize tailleMax) {
-        return new ProprietesMedias("", "dev/boutique", Duration.ofSeconds(30),
+        return new ProprietesMedias("", "dev/electromenager", Duration.ofSeconds(30),
                 new ProprietesMedias.Images(tailleMax, 8_000,
                         Map.of(UsageImage.PRODUIT, 800, UsageImage.BANNIERE, 600, UsageImage.PARTAGE, 315,
                                 UsageImage.FAVICON, 512, UsageImage.LOGO, 16), 15),

@@ -21,7 +21,7 @@ management:
 boutique:
   url-site: ${URL_SITE}
   medias:
-    dossier-racine: boutique
+    dossier-racine: electromenager
   cors-origines: ${CORS_ORIGINES}
   email:
     expediteur: ${EMAIL_EXPEDITEUR}

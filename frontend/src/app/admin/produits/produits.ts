@@ -33,7 +33,7 @@ const TAILLE_PAGE = 25;
     .statut { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-sm); font-size: var(--taille-petite, 0.875rem); font-weight: 600; }
     .statut--PUBLIE { background: var(--couleur-succes-leger, #e7f5ec); color: var(--couleur-succes); }
     .statut--MASQUE, .statut--BROUILLON { background: var(--gris-100); color: var(--couleur-texte-secondaire); }
-    .statut--RETIRE { background: var(--couleur-accent-leger); color: var(--couleur-accent); }
+    .statut--RETIRE { background: var(--couleur-accent-leger); color: var(--couleur-accent-survol); }
     .prix-rapide { display: flex; gap: var(--espace-2); align-items: center; flex-wrap: wrap; }
     .prix-rapide input { width: 9rem; }
     .pagination { display: flex; gap: var(--espace-3); align-items: center; justify-content: center; margin-block: var(--espace-4); }

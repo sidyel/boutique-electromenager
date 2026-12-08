@@ -25,7 +25,7 @@ function nettoyer(): void {
   delete fenetre.gtag;
   delete fenetre.fbq;
   delete fenetre._fbq;
-  document.cookie = 'bi_consentement=; Max-Age=0; Path=/';
+  document.cookie = 'em_consentement=; Max-Age=0; Path=/';
   document.querySelectorAll('script[src*="googletagmanager"], script[src*="fbevents"]').forEach((s) => s.remove());
 }
 
@@ -62,7 +62,7 @@ function fbq(): unknown[][] {
 }
 
 function accorderPublicite(): void {
-  document.cookie = `bi_consentement=v1.a1.p1.${Math.floor(Date.now() / 1000)}; Path=/`;
+  document.cookie = `em_consentement=v1.a1.p1.${Math.floor(Date.now() / 1000)}; Path=/`;
 }
 
 const scriptPixel = (): Element | null => document.querySelector('script[src*="fbevents"]');

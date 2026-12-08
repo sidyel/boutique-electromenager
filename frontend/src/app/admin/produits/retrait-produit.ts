@@ -32,7 +32,7 @@ import { ApercuRetrait, ProduitDetail, Remplacant } from './modeles-produit';
     .choix__meta { color: var(--couleur-texte-secondaire); font-size: var(--taille-petite, 0.875rem); }
     .apercu { border-inline-start: 4px solid var(--couleur-info); padding: var(--espace-2) var(--espace-3); background: var(--couleur-fond); }
     .apercu--301 { border-color: var(--couleur-succes); }
-    .apercu--410 { border-color: var(--couleur-accent); }
+    .apercu--410 { border-color: var(--couleur-alerte); }
     .apercu__statut { font-family: var(--police-mono); font-weight: 700; }
     .adresse { font-family: var(--police-mono); overflow-wrap: anywhere; }
   `,

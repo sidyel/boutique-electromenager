@@ -34,7 +34,7 @@ const TAILLE = 30;
     .filtre[aria-pressed='true'] { background: var(--couleur-sombre); color: var(--couleur-surface); border-color: var(--couleur-sombre); }
     .liste { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--espace-2); }
     .ligne { display: grid; grid-template-columns: 1fr auto; gap: var(--espace-1) var(--espace-3); align-items: center; width: 100%; min-height: 2.75rem; padding: var(--espace-3); text-align: start; font: inherit; color: inherit; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-inline-start: 4px solid var(--couleur-succes); border-radius: var(--rayon-sm); cursor: pointer; }
-    .ligne--FAIBLE { border-inline-start-color: var(--couleur-accent); }
+    .ligne--FAIBLE { border-inline-start-color: var(--couleur-alerte); }
     .ligne--RUPTURE { border-inline-start-color: var(--couleur-promo); }
     .ligne__nom { font-weight: 600; overflow-wrap: anywhere; }
     .ligne__meta { grid-column: 1; color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); overflow-wrap: anywhere; }
