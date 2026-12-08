@@ -70,6 +70,21 @@ class LimitationDebitTest {
     }
 
     @Test
+    void chaqueCompteurExpireEtUnCompteurSansExpirationEnRecoitUne() throws Exception {
+        connexion("duree-" + UUID.randomUUID() + "@exemple.sn", null);
+        inscription("duree-" + UUID.randomUUID() + "@exemple.sn");
+        var cles = redis.keys(LimiteurDebit.PREFIXE + "*");
+        assertThat(cles).isNotEmpty()
+                .allSatisfy(cle -> assertThat(redis.getExpire(cle)).as(cle).isBetween(1L, 3600L));
+
+        // Une clé restée sans expiration (écriture manuelle, restauration) en retrouve une à la requête suivante
+        String orpheline = LimiteurDebit.PREFIXE + "essai-duree:41.82.9.9";
+        redis.opsForValue().set(orpheline, "1");
+        limiteur.compter("essai-duree", new Regle(5, Duration.ofMinutes(1)), "41.82.9.9");
+        assertThat(redis.getExpire(orpheline)).isBetween(1L, 60L);
+    }
+
+    @Test
     void connexionDixParHeureEtParEmailQuelleQueSoitLaCasse() throws Exception {
         String email = "cible-" + UUID.randomUUID() + "@exemple.sn";
         for (int i = 1; i <= 10; i++) {
