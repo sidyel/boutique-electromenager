@@ -1,5 +1,8 @@
 .retour {
   display: grid;
+  align-content: start;
+  // La commande arrive après le rendu : le pied de page reste hors de l'écran, il ne saute pas (CLS)
+  min-height: 100dvh;
   gap: var(--espace-4);
   max-width: 40rem;
   padding-block: var(--espace-6) var(--espace-12);
