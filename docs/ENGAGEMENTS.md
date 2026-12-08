@@ -28,11 +28,24 @@ dans ce dépôt.
   consulter la page de facturation du compte.
 - [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
 
-- [ ] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
-  liste des produits (4,46), « Aucune image envoyée » sur l'aperçu sombre des paramètres (illisible, 1,17). Les éléments
-  inactifs grisés (variante inexistante, étape à venir) sont volontaires.
+- [x] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
+  liste des produits (4,46 → 4,60), « Aucune image envoyée » sur l'aperçu sombre des paramètres (1,17 → texte gris clair).
+  Les éléments inactifs grisés (variante inexistante, étape à venir) sont volontaires. — **fait en E1**. Les deux défauts
+  existent aussi dans la boutique informatique (voir « À reporter »).
+- [ ] E1 — Des variables CSS utilisées ne sont définies nulle part : `--couleur-succes-leger`, `--couleur-succes-fonce`,
+  `--couleur-danger-leger`, `--couleur-danger-fonce`, `--rayon-sm`, `--rayon-md`, `--taille-md`, `--taille-petite`. Les
+  styles qui les citent ne s'appliquent pas (messages de l'admin sans fond de couleur, par exemple). Les définir ou les
+  remplacer, en relisant les écrans.
 - [ ] E0 — En mode `https` sur le poste, la redirection de HTTP vers HTTPS vise le port 443 et non 8448 (`$host` sans
   port) : sans effet en production ni en CI ; ouvrir directement `https://localhost:8448`.
+
+## À reporter dans la boutique informatique (constaté ici, rien n'a été modifié là-bas)
+
+- [ ] Contraste de la pastille « Publié » (4,46) et « Aucune image envoyée » illisible sur l'aperçu sombre. — *E0, E1*
+- [ ] Les caractéristiques propres à une variante ne sont modifiables ni dans l'admin ni par l'import CSV (seul l'import
+  de démonstration les écrit), alors que les filtres et les cartes les utilisent. — *constat E1, point 1*
+- [ ] Caractéristiques de type liste : l'unité n'est pas ajoutée dans les filtres et les valeurs sont triées comme du
+  texte (« 10 » avant « 2 »). — *constat E1, point 2*
 
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 

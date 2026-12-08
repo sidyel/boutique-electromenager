@@ -31,7 +31,7 @@ const TAILLE_PAGE = 25;
     .fiche__meta { color: var(--couleur-texte-secondaire); font-size: var(--taille-petite, 0.875rem); overflow-wrap: anywhere; }
     .fiche__actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: var(--espace-2); align-items: center; }
     .statut { display: inline-block; padding: 0 var(--espace-2); border-radius: var(--rayon-sm); font-size: var(--taille-petite, 0.875rem); font-weight: 600; }
-    .statut--PUBLIE { background: var(--couleur-succes-leger, #e7f5ec); color: var(--couleur-succes); }
+    .statut--PUBLIE { background: var(--couleur-succes-fond); color: var(--couleur-succes); }
     .statut--MASQUE, .statut--BROUILLON { background: var(--gris-100); color: var(--couleur-texte-secondaire); }
     .statut--RETIRE { background: var(--couleur-accent-leger); color: var(--couleur-accent-survol); }
     .prix-rapide { display: flex; gap: var(--espace-2); align-items: center; flex-wrap: wrap; }
