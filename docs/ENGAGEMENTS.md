@@ -497,6 +497,18 @@ réelles le justifient.
   supervision sur `ALERTE_ADMIN`. — *corrections de la 4b*
 - [ ] Si le backend tourne en plusieurs instances : `ExpirationCommandes` est idempotente (verrous), mais une
   tâche qui ne doit tourner qu'une fois demandera ShedLock. — *ADR 0008 « Limites »*
+
+## Boutique en pause et seconde boutique (2026-12-08)
+
+- [x] Lighthouse hebdomadaire désactivé (rien n'est supprimé : push sur le frontend et lancement à la main restent).
+- [ ] À la reprise : réactiver avec la variable du dépôt `LIGHTHOUSE_HEBDOMADAIRE` = `oui`.
+- [ ] **Le quota de minutes GitHub Actions est partagé** par tous les dépôts privés du compte (dont
+  `boutique-electromenager`) ; `consommation.yml` et son alerte à 70 % **ne voient qu'un seul dépôt** : additionner les
+  deux, ou consulter la page de facturation du compte.
+- [ ] Retirer le **mot de passe du client de démo écrit en dur** dans `infra/scripts/captures/mesure-cls.mjs` et
+  `parcours-suppression.mjs` : le lire depuis le `.env` (`DEMO_CLIENT_MOT_DE_PASSE`), puis le changer dans le `.env` (il
+  reste lisible dans l'historique Git).
+
 ## Sans phase fixée
 
 - [ ] « Retrouver ma commande » en libre-service pour un invité qui a perdu son lien (numéro de commande +

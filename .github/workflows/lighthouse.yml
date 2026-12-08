@@ -11,6 +11,8 @@ name: Lighthouse
 # dépôt privé, suivi par consommation.yml). Après une modification du backend ou de l'infra qui peut peser sur les
 # performances, le lancer à la main. Le passage hebdomadaire ne mesure que les 7 pages publiques (environ 16 minutes
 # au lieu de 24, soit à peu près 70 minutes par mois) ; mêmes réglages, donc comparable aux autres passages.
+# EN PAUSE (boutique en sommeil, quota de minutes partagé avec les autres dépôts du compte) : le passage hebdomadaire
+# est ignoré, sans minute consommée. Réactivation : variable du dépôt LIGHTHOUSE_HEBDOMADAIRE = oui.
 on:
   workflow_dispatch:
   schedule:
@@ -34,6 +36,7 @@ env:
 jobs:
   lighthouse:
     name: Lighthouse mobile (médiane de 7 passages)
+    if: github.event_name != 'schedule' || vars.LIGHTHOUSE_HEBDOMADAIRE == 'oui'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
