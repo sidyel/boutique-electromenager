@@ -128,6 +128,12 @@ jobs:
             --page-connectee-panier commande-connecte=/commande
             --page-equipe admin-tableau=/admin
             --page-equipe admin-compte=/admin/mon-compte
+            # Pages de commande (sans trafic publicitaire) : vraie commande de démonstration, paiement fictif en base
+            # Produit peu cher et bien approvisionné : le paiement à la livraison est plafonné
+            --variante-commande ugreen-hub-usb-c-7-en-1
+            --page-commande suivi
+            --page-commande retour
+            --psql "docker compose -f infra/docker-compose.yml exec -T postgres sh -c 'exec psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" \"\$@\"' psql"
           )
           if [ "${DECLENCHEUR}" = "schedule" ]; then PAGES_PRIVEES=(); fi
           python3 infra/scripts/lighthouse_mediane.py \

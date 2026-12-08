@@ -37,6 +37,9 @@ import time
 import ssl
 import json
 import os
+import re
+import secrets
+import uuid
 import shlex
 import shutil
 import statistics
@@ -136,6 +139,49 @@ def creer_panier_demo(base: str, produit: str, certificat_autosigne: bool) -> di
     if not jeton.startswith("panier_invite="):
         raise SystemExit(f"Panier de démonstration non créé (en-tête Set-Cookie : « {cookie[:40]} »)")
     return {"Cookie": jeton}
+
+
+def creer_commande_demo(base: str, produit: str, certificat_autosigne: bool, psql: str) -> dict:
+    """Commande invitée à la livraison, pour mesurer le suivi et la page de retour du paiement avec de vraies données.
+
+    La page de retour exige un jeton que seul un paiement en ligne crée, et la CI n'a pas de prestataire : un paiement
+    fictif est inscrit dans la base jetable avec `psql`. Renvoie {"suivi": chemin, "retour": chemin}."""
+    contexte = ssl._create_unverified_context() if certificat_autosigne else None
+    racine = base.rstrip("/")
+
+    def appeler(chemin: str, corps: dict | None = None, entetes: dict | None = None):
+        requete = urllib.request.Request(
+            f"{racine}{chemin}",
+            data=None if corps is None else json.dumps(corps).encode(),
+            headers={"Content-Type": "application/json", "Origin": racine, **(entetes or {})},
+        )
+        with urllib.request.urlopen(requete, timeout=60, context=contexte) as reponse:
+            return json.load(reponse)
+
+    cookie = creer_panier_demo(base, produit, certificat_autosigne)
+    panier = appeler("/api/panier", entetes=cookie)
+    zone = appeler("/api/livraison/zones")[0]
+    commande = appeler("/api/commandes", {
+        "nomComplet": "Awa Diop", "telephone": "771234567", "modeLivraison": "DOMICILE", "zoneId": zone["id"],
+        "ville": "Dakar", "quartier": "Plateau", "adresse": "Rue 10", "modePaiement": "A_LA_LIVRAISON",
+        "totalAttendu": panier["sousTotal"] - (panier.get("remise") or 0) + zone["tarif"],
+    }, {**cookie, "Idempotency-Key": str(uuid.uuid4())})
+    numero = commande["numero"]
+    if not re.fullmatch(r"[A-Z0-9-]+", numero):
+        raise SystemExit(f"Numéro de commande inattendu : « {numero} »")
+
+    jeton_retour = secrets.token_urlsafe(32)
+    empreinte = hashlib.sha256(jeton_retour.encode()).hexdigest()
+    requete_sql = ("INSERT INTO paiement (commande_id, fournisseur, montant, statut, empreinte_jeton_retour) "
+                   f"SELECT id, 'PAYDUNYA', total, 'REUSSI', '{empreinte}' FROM commande WHERE numero = '{numero}';")
+    subprocess.run(shlex.split(psql) + ["-v", "ON_ERROR_STOP=1", "-c", requete_sql], check=True)
+
+    # Une page d'erreur se mesure très bien : les deux jetons doivent répondre avant toute mesure
+    suivi = appeler(f"/api/commandes/suivi/{commande['jetonSuivi']}")
+    retour = appeler(f"/api/commandes/retour/{jeton_retour}")
+    if suivi.get("numero") != numero or retour.get("statut") != "PAYE":
+        raise SystemExit(f"Commande de démonstration illisible (retour : {retour.get('statut')})")
+    return {"suivi": f"/suivi/{commande['jetonSuivi']}", "retour": f"/commande/retour/{jeton_retour}"}
 
 
 def ouvrir_session(base: str, email: str, mot_de_passe: str, certificat_autosigne: bool) -> str:
@@ -290,6 +336,11 @@ def main() -> int:
                            help="nom=/chemin mesuré connecté avec le compte administrateur de démonstration (deux temps) ; "
                                 "variables LIGHTHOUSE_ADMIN_EMAIL, LIGHTHOUSE_ADMIN_MOT_DE_PASSE, DEMO_ADMIN_TOTP_SECRET")
     analyseur.add_argument("--compte-email", default="client@exemple.sn", help="e-mail du compte de test")
+    analyseur.add_argument("--page-commande", action="append", default=[], choices=["suivi", "retour"],
+                           help="page de suivi ou de retour de paiement, sur une commande de démonstration (répétable)")
+    analyseur.add_argument("--variante-commande",
+                           help="slug du produit commandé pour --page-commande (sous le plafond du paiement à la livraison)")
+    analyseur.add_argument("--psql", help="commande psql de la base jetable, exigée par --page-commande")
     analyseur.add_argument("--variante-demo", help="slug du produit mis dans le panier de démonstration")
     analyseur.add_argument("--passages", type=int, default=7)
     analyseur.add_argument("--sortie", default="rapports-lighthouse")
@@ -318,6 +369,13 @@ def main() -> int:
             if not nom or not chemin.startswith("/"):
                 analyseur.error(f"page invalide : « {definition} » (attendu : nom=/chemin)")
             pages.append(mesurer_page(args.base, nom, chemin, args.passages, sortie, args.certificat_autosigne, entetes))
+
+    if args.page_commande:
+        if not (args.variante_commande and args.psql):
+            analyseur.error("--page-commande exige --variante-commande et --psql")
+        chemins = creer_commande_demo(args.base, args.variante_commande, args.certificat_autosigne, args.psql)
+        for nom in args.page_commande:
+            pages.append(mesurer_page(args.base, nom, chemins[nom], args.passages, sortie, args.certificat_autosigne))
 
     if args.page_connectee or args.page_connectee_panier:
         mot_de_passe = os.environ.get("LIGHTHOUSE_COMPTE_MOT_DE_PASSE", "")
