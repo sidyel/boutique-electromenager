@@ -83,6 +83,9 @@ jobs:
       # Une image publiée n'est jamais remplacée : le même commit désigne toujours le même contenu
       - name: Construction
         if: steps.existantes.outputs.oui != 'true'
+        env:
+          # Une version = un seul manifeste : pas d'attestation qui créerait des versions sans étiquette
+          BUILDX_NO_DEFAULT_ATTESTATIONS: '1'
         run: |
           docker build --label "org.opencontainers.image.source=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label "org.opencontainers.image.revision=$GITHUB_SHA" -t "$REGISTRE/backend:$GITHUB_SHA" backend
@@ -110,12 +113,15 @@ jobs:
       packages: read
     env:
       HOTE: ${{ secrets.DEPLOIEMENT_HOTE }}
+    outputs:
+      deploye: ${{ steps.deployer.outputs.deploye }}
     steps:
       - name: Serveur non configuré
         if: env.HOTE == ''
         run: echo "::notice::Images prêtes. Secrets DEPLOIEMENT_* absents - rien n'est déployé."
 
       - name: Déploiement
+        id: deployer
         if: env.HOTE != ''
         env:
           CLE: ${{ secrets.DEPLOIEMENT_CLE }}
@@ -129,3 +135,50 @@ jobs:
           printf '%s\n' "$JETON" | ssh -i ~/.ssh/deploiement -o StrictHostKeyChecking=yes -o IdentitiesOnly=yes \
             "deploiement@$HOTE" "deployer $ENVIRONNEMENT $GITHUB_SHA"
           rm -f ~/.ssh/deploiement
+          echo "deploye=oui" >> "$GITHUB_OUTPUT"
+
+  # Repère pour la purge : quelle version tourne où. Étiquettes mobiles, posées après un déploiement réussi seulement ;
+  # le même manifeste est republié (aucune nouvelle version). Job séparé : le serveur ne reçoit qu'un jeton de lecture.
+  marquage:
+    name: Repérer la version déployée
+    needs: [verification, deploiement]
+    if: needs.deploiement.outputs.deploye == 'oui'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Étiquette « en-… »
+        env:
+          ETIQUETTE: en-${{ needs.verification.outputs.environnement }}
+        run: |
+          echo '${{ github.token }}' | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          for image in backend frontend; do
+            docker pull -q "$REGISTRE/$image:$GITHUB_SHA"
+            docker tag "$REGISTRE/$image:$GITHUB_SHA" "$REGISTRE/$image:$ETIQUETTE"
+            docker push -q "$REGISTRE/$image:$ETIQUETTE"
+          done
+
+  purge:
+    name: Anciennes versions des images
+    needs: [images, deploiement, marquage]
+    # Après toute publication réussie, même si le déploiement a échoué ou n'a pas eu lieu
+    if: always() && needs.images.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0 # les étiquettes Git « prod-… »
+
+      - name: Contrôle des règles de conservation
+        run: python3 infra/scripts/test_purger_images.py
+
+      - name: Suppression des anciennes versions et place occupée
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          GARDER: ${{ vars.IMAGES_A_GARDER || '5' }}
+        run: python3 infra/scripts/purger_images.py
