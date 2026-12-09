@@ -26,7 +26,7 @@ const PAGE: PageContenu = {
 
 const ARTICLE: ArticlePublic = {
   slug: 'choisir-un-pc', titre: 'Choisir un PC', extrait: 'Le guide complet', contenu: '<p>Bonjour</p>', imageCouverture: null, nomAuteur: 'La rédaction',
-  categorie: { slug: 'pc-portables', nom: 'PC portables' }, produits: [{ slug: 'tuf-gaming', nom: 'TUF Gaming' }],
+  categorie: { slug: 'splits-muraux', nom: 'Splits muraux' }, produits: [{ slug: 'kgn-inverter', nom: 'KGN Inverter' }],
   datePublication: '2026-11-20T08:00:00Z', dateModification: '2026-11-25T08:00:00Z', metaTitre: null, metaDescription: null,
 };
 
@@ -100,8 +100,8 @@ describe('PageArticle', () => {
     const { el } = await ouvrir('/blog/choisir-un-pc', (url) => (url === '/api/articles/choisir-un-pc' ? { corps: ARTICLE } : undefined));
     expect(el.querySelector('h1')?.textContent).toBe('Choisir un PC');
     expect(el.querySelector('.extrait')?.textContent).toBe('Le guide complet');
-    expect(el.querySelector('.liens')?.textContent).toContain('Tous nos PC portables');
-    expect(el.querySelector('.liens a[href="/produit/tuf-gaming"]')?.textContent).toContain('TUF Gaming');
+    expect(el.querySelector('.liens')?.textContent).toContain('Tous nos Splits muraux');
+    expect(el.querySelector('.liens a[href="/produit/kgn-inverter"]')?.textContent).toContain('KGN Inverter');
     expect(document.head.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('article');
   });
 

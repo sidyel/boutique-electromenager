@@ -29,7 +29,7 @@ function bouton(el: HTMLElement, texte: string): HTMLButtonElement {
   return [...el.querySelectorAll('button')].find((b) => b.textContent?.trim().startsWith(texte)) as HTMLButtonElement;
 }
 
-const CATEGORIES = [{ id: 7, nom: 'PC portables', slug: 'pc-portables', enfants: [] }];
+const CATEGORIES = [{ id: 7, nom: 'Splits muraux', slug: 'splits-muraux', enfants: [] }];
 
 // ------------------------------------------------------------------------------------------------ codes promo
 
@@ -110,7 +110,7 @@ function ligneBanniere(surcharge: Partial<LigneBanniere> = {}): LigneBanniere {
 function detailBanniere(surcharge: Partial<DetailBanniere> = {}): DetailBanniere {
   return {
     ...ligneBanniere(), version: 2, imageOrdinateurIdPublic: 'o-1', imageMobileIdPublic: 'm-1', texteAlternatif: 'Soldes de rentrée',
-    sousTitre: null, texteBouton: null, lien: '/categorie/pc-portables', ...surcharge,
+    sousTitre: null, texteBouton: null, lien: '/categorie/splits-muraux', ...surcharge,
   };
 }
 
@@ -165,7 +165,7 @@ describe('BannieresAdmin', () => {
     await repos(fixture, http, repondeur, vus);
     const puts = vus.filter((r) => r.request.method === 'PUT');
     expect(puts[1].request.url).toBe('/api/admin/bannieres/5?confirmer=true');
-    expect(puts[1].request.body).toMatchObject({ version: 2, lien: '/categorie/pc-portables' });
+    expect(puts[1].request.body).toMatchObject({ version: 2, lien: '/categorie/splits-muraux' });
     expect(el.querySelector('.avert')).toBeNull();
   });
 });

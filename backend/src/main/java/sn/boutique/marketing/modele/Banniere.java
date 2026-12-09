@@ -62,7 +62,7 @@ public class Banniere extends EntiteAuditee {
     @Column(length = 40)
     private String texteBouton;
 
-    /** Chemin interne (« /categorie/pc-portables ») ou URL complète. */
+    /** Chemin interne (« /categorie/climatiseurs ») ou URL complète. */
     @Column(length = 500)
     private String lien;
 

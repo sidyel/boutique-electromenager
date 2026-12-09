@@ -67,7 +67,7 @@ class VarianteProduitVersionTest {
         try {
             em.getTransaction().begin();
             Produit produit = FabriqueCatalogue.produit(em);
-            VarianteProduit variante = produit.ajouterVariante(unique("VERSION"), "16 Go", 450_000, 5);
+            VarianteProduit variante = produit.ajouterVariante(unique("VERSION"), "16 L", 450_000, 5);
             em.persist(produit);
             em.getTransaction().commit();
             return variante.getId();

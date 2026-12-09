@@ -61,8 +61,8 @@ class AdminMediaTest extends CatalogueTestBase {
     @BeforeEach
     void preparer() {
         stockage.reinitialiser();
-        categorie = categorie("PC portables médias", null, 0, true);
-        marque = marque("Asus");
+        categorie = categorie("Splits muraux médias", null, 0, true);
+        marque = marque("Haier");
     }
 
     // --- Images de démonstration (servies par le site, sans idPublic) -----------------------------------
@@ -105,9 +105,9 @@ class AdminMediaTest extends CatalogueTestBase {
     @Test
     void lEnvoiStockeLesImagesSousUnIdPublicIssuDuSlugEtUneUrlTransformee() throws Exception {
         Produit produit = produitDemo(0);
-        Long id16 = variante(produit, "16 Go").getId();
+        Long id16 = variante(produit, "16 L").getId();
 
-        JsonNode reponse = corps(envoyer(envoi(produit, "Vivobook 15, vue de face", "Vivobook 15, clavier")
+        JsonNode reponse = corps(envoyer(envoi(produit, "Frostline 15, vue de face", "Frostline 15, clavier")
                 .file(fichier("IMG_20240101_photo-awa-diop.png")).file(fichier("DSC0001.png"))
                 .param("varianteId", id16.toString()), "GESTIONNAIRE_STOCK")
                 .andExpect(status().isCreated()));
@@ -115,14 +115,14 @@ class AdminMediaTest extends CatalogueTestBase {
         JsonNode medias = reponse.get("medias");
         assertThat(medias).hasSize(2);
         assertThat(medias.get(0).get("texteAlternatif").asString()).as("pas de découpage sur la virgule")
-                .isEqualTo("Vivobook 15, vue de face");
+                .isEqualTo("Frostline 15, vue de face");
         assertThat(medias.get(0).get("principal").asBoolean()).as("première image d'un produit sans image").isTrue();
         assertThat(medias.get(1).get("principal").asBoolean()).isFalse();
         assertThat(medias.get(1).get("varianteId").asLong()).isEqualTo(id16);
-        assertThat(medias.get(1).get("texteAlternatifSuggere").asString()).isEqualTo(produit.getNom() + " – 16 Go");
+        assertThat(medias.get(1).get("texteAlternatifSuggere").asString()).isEqualTo(produit.getNom() + " – 16 L");
         assertThat(reponse.get("texteAlternatifSuggere").asString()).isEqualTo(produit.getNom());
         assertThat(reponse.get("suggestionsParVariante")).extracting(s -> s.get("texteAlternatifSuggere").asString())
-                .contains(produit.getNom() + " – 8 Go", produit.getNom() + " – 16 Go");
+                .contains(produit.getNom() + " – 8 L", produit.getNom() + " – 16 L");
         assertThat(reponse.get("maxImages").asInt()).isEqualTo(15);
 
         List<String> idsPublics = jdbc.sql("select id_public from media_produit where produit_id = ? order by position")
@@ -141,7 +141,7 @@ class AdminMediaTest extends CatalogueTestBase {
     void unFichierRefuseEmpecheToutEnvoi() throws Exception {
         Produit produit = produitDemo(1);
 
-        envoyer(envoi(produit, "Vivobook 15 de face", "Vivobook 15 de dos").file(fichier("a.png"))
+        envoyer(envoi(produit, "Frostline 15 de face", "Frostline 15 de dos").file(fichier("a.png"))
                 .file(new MockMultipartFile("fichiers", "b.png", "image/png", ImagesDeTest.image("png", 1200, 700))),
                 "ADMIN")
                 .andExpect(status().isUnprocessableContent())
@@ -158,7 +158,7 @@ class AdminMediaTest extends CatalogueTestBase {
         // 1er envoi réussi, 2e en échec
         stockage.provoquerEchecsApres(1, 1);
 
-        envoyer(envoi(produit, "Vivobook 15 de face", "Vivobook 15 de dos").file(fichier("a.png")).file(fichier("b.png")),
+        envoyer(envoi(produit, "Frostline 15 de face", "Frostline 15 de dos").file(fichier("a.png")).file(fichier("b.png")),
                 "ADMIN")
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.code").value("STOCKAGE_INDISPONIBLE"));
@@ -172,15 +172,15 @@ class AdminMediaTest extends CatalogueTestBase {
     void auDelaDe15ImagesLEnvoiEstRefuseEn422SansRienEnvoyer() throws Exception {
         Produit produit = produitDemo(14);
 
-        envoyer(envoi(produit, "Vivobook 15 de face", "Vivobook 15 de dos").file(fichier("a.png")).file(fichier("b.png")),
+        envoyer(envoi(produit, "Frostline 15 de face", "Frostline 15 de dos").file(fichier("a.png")).file(fichier("b.png")),
                 "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("TROP_D_IMAGES"));
         assertThat(stockage.suppressions()).isEmpty();
         assertThat(nombreMedias(produit)).isEqualTo(14);
 
-        envoyer(envoi(produit, "Vivobook 15 de face").file(fichier("a.png")), "ADMIN").andExpect(status().isCreated());
-        envoyer(envoi(produit, "Vivobook 15 de dos").file(fichier("b.png")), "ADMIN")
+        envoyer(envoi(produit, "Frostline 15 de face").file(fichier("a.png")), "ADMIN").andExpect(status().isCreated());
+        envoyer(envoi(produit, "Frostline 15 de dos").file(fichier("b.png")), "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("TROP_D_IMAGES"));
         assertThat(nombreMedias(produit)).isEqualTo(15);
@@ -203,11 +203,11 @@ class AdminMediaTest extends CatalogueTestBase {
     void ilFautUnTexteAlternatifParFichier() throws Exception {
         Produit produit = produitDemo(1);
 
-        envoyer(envoi(produit, "Vivobook 15 de face").file(fichier("a.png")).file(fichier("b.png")), "ADMIN")
+        envoyer(envoi(produit, "Frostline 15 de face").file(fichier("a.png")).file(fichier("b.png")), "ADMIN")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.parametre").value("textesAlternatifs"));
         envoyer(envoi(produit).file(fichier("a.png")), "ADMIN").andExpect(status().isBadRequest());
-        envoyer(envoi(produit, "Vivobook 15 de face"), "ADMIN")
+        envoyer(envoi(produit, "Frostline 15 de face"), "ADMIN")
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.parametre").value("fichiers"));
     }
@@ -217,8 +217,8 @@ class AdminMediaTest extends CatalogueTestBase {
         Produit produit = produitDemo(1);
         Produit autre = produitDemo(1);
 
-        envoyer(envoi(produit, "Vivobook 15 de face").file(fichier("a.png"))
-                .param("varianteId", variante(autre, "8 Go").getId().toString()), "ADMIN")
+        envoyer(envoi(produit, "Frostline 15 de face").file(fichier("a.png"))
+                .param("varianteId", variante(autre, "8 L").getId().toString()), "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VARIANTE_AUTRE_PRODUIT"));
     }
@@ -244,9 +244,9 @@ class AdminMediaTest extends CatalogueTestBase {
 
     @Test
     void uneVideoNePeutPasEtreLImagePrincipale() throws Exception {
-        Produit produit = produit("Vivobook vidéo " + unique("p"), marque, categorie, p -> {
-            p.ajouterVariante(unique("SKU"), "8 Go", 389_000, 3);
-            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/pc.svg", "Vivobook de face");
+        Produit produit = produit("Frostline vidéo " + unique("p"), marque, categorie, p -> {
+            p.ajouterVariante(unique("SKU"), "8 L", 389_000, 3);
+            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/pc.svg", "Frostline de face");
             p.ajouterMedia(TypeMedia.VIDEO_YOUTUBE, "https://www.youtube.com/watch?v=dQw4w9WgXcQ", "Présentation vidéo");
         });
 
@@ -259,20 +259,20 @@ class AdminMediaTest extends CatalogueTestBase {
     void laModificationChangeLeTexteEtLaVariante() throws Exception {
         Produit produit = produitDemo(1);
         Long mediaId = idsMedias(produit).getFirst();
-        Long id8 = variante(produit, "8 Go").getId();
+        Long id8 = variante(produit, "8 L").getId();
 
         envoyer(patch(medias(produit) + "/" + mediaId).contentType(MediaType.APPLICATION_JSON)
-                .content("{\"texteAlternatif\": \"  Vivobook 15, vue de trois quarts  \", \"varianteId\": " + id8 + "}"), "ADMIN")
+                .content("{\"texteAlternatif\": \"  Frostline 15, vue de trois quarts  \", \"varianteId\": " + id8 + "}"), "ADMIN")
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.medias[0].texteAlternatif").value("Vivobook 15, vue de trois quarts"))
+                .andExpect(jsonPath("$.medias[0].texteAlternatif").value("Frostline 15, vue de trois quarts"))
                 .andExpect(jsonPath("$.medias[0].varianteId").value(id8.intValue()))
-                .andExpect(jsonPath("$.medias[0].libelleVariante").value("8 Go"));
+                .andExpect(jsonPath("$.medias[0].libelleVariante").value("8 L"));
 
         envoyer(patch(medias(produit) + "/" + mediaId).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"varianteId\": null}"), "ADMIN")
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.medias[0].varianteId").doesNotExist())
-                .andExpect(jsonPath("$.medias[0].texteAlternatif").value("Vivobook 15, vue de trois quarts"));
+                .andExpect(jsonPath("$.medias[0].texteAlternatif").value("Frostline 15, vue de trois quarts"));
     }
 
     @ParameterizedTest
@@ -318,7 +318,7 @@ class AdminMediaTest extends CatalogueTestBase {
     @Test
     void laSuppressionRetireLeFichierDuStockageApresLaValidation() throws Exception {
         Produit produit = produitDemo(1);
-        JsonNode envoye = corps(envoyer(envoi(produit, "Vivobook 15 de dos").file(fichier("a.png")), "ADMIN"));
+        JsonNode envoye = corps(envoyer(envoi(produit, "Frostline 15 de dos").file(fichier("a.png")), "ADMIN"));
         Long mediaId = envoye.get("medias").get(1).get("id").asLong();
         String idPublic = idPublic(mediaId);
 
@@ -332,7 +332,7 @@ class AdminMediaTest extends CatalogueTestBase {
     @Test
     void apresTroisEchecsLeFichierEstEnregistreCommeOrphelin() throws Exception {
         Produit produit = produitDemo(1);
-        JsonNode envoye = corps(envoyer(envoi(produit, "Vivobook 15 de dos").file(fichier("a.png")), "ADMIN"));
+        JsonNode envoye = corps(envoyer(envoi(produit, "Frostline 15 de dos").file(fichier("a.png")), "ADMIN"));
         Long mediaId = envoye.get("medias").get(1).get("id").asLong();
         String idPublic = idPublic(mediaId);
         stockage.provoquerEchecs(3);
@@ -352,7 +352,7 @@ class AdminMediaTest extends CatalogueTestBase {
     @Test
     void sansEchecDefinitifAucunOrphelinNEstEnregistre() throws Exception {
         Produit produit = produitDemo(1);
-        JsonNode envoye = corps(envoyer(envoi(produit, "Vivobook 15 de dos").file(fichier("a.png")), "ADMIN"));
+        JsonNode envoye = corps(envoyer(envoi(produit, "Frostline 15 de dos").file(fichier("a.png")), "ADMIN"));
         Long mediaId = envoye.get("medias").get(1).get("id").asLong();
         String idPublic = idPublic(mediaId);
         stockage.provoquerEchecs(2);
@@ -376,11 +376,11 @@ class AdminMediaTest extends CatalogueTestBase {
 
     @Test
     void supprimerUneVarianteConserveSesMediasSurLeProduit() {
-        Produit produit = produit("Vivobook couleurs " + unique("p"), marque, categorie, p -> {
+        Produit produit = produit("Frostline couleurs " + unique("p"), marque, categorie, p -> {
             p.ajouterVariante(unique("SKU"), "Gris", 389_000, 3);
             p.ajouterVariante(unique("SKU"), "Bleu", 399_000, 3);
-            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/gris.svg", "Vivobook gris de face");
-            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/bleu.svg", "Vivobook bleu de face");
+            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/gris.svg", "Frostline gris de face");
+            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/bleu.svg", "Frostline bleu de face");
         });
         Long idBleu = variante(produit, "Bleu").getId();
         Long mediaBleu = idsMedias(produit).get(1);
@@ -418,13 +418,13 @@ class AdminMediaTest extends CatalogueTestBase {
 
     // ------------------------------------------------------------------------------------------------
 
-    /** Produit actif à deux variantes (8 Go, 16 Go) et {@code images} images de démonstration (sans idPublic). */
+    /** Produit actif à deux variantes (8 L, 16 L) et {@code images} images de démonstration (sans idPublic). */
     private Produit produitDemo(int images) {
-        return produit("Vivobook 15 " + unique("m"), marque, categorie, p -> {
-            p.ajouterVariante(unique("SKU-8"), "8 Go", 389_000, 3);
-            p.ajouterVariante(unique("SKU-16"), "16 Go", 449_000, 2);
+        return produit("Frostline 15 " + unique("m"), marque, categorie, p -> {
+            p.ajouterVariante(unique("SKU-8"), "8 L", 389_000, 3);
+            p.ajouterVariante(unique("SKU-16"), "16 L", 449_000, 2);
             for (int i = 0; i < images; i++) {
-                p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/pc-" + i + ".svg", "Vivobook 15, vue " + (i + 1));
+                p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/pc-" + i + ".svg", "Frostline 15, vue " + (i + 1));
             }
         });
     }

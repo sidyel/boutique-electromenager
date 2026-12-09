@@ -164,7 +164,7 @@ class NumerotationEtImmuabiliteTest {
         long ligneId = jdbc.sql("""
                 insert into ligne_facture (facture_id, rang, type, designation, quantite, prix_unitaire_ttc,
                     total_brut_ttc, remise_ttc, total_ttc, total_ht, montant_tva)
-                values (:f, 1, 'ARTICLE', 'Souris', 1, 1000, 1000, 0, 1000, 1000, 0) returning id
+                values (:f, 1, 'ARTICLE', 'Fer', 1, 1000, 1000, 0, 1000, 1000, 0) returning id
                 """).param("f", factureId).query(Long.class).single();
         assertThatThrownBy(() -> jdbc.sql("update ligne_facture set quantite = 2 where id = :id")
                 .param("id", ligneId).update()).hasMessageContaining("immuable");

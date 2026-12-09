@@ -94,7 +94,7 @@ class MarketingContenuDepotTest {
     @Test
     void uneBanniereDEnTeteDoitViserUneCategorie() {
         Banniere sansCategorie = new Banniere(EmplacementBanniere.ENTETE_CATEGORIE,
-                "https://exemple/o.webp", "https://exemple/m.webp", "Portables gaming");
+                "https://exemple/o.webp", "https://exemple/m.webp", "Splits inverter");
         em.persist(FabriqueCatalogue.categorie(em));
 
         assertThatThrownBy(() -> {
@@ -171,7 +171,7 @@ class MarketingContenuDepotTest {
     void unArticlePublieGardeSaDateDePremierePublication() {
         Produit produit = FabriqueCatalogue.produit(em);
         em.persist(produit);
-        Article article = new Article("Quel PC portable pour un étudiant à Dakar ?", unique("pc-etudiant"), "La rédaction");
+        Article article = new Article("Quel Split mural pour un étudiant à Dakar ?", unique("pc-etudiant"), "La rédaction");
         article.getProduitsLies().add(produit);
         Instant premiere = Instant.now().minus(30, ChronoUnit.DAYS).truncatedTo(ChronoUnit.MICROS);
         article.publier(premiere);

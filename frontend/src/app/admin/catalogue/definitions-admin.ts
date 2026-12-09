@@ -129,7 +129,7 @@ const URL = '/api/admin/definitions-caracteristiques';
               }
               <div class="rangee">
                 <label class="adm-etiquette">Groupe du tableau
-                  <input class="adm-saisie" name="groupe" required maxlength="60" autocomplete="off" placeholder="Processeur" [(ngModel)]="f.groupe" />
+                  <input class="adm-saisie" name="groupe" required maxlength="60" autocomplete="off" placeholder="Puissance" [(ngModel)]="f.groupe" />
                 </label>
                 <label class="adm-etiquette">Unité
                   <input class="adm-saisie" name="unite" maxlength="20" autocomplete="off" placeholder="Go, GHz, pouces…" [(ngModel)]="f.unite" />
@@ -145,7 +145,7 @@ const URL = '/api/admin/definitions-caracteristiques';
                   </select>
                 </label>
                 <label class="adm-etiquette">Libellé court sur la carte (20 max.)
-                  <input class="adm-saisie" name="libelleCourt" maxlength="20" autocomplete="off" placeholder="RAM" [(ngModel)]="f.libelleCourt" />
+                  <input class="adm-saisie" name="libelleCourt" maxlength="20" autocomplete="off" placeholder="Volume" [(ngModel)]="f.libelleCourt" />
                 </label>
               </div>
 

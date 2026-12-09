@@ -52,7 +52,7 @@ class ApresVenteDepotTest {
 
     private VarianteProduit variante() {
         Produit produit = FabriqueCatalogue.produit(em);
-        VarianteProduit variante = produit.ajouterVariante(unique("SKU"), "16 Go", 450_000, 5);
+        VarianteProduit variante = produit.ajouterVariante(unique("SKU"), "16 L", 450_000, 5);
         em.persist(produit);
         return variante;
     }

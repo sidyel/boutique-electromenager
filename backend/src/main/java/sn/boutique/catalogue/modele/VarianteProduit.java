@@ -38,7 +38,7 @@ public class VarianteProduit extends EntiteAuditee {
     @Column(nullable = false, length = 150)
     private String libelle;
 
-    /** Attributs de déclinaison : {"couleur": "Gris", "ram": "16 Go"}. */
+    /** Attributs de déclinaison : {"couleur": "Gris", "puissance": "1,5 CV"}. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false)
     private Map<String, String> attributs = new LinkedHashMap<>();

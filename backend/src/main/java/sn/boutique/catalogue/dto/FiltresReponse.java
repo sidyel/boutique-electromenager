@@ -8,7 +8,7 @@ import sn.boutique.catalogue.modele.TypeCaracteristique;
  * Filtres disponibles d'une catégorie, avec le nombre de produits pour chaque valeur (facettes).
  * <p>
  * Le nombre affiché pour une valeur tient compte de <strong>tous les autres filtres</strong> actifs, mais pas
- * de ceux de sa propre famille : cocher « Asus » laisse voir combien de produits « Lenovo » correspondent
+ * de ceux de sa propre famille : cocher « LG » laisse voir combien de produits « Samsung » correspondent
  * au reste de la sélection. Comme pour la liste, un produit compte pour une valeur si au moins une de
  * ses variantes actives a cette valeur <em>et</em> satisfait les filtres de variante (prix, disponibilité…).
  *

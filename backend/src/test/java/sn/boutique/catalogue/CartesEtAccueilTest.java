@@ -38,28 +38,28 @@ class CartesEtAccueilTest extends CatalogueTestBase {
 
     @Test
     void laCarteAfficheAuPlusQuatreCaracteristiquesAvecLaValeurDeLaVarianteRetenue() throws Exception {
-        Categorie categorie = categorie("Portables", null, 0, true);
-        Marque marque = marque("Asus");
-        DefinitionCaracteristique cpu = carte(definition(categorie, "cpu", "Processeur", TypeCaracteristique.TEXTE,
-                "Processeur", 0, null, false), 1, "CPU");
-        DefinitionCaracteristique ram = carte(definition(categorie, "ram_go", "Mémoire vive", TypeCaracteristique.NOMBRE,
-                "Mémoire", 1, "Go", true), 2, "RAM");
+        Categorie categorie = categorie("Splits", null, 0, true);
+        Marque marque = marque("Haier");
+        DefinitionCaracteristique cpu = carte(definition(categorie, "cpu", "Compresseur", TypeCaracteristique.TEXTE,
+                "Compresseur", 0, null, false), 1, "CPU");
+        DefinitionCaracteristique volume = carte(definition(categorie, "volume_l", "Volume utile", TypeCaracteristique.NOMBRE,
+                "Mémoire", 1, "L", true), 2, "Volume");
         DefinitionCaracteristique ecran = carte(definition(categorie, "ecran_pouces", "Taille d'écran",
                 TypeCaracteristique.NOMBRE, "Écran", 2, "pouces", false), 3, null);
-        DefinitionCaracteristique azerty = carte(definition(categorie, "azerty", "Clavier AZERTY",
-                TypeCaracteristique.BOOLEEN, "Clavier", 3, null, false), 4, "AZERTY");
+        DefinitionCaracteristique azerty = carte(definition(categorie, "azerty", "Mixeur AZERTY",
+                TypeCaracteristique.BOOLEEN, "Mixeur", 3, null, false), 4, "AZERTY");
         DefinitionCaracteristique poids = definition(categorie, "poids_kg", "Poids", TypeCaracteristique.NOMBRE,
                 "Général", 4, "kg", false);
         String sku8 = unique("VIVO-8");
         String sku16 = unique("VIVO-16");
-        Produit produit = produit("Vivobook 15", marque, categorie, p -> {
-            p.ajouterVariante(sku8, "8 Go", 389_000, 3);
-            p.ajouterVariante(sku16, "16 Go", 449_000, 3);
+        Produit produit = produit("Frostline 15", marque, categorie, p -> {
+            p.ajouterVariante(sku8, "8 L", 389_000, 3);
+            p.ajouterVariante(sku16, "16 L", 449_000, 3);
         });
         caracteristiques(produit, (em, p) -> {
-            valeur(em, p, cpu, null, "Ryzen 5 7530U");
-            valeur(em, p, ram, sku8, 8);
-            valeur(em, p, ram, sku16, 16);
+            valeur(em, p, cpu, null, "Rotary 5 7530U");
+            valeur(em, p, volume, sku8, 8);
+            valeur(em, p, volume, sku16, 16);
             valeur(em, p, ecran, null, 15.6);
             valeur(em, p, azerty, null, true);
             valeur(em, p, poids, null, 1.7);
@@ -68,14 +68,14 @@ class CartesEtAccueilTest extends CatalogueTestBase {
         JsonNode carte = corps(lire("/api/produits?categorie={c}", categorie.getSlug()).andExpect(status().isOk()))
                 .get("elements").get(0);
         assertThat(carte.get("skuParDefaut").asString()).isEqualTo(sku8);
-        assertThat(lignes(carte)).containsExactly("CPU=Ryzen 5 7530U", "RAM=8" + INSECABLE + "Go",
+        assertThat(lignes(carte)).containsExactly("CPU=Rotary 5 7530U", "Volume=8" + INSECABLE + "L",
                 "Taille d'écran=15,6" + INSECABLE + "pouces", "AZERTY=Oui");
 
-        // Filtre sur la RAM : la variante retenue est celle de 16 Go, sa carte montre sa propre valeur
-        JsonNode filtree = corps(lire("/api/produits?categorie={c}&f.ram_go=16", categorie.getSlug()))
+        // Filtre sur la Volume : la variante retenue est celle de 16 L, sa carte montre sa propre valeur
+        JsonNode filtree = corps(lire("/api/produits?categorie={c}&f.volume_l=16", categorie.getSlug()))
                 .get("elements").get(0);
         assertThat(filtree.get("skuParDefaut").asString()).isEqualTo(sku16);
-        assertThat(lignes(filtree)).contains("RAM=16" + INSECABLE + "Go");
+        assertThat(lignes(filtree)).contains("Volume=16" + INSECABLE + "L");
     }
 
     @Test
@@ -95,11 +95,11 @@ class CartesEtAccueilTest extends CatalogueTestBase {
 
     @Test
     void leFiltrePromotionRetientLaVarianteEnPromotion() throws Exception {
-        Categorie categorie = categorie("Onduleurs", null, 0, true);
-        Marque marque = marque("APC");
-        String normal = unique("APC-700");
-        String promo = unique("APC-1200");
-        produit("Back-UPS 650", marque, categorie, p -> p.ajouterVariante(unique("APC-650"), "650 VA", 55_000, 4));
+        Categorie categorie = categorie("Ventilateurs", null, 0, true);
+        Marque marque = marque("Binatone");
+        String normal = unique("BIN-700");
+        String promo = unique("BIN-1200");
+        produit("Back-UPS 650", marque, categorie, p -> p.ajouterVariante(unique("BIN-650"), "650 VA", 55_000, 4));
         Produit enPromotion = produit("Back-UPS Pro", marque, categorie, p -> {
             p.ajouterVariante(normal, "700 VA", 70_000, 4);
             p.ajouterVariante(promo, "1200 VA", 99_000, 4).setPrixBarre(119_000L);

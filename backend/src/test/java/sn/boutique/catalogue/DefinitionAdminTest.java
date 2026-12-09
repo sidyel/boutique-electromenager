@@ -41,13 +41,13 @@ class DefinitionAdminTest extends CatalogueTestBase {
     JdbcClient jdbc;
 
     private Categorie racine;
-    private Categorie portables;
+    private Categorie splits;
     private Marque marque;
 
     @BeforeEach
     void preparer() {
-        racine = categorie("Informatique def", null, 0, true);
-        portables = categorie("Portables def", racine, 0, true);
+        racine = categorie("Électroménager def", null, 0, true);
+        splits = categorie("Splits def", racine, 0, true);
         marque = marque("Marque def");
     }
 
@@ -110,7 +110,7 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void laCreationFabriqueUneDefinitionAvecSonOrdreEtSesOptions() throws Exception {
-        Map<String, Object> corps = requete(portables, "systeme_" + unique("a").replace("-", "_"), "Système", TypeCaracteristique.LISTE);
+        Map<String, Object> corps = requete(splits, "systeme_" + unique("a").replace("-", "_"), "Système", TypeCaracteristique.LISTE);
         corps.put("options", List.of("Windows 11", "FreeDOS", "Windows 11", " Linux "));
         corps.put("filtrable", true);
         JsonNode creee = creer(corps);
@@ -121,7 +121,7 @@ class DefinitionAdminTest extends CatalogueTestBase {
         assertThat(creee.get("ordre").asInt()).isEqualTo(1);
 
         // Un type autre que LISTE n'a pas d'options
-        Map<String, Object> texte = requete(portables, "couleur_" + unique("b").replace("-", "_"), "Couleur", TypeCaracteristique.TEXTE);
+        Map<String, Object> texte = requete(splits, "couleur_" + unique("b").replace("-", "_"), "Couleur", TypeCaracteristique.TEXTE);
         texte.put("options", List.of("Noir"));
         JsonNode simple = creer(texte);
         assertThat(simple.path("options").isArray()).isFalse();
@@ -133,20 +133,20 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void uneCleInvalideOuSansAmbiguiteEstExigee() throws Exception {
-        Map<String, Object> invalide = requete(portables, "Mémoire Vive", "RAM", TypeCaracteristique.NOMBRE);
+        Map<String, Object> invalide = requete(splits, "Mémoire Vive", "Volume", TypeCaracteristique.NOMBRE);
         appel(post(URL), invalide, "ADMIN").andExpect(status().isBadRequest());
         invalide.put("cle", "");
         appel(post(URL), invalide, "ADMIN").andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("CLE_REQUISE"));
 
-        String cle = "ram_" + unique("c").replace("-", "_");
+        String cle = "volume_" + unique("c").replace("-", "_");
         creer(requete(racine, cle, "Mémoire", TypeCaracteristique.NOMBRE));
         // La même clé sur une sous-catégorie (qui hérite de la définition) serait ambiguë ; idem sur la catégorie elle-même
-        appel(post(URL), requete(portables, cle, "Mémoire vive", TypeCaracteristique.NOMBRE), "ADMIN").andExpect(status().isConflict())
+        appel(post(URL), requete(splits, cle, "Volume utile", TypeCaracteristique.NOMBRE), "ADMIN").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CLE_DEJA_UTILISEE"));
         appel(post(URL), requete(racine, cle, "Autre", TypeCaracteristique.NOMBRE), "ADMIN").andExpect(status().isConflict());
         // ... et sur la catégorie parente d'une définition déjà posée plus bas
         String cleBas = "gpu_" + unique("d").replace("-", "_");
-        creer(requete(portables, cleBas, "Carte graphique", TypeCaracteristique.TEXTE));
+        creer(requete(splits, cleBas, "Groupe frigorifique", TypeCaracteristique.TEXTE));
         appel(post(URL), requete(racine, cleBas, "GPU", TypeCaracteristique.TEXTE), "ADMIN").andExpect(status().isConflict());
         // Une autre branche de l'arbre peut réutiliser la clé
         creer(requete(categorie("Imprimantes def", null, 1, true), cleBas, "GPU imprimante", TypeCaracteristique.TEXTE));
@@ -155,10 +155,10 @@ class DefinitionAdminTest extends CatalogueTestBase {
     @Test
     void laListeDUneCategorieMontreLesDefinitionsHeriteesEtLeNombreDeValeurs() throws Exception {
         JsonNode parente = creer(requete(racine, "poids_" + unique("e").replace("-", "_"), "Poids", TypeCaracteristique.NOMBRE));
-        JsonNode propre = creer(requete(portables, "ecran_" + unique("f").replace("-", "_"), "Écran", TypeCaracteristique.TEXTE));
-        valeurSur(entite(propre.get("id").asLong()), portables, "15,6 pouces");
+        JsonNode propre = creer(requete(splits, "ecran_" + unique("f").replace("-", "_"), "Écran", TypeCaracteristique.TEXTE));
+        valeurSur(entite(propre.get("id").asLong()), splits, "15,6 pouces");
 
-        JsonNode liste = corps(appel(get(URL).param("categorieId", String.valueOf(portables.getId())), null, "ADMIN").andExpect(status().isOk()));
+        JsonNode liste = corps(appel(get(URL).param("categorieId", String.valueOf(splits.getId())), null, "ADMIN").andExpect(status().isOk()));
         JsonNode heritee = null;
         JsonNode directe = null;
         for (JsonNode ligne : liste) {
@@ -175,14 +175,14 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void leTypeNeChangePlusDesQuUneValeurExiste() throws Exception {
-        JsonNode ligne = creer(requete(portables, "poids_" + unique("g").replace("-", "_"), "Poids", TypeCaracteristique.NOMBRE));
+        JsonNode ligne = creer(requete(splits, "poids_" + unique("g").replace("-", "_"), "Poids", TypeCaracteristique.NOMBRE));
         // Sans valeur, le type peut changer
         Map<String, Object> corps = pourModifier(ligne);
         corps.put("type", "TEXTE");
         ligne = corps(appel(put(URL + "/{id}", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk()));
         assertThat(ligne.get("type").asString()).isEqualTo("TEXTE");
 
-        valeurSur(entite(ligne.get("id").asLong()), portables, "1,8 kg");
+        valeurSur(entite(ligne.get("id").asLong()), splits, "1,8 kg");
         corps = pourModifier(ligne);
         corps.put("type", "NOMBRE");
         appel(put(URL + "/{id}", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isUnprocessableContent())
@@ -195,10 +195,10 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void uneOptionDeListeUtiliseeParUnProduitNePeutPasDisparaitre() throws Exception {
-        Map<String, Object> corps = requete(portables, "systeme_" + unique("h").replace("-", "_"), "Système", TypeCaracteristique.LISTE);
+        Map<String, Object> corps = requete(splits, "systeme_" + unique("h").replace("-", "_"), "Système", TypeCaracteristique.LISTE);
         corps.put("options", List.of("Windows 11", "FreeDOS"));
         JsonNode ligne = creer(corps);
-        valeurSur(entite(ligne.get("id").asLong()), portables, "FreeDOS");
+        valeurSur(entite(ligne.get("id").asLong()), splits, "FreeDOS");
 
         Map<String, Object> retrait = pourModifier(ligne);
         retrait.put("options", List.of("Windows 11", "Linux"));
@@ -211,19 +211,19 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void laPositionSurLaCarteProduitEstUniqueDansLaCategorieEtLeLibelleCourtEstBorne() throws Exception {
-        JsonNode premiere = creer(requete(portables, "ram_" + unique("i").replace("-", "_"), "Mémoire vive", TypeCaracteristique.NOMBRE));
-        JsonNode seconde = creer(requete(portables, "cpu_" + unique("j").replace("-", "_"), "Processeur", TypeCaracteristique.TEXTE));
+        JsonNode premiere = creer(requete(splits, "volume_" + unique("i").replace("-", "_"), "Volume utile", TypeCaracteristique.NOMBRE));
+        JsonNode seconde = creer(requete(splits, "cpu_" + unique("j").replace("-", "_"), "Compresseur", TypeCaracteristique.TEXTE));
 
         Map<String, Object> corps = pourModifier(premiere);
         corps.put("ordreCarte", 1);
-        corps.put("libelleCourt", "RAM");
+        corps.put("libelleCourt", "Volume");
         appel(put(URL + "/{id}", premiere.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk())
-                .andExpect(jsonPath("$.ordreCarte").value(1)).andExpect(jsonPath("$.libelleCourt").value("RAM"));
+                .andExpect(jsonPath("$.ordreCarte").value(1)).andExpect(jsonPath("$.libelleCourt").value("Volume"));
 
         corps = pourModifier(seconde);
         corps.put("ordreCarte", 1);
         appel(put(URL + "/{id}", seconde.get("id").asLong()), corps, "ADMIN").andExpect(status().isConflict())
-                .andExpect(jsonPath("$.code").value("ORDRE_CARTE_PRIS")).andExpect(jsonPath("$.detail").value(containsString("Mémoire vive")));
+                .andExpect(jsonPath("$.code").value("ORDRE_CARTE_PRIS")).andExpect(jsonPath("$.detail").value(containsString("Volume utile")));
         corps.put("ordreCarte", 5);
         appel(put(URL + "/{id}", seconde.get("id").asLong()), corps, "ADMIN").andExpect(status().isBadRequest());
         corps.put("ordreCarte", 2);
@@ -233,7 +233,7 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void uneModificationConcurrenteEstRefusee() throws Exception {
-        JsonNode ligne = creer(requete(portables, "cle_" + unique("k").replace("-", "_"), "Libellé", TypeCaracteristique.TEXTE));
+        JsonNode ligne = creer(requete(splits, "cle_" + unique("k").replace("-", "_"), "Libellé", TypeCaracteristique.TEXTE));
         Map<String, Object> premiere = pourModifier(ligne);
         premiere.put("libelle", "Première");
         appel(put(URL + "/{id}", ligne.get("id").asLong()), premiere, "ADMIN").andExpect(status().isOk());
@@ -245,23 +245,23 @@ class DefinitionAdminTest extends CatalogueTestBase {
 
     @Test
     void lOrdreDesDefinitionsPropresSeReordonneAvecLaListeComplete() throws Exception {
-        long a = creer(requete(portables, "a_" + unique("l").replace("-", "_"), "A", TypeCaracteristique.TEXTE)).get("id").asLong();
-        long b = creer(requete(portables, "b_" + unique("m").replace("-", "_"), "B", TypeCaracteristique.TEXTE)).get("id").asLong();
-        long c = creer(requete(portables, "c_" + unique("n").replace("-", "_"), "C", TypeCaracteristique.TEXTE)).get("id").asLong();
+        long a = creer(requete(splits, "a_" + unique("l").replace("-", "_"), "A", TypeCaracteristique.TEXTE)).get("id").asLong();
+        long b = creer(requete(splits, "b_" + unique("m").replace("-", "_"), "B", TypeCaracteristique.TEXTE)).get("id").asLong();
+        long c = creer(requete(splits, "c_" + unique("n").replace("-", "_"), "C", TypeCaracteristique.TEXTE)).get("id").asLong();
 
-        appel(post(URL + "/ordre"), Map.of("categorieId", portables.getId(), "ids", List.of(c, a, b)), "ADMIN").andExpect(status().isOk());
+        appel(post(URL + "/ordre"), Map.of("categorieId", splits.getId(), "ids", List.of(c, a, b)), "ADMIN").andExpect(status().isOk());
         assertThat(jdbc.sql("select id from definition_caracteristique where categorie_id = :c order by ordre")
-                .param("c", portables.getId()).query(Long.class).list()).containsExactly(c, a, b);
-        appel(post(URL + "/ordre"), Map.of("categorieId", portables.getId(), "ids", List.of(a, b)), "ADMIN")
+                .param("c", splits.getId()).query(Long.class).list()).containsExactly(c, a, b);
+        appel(post(URL + "/ordre"), Map.of("categorieId", splits.getId(), "ids", List.of(a, b)), "ADMIN")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("ORDRE_INCOMPLET"));
     }
 
     @Test
     void supprimerUneDefinitionUtiliseeExigeLaConfirmationDuNombreDeValeurs() throws Exception {
-        JsonNode ligne = creer(requete(portables, "poids_" + unique("o").replace("-", "_"), "Poids", TypeCaracteristique.TEXTE));
+        JsonNode ligne = creer(requete(splits, "poids_" + unique("o").replace("-", "_"), "Poids", TypeCaracteristique.TEXTE));
         long id = ligne.get("id").asLong();
-        valeurSur(entite(id), portables, "1,8 kg");
-        valeurSur(entite(id), portables, "2,1 kg");
+        valeurSur(entite(id), splits, "1,8 kg");
+        valeurSur(entite(id), splits, "2,1 kg");
 
         // Sans confirmation, ou avec un chiffre périmé : refusé, avec le nombre de valeurs concernées
         appel(delete(URL + "/{id}", id), null, "ADMIN").andExpect(status().isConflict())
@@ -276,7 +276,7 @@ class DefinitionAdminTest extends CatalogueTestBase {
                 .param("i", String.valueOf(id)).query(String.class).list()).isNotNull();
 
         // Sans valeur, la suppression ne demande rien
-        JsonNode vide = creer(requete(portables, "vide_" + unique("p").replace("-", "_"), "Vide", TypeCaracteristique.TEXTE));
+        JsonNode vide = creer(requete(splits, "vide_" + unique("p").replace("-", "_"), "Vide", TypeCaracteristique.TEXTE));
         appel(delete(URL + "/{id}", vide.get("id").asLong()), null, "ADMIN").andExpect(status().isNoContent());
     }
 }

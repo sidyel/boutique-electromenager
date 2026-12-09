@@ -66,14 +66,14 @@ class FluxProduitsTest extends CommandeTestBase {
         return enTransaction(e -> {
             Categorie parente = FabriqueCatalogue.categorie(e);
             parente.setCategorieGoogle("328");
-            Categorie enfant = new Categorie("Portables & <pro>", FabriqueCatalogue.unique("sous-categorie"));
+            Categorie enfant = new Categorie("Splits & <pro>", FabriqueCatalogue.unique("sous-categorie"));
             enfant.setParent(parente);
             e.persist(enfant);
             Marque m = e.getReference(Marque.class, marque.getId());
             Produit p = new Produit(nom, FabriqueCatalogue.unique("flux"), m, enfant);
-            VarianteProduit promo = p.ajouterVariante(FabriqueCatalogue.unique("SKU").toUpperCase(), "16 Go", 389_000, 3);
+            VarianteProduit promo = p.ajouterVariante(FabriqueCatalogue.unique("SKU").toUpperCase(), "16 L", 389_000, 3);
             promo.setPrixBarre(429_000L);
-            p.ajouterVariante(FabriqueCatalogue.unique("SKU").toUpperCase(), "8 Go", 319_000, 0);
+            p.ajouterVariante(FabriqueCatalogue.unique("SKU").toUpperCase(), "8 L", 319_000, 0);
             p.ajouterMedia(TypeMedia.IMAGE, CLOUD + "face.jpg", "face");
             p.ajouterMedia(TypeMedia.IMAGE, CLOUD + "dos.png", "dos");
             reglages.accept(p);
@@ -116,7 +116,7 @@ class FluxProduitsTest extends CommandeTestBase {
 
     @Test
     void uneLigneParVarianteActiveAvecLesPrixNormalEtPromotionnel() throws Exception {
-        Produit p = produit("Zenbook 14", x -> {
+        Produit p = produit("AirPlus 14", x -> {
             x.setMpn("UX3405");
             x.setGtin("4006381333931");
         });
@@ -130,7 +130,7 @@ class FluxProduitsTest extends CommandeTestBase {
         assertThat(un(a, "g:sale_price")).isEqualTo("389000 XOF");
         assertThat(un(a, "g:item_group_id")).isEqualTo("produit-" + p.getId());
         assertThat(un(a, "link")).isEqualTo(proprietes.urlSiteSansBarre() + "/produit/" + p.getSlug() + "?variante=" + promo.getId());
-        assertThat(un(a, "title")).isEqualTo(marque.getNom() + " Zenbook 14 - 16 Go");
+        assertThat(un(a, "title")).isEqualTo(marque.getNom() + " AirPlus 14 - 16 L");
         assertThat(un(a, "g:image_link")).isEqualTo(CARRE + "face.jpg");
         assertThat(a.get("g:additional_image_link")).containsExactly(CARRE + "dos.jpg");
         assertThat(un(a, "g:availability")).isEqualTo("in_stock");
@@ -140,7 +140,7 @@ class FluxProduitsTest extends CommandeTestBase {
         assertThat(un(a, "g:mpn")).isEqualTo("UX3405");
         assertThat(a).doesNotContainKeys("g:identifier_exists", "g:shipping");
         assertThat(un(a, "g:google_product_category")).as("héritée de la catégorie parente").isEqualTo("328");
-        assertThat(un(a, "g:product_type")).endsWith(" > Portables & <pro>");
+        assertThat(un(a, "g:product_type")).endsWith(" > Splits & <pro>");
 
         Map<String, List<String>> b = google.get(rupture.getSku());
         assertThat(un(b, "g:price")).as("sans prix barré : le prix de vente").isEqualTo("319000 XOF");
@@ -177,7 +177,7 @@ class FluxProduitsTest extends CommandeTestBase {
         Produit masque = produit("Masqué", x -> x.setActif(false));
         Produit retire = produit("Retiré", x -> x.retirer(horloge.instant(), null));
         Produit demo = produit("Image de démonstration", x -> x.getMedias()
-                .forEach(m -> m.setUrl("/demo/images/portable.webp")));
+                .forEach(m -> m.setUrl("/demo/images/split.webp")));
         Produit sansImage = produit("Sans image", x -> x.getMedias().clear());
         Produit partiel = produit("Une variante coupée", x -> x.getVariantes().get(1).setActif(false));
 

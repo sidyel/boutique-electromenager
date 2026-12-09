@@ -416,7 +416,7 @@ public class PanierService {
         return variante.getProduit().getNom();
     }
 
-    /** La catégorie et toutes ses parentes (un code ciblant « Ordinateurs » couvre « PC portables »). */
+    /** La catégorie et toutes ses parentes (un code ciblant « Froid » couvre « Congélateurs »). */
     private static Set<Long> categories(Categorie categorie) {
         Set<Long> ids = new HashSet<>();
         Categorie courante = categorie;

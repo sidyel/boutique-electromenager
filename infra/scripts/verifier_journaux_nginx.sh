@@ -58,7 +58,7 @@ requete "$base/une/page?jeton=$jeton&jeton=$jeton"
 requete "$base/polices/inter.woff2" -H "Referer: $base/suivi/$jeton"
 requete "$base/polices/inter.woff2" -H "Referer: $base/compte/nouveau-mot-de-passe?jeton=$jeton"
 requete "$base/suivi/%0Ainjection$jeton"
-requete "$base/categorie/pc-portables?page=2&tri=prix"
+requete "$base/categorie/climatiseurs?page=2&tri=prix"
 sleep 1
 
 journaux="$(docker logs "$nom" 2>&1)"
@@ -69,6 +69,6 @@ if grep -q "JETONSECRET" <<<"$journaux"; then
 fi
 # Le journal doit rester utile : chemins, paramètres ordinaires et statut conservés
 grep -q '"GET /suivi/\[jeton\]"' <<<"$journaux" || { echo "ECHEC : chemin de suivi absent ou mal masqué" >&2; exit 1; }
-grep -q '"GET /categorie/pc-portables?page=2&tri=prix"' <<<"$journaux" \
+grep -q '"GET /categorie/climatiseurs?page=2&tri=prix"' <<<"$journaux" \
   || { echo "ECHEC : les paramètres ordinaires doivent rester dans le journal" >&2; exit 1; }
 echo "OK : aucun jeton dans les journaux nginx ($(grep -c 'GET\|POST' <<<"$journaux") requêtes journalisées)."

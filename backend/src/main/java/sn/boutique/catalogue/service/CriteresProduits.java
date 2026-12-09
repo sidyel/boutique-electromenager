@@ -19,7 +19,7 @@ import sn.boutique.noyau.erreur.ParametreInvalideException;
  * Critères d'une liste de produits, lus depuis les paramètres de la requête.
  * <p>
  * Les filtres à valeurs multiples sont des <strong>paramètres répétés</strong> :
- * {@code marque=asus&marque=lenovo&f.ram_go=16&f.ram_go=32}. Une valeur n'est jamais découpée sur les
+ * {@code marque=lg&marque=samsung&f.capacite_l=198&f.capacite_l=297}. Une valeur n'est jamais découpée sur les
  * virgules (une valeur texte peut en contenir). Les valeurs sont normalisées (triées, nombres sans zéros
  * inutiles) : deux requêtes équivalentes ont les mêmes critères, donc la même clé de cache.
  *

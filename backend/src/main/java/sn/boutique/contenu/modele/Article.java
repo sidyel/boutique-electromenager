@@ -23,7 +23,7 @@ import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
- * Article de blog ou guide d'achat (« Quel PC portable pour un étudiant à Dakar ? »),
+ * Article de blog ou guide d'achat (« Quel congélateur pour une boutique à Dakar ? »),
  * relié à des produits et à une catégorie du catalogue (maillage interne pour le SEO).
  */
 @Entity

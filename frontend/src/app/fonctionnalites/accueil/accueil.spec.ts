@@ -16,8 +16,8 @@ function produit(id: number, champs: Partial<ProduitResume> = {}): ProduitResume
     id,
     slug: `produit-${id}`,
     nom: `Produit ${id}`,
-    marque: { nom: 'Asus', slug: 'asus' },
-    categorie: { nom: 'PC portables', slug: 'pc-portables' },
+    marque: { nom: 'Haier', slug: 'haier' },
+    categorie: { nom: 'Splits muraux', slug: 'splits-muraux' },
     image: { url: `/demo/images/pc-${id}.svg`, texteAlternatif: null },
     varianteId: 100 + id,
     skuParDefaut: `SKU-${id}`,
@@ -40,7 +40,7 @@ function banniere(id: number, champs: Partial<Banniere> = {}): Banniere {
     titre: `Offre ${id}`,
     sousTitre: null,
     texteBouton: null,
-    lien: '/categorie/pc-portables',
+    lien: '/categorie/splits-muraux',
     imageOrdinateurUrl: `/demo/images/banniere-${id}-ordinateur.svg`,
     imageMobileUrl: `/demo/images/banniere-${id}-mobile.svg`,
     texteAlternatif: null,
@@ -67,10 +67,10 @@ describe('CarteProduit', () => {
         reduction: 11,
         disponibilite: 'STOCK_FAIBLE',
         caracteristiquesCles: [
-          { libelle: 'CPU', valeur: 'Ryzen 7 7735HS' },
-          { libelle: 'RAM', valeur: '16 Go' },
-          { libelle: 'SSD', valeur: '512 Go' },
-          { libelle: 'GPU', valeur: 'RTX 4060' },
+          { libelle: 'CPU', valeur: 'Rotary 7 7735HS' },
+          { libelle: 'Volume', valeur: '16 L' },
+          { libelle: 'R32', valeur: '512 L' },
+          { libelle: 'GPU', valeur: 'KGX 4060' },
           { libelle: 'Écran', valeur: '15,6 pouces' },
         ],
       }),
@@ -260,6 +260,6 @@ describe('Accueil', () => {
 
     expect(page.querySelector('bi-rangee-produits')).toBeNull();
     expect(page.querySelector('.rangee-squelette')).toBeNull();
-    expect(page.querySelector('h1')?.textContent).toContain('matériel informatique au Sénégal');
+    expect(page.querySelector('h1')?.textContent).toContain('électroménager et climatisation au Sénégal');
   });
 });

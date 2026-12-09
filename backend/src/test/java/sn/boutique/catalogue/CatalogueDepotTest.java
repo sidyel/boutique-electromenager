@@ -64,12 +64,12 @@ class CatalogueDepotTest {
     @Test
     void leSkuEstUnique() {
         Produit produit = FabriqueCatalogue.produit(em);
-        String sku = unique("ASUS-FA507");
-        produit.ajouterVariante(sku, "16 Go / 512 Go", 450_000, 3);
+        String sku = unique("HAIER-FA507");
+        produit.ajouterVariante(sku, "16 L / 512 L", 450_000, 3);
         produitDepot.saveAndFlush(produit);
 
         Produit autre = FabriqueCatalogue.produit(em);
-        autre.ajouterVariante(sku, "8 Go / 512 Go", 399_000, 1);
+        autre.ajouterVariante(sku, "8 L / 512 L", 399_000, 1);
 
         assertThatThrownBy(() -> produitDepot.saveAndFlush(autre))
                 .satisfies(e -> assertThat(contrainteViolee(e)).isEqualTo("uk_variante_produit_sku"));
@@ -78,9 +78,9 @@ class CatalogueDepotTest {
     @Test
     void prixMinimumEtStockTotalSuiventLesVariantesActives() {
         Produit produit = FabriqueCatalogue.produit(em);
-        VarianteProduit v16 = produit.ajouterVariante(unique("A15-16"), "16 Go / 512 Go", 450_000, 3);
-        produit.ajouterVariante(unique("A15-32"), "32 Go / 1 To", 620_000, 2);
-        VarianteProduit inactive = produit.ajouterVariante(unique("A15-8"), "8 Go / 256 Go", 300_000, 10);
+        VarianteProduit v16 = produit.ajouterVariante(unique("A15-16"), "16 L / 512 L", 450_000, 3);
+        produit.ajouterVariante(unique("A15-32"), "32 L / 1 To", 620_000, 2);
+        VarianteProduit inactive = produit.ajouterVariante(unique("A15-8"), "8 L / 256 L", 300_000, 10);
         inactive.setActif(false);
         produitDepot.saveAndFlush(produit);
         em.refresh(produit);
@@ -127,13 +127,13 @@ class CatalogueDepotTest {
         Produit produit = FabriqueCatalogue.produit(em);
         String sku = unique("A15-GRIS");
         produit.ajouterVariante(sku, "Gris", 450_000, 1)
-                .setAttributs(Map.of("couleur", "Gris éclipse", "ram", "16 Go"));
+                .setAttributs(Map.of("couleur", "Gris éclipse", "volume", "16 L"));
         produitDepot.saveAndFlush(produit);
         em.clear();
 
         assertThat(varianteDepot.findBySku(sku)).get()
                 .extracting(VarianteProduit::getAttributs)
-                .isEqualTo(Map.of("couleur", "Gris éclipse", "ram", "16 Go"));
+                .isEqualTo(Map.of("couleur", "Gris éclipse", "volume", "16 L"));
     }
 
     @Test
@@ -151,11 +151,11 @@ class CatalogueDepotTest {
     @Test
     void uneCaracteristiqueNAQuUneValeurParProduit() {
         Produit produit = FabriqueCatalogue.produit(em);
-        DefinitionCaracteristique ram = new DefinitionCaracteristique(
-                produit.getCategorie(), "ram_go", "Mémoire vive", TypeCaracteristique.NOMBRE, "Mémoire");
-        em.persist(ram);
-        produit.ajouterCaracteristique(ram).setValeurNombre(new BigDecimal("16"));
-        produit.ajouterCaracteristique(ram).setValeurNombre(new BigDecimal("32"));
+        DefinitionCaracteristique volume = new DefinitionCaracteristique(
+                produit.getCategorie(), "volume_l", "Volume utile", TypeCaracteristique.NOMBRE, "Mémoire");
+        em.persist(volume);
+        produit.ajouterCaracteristique(volume).setValeurNombre(new BigDecimal("16"));
+        produit.ajouterCaracteristique(volume).setValeurNombre(new BigDecimal("32"));
 
         // Même sans variante (NULL), le doublon est refusé : UNIQUE NULLS NOT DISTINCT
         assertThatThrownBy(() -> produitDepot.saveAndFlush(produit))
@@ -166,7 +166,7 @@ class CatalogueDepotTest {
     void uneValeurDeCaracteristiqueDoitEtreRenseignee() {
         Produit produit = FabriqueCatalogue.produit(em);
         DefinitionCaracteristique socket = new DefinitionCaracteristique(
-                produit.getCategorie(), "socket", "Socket", TypeCaracteristique.TEXTE, "Processeur");
+                produit.getCategorie(), "socket", "Socket", TypeCaracteristique.TEXTE, "Compresseur");
         em.persist(socket);
         produit.ajouterCaracteristique(socket);
 
@@ -176,7 +176,7 @@ class CatalogueDepotTest {
 
     @Test
     void unAncienSlugPermetDeRetrouverLEntite() {
-        String ancien = unique("asus-tuf-a15-2023");
+        String ancien = unique("haier-kgn-a15-2023");
         historiqueSlugDepot.saveAndFlush(new HistoriqueSlug(TypeEntiteSlug.PRODUIT, ancien, 42L));
 
         assertThat(historiqueSlugDepot.findByTypeEntiteAndAncienSlug(TypeEntiteSlug.PRODUIT, ancien))

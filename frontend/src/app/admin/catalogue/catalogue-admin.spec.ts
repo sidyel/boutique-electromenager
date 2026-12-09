@@ -55,12 +55,12 @@ function noeud(id: number, nom: string, parentId: number | null, position: numbe
   return { id, version: 0, nom, slug: nom.toLowerCase(), parentId, actif, position, produits: 2, produitsPublies: 2 };
 }
 
-const ARBRE = [noeud(1, 'Ordinateurs', null, 0), noeud(2, 'Portables', 1, 0), noeud(3, 'Bureau', 1, 1), noeud(4, 'Réseau', null, 1)];
+const ARBRE = [noeud(1, 'Climatiseurs', null, 0), noeud(2, 'Splits', 1, 0), noeud(3, 'Bureau', 1, 1), noeud(4, 'Réseau', null, 1)];
 
 describe('construireArbre', () => {
   it('place les enfants sous leur parent, par position, avec leur profondeur et leurs frères', () => {
     const lignes = construireArbre([ARBRE[3], ARBRE[2], ARBRE[1], ARBRE[0]]);
-    expect(lignes.map((l) => `${'-'.repeat(l.profondeur)}${l.noeud.nom}`)).toEqual(['Ordinateurs', '-Portables', '-Bureau', 'Réseau']);
+    expect(lignes.map((l) => `${'-'.repeat(l.profondeur)}${l.noeud.nom}`)).toEqual(['Climatiseurs', '-Splits', '-Bureau', 'Réseau']);
     expect(lignes[1].freres).toEqual([2, 3]);
     expect(lignes[0].freres).toEqual([1, 4]);
   });
@@ -72,28 +72,28 @@ describe('CategoriesAdmin', () => {
     const { fixture, http, el } = await monter(CategoriesAdmin, (r) => {
       if (r.request.url === '/api/admin/categories/ordre') {
         corps = r.request.body;
-        return [noeud(1, 'Ordinateurs', null, 0), noeud(2, 'Portables', 1, 1), noeud(3, 'Bureau', 1, 0), noeud(4, 'Réseau', null, 1)];
+        return [noeud(1, 'Climatiseurs', null, 0), noeud(2, 'Splits', 1, 1), noeud(3, 'Bureau', 1, 0), noeud(4, 'Réseau', null, 1)];
       }
       return r.request.url === '/api/admin/categories' ? ARBRE : undefined;
     });
 
-    el.querySelector<HTMLButtonElement>('[aria-label="Descendre Portables"]')!.click();
+    el.querySelector<HTMLButtonElement>('[aria-label="Descendre Splits"]')!.click();
     await repos(fixture, http, (r) => (r.request.url === '/api/admin/categories/ordre'
-      ? ((corps = r.request.body), [noeud(1, 'Ordinateurs', null, 0), noeud(3, 'Bureau', 1, 0), noeud(2, 'Portables', 1, 1), noeud(4, 'Réseau', null, 1)])
+      ? ((corps = r.request.body), [noeud(1, 'Climatiseurs', null, 0), noeud(3, 'Bureau', 1, 0), noeud(2, 'Splits', 1, 1), noeud(4, 'Réseau', null, 1)])
       : undefined));
     expect(corps).toEqual({ parentId: 1, ids: [3, 2] });
     const noms = [...el.querySelectorAll('.noeud__nom')].map((n) => n.textContent);
-    expect(noms).toEqual(['Ordinateurs', 'Bureau', 'Portables', 'Réseau']);
+    expect(noms).toEqual(['Climatiseurs', 'Bureau', 'Splits', 'Réseau']);
     // La première de son niveau ne peut pas monter, la dernière ne peut pas descendre
     expect(el.querySelector<HTMLButtonElement>('[aria-label="Monter Bureau"]')!.disabled).toBe(true);
-    expect(el.querySelector<HTMLButtonElement>('[aria-label="Descendre Portables"]')!.disabled).toBe(true);
+    expect(el.querySelector<HTMLButtonElement>('[aria-label="Descendre Splits"]')!.disabled).toBe(true);
   });
 
   it("annonce la redirection 301 d'un changement d'adresse et la cible d'une désactivation", async () => {
     const detail: DetailCategorie = {
-      id: 2, version: 3, nom: 'Portables', slug: 'portables', parentId: 1, description: null, imageUrl: null, banniereUrl: null, actif: true,
+      id: 2, version: 3, nom: 'Splits', slug: 'splits', parentId: 1, description: null, imageUrl: null, banniereUrl: null, actif: true,
       position: 0, metaTitre: null, metaDescription: null, texteSeo: null, categorieGoogle: null, produits: 2, sousCategories: 0, definitions: 4,
-      adresseSiDesactivee: '/categorie/ordinateurs',
+      adresseSiDesactivee: '/categorie/climatiseurs',
     };
     const { fixture, el } = await monter(CategoriesAdmin, (r) =>
       r.request.url === '/api/admin/categories' ? ARBRE : r.request.url === '/api/admin/categories/2' ? detail : undefined);
@@ -102,21 +102,21 @@ describe('CategoriesAdmin', () => {
     el.querySelectorAll<HTMLButtonElement>('.noeud__ouvrir')[1].click();
     await repos(fixture, http, (r) => (r.request.url === '/api/admin/categories/2' ? detail : undefined));
 
-    saisir(el, 'slug', 'ordinateurs-portables');
+    saisir(el, 'slug', 'climatiseurs-splits');
     fixture.detectChanges();
-    expect(el.textContent).toContain('/categorie/portables');
+    expect(el.textContent).toContain('/categorie/splits');
     expect(el.textContent).toContain('redirigera définitivement (301)');
 
     const case_ = el.querySelector<HTMLInputElement>('input[name=actif]')!;
     case_.click();
     fixture.detectChanges();
-    expect(el.textContent).toContain('redirigera (301) vers /categorie/ordinateurs');
+    expect(el.textContent).toContain('redirigera (301) vers /categorie/climatiseurs');
   });
 });
 
 function def(id: number, partiel: Partial<LigneDefinition> = {}): LigneDefinition {
   return {
-    id, version: 0, categorieId: 2, categorie: 'Portables', herite: false, cle: `cle_${id}`, libelle: `Caractéristique ${id}`, unite: null,
+    id, version: 0, categorieId: 2, categorie: 'Splits', herite: false, cle: `cle_${id}`, libelle: `Caractéristique ${id}`, unite: null,
     type: 'TEXTE', groupe: 'Général', filtrable: false, cleRecherche: false, ordre: id, ordreCarte: null, libelleCourt: null, options: null,
     valeurs: 0, produits: 0, ...partiel,
   };
@@ -124,7 +124,7 @@ function def(id: number, partiel: Partial<LigneDefinition> = {}): LigneDefinitio
 
 describe('DefinitionsAdmin', () => {
   async function ouvrirDefinition(valeurs: number) {
-    const lignes = [def(10, { categorie: 'Ordinateurs', categorieId: 1, herite: true }), def(11, { valeurs, produits: valeurs })];
+    const lignes = [def(10, { categorie: 'Climatiseurs', categorieId: 1, herite: true }), def(11, { valeurs, produits: valeurs })];
     const contexte = await monter(DefinitionsAdmin, (r) =>
       r.request.url === '/api/admin/categories' ? ARBRE : r.request.url.endsWith('definitions-caracteristiques') ? lignes : undefined);
     const select = contexte.el.querySelector<HTMLSelectElement>('select[name=categorie]')!;
@@ -138,7 +138,7 @@ describe('DefinitionsAdmin', () => {
     const { el } = await ouvrirDefinition(0);
     const ouvrir = el.querySelectorAll<HTMLButtonElement>('.def__ouvrir');
     expect(ouvrir[0].disabled).toBe(true);
-    expect(ouvrir[0].textContent).toContain('Définie sur « Ordinateurs »');
+    expect(ouvrir[0].textContent).toContain('Définie sur « Climatiseurs »');
     expect(ouvrir[1].disabled).toBe(false);
   });
 
@@ -192,7 +192,7 @@ describe('CollectionsAdmin', () => {
   const COLLECTION: LigneCollection = {
     id: 1, titre: 'Black Friday', slug: 'black-friday', actif: true, indexable: false, dateDebut: null, dateFin: null, etat: 'ACTIVE', produits: 3,
   };
-  const produit = (id: number, nom: string) => ({ id, slug: nom.toLowerCase(), nom, marque: 'Asus', prixMinimum: 100000, actif: true, enStock: true });
+  const produit = (id: number, nom: string) => ({ id, slug: nom.toLowerCase(), nom, marque: 'Haier', prixMinimum: 100000, actif: true, enStock: true });
   const DETAIL: DetailCollection = {
     id: 1, version: 4, titre: 'Black Friday', slug: 'black-friday', description: null, actif: true, indexable: false, dateDebut: null, dateFin: null,
     metaTitre: null, metaDescription: null, etat: 'ACTIVE', produits: [produit(7, 'Alpha'), produit(8, 'Bravo'), produit(9, 'Charlie')],
@@ -211,7 +211,7 @@ describe('CollectionsAdmin', () => {
     saisir(el, 'rechercheProduit', 'delta');
     bouton(el, 'Chercher').click();
     await repos(fixture, http, (r) => (r.request.url === '/api/admin/collections/produits' && r.request.params.get('q') === 'delta'
-      ? [{ id: 12, slug: 'delta', nom: 'Delta', marque: 'Asus', prixMinimum: 90000, enStock: true }] : undefined));
+      ? [{ id: 12, slug: 'delta', nom: 'Delta', marque: 'Haier', prixMinimum: 90000, enStock: true }] : undefined));
     bouton(el, 'Ajouter').click();
     fixture.detectChanges();
 
@@ -234,7 +234,7 @@ describe('CollectionsAdmin', () => {
     await repos(fixture, http, (r) => (r.request.url === '/api/admin/collections/1' ? DETAIL : undefined));
     saisir(el, 'rechercheProduit', 'alpha');
     bouton(el, 'Chercher').click();
-    await repos(fixture, http, () => [{ id: 7, slug: 'alpha', nom: 'Alpha', marque: 'Asus', prixMinimum: 100000, enStock: true }]);
+    await repos(fixture, http, () => [{ id: 7, slug: 'alpha', nom: 'Alpha', marque: 'Haier', prixMinimum: 100000, enStock: true }]);
     expect(bouton(el, 'Ajouté').disabled).toBe(true);
   });
 });

@@ -157,7 +157,7 @@ function ligneArticle(surcharge: Partial<LigneArticle> = {}): LigneArticle {
 function detailArticle(surcharge: Partial<DetailArticle> = {}): DetailArticle {
   return {
     ...ligneArticle(), version: 5, extrait: 'Le guide', contenu: '<p>Bonjour</p>', imageCouverture: null, imageCouvertureIdPublic: null,
-    categorieId: null, produits: [{ id: 11, slug: 'tuf', nom: 'TUF Gaming' }], metaTitre: null, metaDescription: null, ...surcharge,
+    categorieId: null, produits: [{ id: 11, slug: 'kgn', nom: 'KGN Inverter' }], metaTitre: null, metaDescription: null, ...surcharge,
   };
 }
 
@@ -186,7 +186,7 @@ describe('ArticlesAdmin', () => {
     expect(el.querySelector('.ligne__meta')?.textContent).toContain('/blog/choisir-un-pc');
     el.querySelector<HTMLButtonElement>('.ligne')!.click();
     await repos(fixture, http, repondeur, vus);
-    expect(el.querySelector('.puce')?.textContent).toContain('TUF Gaming');
+    expect(el.querySelector('.puce')?.textContent).toContain('KGN Inverter');
 
     bouton(el, 'Enregistrer').click();
     await repos(fixture, http, repondeur, vus);
@@ -270,7 +270,7 @@ describe('ApercuGoogle', () => {
 
 describe('slugDepuis', () => {
   it('retire les accents et la ponctuation', () => {
-    expect(slugDepuis('Choisir son PC portable : guide 2026 !')).toBe('choisir-son-pc-portable-guide-2026');
+    expect(slugDepuis('Choisir son Split mural : guide 2026 !')).toBe('choisir-son-split-mural-guide-2026');
     expect(slugDepuis('  À propos  ')).toBe('a-propos');
   });
 });

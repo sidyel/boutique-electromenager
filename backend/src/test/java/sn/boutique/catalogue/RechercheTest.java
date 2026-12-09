@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode;
 @TestInstance(TestInstance.Lifecycle.PER_CLASS)
 class RechercheTest extends CatalogueTestBase {
 
-    private Categorie ultraportables;
+    private Categorie ultraplats;
     private Categorie moniteurs;
     private Marque zorvex;
     private Marque kaltron;
@@ -35,28 +35,28 @@ class RechercheTest extends CatalogueTestBase {
 
     @BeforeAll
     void creerLeCatalogue() {
-        Categorie racine = categorie("Informatique nomade", null, 0, true);
-        ultraportables = categorie("Ultraportables", racine, 0, true);
+        Categorie racine = categorie("Électroménager nomade", null, 0, true);
+        ultraplats = categorie("Ultraplats", racine, 0, true);
         moniteurs = categorie("Moniteurs", null, 1, true);
         zorvex = marque("Zorvex");
         kaltron = marque("Kaltron");
-        zorvexAir = produit("Zorvex Quillbook Air", zorvex, ultraportables, p -> {
-            p.ajouterVariante(unique("ZQA"), "8 Go", 420_000, 3);
+        zorvexAir = produit("Zorvex Quillbook Air", zorvex, ultraplats, p -> {
+            p.ajouterVariante(unique("ZQA"), "8 L", 420_000, 3);
             image(p);
         });
-        zorvexPro = produit("Zorvex Quillbook Pro", zorvex, ultraportables, p -> {
-            p.ajouterVariante(unique("ZQP"), "16 Go", 610_000, 2);
+        zorvexPro = produit("Zorvex Quillbook Pro", zorvex, ultraplats, p -> {
+            p.ajouterVariante(unique("ZQP"), "16 L", 610_000, 2);
             image(p);
         });
-        kaltronBook = produit("Kaltron Quillbook 14", kaltron, ultraportables, p -> {
-            p.ajouterVariante(unique("KQ14"), "8 Go", 380_000, 0);
+        kaltronBook = produit("Kaltron Quillbook 14", kaltron, ultraplats, p -> {
+            p.ajouterVariante(unique("KQ14"), "8 L", 380_000, 0);
             image(p);
         });
         ecran = produit("Écran Quillvue Incurvé 27", zorvex, moniteurs, p -> {
             p.ajouterVariante(unique("EQV"), "Standard", 210_000, 5);
             image(p);
         });
-        produit("Quillbook retiré", kaltron, ultraportables, p -> {
+        produit("Quillbook retiré", kaltron, ultraplats, p -> {
             p.setActif(false);
             p.ajouterVariante(unique("QRT"), "Standard", 100_000, 5);
             image(p);
@@ -75,7 +75,7 @@ class RechercheTest extends CatalogueTestBase {
         assertThat(resultat.get("totalElements").asLong()).isEqualTo(3);
         assertThat(options(resultat, "marques")).containsExactly(zorvex.getSlug() + ":2:false",
                 kaltron.getSlug() + ":1:false");
-        assertThat(options(resultat, "categories")).containsExactly(ultraportables.getSlug() + ":3:false");
+        assertThat(options(resultat, "categories")).containsExactly(ultraplats.getSlug() + ":3:false");
         assertThat(resultat.get("suggestions").isNull()).isTrue();
         assertThat(requete.requetesSql()).as("requêtes SQL de la recherche").isLessThanOrEqualTo(6);
     }
@@ -98,13 +98,13 @@ class RechercheTest extends CatalogueTestBase {
                 kaltron.getSlug() + ":1:false");
 
         JsonNode disponibles = corps(lire("/api/recherche?q={q}&disponible=true&categorie={c}", "quillbook",
-                ultraportables.getSlug()));
+                ultraplats.getSlug()));
         assertThat(slugs(disponibles)).containsExactlyInAnyOrder(zorvexAir.getSlug(), zorvexPro.getSlug());
         // La facette des catégories ignore le filtre de catégorie
         JsonNode categorieFiltree = corps(lire("/api/recherche?q={q}&categorie={c}", "zorvex", moniteurs.getSlug()));
         assertThat(slugs(categorieFiltree)).containsExactly(ecran.getSlug());
         assertThat(options(categorieFiltree, "categories")).containsExactlyInAnyOrder(
-                ultraportables.getSlug() + ":2:false", moniteurs.getSlug() + ":1:false");
+                ultraplats.getSlug() + ":2:false", moniteurs.getSlug() + ":1:false");
     }
 
     @Test
@@ -147,9 +147,9 @@ class RechercheTest extends CatalogueTestBase {
                 .containsExactly(zorvex.getSlug());
         assertThat(requete.requetesSql()).as("requêtes SQL de l'autocomplétion").isLessThanOrEqualTo(5);
 
-        JsonNode categories = corps(lire("/api/recherche/suggestions?q={q}", "ultrapo"));
+        JsonNode categories = corps(lire("/api/recherche/suggestions?q={q}", "ultrapl"));
         assertThat(categories.get("categories").valueStream().map(c -> c.get("slug").asString()).toList())
-                .containsExactly(ultraportables.getSlug());
+                .containsExactly(ultraplats.getSlug());
         // Début de mot à l'intérieur du nom, insensible aux accents
         assertThat(corps(lire("/api/recherche/suggestions?q={q}", "quillvué")).get("produits").valueStream()
                 .map(p -> p.get("slug").asString()).toList()).containsExactly(ecran.getSlug());

@@ -112,12 +112,12 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
 
     @Test
     void ladministrationCreeUneCategorieAvecSonAdresseEtLitLArbre() throws Exception {
-        String nom = uniqueNom("Ordinateurs");
+        String nom = uniqueNom("Climatiseurs");
         JsonNode racine = creerCategorie(nom, null);
-        assertThat(racine.get("slug").asString()).startsWith("ordinateurs-");
+        assertThat(racine.get("slug").asString()).startsWith("climatiseurs-");
         assertThat(racine.get("actif").asBoolean()).isTrue();
 
-        JsonNode enfant = creerCategorie(uniqueNom("Portables"), racine.get("id").asLong());
+        JsonNode enfant = creerCategorie(uniqueNom("Splits"), racine.get("id").asLong());
         assertThat(enfant.get("parentId").asLong()).isEqualTo(racine.get("id").asLong());
         assertThat(enfant.get("position").asInt()).isZero();
 
@@ -285,9 +285,9 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
     @Test
     void uneCategorieAvecDesProduitsOuDesSousCategoriesNeSeSupprimePas() throws Exception {
         JsonNode parente = creerCategorie(uniqueNom("Périphériques"), null);
-        JsonNode enfant = creerCategorie(uniqueNom("Claviers"), parente.get("id").asLong());
+        JsonNode enfant = creerCategorie(uniqueNom("Mixeurs"), parente.get("id").asLong());
         Categorie entite = enTransaction(em -> em.find(Categorie.class, enfant.get("id").asLong()));
-        Produit produit = produit("Clavier test", marque, entite, true);
+        Produit produit = produit("Mixeur test", marque, entite, true);
 
         appel(delete("/api/admin/categories/{id}", parente.get("id").asLong()), null, "ADMIN").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORIE_A_DES_SOUS_CATEGORIES"));
@@ -300,7 +300,7 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
             return null;
         });
         Map<String, Object> corps = pourModifier(enfant);
-        corps.put("slug", "claviers-" + unique("z"));
+        corps.put("slug", "mixeurs-" + unique("z"));
         appel(put("/api/admin/categories/{id}", enfant.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk());
         assertThat(compter("historique_slug", "type_entite = 'CATEGORIE' and entite_id = ?", enfant.get("id").asLong())).isEqualTo(1);
 

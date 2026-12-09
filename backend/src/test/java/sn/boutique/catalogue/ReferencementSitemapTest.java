@@ -32,11 +32,11 @@ class ReferencementSitemapTest extends CatalogueTestBase {
     void leSitemapNeListeQueLesPagesPubliees() throws Exception {
         Categorie active = categorie("Ecrans", null, 0, true);
         Categorie inactive = categorie("Minitels", null, 0, false);
-        Marque marque = marque("Dell");
+        Marque marque = marque("Bosch");
         Marque sansProduit = marque("Wang");
-        Produit publie = produit("Dell P2425", marque, active, true);
-        Produit masque = produit("Dell P2419", marque, active, false);
-        Produit retire = produit("Dell P2217", marque, active, false);
+        Produit publie = produit("Bosch P2425", marque, active, true);
+        Produit masque = produit("Bosch P2419", marque, active, false);
+        Produit retire = produit("Bosch P2217", marque, active, false);
         enTransaction(em -> {
             em.find(Produit.class, retire.getId()).retirer(Instant.parse("2026-11-20T10:00:00Z"), null);
             return null;

@@ -128,10 +128,10 @@ export class GuideStyle {
 
   /** Carte : 4 caractéristiques au plus, libellés courts, une ligne chacune. */
   protected readonly caracteristiques = [
-    ['CPU', 'AMD Ryzen 7 7735HS · 8 cœurs · 4,75 GHz'],
-    ['RAM', '16 Go DDR5-4800'],
-    ['SSD', '512 Go NVMe PCIe 4.0'],
-    ['GPU', 'RTX 4050 · 6 Go · 140 W'],
+    ['Puissance', '1,5 CV · 12 000 BTU'],
+    ['Gaz', 'R32'],
+    ['Surface', 'jusqu’à 20 m²'],
+    ['Bruit', '23 dB à l’intérieur'],
   ];
 
   protected readonly chargement = signal(false);

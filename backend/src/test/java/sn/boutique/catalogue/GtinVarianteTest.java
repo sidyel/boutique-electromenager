@@ -44,8 +44,8 @@ class GtinVarianteTest extends CatalogueTestBase {
 
     @BeforeEach
     void preparer() {
-        categorie = categorie("Portables GTIN", null, 0, true);
-        marque = marque("Asus GTIN");
+        categorie = categorie("Splits GTIN", null, 0, true);
+        marque = marque("Haier GTIN");
     }
 
     private static String jeton() {
@@ -59,12 +59,12 @@ class GtinVarianteTest extends CatalogueTestBase {
 
     private Produit deuxVariantes(String gtinProduit) {
         String sku = "GT-" + jeton();
-        return produit("Vivobook GTIN " + sku, marque, categorie, p -> {
+        return produit("Frostline GTIN " + sku, marque, categorie, p -> {
             p.setGtin(gtinProduit);
             p.setMpn("MPN-PRODUIT");
-            p.ajouterVariante(sku + "-8", "8 Go", 389_000, 3);
-            p.ajouterVariante(sku + "-16", "16 Go", 449_000, 3);
-            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/v.jpg", "Vivobook GTIN");
+            p.ajouterVariante(sku + "-8", "8 L", 389_000, 3);
+            p.ajouterVariante(sku + "-16", "16 L", 449_000, 3);
+            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/v.jpg", "Frostline GTIN");
         });
     }
 
@@ -145,7 +145,7 @@ class GtinVarianteTest extends CatalogueTestBase {
         String gtin = code();
         String entete = "sku;produit_slug;nom;marque;categorie;libelle_variante;prix;variante_gtin;variante_mpn\n";
         String csv = entete + sku + ";" + slug + ";Import " + slug + ";" + marque.getSlug() + ";" + categorie.getSlug()
-                + ";8 Go;1000;" + gtin + ";FAB-8\n";
+                + ";8 L;1000;" + gtin + ";FAB-8\n";
 
         assertThat(appliquer(csv).get("creees").asInt()).isEqualTo(1);
         assertThat(jdbc.sql("select gtin || '/' || mpn from variante_produit where sku = :s").param("s", sku)
@@ -160,7 +160,7 @@ class GtinVarianteTest extends CatalogueTestBase {
         // Le même code sur un autre produit est refusé, ligne par ligne
         String autreSlug = "gtin-" + jeton();
         String doublon = entete + "GTI-" + jeton() + ";" + autreSlug + ";Doublon;" + marque.getSlug() + ";"
-                + categorie.getSlug() + ";8 Go;1000;" + gtin + ";\n";
+                + categorie.getSlug() + ";8 L;1000;" + gtin + ";\n";
         JsonNode rapport = appliquer(doublon);
         assertThat(rapport.get("erreurs").asInt()).isEqualTo(1);
         assertThat(rapport.get("details").get(0).get("code").asString()).isEqualTo("GTIN_DEJA_UTILISE");

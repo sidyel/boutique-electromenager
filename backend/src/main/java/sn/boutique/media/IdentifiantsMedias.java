@@ -8,7 +8,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * idPublic Cloudinary des médias : {@code <racine>/<dossier>/<nom>-<aléatoire>}, par exemple
- * {@code boutique/produits/asus-vivobook-15-x1504va-k3f9q2mz}.
+ * {@code electromenager/produits/lg-split-dual-inverter-k3f9q2mz}.
  * <p>
  * Le nom d'origine du fichier n'est <strong>jamais</strong> utilisé : il peut contenir des caractères
  * spéciaux ou des données personnelles (« photo-awa-diop.jpg ») qui se retrouveraient dans une URL

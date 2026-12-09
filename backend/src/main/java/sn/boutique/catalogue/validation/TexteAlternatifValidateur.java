@@ -13,7 +13,7 @@ public class TexteAlternatifValidateur implements ConstraintValidator<TexteAlter
     public static final int LONGUEUR_MAX = 150;
 
     private static final List<Pattern> NOMS_DE_FICHIER = List.of(
-            // Se termine par une extension d'image ou de vidéo : « photo.png », « vivobook face.JPG »
+            // Se termine par une extension d'image ou de vidéo : « photo.png », « frigo face.JPG »
             Pattern.compile("(?i).*\\.(jpe?g|jfif|png|webp|gif|heic|heif|avif|bmp|tiff?|svg|raw|cr2|nef|mp4|mov|webm)$"),
             // Appareils photo et téléphones, sans espace : IMG_1234, DSC0001, PXL_20240101_143022, P1000123
             Pattern.compile("(?i)^(img|dsc[nf]?|dcim|pxl|mvimg|vid|gopr|gp|wp|sam|photo|image|picture|pic|p)"

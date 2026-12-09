@@ -49,10 +49,10 @@ class AdminProduitTest extends CatalogueTestBase {
     FauxStockageMedia stockage;
 
     private Categorie racine;
-    private Categorie portables;
+    private Categorie splits;
     private Categorie autre;
     private Marque marque;
-    private DefinitionCaracteristique ram;
+    private DefinitionCaracteristique volume;
     private DefinitionCaracteristique systeme;
     private DefinitionCaracteristique couleur;
     private DefinitionCaracteristique ecranTactile;
@@ -60,11 +60,11 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @BeforeEach
     void preparer() {
-        racine = categorie("Informatique admin", null, 0, true);
-        portables = categorie("Portables admin", racine, 0, true);
+        racine = categorie("Électroménager admin", null, 0, true);
+        splits = categorie("Splits admin", racine, 0, true);
         autre = categorie("Composants admin", null, 1, true);
-        marque = marque("Asus admin");
-        ram = definition(portables, "ram_go", "Mémoire vive", TypeCaracteristique.NOMBRE, "Mémoire", 1, "Go", true);
+        marque = marque("Haier admin");
+        volume = definition(splits, "volume_l", "Volume utile", TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
         systeme = enTransaction(em -> {
             DefinitionCaracteristique d = new DefinitionCaracteristique(em.getReference(Categorie.class, racine.getId()),
                     "systeme", "Système", TypeCaracteristique.LISTE, "Logiciel");
@@ -73,7 +73,7 @@ class AdminProduitTest extends CatalogueTestBase {
             return d;
         });
         couleur = definition(racine, "couleur", "Couleur", TypeCaracteristique.TEXTE, "Général", 2, null, false);
-        ecranTactile = definition(portables, "tactile", "Écran tactile", TypeCaracteristique.BOOLEEN, "Écran", 3, null, false);
+        ecranTactile = definition(splits, "tactile", "Écran tactile", TypeCaracteristique.BOOLEEN, "Écran", 3, null, false);
         socket = definition(autre, "socket", "Socket", TypeCaracteristique.TEXTE, "Général", 1, null, false);
     }
 
@@ -123,10 +123,10 @@ class AdminProduitTest extends CatalogueTestBase {
 
     /** Produit publié par le jeu de données (une variante active, une image principale avec texte alternatif). */
     private Produit produitPublie(String sku) {
-        return produit("Vivobook admin", marque, portables, p -> {
-            p.ajouterVariante(sku, "8 Go", 389_000, 5);
-            p.ajouterVariante(sku + "-16", "16 Go", 449_000, 2);
-            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/v.jpg", "Vivobook admin");
+        return produit("Frostline admin", marque, splits, p -> {
+            p.ajouterVariante(sku, "8 L", 389_000, 5);
+            p.ajouterVariante(sku + "-16", "16 L", 449_000, 2);
+            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/v.jpg", "Frostline admin");
         });
     }
 
@@ -153,7 +153,7 @@ class AdminProduitTest extends CatalogueTestBase {
                 .param("numero", numero).param("empreinte", NumerosCommandeDeTest.empreinte(numero)).update();
         long commandeId = jdbc.sql("select id from commande where numero = :n").param("n", numero).query(Long.class).single();
         jdbc.sql("insert into ligne_commande (commande_id, variante_id, nom_produit, sku, libelle_variante, prix_unitaire,"
-                        + " quantite, total_ligne) values (:c, :v, 'Vivobook', 'SKU-' || :c, '8 Go', 10000, 1, 10000)")
+                        + " quantite, total_ligne) values (:c, :v, 'Frostline', 'SKU-' || :c, '8 L', 10000, 1, 10000)")
                 .param("c", commandeId).param("v", varianteId).update();
         return commandeId;
     }
@@ -163,7 +163,7 @@ class AdminProduitTest extends CatalogueTestBase {
     @Test
     void unProduitCreeNaitEnBrouillonSansSlugSaisiEtResteInvisibleDuPublic() throws Exception {
         String nom = "Écran Gamer " + unique("x");
-        JsonNode cree = creer(requete(nom, portables));
+        JsonNode cree = creer(requete(nom, splits));
         assertThat(cree.get("actif").asBoolean()).isFalse();
         assertThat(cree.get("version").asLong()).isZero();
         assertThat(cree.get("slug").asString()).startsWith("ecran-gamer-");
@@ -176,7 +176,7 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void laPublicationExigeUneVarianteActiveEtUneImagePrincipaleAvecTexteAlternatif() throws Exception {
-        JsonNode cree = creer(requete("Souris " + unique("s"), portables));
+        JsonNode cree = creer(requete("Fer " + unique("s"), splits));
         long id = cree.get("id").asLong();
         String slug = cree.get("slug").asString();
 
@@ -186,12 +186,12 @@ class AdminProduitTest extends CatalogueTestBase {
                 .andExpect(jsonPath("$.detail").value(containsString("image principale")));
 
         appel(post("/api/admin/produits/{id}/variantes", id),
-                Map.of("sku", unique("SOURIS"), "libelle", "Noire", "prix", 15_000, "actif", true), "ADMIN")
+                Map.of("sku", unique("FER"), "libelle", "Noire", "prix", 15_000, "actif", true), "ADMIN")
                 .andExpect(status().isCreated());
         appel(post("/api/admin/produits/{id}/publier", id), null, "ADMIN").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value(containsString("image principale")));
 
-        enTransaction(em -> em.find(Produit.class, id).ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/s.jpg", "Souris"));
+        enTransaction(em -> em.find(Produit.class, id).ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/s.jpg", "Fer"));
         appel(post("/api/admin/produits/{id}/publier", id), null, "GESTIONNAIRE_STOCK").andExpect(status().isOk())
                 .andExpect(jsonPath("$.actif").value(true));
         lire("/api/produits/" + slug).andExpect(status().isOk());
@@ -203,7 +203,7 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void uneImagePrincipaleSansTexteAlternatifBloqueLaPublication() throws Exception {
-        Produit produit = produit("Clavier sans alt", marque, portables, p -> {
+        Produit produit = produit("Mixeur sans alt", marque, splits, p -> {
             p.ajouterVariante(unique("CLAV"), "AZERTY", 20_000, 5);
             p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/c.jpg", " ");
             p.setActif(false);
@@ -227,7 +227,7 @@ class AdminProduitTest extends CatalogueTestBase {
                 .andExpect(jsonPath("$.descriptionCourte").value("Corrigée par la gestion du stock"));
 
         String url = "/api/admin/produits/{id}/variantes/{v}";
-        appel(patch(url, produit.getId(), variante), Map.of("libelle", "8 Go (corrigé)"), "GESTIONNAIRE_STOCK")
+        appel(patch(url, produit.getId(), variante), Map.of("libelle", "8 L (corrigé)"), "GESTIONNAIRE_STOCK")
                 .andExpect(status().isOk());
         appel(patch(url, produit.getId(), variante), Map.of("prix", 1), "GESTIONNAIRE_STOCK").andExpect(status().isForbidden());
         appel(patch(url, produit.getId(), variante), Map.of("prixBarre", 999_999), "GESTIONNAIRE_STOCK")
@@ -274,7 +274,7 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void uneModificationPerimeeEstRefuseeAvecUn409EtRienNEstEcrase() throws Exception {
-        JsonNode cree = creer(requete("Verrou " + unique("v"), portables));
+        JsonNode cree = creer(requete("Verrou " + unique("v"), splits));
         long id = cree.get("id").asLong();
         Map<String, Object> premier = pourModifier(cree);
         premier.put("descriptionCourte", "Première correction");
@@ -296,10 +296,10 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void uneModificationQuiNeTouchePasLesChampsDeLaFicheFaitQuandMemeMonterLaVersion() throws Exception {
-        JsonNode cree = creer(requete("Version " + unique("v"), portables));
+        JsonNode cree = creer(requete("Version " + unique("v"), splits));
         long id = cree.get("id").asLong();
         Map<String, Object> corps = pourModifier(cree);
-        corps.put("caracteristiques", List.of(Map.of("definitionId", ram.getId(), "valeur", "16")));
+        corps.put("caracteristiques", List.of(Map.of("definitionId", volume.getId(), "valeur", "16")));
         JsonNode apres = corps(appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isOk()));
         assertThat(apres.get("version").asLong()).as("la version monte même si seules les valeurs ont changé")
                 .isGreaterThan(cree.get("version").asLong());
@@ -347,7 +347,7 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void unSlugChangeSurUnBrouillonJamaisPublieNeLaisseAucuneRedirection() throws Exception {
-        JsonNode cree = creer(requete("Brouillon " + unique("b"), portables));
+        JsonNode cree = creer(requete("Brouillon " + unique("b"), splits));
         Map<String, Object> corps = pourModifier(cree);
         corps.put("slug", unique("autre-adresse").toLowerCase());
         appel(put("/api/admin/produits/{id}", cree.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk());
@@ -358,7 +358,7 @@ class AdminProduitTest extends CatalogueTestBase {
     @ParameterizedTest
     @ValueSource(strings = {"Slug Majuscules", "-tiret", "deux--tirets", "accentué"})
     void unSlugInvalideRenvoie400(String slug) throws Exception {
-        Map<String, Object> corps = requete("Produit slug invalide", portables);
+        Map<String, Object> corps = requete("Produit slug invalide", splits);
         corps.put("slug", slug);
         appel(post("/api/admin/produits"), corps, "ADMIN").andExpect(status().isBadRequest());
     }
@@ -368,22 +368,22 @@ class AdminProduitTest extends CatalogueTestBase {
     @Test
     void lesCaracteristiquesSontValideesSelonLeTypeEtLesDefinitionsDesParentsSontProposees() throws Exception {
         JsonNode definitions = corps(appel(get("/api/admin/produits/definitions").param("categorieId",
-                String.valueOf(portables.getId())), null, "GESTIONNAIRE_STOCK").andExpect(status().isOk()));
+                String.valueOf(splits.getId())), null, "GESTIONNAIRE_STOCK").andExpect(status().isOk()));
         List<String> cles = new java.util.ArrayList<>();
         definitions.forEach(d -> cles.add(d.get("cle").asString()));
-        assertThat(cles).contains("ram_go", "tactile", "couleur", "systeme").doesNotContain("socket");
+        assertThat(cles).contains("volume_l", "tactile", "couleur", "systeme").doesNotContain("socket");
         for (JsonNode d : definitions) {
             if (d.get("cle").asString().equals("couleur")) {
                 assertThat(d.get("herite").asBoolean()).isTrue();
             }
         }
 
-        JsonNode cree = creer(requete("Typés " + unique("t"), portables));
+        JsonNode cree = creer(requete("Typés " + unique("t"), splits));
         long id = cree.get("id").asLong();
         String url = "/api/admin/produits/{id}";
         Map<String, Object> corps = pourModifier(cree);
 
-        corps.put("caracteristiques", List.of(Map.of("definitionId", ram.getId(), "valeur", "seize")));
+        corps.put("caracteristiques", List.of(Map.of("definitionId", volume.getId(), "valeur", "seize")));
         appel(put(url, id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CARACTERISTIQUE_INVALIDE"))
                 .andExpect(jsonPath("$.detail").value(containsString("n'est pas un nombre")));
@@ -397,14 +397,14 @@ class AdminProduitTest extends CatalogueTestBase {
         appel(put(url, id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CARACTERISTIQUE_INAPPLICABLE"));
 
-        corps.put("caracteristiques", List.of(Map.of("definitionId", ram.getId(), "valeur", "16,5"),
+        corps.put("caracteristiques", List.of(Map.of("definitionId", volume.getId(), "valeur", "16,5"),
                 Map.of("definitionId", ecranTactile.getId(), "valeur", "Oui"),
                 Map.of("definitionId", systeme.getId(), "valeur", "windows 11"),
                 Map.of("definitionId", couleur.getId(), "valeur", "Gris")));
         JsonNode apres = corps(appel(put(url, id), corps, "ADMIN").andExpect(status().isOk()));
         Map<Long, String> valeurs = new LinkedHashMap<>();
         apres.get("caracteristiques").forEach(v -> valeurs.put(v.get("definitionId").asLong(), v.get("valeur").asString()));
-        assertThat(valeurs).containsEntry(ram.getId(), "16.5").containsEntry(ecranTactile.getId(), "true")
+        assertThat(valeurs).containsEntry(volume.getId(), "16.5").containsEntry(ecranTactile.getId(), "true")
                 .containsEntry(systeme.getId(), "Windows 11").containsEntry(couleur.getId(), "Gris");
 
         // Une valeur vide retire la caractéristique
@@ -416,15 +416,15 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void changerDeCategorieRefuseLesValeursQuiNeSAppliquentPlusEtLesSignale() throws Exception {
-        Map<String, Object> corps = requete("Changement " + unique("c"), portables);
-        corps.put("caracteristiques", List.of(Map.of("definitionId", ram.getId(), "valeur", "8")));
+        Map<String, Object> corps = requete("Changement " + unique("c"), splits);
+        corps.put("caracteristiques", List.of(Map.of("definitionId", volume.getId(), "valeur", "8")));
         JsonNode cree = creer(corps);
 
         Map<String, Object> change = pourModifier(cree);
         change.put("categorieId", autre.getId());
         appel(put("/api/admin/produits/{id}", cree.get("id").asLong()), change, "ADMIN")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("CARACTERISTIQUE_INAPPLICABLE"))
-                .andExpect(jsonPath("$.detail").value(containsString("Mémoire vive")));
+                .andExpect(jsonPath("$.detail").value(containsString("Volume utile")));
 
         change.put("caracteristiques", List.of());
         appel(put("/api/admin/produits/{id}", cree.get("id").asLong()), change, "ADMIN").andExpect(status().isOk())
@@ -442,7 +442,7 @@ class AdminProduitTest extends CatalogueTestBase {
                 <style>body{display:none}</style><svg onload="alert(4)"></svg><ul><li>un</li></ul>
                 <a href="data:text/html;base64,PHNjcmlwdD4=">data</a><form action="https://evil.test"><input></form>
                 """;
-        Map<String, Object> corps = requete("Charges " + unique("h"), portables);
+        Map<String, Object> corps = requete("Charges " + unique("h"), splits);
         corps.put("descriptionLongue", malveillant);
         JsonNode cree = creer(corps);
         String html = cree.get("descriptionLongue").asString().toLowerCase();
@@ -456,7 +456,7 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void leSkuNeChangeQueTantQueLaVarianteNAJamaisEtePublieeNiCommandee() throws Exception {
-        JsonNode cree = creer(requete("Sku " + unique("s"), portables));
+        JsonNode cree = creer(requete("Sku " + unique("s"), splits));
         long id = cree.get("id").asLong();
         String sku = unique("SKU-BROUILLON");
         appel(post("/api/admin/produits/{id}/variantes", id), Map.of("sku", sku, "libelle", "Base", "prix", 50_000), "ADMIN")
@@ -497,7 +497,7 @@ class AdminProduitTest extends CatalogueTestBase {
         // Variante ajoutée après coup sur un produit publié, jamais activée : son SKU reste modifiable
         String neuf = unique("TARDIF");
         appel(post("/api/admin/produits/{id}/variantes", produit.getId()),
-                Map.of("sku", neuf, "libelle", "32 Go", "prix", 600_000), "ADMIN").andExpect(status().isCreated());
+                Map.of("sku", neuf, "libelle", "32 L", "prix", 600_000), "ADMIN").andExpect(status().isCreated());
         appel(patch("/api/admin/produits/{id}/variantes/{v}", produit.getId(), idVariante(neuf)),
                 Map.of("sku", unique("TARDIF-OK")), "ADMIN").andExpect(status().isOk());
         // …puis activée : figé à son tour
@@ -516,7 +516,7 @@ class AdminProduitTest extends CatalogueTestBase {
         Produit source = produitPublie(unique("SRC"));
         enTransaction(em -> {
             Produit charge = em.find(Produit.class, source.getId());
-            valeur(em, charge, ram, null, "16");
+            valeur(em, charge, volume, null, "16");
             valeur(em, charge, couleur, null, "Gris");
             charge.setDescriptionCourte("Description à copier");
             charge.setGtin("12345678901");
@@ -541,12 +541,12 @@ class AdminProduitTest extends CatalogueTestBase {
 
         String n1 = unique("COPIE-A");
         String n2 = unique("COPIE-B");
-        JsonNode copie = corps(appel(post(url, source.getId()), Map.of("nom", "Copie du Vivobook",
+        JsonNode copie = corps(appel(post(url, source.getId()), Map.of("nom", "Copie du Frostline",
                 "variantes", List.of(Map.of("varianteId", v1, "sku", n1), Map.of("varianteId", v2, "sku", n2))),
                 "GESTIONNAIRE_STOCK").andExpect(status().isCreated()));
         assertThat(copie.get("actif").asBoolean()).isFalse();
-        assertThat(copie.get("slug").asString()).startsWith("copie-du-vivobook");
-        assertThat(copie.get("nom").asString()).isEqualTo("Copie du Vivobook");
+        assertThat(copie.get("slug").asString()).startsWith("copie-du-frostline");
+        assertThat(copie.get("nom").asString()).isEqualTo("Copie du Frostline");
         assertThat(copie.get("descriptionCourte").asString()).isEqualTo("Description à copier");
         assertThat(copie.get("gtin").isNull()).as("un GTIN identifie un produit réel : jamais dupliqué").isTrue();
         assertThat(copie.get("nombreImages").asInt()).isZero();
@@ -638,8 +638,8 @@ class AdminProduitTest extends CatalogueTestBase {
     }
 
     private Produit produitMasque(String sku) {
-        return produit("Masque admin", marque, portables, p -> {
-            p.ajouterVariante(sku, "8 Go", 100_000, 1);
+        return produit("Masque admin", marque, splits, p -> {
+            p.ajouterVariante(sku, "8 L", 100_000, 1);
             p.setActif(false);
         });
     }
@@ -673,7 +673,7 @@ class AdminProduitTest extends CatalogueTestBase {
         appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", sku(candidat, 0)), null, "ADMIN")
                 .andExpect(jsonPath("$.length()").value(0));
         // La gestion du stock ne retire pas de produit : elle ne cherche pas de remplaçant non plus
-        appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", "vivobook"), null, "GESTIONNAIRE_STOCK")
+        appel(get("/api/admin/produits/{id}/remplacants", retire.getId()).param("q", "frostline"), null, "GESTIONNAIRE_STOCK")
                 .andExpect(status().isForbidden());
     }
 
@@ -760,12 +760,12 @@ class AdminProduitTest extends CatalogueTestBase {
     @Test
     void laListeFiltreParStatutEtRechercheParNomOuSku() throws Exception {
         String repere = unique("liste").toLowerCase().replace("-", "");
-        Produit publie = produit("Portable " + repere, marque, portables, p -> {
-            p.ajouterVariante("SKU-" + repere + "-A", "8 Go", 100_000, 1);
+        Produit publie = produit("Split " + repere, marque, splits, p -> {
+            p.ajouterVariante("SKU-" + repere + "-A", "8 L", 100_000, 1);
             p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/l.jpg", "L");
         });
-        Produit brouillon = produit("Brouillon " + repere, marque, portables, p -> {
-            p.ajouterVariante("SKU-" + repere + "-B", "8 Go", 90_000, 1);
+        Produit brouillon = produit("Brouillon " + repere, marque, splits, p -> {
+            p.ajouterVariante("SKU-" + repere + "-B", "8 L", 90_000, 1);
             p.setActif(false);
         });
 
@@ -789,7 +789,7 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void chaqueModificationLaisseUneLigneDeJournalAvecLesChampsAvantEtApres() throws Exception {
-        JsonNode cree = creer(requete("Journal " + unique("j"), portables));
+        JsonNode cree = creer(requete("Journal " + unique("j"), splits));
         long id = cree.get("id").asLong();
         Map<String, Object> corps = pourModifier(cree);
         corps.put("garantieMois", 24);

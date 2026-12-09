@@ -39,14 +39,14 @@ class AdminVarianteTest extends CatalogueTestBase {
 
     @BeforeEach
     void creerLeProduit() {
-        categorie = categorie("PC portables admin", null, 0, true);
-        marque = marque("Asus");
+        categorie = categorie("Splits muraux admin", null, 0, true);
+        marque = marque("Haier");
         String sku8 = unique("VIVO-8");
         String sku16 = unique("VIVO-16");
-        produit = produit("Vivobook 15 admin", marque, categorie, p -> {
-            p.ajouterVariante(sku8, "8 Go", 389_000, 7);
-            p.ajouterVariante(sku16, "16 Go", 449_000, 2);
-            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/vivo.jpg", "Vivobook 15");
+        produit = produit("Frostline 15 admin", marque, categorie, p -> {
+            p.ajouterVariante(sku8, "8 L", 389_000, 7);
+            p.ajouterVariante(sku16, "16 L", 449_000, 2);
+            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/vivo.jpg", "Frostline 15");
         });
         id8Go = idVariante(sku8);
         id16Go = idVariante(sku16);
@@ -60,7 +60,7 @@ class AdminVarianteTest extends CatalogueTestBase {
 
         ProduitAdminResumeReponse augmente = varianteAdminService.modifier(id8Go,
                 ModificationVarianteRequete.de(459_000L, null, false, null));
-        assertThat(augmente.prixMinimum()).as("la 16 Go devient la moins chère").isEqualTo(449_000);
+        assertThat(augmente.prixMinimum()).as("la 16 L devient la moins chère").isEqualTo(449_000);
         assertThat(augmente.stockTotal()).isEqualTo(9);
 
         ProduitAdminResumeReponse desactive = varianteAdminService.modifier(id16Go,

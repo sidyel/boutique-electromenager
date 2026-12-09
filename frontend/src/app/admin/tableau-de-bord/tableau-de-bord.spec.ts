@@ -27,8 +27,8 @@ const CHIFFRES: Chiffres = {
   commandes: { passees: 12, annulees: 3, retenues: 9, valeurRetenues: 810000, panierMoyen: 90000 },
   encaissements: { livraison: 300000, enLigne: 500000, avoirs: 50000, net: 750000 },
   meilleuresVentes: [
-    { sku: 'SKU-A', nom: 'PC portable A', quantite: 4, chiffreAffaires: 400000 },
-    { sku: 'SKU-B', nom: 'Souris B', quantite: 10, chiffreAffaires: 50000 },
+    { sku: 'SKU-A', nom: 'Split mural A', quantite: 4, chiffreAffaires: 400000 },
+    { sku: 'SKU-B', nom: 'Fer B', quantite: 10, chiffreAffaires: 50000 },
   ],
   sources: [
     { source: 'facebook', commandes: 5, chiffreAffaires: 450000, directOuInconnu: false },

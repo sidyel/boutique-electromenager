@@ -23,7 +23,7 @@ const SUIVI: SuiviCommande = {
   zoneLivraison: 'Dakar',
   adresseMasquee: 'Mermoz, Dakar',
   modePaiement: 'MOBILE_MONEY',
-  lignes: [{ sku: 'MBA-13', nomProduit: 'MacBook Air 13', libelleVariante: '8 Go', imageUrl: null, prixUnitaire: 900000, quantite: 1, totalLigne: 900000, marque: 'Apple', categorie: 'PC portables' }],
+  lignes: [{ sku: 'MBA-13', nomProduit: 'FreshAir Air 13', libelleVariante: '8 L', imageUrl: null, prixUnitaire: 900000, quantite: 1, totalLigne: 900000, marque: 'Electrolux', categorie: 'Splits muraux' }],
   sousTotal: 900000,
   fraisLivraison: 2000,
   remise: 0,
@@ -57,14 +57,14 @@ describe('Mes commandes', () => {
     const fixture = TestBed.createComponent(ListeCommandes);
     fixture.detectChanges();
     http.expectOne((r) => r.url === '/api/compte/commandes').flush({
-      content: [{ numero: 'CMD-2026-000123', statut: 'LIVREE', dateCreation: '2026-11-20T10:00:00Z', total: 902000, nombreArticles: 2, premierArticle: 'MacBook Air 13', imageUrl: null }],
+      content: [{ numero: 'CMD-2026-000123', statut: 'LIVREE', dateCreation: '2026-11-20T10:00:00Z', total: 902000, nombreArticles: 2, premierArticle: 'FreshAir Air 13', imageUrl: null }],
       totalElements: 1, totalPages: 1, number: 0,
     });
     await attendre();
     fixture.detectChanges();
     const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
     expect(texte).toContain('CMD-2026-000123');
-    expect(texte).toContain('MacBook Air 13 et 1 autre');
+    expect(texte).toContain('FreshAir Air 13 et 1 autre');
     expect(texte).toContain('Livrée');
   });
 

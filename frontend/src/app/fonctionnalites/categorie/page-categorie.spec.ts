@@ -19,8 +19,8 @@ function produit(id: number): ProduitResume {
     id,
     slug: `produit-${id}`,
     nom: `Produit ${id}`,
-    marque: { nom: 'HP', slug: 'hp' },
-    categorie: { nom: 'PC portables', slug: 'pc-portables' },
+    marque: { nom: 'Sharp', slug: 'sharp' },
+    categorie: { nom: 'Splits muraux', slug: 'splits-muraux' },
     image: null,
     varianteId: 100 + id,
     skuParDefaut: `SKU-${id}`,
@@ -37,16 +37,16 @@ function produit(id: number): ProduitResume {
 }
 
 const CATEGORIE: Categorie = {
-  nom: 'PC portables',
-  slug: 'pc-portables',
-  description: 'Portables pour le bureau.',
+  nom: 'Splits muraux',
+  slug: 'splits-muraux',
+  description: 'Splits pour le bureau.',
   imageUrl: null,
   banniereUrl: null,
   texteSeo: 'Premier paragraphe.\n\nSecond paragraphe.',
   metaTitre: null,
   metaDescription: null,
   nombreProduits: 30,
-  filAriane: [{ nom: 'Ordinateurs', slug: 'ordinateurs' }],
+  filAriane: [{ nom: 'Climatiseurs', slug: 'climatiseurs' }],
   enfants: [],
 };
 
@@ -55,7 +55,7 @@ function filtres(selection: string[]): Filtres {
     totalProduits: 30,
     prix: { min: 245000, max: 889000 },
     sousCategories: [],
-    marques: ['hp', 'asus'].map((m) => ({
+    marques: ['sharp', 'haier'].map((m) => ({
       valeur: m,
       libelle: m.toUpperCase(),
       nombre: 15,
@@ -97,8 +97,8 @@ class FauxBackend {
       if (url.pathname === '/api/produits') this.produitsDemandes.push(url.search);
       return imposee;
     }
-    if (url.pathname === '/api/categories/pc-portables') return CATEGORIE;
-    if (url.pathname === '/api/categories/pc-portables/filtres') return filtres(url.searchParams.getAll('marque'));
+    if (url.pathname === '/api/categories/splits-muraux') return CATEGORIE;
+    if (url.pathname === '/api/categories/splits-muraux/filtres') return filtres(url.searchParams.getAll('marque'));
     if (url.pathname === '/api/produits') {
       this.produitsDemandes.push(url.search);
       const page = Number(url.searchParams.get('page') ?? '1');
@@ -150,39 +150,39 @@ async function preparer(surcharge?: Surcharge) {
 describe('PageCategorie', () => {
   it('affiche le rayon, ses produits, la pagination et le texte éditorial', async () => {
     const { element, naviguer } = await preparer();
-    await naviguer('/categorie/pc-portables');
+    await naviguer('/categorie/splits-muraux');
 
-    expect(element().querySelector('h1')?.textContent).toContain('PC portables');
+    expect(element().querySelector('h1')?.textContent).toContain('Splits muraux');
     expect(element().querySelectorAll('bi-carte-produit').length).toBe(24);
     expect(element().querySelector('.barre__compte')?.textContent).toContain('30');
-    expect(element().querySelector('bi-fil-ariane')?.textContent).toContain('Ordinateurs');
+    expect(element().querySelector('bi-fil-ariane')?.textContent).toContain('Climatiseurs');
     expect(element().querySelectorAll('.editorial p').length).toBe(2);
-    expect(element().querySelector('a[rel="next"]')?.getAttribute('href')).toBe('/categorie/pc-portables?page=2');
+    expect(element().querySelector('a[rel="next"]')?.getAttribute('href')).toBe('/categorie/splits-muraux?page=2');
   });
 
   it('retour arrière : un filtre remplace l’entrée d’historique, une page en crée une, la liste revient sans appel', async () => {
     const { harness, backend, location, element, stabiliser, naviguer } = await preparer();
-    await naviguer('/categorie/pc-portables');
+    await naviguer('/categorie/splits-muraux');
 
-    // Filtre « HP » coché dans la colonne : l'URL change, l'entrée d'historique est remplacée
-    const caseHp = [...element().querySelectorAll<HTMLInputElement>('.liste__colonne input[type=checkbox]')].find(
-      (c) => c.closest('label')?.textContent?.includes('HP'),
+    // Filtre « Sharp » coché dans la colonne : l'URL change, l'entrée d'historique est remplacée
+    const caseSharp = [...element().querySelectorAll<HTMLInputElement>('.liste__colonne input[type=checkbox]')].find(
+      (c) => c.closest('label')?.textContent?.includes('SHARP'),
     )!;
-    caseHp.click();
+    caseSharp.click();
     await stabiliser();
-    expect(location.path()).toBe('/categorie/pc-portables?marque=hp');
+    expect(location.path()).toBe('/categorie/splits-muraux?marque=sharp');
 
     // Changement de tri : remplacé lui aussi
     const tri = element().querySelector<HTMLSelectElement>('.barre__tri select')!;
     tri.value = 'prix-croissant';
     tri.dispatchEvent(new Event('change'));
     await stabiliser();
-    expect(location.path()).toBe('/categorie/pc-portables?marque=hp&tri=prix-croissant');
+    expect(location.path()).toBe('/categorie/splits-muraux?marque=sharp&tri=prix-croissant');
 
     // Page 2 : nouvelle entrée, filtres et tri conservés
     element().querySelector<HTMLAnchorElement>('a[rel="next"]')!.click();
     await stabiliser();
-    expect(location.path()).toBe('/categorie/pc-portables?marque=hp&tri=prix-croissant&page=2');
+    expect(location.path()).toBe('/categorie/splits-muraux?marque=sharp&tri=prix-croissant&page=2');
     expect(element().querySelectorAll('bi-carte-produit').length).toBe(6);
 
     // Ouverture d'une fiche produit, puis retour
@@ -195,14 +195,14 @@ describe('PageCategorie', () => {
     await stabiliser();
     // Même page, mêmes filtres, liste reprise de la mémoire : aucun nouvel appel de produits
     // (la position de défilement est vérifiée dans un vrai navigateur, voir le rapport de la partie 3b)
-    expect(location.path()).toBe('/categorie/pc-portables?marque=hp&tri=prix-croissant&page=2');
+    expect(location.path()).toBe('/categorie/splits-muraux?marque=sharp&tri=prix-croissant&page=2');
     expect(element().querySelectorAll('bi-carte-produit').length).toBe(6);
     expect(backend.produitsDemandes.length).toBe(demandesAvantRetour);
 
     // Retour : page 1 avec ses filtres, puis directement l'accueil (aucune entrée par case cochée)
     location.back();
     await stabiliser();
-    expect(location.path()).toBe('/categorie/pc-portables?marque=hp&tri=prix-croissant');
+    expect(location.path()).toBe('/categorie/splits-muraux?marque=sharp&tri=prix-croissant');
     location.back();
     await stabiliser();
     expect(location.path()).toBe('/');
@@ -216,13 +216,13 @@ describe('PageCategorie', () => {
       }
       return undefined;
     });
-    await naviguer('/categorie/pc-portables?marque=hp&prixMin=1&prixMax=2');
+    await naviguer('/categorie/splits-muraux?marque=sharp&prixMin=1&prixMax=2');
 
     expect(element().querySelector('.vide__titre')?.textContent).toContain('Aucun produit ne correspond');
     expect(element().querySelector('.vide__actions button')?.textContent).toContain('Retirer');
     const lien = element().querySelector<HTMLAnchorElement>('.demande__bouton');
     expect(lien).not.toBeNull();
-    expect(decodeURIComponent(lien!.href)).toContain('catégorie « PC portables » (HP, 1 – 2');
+    expect(decodeURIComponent(lien!.href)).toContain('catégorie « Splits muraux » (SHARP, 1 – 2');
   });
 });
 

@@ -134,7 +134,7 @@ absent "… et sans jamais poser le cookie d'accès" "$R" "set-cookie: acces_sit
 
 echo "== Production en préparation : ni ouverte au public ni indexable"
 S=https://boutique.test
-for chemin in / /robots.txt /sitemap.xml /api/produits /api/parametres /flux/meta-catalogue.xml /admin /categorie/pc-portables; do
+for chemin in / /robots.txt /sitemap.xml /api/produits /api/parametres /flux/meta-catalogue.xml /admin /categorie/climatiseurs; do
   egal "fermé sans mot de passe : $chemin" "$(code "$S$chemin")" 401
 done
 egal "aucune exception pour la notification de paiement" "$(code -X POST --data 'data[hash]=faux' $S/api/paiements/paydunya/webhook)" 401

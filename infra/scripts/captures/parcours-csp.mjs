@@ -93,10 +93,10 @@ for (const [scenario, bouton] of [['accepté', 'Tout accepter'], ['refusé', 'To
     await page.getByRole('button', { name: bouton }).click();
     await attendre(page);
   });
-  await etape(scenario, 'catégorie', () => visiter(page, '/categorie/pc-portables'));
-  await etape(scenario, 'recherche', () => visiter(page, '/recherche?q=asus'));
+  await etape(scenario, 'catégorie', () => visiter(page, '/categorie/climatiseurs'));
+  await etape(scenario, 'recherche', () => visiter(page, '/recherche?q=split'));
   await etape(scenario, 'fiche et ajout au panier', async () => {
-    await visiter(page, process.env.PRODUIT ?? '/produit/asus-vivobook-15-x1504va');
+    await visiter(page, process.env.PRODUIT ?? '/produit/lg-split-dual-inverter');
     await page.getByRole('button', { name: /ajouter au panier/i }).first().click();
     await attendre(page);
   });

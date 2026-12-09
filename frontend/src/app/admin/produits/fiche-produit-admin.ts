@@ -398,7 +398,7 @@ function entierOuNull(texte: string): number | null {
             <label class="adm-etiquette">SKU (ne pourra plus changer une fois commandé ou publié)
               <input class="adm-saisie mono" name="nouveauSku" maxlength="64" autocomplete="off" autocapitalize="characters" required [(ngModel)]="nouvelle.sku" />
             </label>
-            <label class="adm-etiquette">Libellé (par exemple « 16 Go / 512 Go SSD »)
+            <label class="adm-etiquette">Libellé (par exemple « 1,5 CV (12 000 BTU) »)
               <input class="adm-saisie" name="nouveauLibelle" maxlength="150" autocomplete="off" required [(ngModel)]="nouvelle.libelle" />
             </label>
             <label class="adm-etiquette">Prix (FCFA)

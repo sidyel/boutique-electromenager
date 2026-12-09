@@ -67,17 +67,17 @@ class RechercheProduitTest {
     }
 
     @Test
-    void asusPortableTrouveUnPortableAsusDontLeNomNeContientPasAsus() {
-        Produit zenbook = produit("Zenbook 14 OLED UX3405", marque("Asus"), categorie("PC portables", null));
-        Produit ecranAsus = produit("ProArt PA278QV", marque("Asus"), categorie("Écrans", null));
-        Produit portableLenovo = produit("IdeaPad Slim 3", marque("Lenovo"), categorie("PC portables", null));
+    void haierSplitTrouveUnSplitHaierDontLeNomNeContientPasHaier() {
+        Produit airplus = produit("AirPlus 14 OLED UX3405", marque("Haier"), categorie("Splits muraux", null));
+        Produit ecranHaier = produit("ProArt PA278QV", marque("Haier"), categorie("Écrans", null));
+        Produit splitWhirlpool = produit("CoolMax Slim 3", marque("Whirlpool"), categorie("Splits muraux", null));
 
-        assertThat(rechercher("asus portable"))
-                .contains(zenbook.getId())
-                .doesNotContain(ecranAsus.getId(), portableLenovo.getId());
+        assertThat(rechercher("haier split"))
+                .contains(airplus.getId())
+                .doesNotContain(ecranHaier.getId(), splitWhirlpool.getId());
         // Casse, pluriel et accents sans importance
-        assertThat(rechercher("ASUS Portables")).contains(zenbook.getId());
-        assertThat(rechercher("asus portáble")).contains(zenbook.getId());
+        assertThat(rechercher("HAIER Splits")).contains(airplus.getId());
+        assertThat(rechercher("haier splít")).contains(airplus.getId());
     }
 
     @Test
@@ -91,66 +91,66 @@ class RechercheProduitTest {
 
     @Test
     void laCategorieParenteEstCherchable() {
-        Categorie ordinateurs = categorie("Ordinateurs", null);
-        Produit nitro = produit("Nitro V 15", marque("Acer"), categorie("PC portables gaming", ordinateurs));
+        Categorie climatiseurs = categorie("Climatiseurs", null);
+        Produit nitro = produit("Nitro V 15", marque("Gree"), categorie("Splits muraux Inverter", climatiseurs));
 
-        assertThat(rechercher("ordinateur gaming acer")).contains(nitro.getId());
+        assertThat(rechercher("climatiseur inverter gree")).contains(nitro.getId());
     }
 
     @Test
     void leMpnEstCherchable() {
         String mpn = "FA507NV-" + motInvente().toUpperCase();
-        Produit tuf = new Produit("TUF Gaming A15", unique("tuf"), marque("Asus"), categorie("PC portables", null));
-        tuf.setMpn(mpn);
-        em.persist(tuf);
+        Produit kgn = new Produit("KGN Inverter A15", unique("kgn"), marque("Haier"), categorie("Splits muraux", null));
+        kgn.setMpn(mpn);
+        em.persist(kgn);
 
-        assertThat(rechercher(mpn.toLowerCase())).containsExactly(tuf.getId());
+        assertThat(rechercher(mpn.toLowerCase())).containsExactly(kgn.getId());
     }
 
     @Test
     void seulesLesCaracteristiquesClesSontCherchables() {
-        String processeur = motInvente();
+        String compresseur = motInvente();
         String connectique = motInvente();
-        Categorie portables = categorie("PC portables", null);
+        Categorie splits = categorie("Splits muraux", null);
         DefinitionCaracteristique cpu = new DefinitionCaracteristique(
-                portables, "processeur_modele", "Processeur", TypeCaracteristique.TEXTE, "Processeur");
+                splits, "compresseur_modele", "Compresseur", TypeCaracteristique.TEXTE, "Compresseur");
         cpu.setCleRecherche(true);
         DefinitionCaracteristique ports = new DefinitionCaracteristique(
-                portables, "ports", "Ports", TypeCaracteristique.TEXTE, "Connectique");
+                splits, "ports", "Ports", TypeCaracteristique.TEXTE, "Connectique");
         em.persist(cpu);
         em.persist(ports);
-        Produit produit = new Produit("Vivobook 16", unique("vivobook"), marque("Asus"), portables);
-        produit.ajouterCaracteristique(cpu).setValeurTexte("Ryzen 7 " + processeur);
+        Produit produit = new Produit("Frostline 16", unique("frostline"), marque("Haier"), splits);
+        produit.ajouterCaracteristique(cpu).setValeurTexte("Rotary 7 " + compresseur);
         produit.ajouterCaracteristique(ports).setValeurTexte("USB-C " + connectique);
         em.persist(produit);
 
-        assertThat(rechercher(processeur)).containsExactly(produit.getId());
+        assertThat(rechercher(compresseur)).containsExactly(produit.getId());
         assertThat(rechercher(connectique)).isEmpty();
     }
 
     @Test
     void lesCaracteristiquesNumeriquesSontIndexeesAvecLeurUnite() {
-        Categorie portables = categorie("PC portables", null);
-        DefinitionCaracteristique ram = new DefinitionCaracteristique(
-                portables, "ram_go", "Mémoire vive", TypeCaracteristique.NOMBRE, "Mémoire");
-        ram.setUnite("Go");
-        ram.setCleRecherche(true);
-        em.persist(ram);
+        Categorie splits = categorie("Splits muraux", null);
+        DefinitionCaracteristique volume = new DefinitionCaracteristique(
+                splits, "volume_l", "Volume utile", TypeCaracteristique.NOMBRE, "Mémoire");
+        volume.setUnite("kg");
+        volume.setCleRecherche(true);
+        em.persist(volume);
         String nom = motInvente();
-        Produit produit = new Produit(nom, unique("p"), marque("HP"), portables);
-        produit.ajouterCaracteristique(ram).setValeurNombre(new java.math.BigDecimal("32.0000"));
+        Produit produit = new Produit(nom, unique("p"), marque("Sharp"), splits);
+        produit.ajouterCaracteristique(volume).setValeurNombre(new java.math.BigDecimal("32.0000"));
         em.persist(produit);
 
-        // 32.0000 est indexé « 32 Go », pas « 32.0000 »
-        assertThat(rechercher(nom + " 32 go")).containsExactly(produit.getId());
+        // 32.0000 est indexé « 32 kg », pas « 32.0000 »
+        assertThat(rechercher(nom + " 32 kg")).containsExactly(produit.getId());
     }
 
     @Test
     void leNomPasseAvantLaDescription() {
         String mot = motInvente();
-        Marque marque = marque("Dell");
-        Categorie categorie = categorie("PC portables", null);
-        Produit parDescription = new Produit("Latitude 5440", unique("latitude"), marque, categorie);
+        Marque marque = marque("Bosch");
+        Categorie categorie = categorie("Splits muraux", null);
+        Produit parDescription = new Produit("Serie 5440", unique("latitude"), marque, categorie);
         parDescription.setDescriptionCourte("Compatible avec la station " + mot);
         em.persist(parDescription);
         Produit parNom = new Produit("Station " + mot, unique("station"), marque, categorie);
@@ -164,7 +164,7 @@ class RechercheProduitTest {
         String ancienNom = motInvente();
         String nouveauNom = motInvente();
         Marque marque = marque(ancienNom);
-        Categorie categorie = categorie("PC portables", null);
+        Categorie categorie = categorie("Splits muraux", null);
         Produit produit = produit("Modèle X", marque, categorie);
         assertThat(rechercher(ancienNom)).containsExactly(produit.getId());
 
@@ -181,18 +181,18 @@ class RechercheProduitTest {
         // Caractéristique clé ajoutée puis supprimée
         String gpu = motInvente();
         DefinitionCaracteristique carteGraphique = new DefinitionCaracteristique(
-                categorie, "carte_graphique", "Carte graphique", TypeCaracteristique.TEXTE, "Graphisme");
+                categorie, "groupe_froid", "Groupe frigorifique", TypeCaracteristique.TEXTE, "Froid");
         carteGraphique.setCleRecherche(true);
         em.persist(carteGraphique);
         ValeurCaracteristique valeur = produit.ajouterCaracteristique(carteGraphique);
-        valeur.setValeurTexte("RTX 4060 " + gpu);
+        valeur.setValeurTexte("KGX 4060 " + gpu);
         assertThat(rechercher(gpu)).containsExactly(produit.getId());
 
         produit.getCaracteristiques().remove(valeur);
         assertThat(rechercher(gpu)).isEmpty();
 
         // Caractéristique retirée de la recherche
-        produit.ajouterCaracteristique(carteGraphique).setValeurTexte("RTX 4070 " + gpu);
+        produit.ajouterCaracteristique(carteGraphique).setValeurTexte("KGX 4070 " + gpu);
         assertThat(rechercher(gpu)).containsExactly(produit.getId());
         carteGraphique.setCleRecherche(false);
         assertThat(rechercher(gpu)).isEmpty();
@@ -201,7 +201,7 @@ class RechercheProduitTest {
     @Test
     void unProduitInactifNEstPasTrouve() {
         String nom = motInvente();
-        Produit produit = produit(nom, marque("MSI"), categorie("PC portables", null));
+        Produit produit = produit(nom, marque("MSI"), categorie("Splits muraux", null));
         assertThat(rechercher(nom)).containsExactly(produit.getId());
 
         produit.setActif(false);
@@ -210,10 +210,10 @@ class RechercheProduitTest {
 
     @Test
     void laSuggestionTolereLesFautesDeFrappe() {
-        Produit ideapad = produit("Lenovo IdeaPad Slim 3 15IAN8", marque("Lenovo"), categorie("PC portables", null));
+        Produit coolmax = produit("Whirlpool CoolMax Slim 3 15IAN8", marque("Whirlpool"), categorie("Splits muraux", null));
         em.flush();
 
-        assertThat(produitDepot.suggerer("lenvo ideapad", 50)).extracting(Produit::getId).contains(ideapad.getId());
-        assertThat(produitDepot.suggerer("idéapad", 50)).extracting(Produit::getId).contains(ideapad.getId());
+        assertThat(produitDepot.suggerer("whirlpol coolmax", 50)).extracting(Produit::getId).contains(coolmax.getId());
+        assertThat(produitDepot.suggerer("coolmáx", 50)).extracting(Produit::getId).contains(coolmax.getId());
     }
 }

@@ -11,15 +11,15 @@ const SUGGESTIONS: Suggestions = {
   produits: [
     {
       id: 1,
-      slug: 'asus-tuf-a15',
-      nom: 'Asus TUF Gaming A15',
+      slug: 'haier-kgn-a15',
+      nom: 'Haier KGN Inverter A15',
       varianteId: 42,
       prix: 649000,
       image: null,
     } as Suggestions['produits'][number],
   ],
-  categories: [{ nom: 'PC portables gaming', slug: 'pc-portables-gaming' }],
-  marques: [{ nom: 'Asus', slug: 'asus' }],
+  categories: [{ nom: 'Splits muraux Inverter', slug: 'splits-muraux-inverter' }],
+  marques: [{ nom: 'Haier', slug: 'haier' }],
 };
 
 function configurer() {
@@ -61,9 +61,9 @@ describe('BarreRecherche', () => {
     vi.advanceTimersByTime(200);
     const premiere = http.expectOne('/api/recherche/suggestions?q=asu');
 
-    saisir('asus');
+    saisir('haier');
     vi.advanceTimersByTime(300);
-    const seconde = http.expectOne('/api/recherche/suggestions?q=asus');
+    const seconde = http.expectOne('/api/recherche/suggestions?q=haier');
     expect(premiere.cancelled).toBe(true);
     seconde.flush(SUGGESTIONS);
   });
@@ -72,9 +72,9 @@ describe('BarreRecherche', () => {
     const { fixture, champ, saisir, touche, http } = configurer();
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
 
-    saisir('asus');
+    saisir('haier');
     vi.advanceTimersByTime(300);
-    http.expectOne('/api/recherche/suggestions?q=asus').flush(SUGGESTIONS);
+    http.expectOne('/api/recherche/suggestions?q=haier').flush(SUGGESTIONS);
     fixture.detectChanges();
 
     expect(champ.getAttribute('role')).toBe('combobox');
@@ -82,13 +82,13 @@ describe('BarreRecherche', () => {
     expect(champ.getAttribute('inputmode')).toBe('search');
     const options = fixture.nativeElement.querySelectorAll('[role="option"]');
     expect(options).toHaveLength(4); // produit, catégorie, marque, « tous les résultats »
-    expect(options[0].getAttribute('href')).toBe('/produit/asus-tuf-a15?variante=42');
+    expect(options[0].getAttribute('href')).toBe('/produit/haier-kgn-a15?variante=42');
 
     touche('ArrowDown');
     touche('ArrowDown');
     expect(champ.getAttribute('aria-activedescendant')).toBe('essai-categorie-0');
     touche('Enter');
-    expect(naviguer).toHaveBeenCalledWith(['/categorie', 'pc-portables-gaming'], { queryParams: undefined });
+    expect(naviguer).toHaveBeenCalledWith(['/categorie', 'splits-muraux-inverter'], { queryParams: undefined });
     expect(champ.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -97,10 +97,10 @@ describe('BarreRecherche', () => {
     const naviguer = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const rechercher = vi.spyOn(TestBed.inject(SuiviService), 'rechercher');
 
-    saisir('  rtx 4060 ');
+    saisir('  kgx 4060 ');
     fixture.nativeElement.querySelector('form').dispatchEvent(new Event('submit', { cancelable: true }));
 
     expect(rechercher).not.toHaveBeenCalled();
-    expect(naviguer).toHaveBeenCalledWith(['/recherche'], { queryParams: { q: 'rtx 4060' } });
+    expect(naviguer).toHaveBeenCalledWith(['/recherche'], { queryParams: { q: 'kgx 4060' } });
   });
 });

@@ -7,16 +7,16 @@ import { RetraitProduit } from './retrait-produit';
 
 const APERCU = '/api/admin/produits/7/retrait/apercu';
 
-const REMPLACANT: Remplacant = { id: 9, slug: 'asus-b', nom: 'Asus B', marque: 'Asus', prixMinimum: 389000, vignette: null };
+const REMPLACANT: Remplacant = { id: 9, slug: 'haier-b', nom: 'Haier B', marque: 'Haier', prixMinimum: 389000, vignette: null };
 
 function apercu(remplacant: Remplacant | null): ApercuRetrait {
   return remplacant
     ? {
-        ancienneAdresse: '/produit/asus-a', autresAdresses: 1, statutHttp: 301, adresseCible: `/produit/${remplacant.slug}`,
+        ancienneAdresse: '/produit/haier-a', autresAdresses: 1, statutHttp: 301, adresseCible: `/produit/${remplacant.slug}`,
         remplacant, produitsRedirigesVersCeluiCi: 0, explication: 'Redirection définitive (301).',
       }
     : {
-        ancienneAdresse: '/produit/asus-a', autresAdresses: 1, statutHttp: 410, adresseCible: null,
+        ancienneAdresse: '/produit/haier-a', autresAdresses: 1, statutHttp: 410, adresseCible: null,
         remplacant: null, produitsRedirigesVersCeluiCi: 0, explication: 'Sans remplaçant, la page répondra « produit retiré » (410).',
       };
 }
@@ -25,7 +25,7 @@ function monter() {
   TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
   const fixture = TestBed.createComponent(RetraitProduit);
   fixture.componentRef.setInput('produitId', 7);
-  fixture.componentRef.setInput('nom', 'Asus A');
+  fixture.componentRef.setInput('nom', 'Haier A');
   const retires: ProduitDetail[] = [];
   fixture.componentInstance.retire.subscribe((p) => retires.push(p));
   fixture.detectChanges();
@@ -54,10 +54,10 @@ function bouton(el: HTMLElement, texte: string): HTMLButtonElement {
 
 async function chercher(fixture: ComponentFixture<RetraitProduit>, el: HTMLElement, http: HttpTestingController, liste: Remplacant[]) {
   const champ = el.querySelector<HTMLInputElement>('input[type=search]')!;
-  champ.value = 'asus';
+  champ.value = 'haier';
   champ.dispatchEvent(new Event('input'));
   el.querySelector('form')!.dispatchEvent(new Event('submit'));
-  http.expectOne((r) => r.url === '/api/admin/produits/7/remplacants' && r.params.get('q') === 'asus').flush(liste);
+  http.expectOne((r) => r.url === '/api/admin/produits/7/remplacants' && r.params.get('q') === 'haier').flush(liste);
   await stabiliser(fixture);
 }
 
@@ -86,7 +86,7 @@ describe('RetraitProduit', () => {
     await stabiliser(fixture);
 
     expect(el.querySelector('.apercu__statut')?.textContent).toBe('301');
-    expect(el.querySelector('.apercu')?.textContent).toContain('/produit/asus-b');
+    expect(el.querySelector('.apercu')?.textContent).toContain('/produit/haier-b');
     expect(el.querySelector('.choix')?.getAttribute('aria-pressed')).toBe('true');
 
     bouton(el, 'Confirmer le retrait').click();
@@ -106,7 +106,7 @@ describe('RetraitProduit', () => {
 
     el.querySelector<HTMLButtonElement>('.choix')!.click();
     requeteApercu(http, 9).flush(
-      { code: 'REMPLACANT_CIRCULAIRE', detail: '« Asus B » renvoie déjà vers « Asus A » : boucle de redirections.' },
+      { code: 'REMPLACANT_CIRCULAIRE', detail: '« Haier B » renvoie déjà vers « Haier A » : boucle de redirections.' },
       { status: 422, statusText: 'Unprocessable' },
     );
     await stabiliser(fixture);

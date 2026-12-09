@@ -44,17 +44,17 @@ class CacheCatalogueTest extends CatalogueTestBase {
     @BeforeAll
     void creerLeCatalogue() {
         categorie = categorie("Cartes graphiques", null, 0, true);
-        DefinitionCaracteristique memoire = definition(categorie, "vram_go", "Mémoire vidéo",
-                TypeCaracteristique.NOMBRE, "Mémoire", 1, "Go", true);
+        DefinitionCaracteristique memoire = definition(categorie, "cuve_l", "Mémoire vidéo",
+                TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
         marque = marque("Gigavolt");
         sku = unique("GV-4060");
-        produit = produit("Gigavolt RTX 4060 Eagle", marque, categorie, p -> {
-            p.ajouterVariante(sku, "8 Go", 245_000, 6);
-            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/rtx.jpg", "Carte graphique Gigavolt");
+        produit = produit("Gigavolt KGX 4060 Eagle", marque, categorie, p -> {
+            p.ajouterVariante(sku, "8 L", 245_000, 6);
+            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/kgx.jpg", "Groupe froid Gigavolt");
         });
-        produit("Gigavolt RTX 4070 Windforce", marque, categorie, p -> {
-            p.ajouterVariante(unique("GV-4070"), "12 Go", 420_000, 2);
-            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/rtx2.jpg", "Carte graphique Gigavolt");
+        produit("Gigavolt KGX 4070 Windforce", marque, categorie, p -> {
+            p.ajouterVariante(unique("GV-4070"), "12 L", 420_000, 2);
+            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/kgx2.jpg", "Groupe froid Gigavolt");
         });
         caracteristiques(produit, (em, p) -> valeur(em, p, memoire, null, 8));
         enTransaction(em -> {
@@ -70,7 +70,7 @@ class CacheCatalogueTest extends CatalogueTestBase {
         routes = List.of(
                 "/api/categories",
                 "/api/categories/" + categorie.getSlug(),
-                "/api/categories/" + categorie.getSlug() + "/filtres?f.vram_go=8",
+                "/api/categories/" + categorie.getSlug() + "/filtres?f.cuve_l=8",
                 "/api/marques",
                 "/api/marques/" + marque.getSlug(),
                 "/api/parametres",
@@ -78,7 +78,7 @@ class CacheCatalogueTest extends CatalogueTestBase {
                 "/api/produits/" + produit.getSlug(),
                 "/api/produits/" + produit.getSlug() + "/similaires",
                 "/api/produits?categorie=" + categorie.getSlug() + "&tri=prix-croissant",
-                "/api/produits?categorie=" + categorie.getSlug() + "&marque=" + marque.getSlug() + "&f.vram_go=8");
+                "/api/produits?categorie=" + categorie.getSlug() + "&marque=" + marque.getSlug() + "&f.cuve_l=8");
     }
 
     @Test
@@ -95,9 +95,9 @@ class CacheCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lesMemesCriteresDansUnAutreOrdreUtilisentLaMemeEntree() throws Exception {
-        lire("/api/produits?marque={m}&categorie={c}&f.vram_go=8.0", marque.getSlug(), categorie.getSlug());
+        lire("/api/produits?marque={m}&categorie={c}&f.cuve_l=8.0", marque.getSlug(), categorie.getSlug());
 
-        assertThat(lireEnComptant("/api/produits?f.vram_go=8&categorie={c}&marque={m}", categorie.getSlug(),
+        assertThat(lireEnComptant("/api/produits?f.cuve_l=8&categorie={c}&marque={m}", categorie.getSlug(),
                 marque.getSlug()).requetesSql()).isZero();
     }
 

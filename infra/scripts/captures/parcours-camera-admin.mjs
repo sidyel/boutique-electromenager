@@ -43,7 +43,7 @@ const camera = () =>
 const bloquee = (c) => !c.politique && c.resultat === 'NotAllowedError';
 const permise = (c) => c.politique && c.resultat === 'flux obtenu';
 
-for (const chemin of ['/', '/categorie/pc-portables', '/panier', '/connexion']) {
+for (const chemin of ['/', '/categorie/climatiseurs', '/panier', '/connexion']) {
   await page.goto(`${BASE}${chemin}`, { waitUntil: 'networkidle' });
   const c = await camera();
   ok(bloquee(c), `page publique ${chemin} : caméra bloquée`, `${c.politique} / ${c.resultat}`);

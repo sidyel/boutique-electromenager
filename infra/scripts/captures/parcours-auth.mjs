@@ -67,7 +67,7 @@ await page.getByText(/n’est plus valide/i).waitFor();
 ok(true, 'le lien déjà utilisé est refusé');
 
 // --- Panier invité puis connexion : le panier est fusionné ---------------------------------------
-await page.goto(`${BASE}/produit/apple-macbook-air-13-m2`, { waitUntil: 'networkidle' });
+await page.goto(`${BASE}/produit/lg-split-dual-inverter`, { waitUntil: 'networkidle' });
 await page.getByRole('button', { name: /ajouter au panier/i }).first().click();
 await page.waitForTimeout(1200);
 await page.goto(`${BASE}/compte`, { waitUntil: 'networkidle' });
@@ -83,8 +83,8 @@ await page.getByRole('heading', { name: /Bonjour Awa/ }).waitFor();
 ok(new URL(page.url()).pathname === '/compte', 'connexion : retour à la page demandée');
 // Le serveur fusionne le panier invité à la première lecture du client connecté (le cookie invité est alors effacé)
 await page.goto(`${BASE}/panier`, { waitUntil: 'networkidle' });
-const vuPanier = await texte(); if (!/MacBook Air/i.test(vuPanier)) console.log(vuPanier.slice(0, 400));
-ok(/MacBook Air/i.test(vuPanier), 'panier invité retrouvé dans le panier du compte après la connexion');
+const vuPanier = await texte(); if (!/Dual Inverter/i.test(vuPanier)) console.log(vuPanier.slice(0, 400));
+ok(/Dual Inverter/i.test(vuPanier), 'panier invité retrouvé dans le panier du compte après la connexion');
 await page.goto(`${BASE}/compte`, { waitUntil: 'networkidle' });
 const stockage = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }) + document.cookie);
 ok(!/eyJ/.test(stockage), 'aucun jeton JWT dans localStorage, sessionStorage ni cookie lisible');

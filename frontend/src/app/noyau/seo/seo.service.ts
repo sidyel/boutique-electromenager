@@ -8,7 +8,7 @@ import { ObjetLd, boutique, graphe, organisation, serialiserLd } from './donnees
 const ID_SCRIPT_LD = 'donnees-structurees';
 
 export interface InformationsPage {
-  /** Titre sans le nom du site : « PC portables au meilleur prix au Sénégal ». Vide : nom du site seul. */
+  /** Titre sans le nom du site : « Climatiseurs au meilleur prix au Sénégal ». Vide : nom du site seul. */
   titre: string;
   description?: string;
   /** Pages privées, de test, d'erreur, de recherche ou filtrées : `noindex`. */

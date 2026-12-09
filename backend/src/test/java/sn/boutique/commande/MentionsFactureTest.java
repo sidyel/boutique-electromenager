@@ -21,7 +21,7 @@ import sn.boutique.compte.modele.Role;
 class MentionsFactureTest extends CommandeTestBase {
 
     private static final String CORPS = """
-            {"raisonSociale":"  Boutique Informatique SARL ","ninea":"0012345 2G2","rccm":"SN-DKR-2026-B-1234",
+            {"raisonSociale":"  Boutique Électroménager SARL ","ninea":"0012345 2G2","rccm":"SN-DKR-2026-B-1234",
              "adresseSiege":"Avenue Cheikh Anta Diop, Dakar","regimeTva":"ASSUJETTI","tauxTvaBp":1800,
              "mentionTva":"TVA 18 % incluse"}
             """;
@@ -46,7 +46,7 @@ class MentionsFactureTest extends CommandeTestBase {
     void lAdminRenseigneLesMentionsEtLeRegimeEstEnregistre() throws Exception {
         modifier(acces(utilisateur(Role.ADMIN)), CORPS)
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.raisonSociale").value("Boutique Informatique SARL"))
+                .andExpect(jsonPath("$.raisonSociale").value("Boutique Électroménager SARL"))
                 .andExpect(jsonPath("$.regimeTva").value("ASSUJETTI"))
                 .andExpect(jsonPath("$.manquantes").isEmpty());
 

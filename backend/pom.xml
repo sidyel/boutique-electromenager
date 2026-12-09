@@ -13,7 +13,7 @@
 	<artifactId>backend</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
 	<name>backend</name>
-	<description>API de la boutique en ligne de matériel informatique</description>
+	<description>API de la boutique en ligne d’électroménager, de climatisation et de froid</description>
 
 	<properties>
 		<java.version>21</java.version>

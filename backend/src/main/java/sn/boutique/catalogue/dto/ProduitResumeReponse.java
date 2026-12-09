@@ -10,7 +10,7 @@ import sn.boutique.catalogue.modele.EtatProduit;
  * Carte produit (listes, recherche, produits similaires).
  * <p>
  * Le prix, le prix barré, la disponibilité et le SKU sont ceux d'une <strong>variante retenue</strong> :
- * la variante active la moins chère parmi celles qui correspondent aux filtres de la liste (RAM, prix,
+ * la variante active la moins chère parmi celles qui correspondent aux filtres de la liste (puissance, prix,
  * disponibilité…), ou la moins chère tout court sans filtre. Le lien de la carte ouvre la fiche avec
  * cette variante présélectionnée ({@code ?variante=varianteId}).
  *

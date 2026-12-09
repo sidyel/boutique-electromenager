@@ -34,7 +34,7 @@ public final class BanniereAdmin {
 
     /**
      * {@code categorieId} : obligatoire pour l'emplacement ENTETE_CATEGORIE, interdit sinon. {@code lien} : chemin interne
-     * (« /categorie/pc-portables ») ou adresse https. {@code version} : celle lue, obligatoire à la modification.
+     * (« /categorie/climatiseurs ») ou adresse https. {@code version} : celle lue, obligatoire à la modification.
      */
     public record Requete(
             @NotNull EmplacementBanniere emplacement,

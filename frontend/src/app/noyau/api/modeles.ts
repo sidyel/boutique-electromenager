@@ -189,7 +189,7 @@ export type BoutonPrincipalFiche = 'PANIER' | 'WHATSAPP';
 
 export type TypeMedia = 'IMAGE' | 'VIDEO_FICHIER' | 'VIDEO_YOUTUBE';
 
-/** Valeur propre à une variante (RAM, stockage…), qui remplace celle du tableau de caractéristiques. */
+/** Valeur propre à une variante (puissance, capacité…), qui remplace celle du tableau de caractéristiques. */
 export interface ValeurVariante {
   cle: string;
   valeur: string;
@@ -201,7 +201,7 @@ export interface VarianteFiche {
   /** = item_id des événements de suivi et id des flux produits. */
   sku: string;
   libelle: string;
-  /** Axes de choix : `{ ram: '16 Go', stockage: '512 Go' }`. */
+  /** Axes de choix : `{ puissance: '1,5 CV', couleur: 'Blanc' }`. */
   attributs: Record<string, string>;
   prix: number;
   prixBarre: number | null;

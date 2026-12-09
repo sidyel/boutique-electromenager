@@ -31,24 +31,24 @@ function variante(id: number, attributs: Record<string, string>, prix: number, c
   };
 }
 
-/** MacBook Air de la démonstration : 16 Go seulement en Minuit. */
-const MINUIT_8 = variante(1, { ram: '8 Go', stockage: '256 Go', couleur: 'Minuit' }, 689_000);
-const STELLAIRE_8 = variante(2, { ram: '8 Go', stockage: '256 Go', couleur: 'Lumière stellaire' }, 689_000);
-const MINUIT_16 = variante(3, { ram: '16 Go', stockage: '512 Go', couleur: 'Minuit' }, 889_000);
-const MACBOOK = [MINUIT_8, STELLAIRE_8, MINUIT_16];
+/** FreshAir Air de la démonstration : 16 L seulement en Minuit. */
+const MINUIT_8 = variante(1, { volume: '8 L', capacite: '256 L', couleur: 'Minuit' }, 689_000);
+const STELLAIRE_8 = variante(2, { volume: '8 L', capacite: '256 L', couleur: 'Lumière stellaire' }, 689_000);
+const MINUIT_16 = variante(3, { volume: '16 L', capacite: '512 L', couleur: 'Minuit' }, 889_000);
+const FRESHAIR = [MINUIT_8, STELLAIRE_8, MINUIT_16];
 
 describe('variantes de la fiche produit', () => {
   it('ne propose que les axes qui offrent un vrai choix, avec des libellés français', () => {
-    const axes = axesVariantes(MACBOOK);
-    expect(axes.map((a) => a.libelle)).toEqual(['Mémoire vive', 'Stockage', 'Couleur']);
+    const axes = axesVariantes(FRESHAIR);
+    expect(axes.map((a) => a.libelle)).toEqual(['Volume', 'Capacité', 'Couleur']);
     expect(axes[2].valeurs).toEqual(['Minuit', 'Lumière stellaire']);
-    expect(axesVariantes([variante(9, { ram: '8 Go' }, 1), variante(10, { ram: '8 Go' }, 2)])).toEqual([]);
+    expect(axesVariantes([variante(9, { volume: '8 L' }, 1), variante(10, { volume: '8 L' }, 2)])).toEqual([]);
   });
 
   it('ouvre la variante de l’URL, sinon la moins chère en stock', () => {
-    expect(varianteInitiale(MACBOOK, 3)).toBe(MINUIT_16);
-    expect(varianteInitiale(MACBOOK, 999)).toBe(MINUIT_8);
-    const rupture = variante(4, { ram: '8 Go' }, 100, { disponibilite: 'RUPTURE' });
+    expect(varianteInitiale(FRESHAIR, 3)).toBe(MINUIT_16);
+    expect(varianteInitiale(FRESHAIR, 999)).toBe(MINUIT_8);
+    const rupture = variante(4, { volume: '8 L' }, 100, { disponibilite: 'RUPTURE' });
     expect(varianteInitiale([rupture, MINUIT_16], null)).toBe(MINUIT_16);
     expect(lireIdVariante('12')).toBe(12);
     expect(lireIdVariante('12abc')).toBeNull();
@@ -56,41 +56,41 @@ describe('variantes de la fiche produit', () => {
   });
 
   it('grise une combinaison inexistante et mène à la variante la plus proche', () => {
-    const axes = axesVariantes(MACBOOK);
+    const axes = axesVariantes(FRESHAIR);
     const couleur = axes.find((a) => a.cle === 'couleur')!;
 
-    // Depuis 16 Go Minuit, « Lumière stellaire » n'existe pas en 16 Go
-    const options = optionsAxe(MACBOOK, MINUIT_16, couleur);
+    // Depuis 16 L Minuit, « Lumière stellaire » n'existe pas en 16 L
+    const options = optionsAxe(FRESHAIR, MINUIT_16, couleur);
     const stellaire = options.find((o) => o.valeur === 'Lumière stellaire')!;
     expect(stellaire.exacte).toBe(false);
     expect(stellaire.variante).toBe(STELLAIRE_8);
     expect(options.find((o) => o.valeur === 'Minuit')).toMatchObject({ exacte: true, courante: true });
     expect(messagePlusProche(couleur, stellaire, MINUIT_16, axes)).toBe(
-      "Lumière stellaire n'existe pas avec 16 Go et 512 Go : voici la version la plus proche (8 Go / 256 Go / Lumière stellaire).",
+      "Lumière stellaire n'existe pas avec 16 L et 512 L : voici la version la plus proche (8 L / 256 L / Lumière stellaire).",
     );
 
-    // Depuis 8 Go Minuit, « Lumière stellaire » existe : option normale
-    expect(optionsAxe(MACBOOK, MINUIT_8, couleur).find((o) => o.valeur === 'Lumière stellaire')!.exacte).toBe(true);
+    // Depuis 8 L Minuit, « Lumière stellaire » existe : option normale
+    expect(optionsAxe(FRESHAIR, MINUIT_8, couleur).find((o) => o.valeur === 'Lumière stellaire')!.exacte).toBe(true);
   });
 
   it('garde sélectionnable une combinaison existante en rupture', () => {
-    const v8 = variante(1, { ram: '8 Go' }, 300_000);
-    const v16 = variante(2, { ram: '16 Go' }, 400_000, { disponibilite: 'RUPTURE' });
+    const v8 = variante(1, { volume: '8 L' }, 300_000);
+    const v16 = variante(2, { volume: '16 L' }, 400_000, { disponibilite: 'RUPTURE' });
     const [axe] = axesVariantes([v8, v16]);
 
-    const option16 = optionsAxe([v8, v16], v8, axe).find((o) => o.valeur === '16 Go')!;
+    const option16 = optionsAxe([v8, v16], v8, axe).find((o) => o.valeur === '16 L')!;
 
     expect(option16).toMatchObject({ exacte: true, rupture: true, variante: v16 });
   });
 
   it('à égalité de proximité, préfère une variante en stock puis le prix le plus proche', () => {
-    const base = variante(1, { ram: '8 Go', couleur: 'Noir' }, 300_000);
-    const lointaine = variante(2, { ram: '16 Go', couleur: 'Gris' }, 900_000);
-    const proche = variante(3, { ram: '16 Go', couleur: 'Bleu' }, 400_000);
-    const enRupture = variante(4, { ram: '16 Go', couleur: 'Vert' }, 310_000, { disponibilite: 'RUPTURE' });
-    const axe = axesVariantes([base, lointaine, proche, enRupture]).find((a) => a.cle === 'ram')!;
+    const base = variante(1, { volume: '8 L', couleur: 'Noir' }, 300_000);
+    const lointaine = variante(2, { volume: '16 L', couleur: 'Gris' }, 900_000);
+    const proche = variante(3, { volume: '16 L', couleur: 'Bleu' }, 400_000);
+    const enRupture = variante(4, { volume: '16 L', couleur: 'Vert' }, 310_000, { disponibilite: 'RUPTURE' });
+    const axe = axesVariantes([base, lointaine, proche, enRupture]).find((a) => a.cle === 'volume')!;
 
-    const option = optionsAxe([base, lointaine, proche, enRupture], base, axe).find((o) => o.valeur === '16 Go')!;
+    const option = optionsAxe([base, lointaine, proche, enRupture], base, axe).find((o) => o.valeur === '16 L')!;
 
     expect(option.exacte).toBe(false);
     expect(option.variante).toBe(proche);
@@ -122,12 +122,12 @@ describe('médias et caractéristiques de la fiche produit', () => {
       {
         groupe: 'Mémoire',
         elements: [
-          { cle: 'ram_go', libelle: 'Mémoire vive', valeur: '8', unite: 'Go', parVariante: true },
-          { cle: 'ram_type', libelle: 'Type', valeur: 'DDR5', unite: null, parVariante: false },
+          { cle: 'volume_l', libelle: 'Volume utile', valeur: '8', unite: 'L', parVariante: true },
+          { cle: 'volume_type', libelle: 'Type', valeur: 'DDR5', unite: null, parVariante: false },
         ],
       },
     ];
-    const v16 = variante(2, { ram: '16 Go' }, 1, { caracteristiques: [{ cle: 'ram_go', valeur: '16', unite: 'Go' }] });
+    const v16 = variante(2, { volume: '16 L' }, 1, { caracteristiques: [{ cle: 'volume_l', valeur: '16', unite: 'L' }] });
 
     const tableau = caracteristiquesPour(groupes, v16);
 
@@ -145,23 +145,23 @@ describe('médias et caractéristiques de la fiche produit', () => {
 });
 
 describe('textes de la fiche produit', () => {
-  const fiche = { nom: 'Vivobook 15', marque: { nom: 'Asus', slug: 'asus', logoUrl: null } } as FicheProduit;
+  const fiche = { nom: 'Frostline 15', marque: { nom: 'Haier', slug: 'haier', logoUrl: null } } as FicheProduit;
 
   it('place la marque devant le nom sans la répéter', () => {
-    expect(nomComplet(fiche)).toBe('Asus Vivobook 15');
-    expect(nomComplet({ ...fiche, nom: 'ASUS TUF Gaming A15' })).toBe('ASUS TUF Gaming A15');
+    expect(nomComplet(fiche)).toBe('Haier Frostline 15');
+    expect(nomComplet({ ...fiche, nom: 'HAIER KGN Inverter A15' })).toBe('HAIER KGN Inverter A15');
   });
 
   it('garde le titre sous 60 caractères avec le nom du site', () => {
-    expect(titreProduit('Asus Vivobook 15', 'Boutique informatique', null)).toBe('Asus Vivobook 15 : prix au Sénégal');
-    const long = 'Lenovo IdeaPad Slim 3 15IAN8 Intel Core i3';
-    expect(titreProduit(long, 'Boutique informatique', null)).toBe(long);
+    expect(titreProduit('Haier Frostline 15', 'Boutique Froid', null)).toBe('Haier Frostline 15 : prix au Sénégal');
+    const long = 'Whirlpool CoolMax Slim 3 15IAN8 Danfoss Core i3';
+    expect(titreProduit(long, 'Boutique électroménager', null)).toBe(long);
     expect(titreProduit(long, 'Boutique', ' Titre saisi ')).toBe('Titre saisi');
   });
 
   it('prépare un message WhatsApp avec la variante, la référence, le prix et le lien', () => {
-    const message = messageWhatsAppProduit('Apple MacBook Air 13 M2', MINUIT_16, '889 000 FCFA', 'https://exemple.sn/p', true);
-    expect(message).toContain('Apple MacBook Air 13 M2 (16 Go / 512 Go / Minuit), réf. SKU-3, à 889 000 FCFA');
+    const message = messageWhatsAppProduit('Electrolux FreshAir Air 13 M2', MINUIT_16, '889 000 FCFA', 'https://exemple.sn/p', true);
+    expect(message).toContain('Electrolux FreshAir Air 13 M2 (16 L / 512 L / Minuit), réf. SKU-3, à 889 000 FCFA');
     expect(message).toContain('Est-il disponible ?');
     expect(message.endsWith('https://exemple.sn/p')).toBe(true);
     const rupture = messageWhatsAppProduit('X', { ...MINUIT_8, disponibilite: 'RUPTURE' }, '1 FCFA', 'u', false);

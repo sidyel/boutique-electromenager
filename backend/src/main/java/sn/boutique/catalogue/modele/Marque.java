@@ -10,7 +10,7 @@ import lombok.Setter;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
- * Marque (fabricant) : Asus, Lenovo, HP…
+ * Marque (fabricant) : LG, Samsung, Midea…
  */
 @Entity
 @Getter

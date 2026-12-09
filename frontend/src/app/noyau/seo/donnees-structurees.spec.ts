@@ -46,8 +46,8 @@ function variante(id: number, attributs: Record<string, string>, autres: Partial
 function fiche(variantes: VarianteFiche[], autres: Partial<FicheProduit> = {}): FicheProduit {
   return {
     id: 42,
-    slug: 'macbook-air-13-m2',
-    nom: 'MacBook Air 13 M2',
+    slug: 'freshair-air-13-m2',
+    nom: 'FreshAir Air 13 M2',
     descriptionCourte: 'Puce M2.',
     descriptionLongue: null,
     etat: 'NEUF',
@@ -56,8 +56,8 @@ function fiche(variantes: VarianteFiche[], autres: Partial<FicheProduit> = {}): 
     mpn: 'MLY33',
     metaTitre: null,
     metaDescription: null,
-    marque: { nom: 'Apple', slug: 'apple', logoUrl: null },
-    categorie: { nom: 'PC portables', slug: 'pc-portables' },
+    marque: { nom: 'Electrolux', slug: 'electrolux', logoUrl: null },
+    categorie: { nom: 'Splits muraux', slug: 'splits-muraux' },
     filAriane: [],
     prixMinimum: 589000,
     disponibilite: 'EN_STOCK',
@@ -90,22 +90,22 @@ const AVIS: Page<Avis> = {
   totalPages: 2,
 };
 
-const images = () => ['/demo/images/macbook.webp'];
+const images = () => ['/demo/images/freshair.webp'];
 
 describe('données structurées', () => {
   it('produit à une seule variante : Product avec son offre en XOF, sans avis', () => {
-    const ld = produit(fiche([variante(7, {})]), 'Apple MacBook Air 13 M2', images, undefined, URL);
+    const ld = produit(fiche([variante(7, {})]), 'Electrolux FreshAir Air 13 M2', images, undefined, URL);
     expect(ld).toMatchObject({
       '@type': 'Product',
-      name: 'Apple MacBook Air 13 M2',
-      url: 'https://boutique.sn/produit/macbook-air-13-m2',
-      image: ['https://boutique.sn/demo/images/macbook.webp'],
+      name: 'Electrolux FreshAir Air 13 M2',
+      url: 'https://boutique.sn/produit/freshair-air-13-m2',
+      image: ['https://boutique.sn/demo/images/freshair.webp'],
       sku: 'SKU-7',
       gtin: '0194253081234',
-      brand: { '@type': 'Brand', name: 'Apple' },
+      brand: { '@type': 'Brand', name: 'Electrolux' },
       offers: {
         '@type': 'Offer',
-        url: 'https://boutique.sn/produit/macbook-air-13-m2',
+        url: 'https://boutique.sn/produit/freshair-air-13-m2',
         price: 589000,
         priceCurrency: 'XOF',
         availability: 'https://schema.org/InStock',
@@ -120,23 +120,23 @@ describe('données structurées', () => {
 
   it('plusieurs variantes : ProductGroup, une offre par variante avec son URL ?variante=', () => {
     const variantes = [
-      variante(7, { couleur: 'Minuit', ram: '8 Go' }),
-      variante(8, { couleur: 'Lumière stellaire', ram: '8 Go' }, { disponibilite: 'RUPTURE', prix: 599000, gtin: '0194253099999', mpn: null }),
-      variante(9, { couleur: 'Minuit', ram: '16 Go' }, { disponibilite: 'STOCK_FAIBLE', prix: 689000, prixBarre: 729000 }),
+      variante(7, { couleur: 'Minuit', volume: '8 L' }),
+      variante(8, { couleur: 'Lumière stellaire', volume: '8 L' }, { disponibilite: 'RUPTURE', prix: 599000, gtin: '0194253099999', mpn: null }),
+      variante(9, { couleur: 'Minuit', volume: '16 L' }, { disponibilite: 'STOCK_FAIBLE', prix: 689000, prixBarre: 729000 }),
     ];
-    const ld = produit(fiche(variantes, { etat: 'RECONDITIONNE' }), 'Apple MacBook Air 13 M2', images, undefined, URL);
+    const ld = produit(fiche(variantes, { etat: 'RECONDITIONNE' }), 'Electrolux FreshAir Air 13 M2', images, undefined, URL);
     expect(ld['@type']).toBe('ProductGroup');
     expect(ld['productGroupID']).toBe('42');
     expect(ld['variesBy']).toEqual(['https://schema.org/color']);
     const declinaisons = ld['hasVariant'] as Record<string, any>[];
     expect(declinaisons.map((d) => d['sku'])).toEqual(['SKU-7', 'SKU-8', 'SKU-9']);
-    expect(declinaisons[1]['name']).toBe('Apple MacBook Air 13 M2 – Lumière stellaire / 8 Go');
+    expect(declinaisons[1]['name']).toBe('Electrolux FreshAir Air 13 M2 – Lumière stellaire / 8 L');
     expect(declinaisons[1]['color']).toBe('Lumière stellaire');
     // Codes propres à chaque variante (repli sur le produit fait par le serveur)
     expect(declinaisons.map((d) => d['gtin'])).toEqual(['0194253081234', '0194253099999', '0194253081234']);
     expect(declinaisons[1]).not.toHaveProperty('mpn');
     expect(declinaisons[1]['offers']).toMatchObject({
-      url: 'https://boutique.sn/produit/macbook-air-13-m2?variante=8',
+      url: 'https://boutique.sn/produit/freshair-air-13-m2?variante=8',
       price: 599000,
       availability: 'https://schema.org/OutOfStock',
       itemCondition: 'https://schema.org/RefurbishedCondition',
@@ -149,7 +149,7 @@ describe('données structurées', () => {
 
   it('sans couleur différente, variesBy est absent (mémoire et stockage non reconnus par Google)', () => {
     const ld = produit(
-      fiche([variante(1, { ram: '8 Go' }), variante(2, { ram: '16 Go' })]),
+      fiche([variante(1, { volume: '8 L' }), variante(2, { volume: '16 L' })]),
       'PC',
       images,
       undefined,
@@ -160,7 +160,7 @@ describe('données structurées', () => {
 
   it('note et avis seulement quand des avis sont affichés sur la page', () => {
     const avecNote = fiche([variante(7, {})], { noteMoyenne: 4.43, nombreAvis: 7 });
-    const ld = produit(avecNote, 'MacBook', images, AVIS, URL);
+    const ld = produit(avecNote, 'FreshAir', images, AVIS, URL);
     expect(ld['aggregateRating']).toEqual({
       '@type': 'AggregateRating',
       ratingValue: 4.4,
@@ -179,7 +179,7 @@ describe('données structurées', () => {
       },
     ]);
     // Avis pas (encore) chargés : rien
-    expect(produit(avecNote, 'MacBook', images, undefined, URL)).not.toHaveProperty('aggregateRating');
+    expect(produit(avecNote, 'FreshAir', images, undefined, URL)).not.toHaveProperty('aggregateRating');
   });
 
   it('organisation : identité, contact, réseaux sociaux valides et politique de retour', () => {
@@ -240,12 +240,12 @@ describe('données structurées', () => {
   });
 
   it('fil d’Ariane (Accueil en tête, page courante sans lien) et liste paginée', () => {
-    expect(filAriane([{ nom: 'Ordinateurs', lien: '/categorie/ordinateurs' }, { nom: 'MacBook' }], URL)).toEqual({
+    expect(filAriane([{ nom: 'Climatiseurs', lien: '/categorie/climatiseurs' }, { nom: 'FreshAir' }], URL)).toEqual({
       '@type': 'BreadcrumbList',
       itemListElement: [
         { '@type': 'ListItem', position: 1, name: 'Accueil', item: 'https://boutique.sn/' },
-        { '@type': 'ListItem', position: 2, name: 'Ordinateurs', item: 'https://boutique.sn/categorie/ordinateurs' },
-        { '@type': 'ListItem', position: 3, name: 'MacBook' },
+        { '@type': 'ListItem', position: 2, name: 'Climatiseurs', item: 'https://boutique.sn/categorie/climatiseurs' },
+        { '@type': 'ListItem', position: 3, name: 'FreshAir' },
       ],
     });
     const liste = listeProduits([{ slug: 'a', nom: 'A' } as never], URL, 24);
