@@ -53,7 +53,11 @@
         "Gueule Tapée",
         "Colobane",
         "Fass"
-      ]
+      ],
+      "installationDisponible": true,
+      "delaiInstallationJours": 2,
+      "capaciteCreneau": 2,
+      "supplementDeplacement": 0
     },
     {
       "nom": "Dakar résidentiel",
@@ -71,7 +75,11 @@
         "Parcelles Assainies",
         "HLM",
         "Grand Dakar"
-      ]
+      ],
+      "installationDisponible": true,
+      "delaiInstallationJours": 2,
+      "capaciteCreneau": 2,
+      "supplementDeplacement": 0
     },
     {
       "nom": "Banlieue",
@@ -85,7 +93,11 @@
         "Malika",
         "Mbao",
         "Rufisque"
-      ]
+      ],
+      "installationDisponible": true,
+      "delaiInstallationJours": 2,
+      "capaciteCreneau": 2,
+      "supplementDeplacement": 3000
     },
     {
       "nom": "Diamniadio et Lac Rose",
@@ -97,7 +109,11 @@
         "Bargny",
         "Sangalkam",
         "Lac Rose"
-      ]
+      ],
+      "installationDisponible": true,
+      "delaiInstallationJours": 3,
+      "capaciteCreneau": 1,
+      "supplementDeplacement": 6000
     },
     {
       "nom": "Thiès et Petite-Côte",
@@ -109,7 +125,11 @@
         "Saly",
         "Somone",
         "Popenguine"
-      ]
+      ],
+      "installationDisponible": false,
+      "delaiInstallationJours": 2,
+      "capaciteCreneau": 2,
+      "supplementDeplacement": 0
     },
     {
       "nom": "Nord et Centre",
@@ -122,7 +142,11 @@
         "Diourbel",
         "Kaolack",
         "Fatick"
-      ]
+      ],
+      "installationDisponible": false,
+      "delaiInstallationJours": 2,
+      "capaciteCreneau": 2,
+      "supplementDeplacement": 0
     },
     {
       "nom": "Sud et Est",
@@ -134,7 +158,11 @@
         "Sédhiou",
         "Tambacounda",
         "Kédougou"
-      ]
+      ],
+      "installationDisponible": false,
+      "delaiInstallationJours": 2,
+      "capaciteCreneau": 2,
+      "supplementDeplacement": 0
     }
   ],
   "pages": [

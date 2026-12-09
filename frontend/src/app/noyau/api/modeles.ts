@@ -267,6 +267,23 @@ export interface FicheProduit {
   variantes: VarianteFiche[];
   medias: MediaFiche[];
   caracteristiques: GroupeCaracteristiques[];
+  /** Installation par nos techniciens proposée avec ce produit ; null si aucune. */
+  installation: InstallationProduit | null;
+}
+
+/** Case « Ajouter l'installation (+ prix) » de la fiche produit. */
+export interface InstallationProduit {
+  prestationId: number;
+  nom: string;
+  description: string | null;
+  /** Ce qui est inclus : « 3 m de liaison, support mural, mise en service ». */
+  inclus: string;
+  prix: number;
+  /** Garantie d'installation en mois, distincte de celle du fabricant. */
+  garantieMois: number;
+  dureeCreneaux: number;
+  /** Cochée d'office, impossible à retirer. */
+  obligatoire: boolean;
 }
 
 /** Avis publié : aucune donnée personnelle (« Awa D. », « Client vérifié », « Client »). */
@@ -289,6 +306,11 @@ export interface ZoneLivraison {
   /** Frais en FCFA. */
   tarif: number;
   delaiJours: number;
+  /** L'installation par nos techniciens est proposée dans cette zone. */
+  installationDisponible: boolean;
+  delaiInstallationJours: number;
+  /** Supplément de déplacement du technicien, une fois par visite. */
+  supplementDeplacement: number;
 }
 
 /** Page de résultats (`PageReponse` du backend) ; `page` commence à 1. */
@@ -394,6 +416,19 @@ export interface LignePanier {
   disponibilite: Disponibilite;
   totalLigne: number;
   probleme: 'INDISPONIBLE' | 'QUANTITE_TROP_ELEVEE' | null;
+  /** Installation proposée avec ce produit (null si aucune) ; sa quantité suit celle du produit. */
+  installation: InstallationLigne | null;
+}
+
+export interface InstallationLigne {
+  prestationId: number;
+  nom: string;
+  inclus: string;
+  garantieMois: number;
+  prixUnitaire: number;
+  total: number;
+  choisie: boolean;
+  obligatoire: boolean;
 }
 
 export interface CodePromoPanier {
@@ -414,6 +449,12 @@ export interface Panier {
   /** Frais de la zone choisie ; null tant qu'aucune zone n'est choisie. */
   fraisLivraison: number | null;
   livraisonOfferte: boolean;
+  /** Total des installations choisies (jamais remisé par un code promo). */
+  installation: number;
+  /** Supplément de déplacement du technicien, une fois par visite ; null sans zone ou sans installation. */
+  deplacement: number | null;
+  /** Une installation est choisie mais la zone demandée ne la propose pas. */
+  installationIndisponible: boolean;
   total: number;
   /** Au moins un prix a changé depuis que le client l'a vu : à accepter avant de commander. */
   prixModifies: boolean;

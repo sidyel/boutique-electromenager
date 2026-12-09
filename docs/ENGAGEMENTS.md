@@ -110,6 +110,19 @@ dans ce dépôt.
 - [ ] Classe de livraison dans le calcul des frais : **E6** (aujourd'hui elle est seulement saisie).
 
 ### E2 — installation, rendez-vous, techniciens
+- [x] **E2a** (V46) : prestations à prix fixe par type d'appareil, suppléments sur place, installation obligatoire par
+  produit, garantie d'installation, case « Ajouter l'installation » (fiche, panier), lignes PRESTATION liées au produit
+  (quantité identique), déplacement facturé une fois par visite (ligne FRAIS), zones avec installation / délai / capacité /
+  supplément, blocage clair avec lien WhatsApp, écran admin « Installation ». Test du plafond du paiement à la livraison
+  sur total mixte fait (`InstallationTest`).
+- [ ] **Comptable** : valider la facture complémentaire pour les suppléments facturés sur place (E2c) et le régime de TVA
+  des prestations.
+- [ ] E2c : la suppression d'un supplément devra vérifier qu'aucune intervention ne l'a utilisé.
+- [ ] E2b/E2d : le supplément de déplacement est aujourd'hui calculé par zone ; l'affiner par créneau (même client,
+  même adresse, même créneau) quand les rendez-vous existeront.
+- [ ] Catégories d'une prestation : réglées à la création des données ; pas encore modifiables depuis l'écran admin.
+- [ ] Import et export CSV du catalogue : colonnes de prestation et d'installation obligatoire pas encore prévues.
+- **À reporter dans la boutique informatique** : sans objet (installation propre à l'électroménager).
 - [ ] Prestations à prix fixe et suppléments ; créneaux par demi-journée ; rôle `TECHNICIEN` avec double
   authentification obligatoire (ajouter à la matrice des droits) ; écran technicien à 360 px ; planning ; garantie
   d'installation. — *cahier §4*

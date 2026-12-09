@@ -52,6 +52,7 @@ public class ZoneLivraisonAdminService {
         ZoneLivraison zone = new ZoneLivraison(r.nom().strip(), r.tarif(), r.delaiJours());
         zone.setVillesQuartiers(nettoyer(r.villesQuartiers()));
         zone.setActif(r.actif());
+        appliquerInstallation(zone, r);
         zone = depot.saveAndFlush(zone);
         journal.enregistrer("ZONE_LIVRAISON_CREEE", "ZoneLivraison", zone.getId(), null, valeurs(zone));
         evenements.publishEvent(new DonneesPubliquesModifiees("zone de livraison " + zone.getId()));
@@ -72,6 +73,7 @@ public class ZoneLivraisonAdminService {
         zone.setTarif(r.tarif());
         zone.setDelaiJours(r.delaiJours());
         zone.setActif(r.actif());
+        appliquerInstallation(zone, r);
         zone = depot.saveAndFlush(zone);
         journal.enregistrer("ZONE_LIVRAISON_MODIFIEE", "ZoneLivraison", id, avant, valeurs(zone));
         evenements.publishEvent(new DonneesPubliquesModifiees("zone de livraison " + id));
@@ -110,6 +112,22 @@ public class ZoneLivraisonAdminService {
                 });
     }
 
+    /** Champs d'installation absents de la requête : inchangés (un formulaire partiel n'efface rien). */
+    private static void appliquerInstallation(ZoneLivraison zone, Requete r) {
+        if (r.installationDisponible() != null) {
+            zone.setInstallationDisponible(r.installationDisponible());
+        }
+        if (r.delaiInstallationJours() != null) {
+            zone.setDelaiInstallationJours(r.delaiInstallationJours());
+        }
+        if (r.capaciteCreneau() != null) {
+            zone.setCapaciteCreneau(r.capaciteCreneau());
+        }
+        if (r.supplementDeplacement() != null) {
+            zone.setSupplementDeplacement(r.supplementDeplacement());
+        }
+    }
+
     private static List<String> nettoyer(List<String> villes) {
         return new ArrayList<>(villes.stream().map(String::strip).filter(v -> !v.isEmpty()).distinct().toList());
     }
@@ -121,6 +139,10 @@ public class ZoneLivraisonAdminService {
         valeurs.put("tarif", z.getTarif());
         valeurs.put("delaiJours", z.getDelaiJours());
         valeurs.put("actif", z.isActif());
+        valeurs.put("installationDisponible", z.isInstallationDisponible());
+        valeurs.put("delaiInstallationJours", z.getDelaiInstallationJours());
+        valeurs.put("capaciteCreneau", z.getCapaciteCreneau());
+        valeurs.put("supplementDeplacement", z.getSupplementDeplacement());
         return valeurs;
     }
 }

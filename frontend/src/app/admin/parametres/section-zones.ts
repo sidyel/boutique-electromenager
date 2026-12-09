@@ -15,6 +15,10 @@ interface Formulaire {
   tarif: number;
   delaiJours: number;
   actif: boolean;
+  installation: boolean;
+  delaiInstallation: number;
+  capacite: number;
+  deplacement: number;
 }
 
 /**
@@ -81,6 +85,25 @@ interface Formulaire {
           </label>
         </div>
         <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Zone active (proposée aux clients)</label>
+        <fieldset class="adm-formulaire">
+          <legend>Installation par nos techniciens</legend>
+          <label class="case"><input type="checkbox" name="installation" [(ngModel)]="f.installation" /> Installation proposée dans cette zone</label>
+          @if (f.installation) {
+            <div class="grille">
+              <label class="adm-etiquette">Délai minimum (jours)
+                <input class="adm-saisie" name="delaiInstallation" type="number" inputmode="numeric" min="0" max="60" required [(ngModel)]="f.delaiInstallation" />
+              </label>
+              <label class="adm-etiquette">Installations par demi-journée
+                <input class="adm-saisie" name="capacite" type="number" inputmode="numeric" min="1" max="50" required [(ngModel)]="f.capacite" />
+              </label>
+              <label class="adm-etiquette">Supplément de déplacement (FCFA, une fois par visite)
+                <input class="adm-saisie" name="deplacement" type="number" inputmode="numeric" min="0" step="500" required [(ngModel)]="f.deplacement" />
+              </label>
+            </div>
+          } @else {
+            <p class="adm-info">Sans installation, un client de cette zone ne peut pas ajouter l'installation : un message l'invite à nous contacter.</p>
+          }
+        </fieldset>
         @if (erreurFiche()) { <p class="adm-erreur" role="alert">{{ erreurFiche() }}</p> }
         <div class="adm-actions">
           <button biBouton type="submit" variante="principal" [chargement]="envoi()">Enregistrer la zone</button>
@@ -132,7 +155,8 @@ export class SectionZones implements OnInit {
 
   protected ouvrir(z: ZoneLivraison): void {
     this.selection.set(z);
-    this.f = { nom: z.nom, villes: z.villesQuartiers.join('\n'), tarif: z.tarif, delaiJours: z.delaiJours, actif: z.actif };
+    this.f = { nom: z.nom, villes: z.villesQuartiers.join('\n'), tarif: z.tarif, delaiJours: z.delaiJours, actif: z.actif,
+      installation: z.installationDisponible, delaiInstallation: z.delaiInstallationJours, capacite: z.capaciteCreneau, deplacement: z.supplementDeplacement };
     this.erreurFiche.set(null);
     this.info.set(null);
     this.ouvert.set(true);
@@ -151,6 +175,8 @@ export class SectionZones implements OnInit {
     const corps = {
       nom: this.f.nom.trim(), villesQuartiers: this.f.villes.split('\n').map((v) => v.trim()).filter(Boolean),
       tarif: this.f.tarif, delaiJours: this.f.delaiJours, actif: this.f.actif, version: s?.version ?? null,
+      installationDisponible: this.f.installation, delaiInstallationJours: this.f.delaiInstallation,
+      capaciteCreneau: this.f.capacite, supplementDeplacement: this.f.deplacement,
     };
     try {
       const z = s ? await this.api.put<ZoneLivraison>(`${URL}/${s.id}`, corps) : await this.api.post<ZoneLivraison>(URL, corps);
@@ -183,5 +209,5 @@ export class SectionZones implements OnInit {
 }
 
 function vide(): Formulaire {
-  return { nom: '', villes: '', tarif: 0, delaiJours: 1, actif: true };
+  return { nom: '', villes: '', tarif: 0, delaiJours: 1, actif: true, installation: false, delaiInstallation: 2, capacite: 2, deplacement: 0 };
 }

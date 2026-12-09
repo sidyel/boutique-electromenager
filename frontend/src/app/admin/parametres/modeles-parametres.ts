@@ -112,6 +112,10 @@ export interface ZoneLivraison {
   villesQuartiers: string[];
   tarif: number;
   delaiJours: number;
+  installationDisponible: boolean;
+  delaiInstallationJours: number;
+  capaciteCreneau: number;
+  supplementDeplacement: number;
   actif: boolean;
   commandes: number;
   version: number;

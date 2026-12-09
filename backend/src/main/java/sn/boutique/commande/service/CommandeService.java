@@ -22,18 +22,21 @@ import sn.boutique.commande.dto.CreationCommandeRequete.AttributionRequete;
 import sn.boutique.commande.modele.AdresseLivraison;
 import sn.boutique.commande.modele.AttributionMarketing;
 import sn.boutique.commande.modele.Commande;
+import sn.boutique.commande.modele.LigneCommande;
 import sn.boutique.commande.modele.ModeLivraison;
 import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.NumeroCommande;
 import sn.boutique.commande.modele.Paiement;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.commande.modele.TypeFournisseurPaiement;
+import sn.boutique.commande.modele.TypeLigneCommande;
 import sn.boutique.commande.modele.ZoneLivraison;
 import sn.boutique.commande.paiement.PaiementService;
 import sn.boutique.compte.depot.UtilisateurDepot;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.contenu.modele.RegimeTva;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.contenu.modele.ParametresSite;
 import sn.boutique.marketing.depot.CodePromoDepot;
 import sn.boutique.marketing.modele.CodePromo;
@@ -70,6 +73,8 @@ public class CommandeService {
     private static final Pattern FORMAT_CLE = Pattern.compile("[A-Za-z0-9_-]{16,64}");
     private static final Pattern CARACTERES_DE_CONTROLE = Pattern.compile("\\p{Cntrl}");
     private static final String AUTEUR_CLIENT = "CLIENT";
+    /** Code de la ligne de déplacement du technicien (type FRAIS). */
+    static final String CODE_DEPLACEMENT = "DEPLACEMENT";
 
     private final CommandeDepot commandeDepot;
     private final ZoneLivraisonDepot zoneDepot;
@@ -137,6 +142,7 @@ public class CommandeService {
                 .orElseThrow(() -> new RegleMetierException("PANIER_VIDE", "Votre panier est vide."));
         ZoneLivraison zone = controlerLivraison(requete, parametres);
         PanierReponse montants = panierService.calculer(panier, zone);
+        controlerInstallation(montants, zone);
         controlerPanier(montants, requete);
         controlerPaiement(requete.modePaiement(), montants.total(), requete.telephone(), parametres);
 
@@ -161,9 +167,26 @@ public class CommandeService {
         String jetonSuivi = commande.renouvelerJetonSuivi();
         // Taux de TVA figé sur chaque ligne : le réglage du site peut changer sans toucher cette commande
         int tauxTvaBp = parametres.getFactureRegimeTva() == RegimeTva.ASSUJETTI ? parametres.getFactureTauxTvaBp() : 0;
+        boolean installationDemandee = false;
         for (LignePanier ligne : panier.getLignes()) {
-            commande.ajouterLigne(ligne.getVariante(), imagePrincipale(ligne.getVariante().getProduit()),
-                    ligne.getQuantite()).figerTauxTva(tauxTvaBp);
+            LigneCommande produit = commande.ajouterLigne(ligne.getVariante(),
+                    imagePrincipale(ligne.getVariante().getProduit()), ligne.getQuantite());
+            produit.figerTauxTva(tauxTvaBp);
+            Prestation prestation = PanierService.prestationActive(ligne.getVariante().getProduit());
+            if (ligne.isAvecInstallation() && prestation != null) {
+                // Ligne de service liée au produit installé : libellé, prix et quantité figés à la commande
+                LigneCommande installation = commande.ajouterLigneService(TypeLigneCommande.PRESTATION, produit,
+                        prestation.getCode(), prestation.libelleFacture(), prestation.getPrix(), ligne.getQuantite());
+                installation.setPrestation(prestation);
+                installation.figerTauxTva(tauxTvaBp);
+                installationDemandee = true;
+            }
+        }
+        if (installationDemandee && zone.getSupplementDeplacement() > 0) {
+            // Un seul déplacement par visite : même client, même adresse, même commande
+            commande.ajouterLigneService(TypeLigneCommande.FRAIS, null, CODE_DEPLACEMENT,
+                    "Déplacement du technicien – " + zone.getNom(), zone.getSupplementDeplacement(), 1)
+                    .figerTauxTva(tauxTvaBp);
         }
         commande.recalculerTotaux();
         if (commande.getTotal() != montants.total()) {
@@ -241,6 +264,24 @@ public class CommandeService {
                     "Indiquez la ville, le quartier, et l'adresse ou un point de repère.");
         }
         return zone;
+    }
+
+    /** L'installation se fait chez le client, dans une zone où nous intervenons. */
+    private void controlerInstallation(PanierReponse montants, ZoneLivraison zone) {
+        boolean installation = montants.lignes().stream()
+                .anyMatch(l -> l.installation() != null && l.installation().choisie());
+        if (!installation) {
+            return;
+        }
+        if (zone == null) {
+            throw new RegleMetierException("INSTALLATION_SANS_LIVRAISON",
+                    "L'installation se fait chez vous : choisissez la livraison à domicile, ou retirez l'installation.");
+        }
+        if (!zone.isInstallationDisponible()) {
+            throw new RegleMetierException("INSTALLATION_NON_DISPONIBLE_ZONE",
+                    "L'installation n'est pas proposée dans la zone « %s ». Retirez l'installation de votre panier ou contactez-nous."
+                            .formatted(zone.getNom()));
+        }
     }
 
     private static void controlerPanier(PanierReponse montants, CreationCommandeRequete requete) {

@@ -49,7 +49,9 @@ public final class ProduitAdmin {
             @Size(max = 170, message = "La méta-description ne doit pas dépasser 170 caractères") String metaDescription,
             @Valid List<ValeurRequete> caracteristiques,
             Long version,
-            ClasseLivraison classeLivraison) {
+            ClasseLivraison classeLivraison,
+            Long prestationId,
+            Boolean installationObligatoire) {
     }
 
     /** Variante à dupliquer : son nouveau SKU (obligatoire, jamais repris de l'original). */
@@ -95,7 +97,8 @@ public final class ProduitAdmin {
                          String gtin, String mpn, boolean misEnAvant, String metaTitre, String metaDescription,
                          Long prixMinimum, Integer stockTotal, List<VarianteDetail> variantes,
                          List<ValeurDetail> caracteristiques, int nombreImages, List<String> manques,
-                         boolean dejaCommande, ClasseLivraison classeLivraison) {
+                         boolean dejaCommande, ClasseLivraison classeLivraison, Long prestationId,
+                         boolean installationObligatoire) {
     }
 
     /** Ligne de la liste des produits. */

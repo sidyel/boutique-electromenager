@@ -93,6 +93,9 @@ export interface ProduitDetail {
   manques: string[];
   dejaCommande: boolean;
   classeLivraison: ClasseLivraison | null;
+  /** Prestation d'installation proposée avec ce produit (null = aucune). */
+  prestationId: number | null;
+  installationObligatoire: boolean;
 }
 
 export interface LigneProduit {

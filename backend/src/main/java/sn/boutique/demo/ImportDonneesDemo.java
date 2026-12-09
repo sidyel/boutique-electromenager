@@ -34,6 +34,10 @@ import sn.boutique.catalogue.modele.ValeurCaracteristique;
 import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.commande.depot.ZoneLivraisonDepot;
 import sn.boutique.commande.modele.ZoneLivraison;
+import sn.boutique.installation.depot.PrestationDepot;
+import sn.boutique.installation.depot.SupplementDepot;
+import sn.boutique.installation.modele.Prestation;
+import sn.boutique.installation.modele.Supplement;
 import sn.boutique.compte.depot.UtilisateurDepot;
 import sn.boutique.compte.modele.Role;
 import sn.boutique.compte.modele.Utilisateur;
@@ -101,6 +105,8 @@ public class ImportDonneesDemo {
     private final ProduitDepot produitDepot;
     private final MouvementStockDepot mouvementDepot;
     private final ZoneLivraisonDepot zoneDepot;
+    private final PrestationDepot prestationDepot;
+    private final SupplementDepot supplementDepot;
     private final PageStatiqueDepot pageDepot;
     private final BanniereDepot banniereDepot;
     private final CodePromoDepot codePromoDepot;
@@ -131,6 +137,7 @@ public class ImportDonneesDemo {
         Map<String, Categorie> categories = importerCategories(catalogue, compteurs);
         importerProduits(catalogue, marques, categories, compteurs);
         importerSite(site, categories, compteurs);
+        importerInstallation(categories, compteurs);
         boolean admin = creerAdmin();
         creerClient();
 
@@ -338,6 +345,16 @@ public class ImportDonneesDemo {
             if (!zoneDepot.existsByNom(demo.nom())) {
                 ZoneLivraison zone = new ZoneLivraison(demo.nom(), demo.tarif(), demo.delaiJours());
                 zone.getVillesQuartiers().addAll(demo.villesQuartiers());
+                zone.setInstallationDisponible(Boolean.TRUE.equals(demo.installationDisponible()));
+                if (demo.delaiInstallationJours() != null) {
+                    zone.setDelaiInstallationJours(demo.delaiInstallationJours());
+                }
+                if (demo.capaciteCreneau() != null) {
+                    zone.setCapaciteCreneau(demo.capaciteCreneau());
+                }
+                if (demo.supplementDeplacement() != null) {
+                    zone.setSupplementDeplacement(demo.supplementDeplacement());
+                }
                 zoneDepot.save(zone);
                 compteurs.autres++;
             }
@@ -417,6 +434,70 @@ public class ImportDonneesDemo {
     // ------------------------------------------------------------------------------------------
     // Compte administrateur
     // ------------------------------------------------------------------------------------------
+
+    /** Prestation de démonstration : code, nom, inclus, prix, créneaux, catégories, produits, obligatoire. */
+    private record PrestationDemo(String code, String nom, String inclus, long prix, int creneaux,
+                                  List<String> categories, List<String> produits, boolean obligatoire) {
+    }
+
+    private static final List<PrestationDemo> PRESTATIONS_DEMO = List.of(
+            new PrestationDemo("INST-SPLIT-15", "Installation split mural jusqu'à 1,5 CV",
+                    "3 m de liaison frigorifique, support mural, percement du mur, mise en service et essai",
+                    45_000, 1, List.of("split-mural"),
+                    List.of("samsung-split-inverter-windfree", "lg-split-dual-inverter", "hisense-split-classique",
+                            "midea-split-inverter-xtreme", "haier-split-reconditionne"), false),
+            new PrestationDemo("INST-SPLIT-25", "Installation split mural de 2 à 2,5 CV",
+                    "3 m de liaison frigorifique, support mural, percement du mur, mise en service et essai",
+                    60_000, 1, List.of("split-mural"), List.of("gree-split-fairy-inverter"), false),
+            new PrestationDemo("INST-CASSETTE", "Installation climatiseur cassette",
+                    "Fixation au plafond, liaison frigorifique jusqu'à 5 m, évacuation des condensats, mise en service",
+                    150_000, 2, List.of("cassette"), List.of("midea-cassette-4-voies"), true),
+            new PrestationDemo("INST-MACHINE-LAVER", "Installation machine à laver",
+                    "Raccordement eau et évacuation, mise à niveau, premier cycle de contrôle",
+                    15_000, 1, List.of("machines-a-laver"),
+                    List.of("lg-machine-a-laver-frontale-inverter",
+                            "samsung-machine-a-laver-a-chargement-par-le-dessus"), false),
+            new PrestationDemo("RACC-CUISINIERE-GAZ", "Raccordement cuisinière gaz",
+                    "Raccordement au gaz avec flexible conforme, contrôle d'étanchéité, réglage des brûleurs",
+                    20_000, 1, List.of("cuisinieres"), List.of("beko-cuisiniere-4-feux-avec-four"), false),
+            new PrestationDemo("MES-CHAMBRE-FROIDE", "Mise en service chambre froide standard",
+                    "Montage des panneaux, groupe frigorifique, raccordement électrique, mise en température",
+                    350_000, 2, List.of("chambres-froides"), List.of("froid-pro-chambre-froide-positive"), true));
+
+    /** Prestations, suppléments et produits qui les proposent (démonstration : créés une fois, jamais réécrits). */
+    private void importerInstallation(Map<String, Categorie> categories, Compteurs compteurs) {
+        for (PrestationDemo demo : PRESTATIONS_DEMO) {
+            Prestation prestation = prestationDepot.findByCode(demo.code()).orElse(null);
+            if (prestation == null) {
+                prestation = new Prestation(demo.code(), demo.nom(), demo.prix());
+                prestation.setInclus(demo.inclus());
+                prestation.setDureeCreneaux(demo.creneaux());
+                for (String slug : demo.categories()) {
+                    prestation.getCategorieIds().add(exiger(categories, slug, "catégorie").getId());
+                }
+                prestation = prestationDepot.save(prestation);
+                compteurs.autres++;
+                for (String slug : demo.produits()) {
+                    Produit produit = produit(slug);
+                    if (produit.getPrestation() == null) {
+                        produit.setPrestation(prestation);
+                        produit.setInstallationObligatoire(demo.obligatoire());
+                    }
+                }
+            }
+        }
+        if (supplementDepot.count() == 0) {
+            for (Object[] s : new Object[][] {
+                    {"LIAISON-METRE", "Mètre de liaison frigorifique supplémentaire", "mètre", 8_000L},
+                    {"SUPPORT-TOITURE", "Support sur toiture ou terrasse", "support", 25_000L},
+                    {"PERCEMENT-BETON", "Percement de mur en béton armé", "percement", 10_000L}}) {
+                Supplement supplement = new Supplement((String) s[0], (String) s[1], (long) s[3]);
+                supplement.setUnite((String) s[2]);
+                supplementDepot.save(supplement);
+                compteurs.autres++;
+            }
+        }
+    }
 
     private boolean creerAdmin() {
         String motDePasse = proprietes.adminMotDePasse();

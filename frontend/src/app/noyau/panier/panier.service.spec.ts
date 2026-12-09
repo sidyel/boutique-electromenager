@@ -37,7 +37,7 @@ describe('PanierService', () => {
     const ajout = service.ajouter(10, 3);
     const requete = http.expectOne('/api/panier/lignes');
     expect(requete.request.method).toBe('POST');
-    expect(requete.request.body).toEqual({ varianteId: 10, quantite: 3 });
+    expect(requete.request.body).toEqual({ varianteId: 10, quantite: 3, avecInstallation: false });
     // Stock : 2 seulement ; prix actuel 445 000
     requete.flush(panier([ligne({ quantite: 2, prixUnitaire: 445_000, totalLigne: 890_000 })], {
       avertissements: ['Quantité de « KGN Inverter A15 » ramenée à 2 (stock disponible).'],
@@ -165,5 +165,22 @@ describe('PanierService', () => {
     http.expectOne('/api/panier/lignes/1').flush(panier([ligne({ quantite: 2 })]));
     await Promise.all([premier, second]);
     expect(service.panier()?.lignes[0].quantite).toBe(2);
+  });
+
+  it("transmet le choix d'installation à l'ajout et à la case de la ligne", async () => {
+    const service = creer();
+    const ajout = service.ajouter(10, 1, true);
+    const requete = http.expectOne('/api/panier/lignes');
+    expect(requete.request.body).toEqual({ varianteId: 10, quantite: 1, avecInstallation: true });
+    requete.flush(panier([ligne()]));
+    await ajout;
+
+    const bascule = service.definirInstallation(1, false);
+    const put = http.expectOne('/api/panier/lignes/1/installation');
+    expect(put.request.method).toBe('PUT');
+    expect(put.request.body).toEqual({ avec: false });
+    put.flush(panier([ligne()], { installation: 0 }));
+    await bascule;
+    expect(service.panier()?.installation).toBe(0);
   });
 });

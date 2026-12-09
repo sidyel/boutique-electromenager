@@ -24,6 +24,7 @@ import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.panier.dto.AjoutLigneRequete;
 import sn.boutique.panier.dto.CodePromoRequete;
+import sn.boutique.panier.dto.InstallationRequete;
 import sn.boutique.panier.dto.PanierReponse;
 import sn.boutique.panier.dto.QuantiteRequete;
 import sn.boutique.panier.service.PanierService;
@@ -58,7 +59,8 @@ public class PanierControleur {
     public ResponseEntity<PanierReponse> ajouter(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
                                                  @RequestParam(required = false) Long zone,
                                                  @Valid @RequestBody AjoutLigneRequete requete) {
-        return repondre(panierService.ajouter(demandeur(jwt, http), requete.varianteId(), requete.quantite(), zone));
+        return repondre(panierService.ajouter(demandeur(jwt, http), requete.varianteId(), requete.quantite(), zone,
+                Boolean.TRUE.equals(requete.avecInstallation())));
     }
 
     @PatchMapping("/lignes/{ligneId}")
@@ -67,6 +69,15 @@ public class PanierControleur {
                                                           @RequestParam(required = false) Long zone,
                                                           @Valid @RequestBody QuantiteRequete requete) {
         return repondre(panierService.modifierQuantite(demandeur(jwt, http), ligneId, requete.quantite(), zone));
+    }
+
+    /** « Ajouter l'installation » sur une ligne : refusé si le produit n'en propose pas, ou si elle est obligatoire. */
+    @PutMapping("/lignes/{ligneId}/installation")
+    public ResponseEntity<PanierReponse> definirInstallation(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                             @PathVariable long ligneId,
+                                                             @RequestParam(required = false) Long zone,
+                                                             @Valid @RequestBody InstallationRequete requete) {
+        return repondre(panierService.definirInstallation(demandeur(jwt, http), ligneId, requete.avec(), zone));
     }
 
     @DeleteMapping("/lignes/{ligneId}")

@@ -97,6 +97,41 @@
   }
 }
 
+.installation {
+  display: grid;
+  gap: var(--espace-1);
+  padding: var(--espace-3);
+  background: var(--couleur-fond);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-sm);
+}
+
+.installation__case {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: var(--cible-tactile);
+  cursor: pointer;
+}
+
+.installation__saisie {
+  flex: none;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  accent-color: var(--couleur-accent);
+}
+
+.installation__texte {
+  font-size: var(--taille-base);
+}
+
+.installation__detail {
+  margin: 0;
+  padding-inline-start: calc(1.5rem + var(--espace-3));
+  font-size: var(--taille-sm);
+  color: var(--couleur-texte-secondaire);
+}
+
 .achat__actions {
   display: grid;
   gap: var(--espace-2);

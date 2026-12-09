@@ -50,6 +50,7 @@ function fiche(variantes: VarianteFiche[], autres: Partial<FicheProduit> = {}): 
     nom: 'FreshAir Air 13 M2',
     descriptionCourte: 'Puce M2.',
     descriptionLongue: null,
+    installation: null,
     etat: 'NEUF',
     garantieMois: 12,
     gtin: '0194253081234',

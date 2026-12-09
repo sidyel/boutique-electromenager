@@ -86,10 +86,14 @@ export class PanierService {
    * Ajoute une variante (fiche produit) puis ouvre le tiroir. Le suivi reçoit le prix et la quantité
    * réellement retenus par le serveur (quantité éventuellement ramenée au stock).
    */
-  async ajouter(varianteId: number, quantite = 1): Promise<boolean> {
+  async ajouter(varianteId: number, quantite = 1, avecInstallation = false): Promise<boolean> {
     const avant = this.quantite(varianteId);
     const panier = await this.envoyer(
-      this.http.post<Panier>('/api/panier/lignes', { varianteId, quantite }, { params: this.parametres() }),
+      this.http.post<Panier>(
+        '/api/panier/lignes',
+        { varianteId, quantite, avecInstallation },
+        { params: this.parametres() },
+      ),
     );
     if (!panier) return false;
     const ligne = panier.lignes.find((l) => l.varianteId === varianteId);
@@ -111,6 +115,13 @@ export class PanierService {
       this.http.patch<Panier>(`/api/panier/lignes/${ligneId}`, { quantite }, { params: this.parametres() }),
     );
     if (panier) this.suivreRetrait(avant, panier, ligneId);
+  }
+
+  /** « Ajouter l'installation » : coche ou décoche l'installation d'une ligne (même quantité que le produit). */
+  async definirInstallation(ligneId: number, avec: boolean): Promise<void> {
+    await this.envoyer(
+      this.http.put<Panier>(`/api/panier/lignes/${ligneId}/installation`, { avec }, { params: this.parametres() }),
+    );
   }
 
   async supprimer(ligneId: number): Promise<void> {

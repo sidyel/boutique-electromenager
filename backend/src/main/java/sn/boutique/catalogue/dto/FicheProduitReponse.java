@@ -40,7 +40,18 @@ public record FicheProduitReponse(
         List<Variante> variantes,
         List<Media> medias,
         List<GroupeCaracteristiques> caracteristiques,
-        Instant dateModification) {
+        Instant dateModification,
+        Installation installation) {
+
+    /**
+     * Installation par nos techniciens, proposée avec ce produit (null si aucune) : case « Ajouter l'installation
+     * (+ prix) » avec ce qui est inclus. Le prix est celui du jour ; la ligne de commande le fige.
+     *
+     * @param obligatoire cochée d'office et impossible à retirer
+     */
+    public record Installation(long prestationId, String nom, String description, String inclus, long prix,
+                               int garantieMois, int dureeCreneaux, boolean obligatoire) {
+    }
 
     public record Marque(String nom, String slug, String logoUrl) {
     }

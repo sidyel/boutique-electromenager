@@ -39,6 +39,7 @@ import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.noyau.erreur.StockInsuffisantException;
 import sn.boutique.panier.depot.PanierDepot;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.panier.dto.LignePanierReponse;
 import sn.boutique.panier.dto.LignePanierReponse.Probleme;
 import sn.boutique.panier.dto.PanierReponse;
@@ -101,6 +102,11 @@ public class PanierService {
 
     @Transactional
     public Resultat ajouter(Demandeur demandeur, long varianteId, int quantite, Long zoneId) {
+        return ajouter(demandeur, varianteId, quantite, zoneId, false);
+    }
+
+    @Transactional
+    public Resultat ajouter(Demandeur demandeur, long varianteId, int quantite, Long zoneId, boolean avecInstallation) {
         VarianteProduit variante = varianteDepot.findById(varianteId)
                 .filter(PanierService::publiee)
                 .orElseThrow(() -> new RessourceIntrouvableException("Variante", varianteId));
@@ -116,7 +122,41 @@ public class PanierService {
         } else {
             courant.panier().ajouter(variante, quantite);
         }
+        LignePanier ligne = courant.panier().ligne(variante).orElseThrow();
+        Produit produit = variante.getProduit();
+        if (avecInstallation && prestationActive(produit) == null) {
+            throw new RegleMetierException("INSTALLATION_INDISPONIBLE_PRODUIT",
+                    "L'installation n'est pas proposée pour « %s ».".formatted(produit.getNom()));
+        }
+        // Installation obligatoire : cochée d'office, elle ne se décoche pas
+        if (avecInstallation || (produit.isInstallationObligatoire() && prestationActive(produit) != null)) {
+            ligne.setAvecInstallation(true);
+        }
         return repondre(courant, zoneId);
+    }
+
+    /** Coche ou décoche « Ajouter l'installation » : la quantité de l'installation suit celle du produit. */
+    @Transactional
+    public Resultat definirInstallation(Demandeur demandeur, long ligneId, boolean avec, Long zoneId) {
+        Courant courant = resoudre(demandeur, false);
+        LignePanier ligne = ligneDuPanier(courant, ligneId);
+        Produit produit = ligne.getVariante().getProduit();
+        if (avec && prestationActive(produit) == null) {
+            throw new RegleMetierException("INSTALLATION_INDISPONIBLE_PRODUIT",
+                    "L'installation n'est pas proposée pour « %s ».".formatted(produit.getNom()));
+        }
+        if (!avec && produit.isInstallationObligatoire()) {
+            throw new RegleMetierException("INSTALLATION_OBLIGATOIRE",
+                    "L'installation est obligatoire pour « %s » : elle ne peut pas être retirée.".formatted(produit.getNom()));
+        }
+        ligne.setAvecInstallation(avec);
+        return repondre(courant, zoneId);
+    }
+
+    /** Prestation d'installation du produit si elle existe et est active. */
+    public static Prestation prestationActive(Produit produit) {
+        Prestation prestation = produit.getPrestation();
+        return prestation != null && prestation.isActif() ? prestation : null;
     }
 
     @Transactional
@@ -251,6 +291,9 @@ public class PanierService {
             int ajout = Math.min(ligne.getQuantite(), max - deja);
             if (ajout > 0) {
                 LignePanier fusionnee = compte.ajouter(variante, ajout);
+                if (ligne.isAvecInstallation()) {
+                    fusionnee.setAvecInstallation(true);
+                }
                 // Ligne nouvelle : elle garde le prix vu en invité, un changement de prix reste signalé
                 if (deja == 0) {
                     fusionnee.restaurerPrixVu(ligne.getPrixVu());
@@ -299,6 +342,8 @@ public class PanierService {
         long sousTotal = 0;
         boolean prixModifies = false;
         boolean toutCommandable = !panier.getLignes().isEmpty();
+        long installation = 0;
+        boolean installationChoisie = false;
         int limiteSite = limiteDuSite();
         for (LignePanier ligne : panier.getLignes()) {
             VarianteProduit variante = ligne.getVariante();
@@ -312,7 +357,16 @@ public class PanierService {
             long totalLigne = variante.getPrix() * ligne.getQuantite();
             Long prixPrecedent = ligne.prixModifie() ? ligne.getPrixVu() : null;
             nombreArticles += ligne.getQuantite();
+            Prestation prestation = prestationActive(produit);
+            LignePanierReponse.Installation offre = prestation == null ? null : new LignePanierReponse.Installation(
+                    prestation.getId(), prestation.getNom(), prestation.getInclus(), prestation.getGarantieMois(),
+                    prestation.getPrix(), prestation.getPrix() * ligne.getQuantite(), ligne.isAvecInstallation(),
+                    produit.isInstallationObligatoire());
             if (disponible) {
+                if (offre != null && offre.choisie()) {
+                    installation += offre.total();
+                    installationChoisie = true;
+                }
                 sousTotal += totalLigne;
                 lignesCalculees.add(new EvaluationCodePromo.Ligne(totalLigne, categories(produit.getCategorie())));
                 prixModifies |= prixPrecedent != null;
@@ -324,7 +378,7 @@ public class PanierService {
                     quantiteAffichee(limite, max),
                     disponible ? Disponibilite.depuisStock(variante.getStock(), variante.getSeuilAlerte())
                             : Disponibilite.RUPTURE,
-                    totalLigne, probleme));
+                    totalLigne, probleme, offre));
         }
 
         PanierReponse.CodePromoReponse code = null;
@@ -342,9 +396,14 @@ public class PanierService {
             }
         }
         Long frais = zone == null ? null : livraisonOfferte ? 0L : zone.getTarif();
-        long total = Math.max(0, sousTotal - remise + (frais == null ? 0 : frais));
-        return new PanierReponse(lignes, nombreArticles, sousTotal, code, remise, frais, livraisonOfferte, total,
-                prixModifies, toutCommandable && !prixModifies, List.of());
+        // Un seul déplacement par visite, quel que soit le nombre d'appareils à installer
+        Long deplacement = zone == null || !installationChoisie ? null : zone.getSupplementDeplacement();
+        boolean installationIndisponible = zone != null && installationChoisie && !zone.isInstallationDisponible();
+        long total = Math.max(0, sousTotal - remise + installation + (deplacement == null ? 0 : deplacement)
+                + (frais == null ? 0 : frais));
+        return new PanierReponse(lignes, nombreArticles, sousTotal, code, remise, frais, livraisonOfferte, installation,
+                deplacement, installationIndisponible, total, prixModifies,
+                toutCommandable && !prixModifies && !installationIndisponible, List.of());
     }
 
     private EvaluationCodePromo.Resultat evaluer(CodePromo code, Panier panier) {

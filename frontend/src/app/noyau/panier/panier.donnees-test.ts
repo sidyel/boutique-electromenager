@@ -19,6 +19,7 @@ export function ligne(valeurs: Partial<LignePanier> = {}): LignePanier {
     disponibilite: 'EN_STOCK',
     totalLigne: 450_000,
     probleme: null,
+    installation: null,
     ...valeurs,
   };
 }
@@ -33,6 +34,9 @@ export function panier(lignes: LignePanier[], valeurs: Partial<Panier> = {}): Pa
     remise: 0,
     fraisLivraison: null,
     livraisonOfferte: false,
+    installation: 0,
+    deplacement: null,
+    installationIndisponible: false,
     total: sousTotal,
     prixModifies: false,
     commandable: lignes.length > 0,

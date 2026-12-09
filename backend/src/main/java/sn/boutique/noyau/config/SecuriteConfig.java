@@ -79,6 +79,7 @@ public class SecuriteConfig {
                         // ni le service client ni la gestion du stock
                         .requestMatchers("/api/admin/variantes/**", "/api/admin/parametres/**",
                                 "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**",
+                                "/api/admin/prestations/**", "/api/admin/supplements/**",
                                 "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**",
                                 "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres")
                         .hasAnyRole(ROLES_ADMINISTRATION)

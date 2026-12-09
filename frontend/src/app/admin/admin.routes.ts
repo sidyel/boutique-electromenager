@@ -72,6 +72,11 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./catalogue/categories-admin').then((m) => m.CategoriesAdmin),
       },
       {
+        path: 'installation',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./catalogue/installation-admin').then((m) => m.InstallationAdmin),
+      },
+      {
         path: 'marques',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./catalogue/marques-admin').then((m) => m.MarquesAdmin),

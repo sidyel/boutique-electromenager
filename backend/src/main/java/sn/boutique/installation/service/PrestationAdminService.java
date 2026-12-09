@@ -1,0 +1,144 @@
+package sn.boutique.installation.service;
+
+import java.util.Comparator;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.administration.journal.JournalAdministration;
+import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
+import sn.boutique.installation.depot.PrestationDepot;
+import sn.boutique.installation.dto.PrestationAdmin.Ligne;
+import sn.boutique.installation.dto.PrestationAdmin.Requete;
+import sn.boutique.installation.modele.Prestation;
+import sn.boutique.noyau.erreur.ConflitException;
+import sn.boutique.noyau.erreur.RessourceIntrouvableException;
+
+/**
+ * Catalogue des prestations d'installation. Le prix, le libellé et la quantité sont copiés sur chaque ligne de
+ * commande : changer un tarif ne touche jamais une commande passée. Une prestation déjà vendue ne se supprime pas, elle
+ * se désactive ; une prestation dont dépend une installation obligatoire ne se désactive pas.
+ */
+@Service
+@RequiredArgsConstructor
+public class PrestationAdminService {
+
+    private final PrestationDepot depot;
+    private final JdbcClient jdbc;
+    private final JournalAdministration journal;
+    private final ApplicationEventPublisher evenements;
+
+    @Transactional(readOnly = true)
+    public List<Ligne> lister() {
+        return depot.findAll().stream()
+                .sorted(Comparator.comparing(Prestation::isActif).reversed().thenComparing(Prestation::getNom))
+                .map(p -> Ligne.depuis(p, produits(p.getId()), commandes(p.getId())))
+                .toList();
+    }
+
+    @Transactional
+    public Ligne creer(Requete r) {
+        verifierCodeLibre(r.code(), null);
+        Prestation p = new Prestation(r.code().strip(), r.nom().strip(), r.prix());
+        appliquer(p, r);
+        p = depot.saveAndFlush(p);
+        journal.enregistrer("PRESTATION_CREEE", "Prestation", p.getId(), null, valeurs(p));
+        evenements.publishEvent(new DonneesPubliquesModifiees("prestation " + p.getId()));
+        return Ligne.depuis(p, 0, 0);
+    }
+
+    @Transactional
+    public Ligne modifier(long id, Requete r) {
+        Prestation p = trouver(id);
+        if (r.version() == null || r.version() != p.getVersion()) {
+            throw new ConflitException("MODIFICATION_CONCURRENTE",
+                    "Cette prestation a été modifiée entre-temps. Rechargez la liste puis recommencez : rien n'a été écrasé.");
+        }
+        verifierCodeLibre(r.code(), id);
+        if (!r.actif() && p.isActif()) {
+            long obligatoires = jdbc.sql("select count(*) from produit where prestation_id = :id and installation_obligatoire")
+                    .param("id", id).query(Long.class).single();
+            if (obligatoires > 0) {
+                throw new ConflitException("PRESTATION_OBLIGATOIRE",
+                        "%d produit(s) exigent cette installation : retirez d'abord l'obligation sur ces produits avant de la désactiver."
+                                .formatted(obligatoires));
+            }
+        }
+        Map<String, Object> avant = valeurs(p);
+        p.setCode(r.code().strip());
+        p.setNom(r.nom().strip());
+        p.setPrix(r.prix());
+        appliquer(p, r);
+        p = depot.saveAndFlush(p);
+        journal.enregistrer("PRESTATION_MODIFIEE", "Prestation", id, avant, valeurs(p));
+        evenements.publishEvent(new DonneesPubliquesModifiees("prestation " + id));
+        return Ligne.depuis(p, produits(id), commandes(id));
+    }
+
+    @Transactional
+    public void supprimer(long id) {
+        Prestation p = trouver(id);
+        long commandes = commandes(id);
+        long produits = produits(id);
+        if (commandes > 0 || produits > 0) {
+            throw new ConflitException("PRESTATION_UTILISEE",
+                    "Cette prestation est utilisée (%d produit(s), %d commande(s)) : elle ne peut pas être supprimée. Désactivez-la."
+                            .formatted(produits, commandes));
+        }
+        Map<String, Object> avant = valeurs(p);
+        depot.delete(p);
+        depot.flush();
+        journal.enregistrer("PRESTATION_SUPPRIMEE", "Prestation", id, avant, null);
+        evenements.publishEvent(new DonneesPubliquesModifiees("prestation " + id));
+    }
+
+    private static void appliquer(Prestation p, Requete r) {
+        p.setDescription(r.description() == null || r.description().isBlank() ? null : r.description().strip());
+        p.setInclus(r.inclus() == null ? "" : r.inclus().strip());
+        p.setDureeCreneaux(r.dureeCreneaux());
+        p.setGarantieMois(r.garantieMois());
+        p.setActif(r.actif());
+        p.getCategorieIds().clear();
+        if (r.categorieIds() != null) {
+            p.getCategorieIds().addAll(new HashSet<>(r.categorieIds()));
+        }
+    }
+
+    private Prestation trouver(long id) {
+        return depot.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Prestation", id));
+    }
+
+    private void verifierCodeLibre(String code, Long idCourant) {
+        depot.findByCode(code.strip()).filter(p -> !p.getId().equals(idCourant)).ifPresent(p -> {
+            throw new ConflitException("PRESTATION_EXISTANTE", "Le code « " + p.getCode() + " » est déjà utilisé.");
+        });
+    }
+
+    private long produits(long id) {
+        return jdbc.sql("select count(*) from produit where prestation_id = :id").param("id", id).query(Long.class).single();
+    }
+
+    private long commandes(long id) {
+        // type-ligne: tous — les lignes de prestation sont par nature des lignes de service
+        return jdbc.sql("select count(*) from ligne_commande where prestation_id = :id").param("id", id)
+                .query(Long.class).single();
+    }
+
+    private static Map<String, Object> valeurs(Prestation p) {
+        Map<String, Object> valeurs = new LinkedHashMap<>();
+        valeurs.put("code", p.getCode());
+        valeurs.put("intitule", p.getNom());
+        valeurs.put("prix", p.getPrix());
+        valeurs.put("dureeCreneaux", p.getDureeCreneaux());
+        valeurs.put("garantieMois", p.getGarantieMois());
+        valeurs.put("actif", p.isActif());
+        valeurs.put("categories", p.getCategorieIds().stream().sorted().toList().toString());
+        return valeurs;
+    }
+}

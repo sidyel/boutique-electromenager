@@ -67,6 +67,24 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
         </p>
       }
 
+      @if (l.installation; as inst) {
+        <label class="ligne__installation">
+          <input
+            type="checkbox"
+            [checked]="inst.choisie"
+            [disabled]="panier.enCours() || inst.obligatoire"
+            (change)="basculerInstallation($any($event.target).checked)"
+          />
+          <span>
+            @if (inst.obligatoire) { Installation incluse } @else { Ajouter l'installation }
+            ({{ inst.prixUnitaire | prixFcfa }}{{ l.quantite > 1 ? ' × ' + l.quantite : '' }})
+            @if (inst.choisie && inst.garantieMois > 0) {
+              <span class="ligne__detail">· garantie d'installation {{ inst.garantieMois }} mois</span>
+            }
+          </span>
+        </label>
+      }
+
       <div class="ligne__actions">
         @if (l.probleme !== 'INDISPONIBLE') {
           <div class="quantite" role="group" [attr.aria-label]="'Quantité de ' + l.nomProduit">
@@ -105,6 +123,10 @@ export class LignePanier {
 
   protected ajuster(): void {
     this.changer(this.ligne().quantiteMax);
+  }
+
+  protected basculerInstallation(avec: boolean): void {
+    void this.panier.definirInstallation(this.ligne().id, avec);
   }
 
   protected retirer(): void {

@@ -45,6 +45,22 @@ public class ZoneLivraison extends EntiteAuditee {
     @Column(nullable = false)
     private boolean actif = true;
 
+    /** L'installation par nos techniciens est proposée dans cette zone. */
+    @Column(nullable = false)
+    private boolean installationDisponible;
+
+    /** Délai minimum entre la commande et l'installation (jours). */
+    @Column(nullable = false)
+    private int delaiInstallationJours = 2;
+
+    /** Nombre d'installations possibles par demi-journée dans la zone. */
+    @Column(nullable = false)
+    private int capaciteCreneau = 2;
+
+    /** Supplément de déplacement (FCFA), facturé une fois par visite. */
+    @Column(nullable = false)
+    private long supplementDeplacement;
+
     public ZoneLivraison(String nom, long tarif, int delaiJours) {
         this.nom = nom;
         this.tarif = tarif;

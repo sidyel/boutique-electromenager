@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 
 import { Panier } from '../../../noyau/api/modeles';
+import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { PanierService } from '../../../noyau/panier/panier.service';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
@@ -26,6 +27,18 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
           <dd>−{{ p.remise | prixFcfa }}</dd>
         </div>
       }
+      @if (p.installation > 0) {
+        <div class="resume__ligne">
+          <dt>Installation par nos techniciens</dt>
+          <dd>{{ p.installation | prixFcfa }}</dd>
+        </div>
+      }
+      @if (p.deplacement) {
+        <div class="resume__ligne">
+          <dt>Déplacement du technicien</dt>
+          <dd>{{ p.deplacement | prixFcfa }}</dd>
+        </div>
+      }
       <div class="resume__ligne">
         <dt>Livraison</dt>
         <dd>
@@ -43,6 +56,19 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
         <dd>{{ p.total | prixFcfa }}</dd>
       </div>
     </dl>
+
+    @if (p.installationIndisponible) {
+      <div class="prix-modifies" role="alert">
+        <p>
+          <bi-icone nom="alerte" taille="1rem" />
+          L'installation n'est pas encore proposée dans cette zone. Retirez l'installation pour commander, ou
+          contactez-nous pour organiser la pose.
+        </p>
+        @if (lienWhatsApp(); as lien) {
+          <a class="prix-modifies__bouton" [href]="lien" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a>
+        }
+      </div>
+    }
 
     @if (p.prixModifies) {
       <div class="prix-modifies" role="alert">
@@ -139,5 +165,12 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
 })
 export class ResumePanier {
   protected readonly service = inject(PanierService);
+  private readonly site = inject(ParametresSiteService);
   readonly panier = input.required<Panier>();
+  protected readonly lienWhatsApp = computed(() =>
+    lienWhatsApp(
+      this.site.parametres()?.whatsapp,
+      "Bonjour, je souhaite l'installation de mon appareil dans ma zone, qui n'est pas encore couverte. Pouvez-vous m'aider ?",
+    ),
+  );
 }
