@@ -44,6 +44,17 @@ public interface StockageMedia {
      */
     SignatureEnvoi signerEnvoiVideo(String idPublic, Instant horodatage);
 
+    /**
+     * Envoi direct d'une photo <strong>privée</strong> (mode authentifié) : jamais lisible sans une adresse signée.
+     */
+    SignatureEnvoi signerEnvoiPhotoPrivee(String idPublic, Instant horodatage);
+
+    /** Photo privée réellement présente sur le stockage. */
+    Optional<MediaStocke> lirePhotoPrivee(String idPublic);
+
+    /** Adresse temporaire d'une photo privée, valable jusqu'à {@code expiration} : à ne jamais enregistrer. */
+    String urlPhotoPrivee(MediaStocke photo, Instant expiration);
+
     /** Vidéo réellement présente sur le stockage (vide si l'envoi n'a pas eu lieu ou n'est pas une vidéo). */
     Optional<MediaStocke> lireVideo(String idPublic);
 

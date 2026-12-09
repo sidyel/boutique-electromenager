@@ -110,7 +110,7 @@ public class PiecesComptablesService {
         toutes.addAll(jdbc.sql("""
                         select c.ecart_perte_le, c.numero as commande, f.numero as facture, f.client_nom,
                                c.ecart_perte_montant, f.mode_paiement, c.ecart_perte_motif
-                          from commande c join facture f on f.commande_id = c.id
+                          from commande c join facture f on f.commande_id = c.id and not f.complementaire
                          where c.ecart_perte_montant is not null and c.ecart_perte_le >= :du and c.ecart_perte_le < :au
                         """)
                 .param("du", java.sql.Timestamp.from(debut(du))).param("au", java.sql.Timestamp.from(fin(au)))

@@ -82,7 +82,7 @@ public class ExportDonneesService {
                        c.livraison_nom_complet, c.livraison_telephone, c.livraison_ville, c.livraison_quartier,
                        c.livraison_adresse_ligne, c.livraison_point_de_repere, c.sous_total, c.frais_livraison,
                        c.remise, c.total, c.code_promo, f.numero
-                  from commande c left join facture f on f.commande_id = c.id
+                  from commande c left join facture f on f.commande_id = c.id and not f.complementaire
                  where c.utilisateur_id = :u order by c.date_creation desc, c.id desc""").param("u", id)
                 .query((rs, n) -> new Entete(rs.getLong(1), new Commande(rs.getString(2), instant(rs.getTimestamp(3)),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8),

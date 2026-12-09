@@ -25,7 +25,8 @@ public class PlanningService {
      */
     public record Ligne(String numero, String statut, LocalDate date, Creneau creneau, int dureeCreneaux, long zoneId,
                         String zone, String client, String telephone, String adresse, String statutCommande,
-                        boolean livraisonMemeJour, String aAppeler) {
+                        boolean livraisonMemeJour, String aAppeler, Long technicienId, String technicien,
+                        String etape) {
     }
 
     /** Places prises sur la capacité (« 7 / 10 ») : réservé à l'équipe, jamais montré au client. */
@@ -38,7 +39,9 @@ public class PlanningService {
     private static final String SELECTION = """
             select c.numero, r.statut, r.date_rdv, r.creneau, r.duree_creneaux, z.id, z.nom, c.nom_client, c.telephone_client,
                    concat_ws(', ', c.livraison_adresse_ligne, c.livraison_quartier, c.livraison_ville), c.statut,
-                   (c.date_creation at time zone 'Africa/Dakar')::date, z.delai_jours, r.a_appeler, c.date_livraison_prevue
+                   (c.date_creation at time zone 'Africa/Dakar')::date, z.delai_jours, r.a_appeler, c.date_livraison_prevue, r.technicien_id,
+                   (select trim(u.prenom || ' ' || u.nom) from utilisateur u where u.id = r.technicien_id),
+                   (select i.etape from intervention i where i.rendez_vous_id = r.id)
               from rendez_vous r
               join commande c on c.id = r.commande_id
               join zone_livraison z on z.id = r.zone_id
@@ -105,7 +108,8 @@ public class PlanningService {
                 .query((rs, i) -> new Brute(new Ligne(rs.getString(1), rs.getString(2),
                         rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(),
                         rs.getString(4) == null ? null : Creneau.valueOf(rs.getString(4)), rs.getInt(5), rs.getLong(6), rs.getString(7),
-                        rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), false, rs.getString(14)),
+                        rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), false, rs.getString(14),
+                        rs.getObject(16, Long.class), rs.getString(17), rs.getString(18)),
                         rs.getDate(12).toLocalDate(), rs.getInt(13), rs.getDate(15) == null ? null : rs.getDate(15).toLocalDate()))
                 .list();
         // livraison et installation le même jour : une seule visite à annoncer à l'équipe
@@ -115,7 +119,8 @@ public class PlanningService {
                     && l.date().equals(b.livraisonFixee() != null ? b.livraisonFixee()
                             : disponibilites.livraisonEstimee(b.commande(), b.delai()));
             return !memeJour ? l : new Ligne(l.numero(), l.statut(), l.date(), l.creneau(), l.dureeCreneaux(), l.zoneId(),
-                    l.zone(), l.client(), l.telephone(), l.adresse(), l.statutCommande(), true, l.aAppeler());
+                    l.zone(), l.client(), l.telephone(), l.adresse(), l.statutCommande(), true, l.aAppeler(), l.technicienId(),
+                    l.technicien(), l.etape());
         }).toList();
     }
 }

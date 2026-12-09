@@ -99,6 +99,7 @@ public class TableauDeBordService {
             actions.add(ecarts());
             actions.add(remboursementsEnLigne(maintenant));
             actions.add(remboursementsEnMainPropre(maintenant));
+            actions.add(argentTechniciens(maintenant));
             actions.add(conversionsEnEchec(maintenant));
             quotaEmails().ifPresent(actions::add);
         }
@@ -117,6 +118,16 @@ public class TableauDeBordService {
                 .query((rs, i) -> new long[] {rs.getLong("n"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("COMMANDES_A_CONFIRMER", "Commandes à confirmer", l[0], null, ancienneteOuNull(l), null, null,
                 "/admin/commandes/a-confirmer");
+    }
+
+    /** Encaissé sur place par les techniciens et pas encore remis. */
+    private Action argentTechniciens(Instant maintenant) {
+        long[] l = jdbc.sql("select count(*) as n, coalesce(sum(montant), 0) as montant, min(date_encaissement) as plus_ancien "
+                        + "from encaissement_technicien where remise_id is null")
+                .query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("montant"),
+                        jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
+        return new Action("ARGENT_NON_REMIS", "Argent des techniciens non remis", l[0], l[1], l[0] == 0 ? null : l[2], null, null,
+                "/admin/caisse");
     }
 
     /** Affiché seulement quand le quota d'e-mails du jour ou du mois approche. */

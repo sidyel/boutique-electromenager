@@ -54,7 +54,7 @@ public class NotificationsFacture {
     void surAvoirEmis(AvoirEmis evenement) {
         try {
             var avoir = avoirDepot.trouverParNumero(evenement.numero()).orElse(null);
-            var facture = factureDepot.trouverParCommande(evenement.commandeId()).orElse(null);
+            var facture = factureDepot.trouverParAvoir(evenement.numero()).orElse(null);
             if (avoir == null || facture == null || vide(facture.clientEmail())) {
                 return;
             }

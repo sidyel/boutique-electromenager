@@ -53,6 +53,7 @@ class EnvoiEmailsAdministration {
             case ADMIN -> "Administrateur";
             case SUPER_ADMIN -> "Super-administrateur";
             case CLIENT -> "Client";
+            case TECHNICIEN -> "Technicien";
         };
     }
 }

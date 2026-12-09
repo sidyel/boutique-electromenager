@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.installation.modele.Creneau;
+import sn.boutique.installation.service.AffectationService;
 import sn.boutique.installation.service.PlanningService;
 import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -32,12 +33,17 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 public class AdminRendezVousControleur {
 
     private final PlanningService planning;
+    private final AffectationService affectation;
     private final RendezVousService service;
     private final CommandeDepot commandes;
 
     /** @param forcer confirmation explicite d'un créneau complet ou sous le délai habituel */
     public record FixationRequete(@NotNull(message = "La date est obligatoire") LocalDate date,
                                   @NotNull(message = "Le créneau est obligatoire") Creneau creneau, Boolean forcer) {
+    }
+
+    /** @param technicienId null pour retirer l'affectation */
+    public record AffectationRequete(Long technicienId) {
     }
 
     /** @param date nulle pour revenir à la date estimée */
@@ -71,6 +77,17 @@ public class AdminRendezVousControleur {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void fixer(@PathVariable String numero, @Valid @RequestBody FixationRequete r) {
         service.fixerParAdmin(id(numero), r.date(), r.creneau(), Boolean.TRUE.equals(r.forcer()));
+    }
+
+    @GetMapping("/techniciens")
+    public List<AffectationService.Technicien> techniciens() {
+        return affectation.techniciens();
+    }
+
+    @PutMapping("/{numero}/technicien")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void affecter(@PathVariable String numero, @Valid @RequestBody AffectationRequete r) {
+        affectation.affecter(id(numero), r.technicienId());
     }
 
     @PutMapping("/{numero}/livraison")

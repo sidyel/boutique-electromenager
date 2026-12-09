@@ -71,7 +71,7 @@ class TableauDeBordTest extends CommandeTestBase {
         assertThat(codes(actions(Role.GESTIONNAIRE_STOCK))).containsExactly("COMMANDES_A_CONFIRMER", "STOCK_RUPTURES", "STOCK_FAIBLE");
         for (Role administration : new Role[] {Role.ADMIN, Role.SUPER_ADMIN}) {
             assertThat(codes(actions(administration))).containsExactly("COMMANDES_A_CONFIRMER", "ECARTS", "REMBOURSEMENTS_EN_LIGNE",
-                    "REMBOURSEMENTS_EN_MAIN_PROPRE", "CONVERSIONS_EN_ECHEC", "SAV_OUVERTES", "AVIS_EN_ATTENTE", "STOCK_RUPTURES", "STOCK_FAIBLE");
+                    "REMBOURSEMENTS_EN_MAIN_PROPRE", "ARGENT_NON_REMIS", "CONVERSIONS_EN_ECHEC", "SAV_OUVERTES", "AVIS_EN_ATTENTE", "STOCK_RUPTURES", "STOCK_FAIBLE");
         }
         // Chaque compteur mène à un écran de l'administration
         for (JsonNode a : actions(Role.ADMIN).get("actions")) {
@@ -229,7 +229,7 @@ class TableauDeBordTest extends CommandeTestBase {
 
     @Test
     void sansPaniersLeTauxNeDepassePasCentPourCentEtUneLonguePeriodeSeRegroupeParSemaine() throws Exception {
-        LocalDate debut = LocalDate.of(2002, 1, 7).plusDays(7 * FENETRE.addAndGet(11));
+        LocalDate debut = LocalDate.of(1901, 1, 7).plusDays(7 * FENETRE.addAndGet(11));
         List<String> numeros = new ArrayList<>();
         try {
             commande(numeros, debut.plusDays(1), "A_LA_LIVRAISON", "EN_ATTENTE_CONFIRMATION", 10_000, null, null, null, null, null);
@@ -239,7 +239,7 @@ class TableauDeBordTest extends CommandeTestBase {
                     .andExpect(status().isOk()));
             assertThat(r.get("paniers").get("tauxBp").asInt()).isEqualTo(10_000);
             assertThat(r.get("serie").get("pas").asString()).isEqualTo("SEMAINE");
-            // Semaines pleines commençant un lundi (le 7 janvier 2002 est un lundi) : 10 semaines pour 70 jours
+            // Semaines pleines commençant un lundi (le 7 janvier 1901 est un lundi ; si loin dans le passé, aucun autre test n'écrit dans la fenêtre) : 10 semaines pour 70 jours
             assertThat(r.get("serie").get("points")).hasSize(10);
             assertThat(r.get("serie").get("points").get(0).get("debut").asString()).isEqualTo(debut.toString());
             assertThat(r.get("serie").get("points").get(0).get("commandes").asLong()).isEqualTo(1);

@@ -46,6 +46,31 @@ public class FauxStockageMedia implements StockageMedia {
         return new MediaStocke(idPublic, version.incrementAndGet(), "jpg", 480, 360, 20_000);
     }
 
+    private final Map<String, MediaStocke> photosPrivees = new ConcurrentHashMap<>();
+
+    @Override
+    public SignatureEnvoi signerEnvoiPhotoPrivee(String idPublic, Instant horodatage) {
+        echouerSiDemande();
+        return new SignatureEnvoi("https://api.cloudinary.test/faux/image/upload",
+                Map.of("public_id", idPublic, "type", "authenticated", "signature", "factice"));
+    }
+
+    /** Simule l'envoi direct depuis le téléphone. */
+    public void recevoirPhotoPrivee(String idPublic) {
+        photosPrivees.put(idPublic, new MediaStocke(idPublic, version.incrementAndGet(), "jpg", 1200, 900, 150_000));
+    }
+
+    @Override
+    public Optional<MediaStocke> lirePhotoPrivee(String idPublic) {
+        echouerSiDemande();
+        return Optional.ofNullable(photosPrivees.get(idPublic));
+    }
+
+    @Override
+    public String urlPhotoPrivee(MediaStocke photo, Instant expiration) {
+        return "https://res.cloudinary.test/faux/prive/" + photo.idPublic() + "?expire=900";
+    }
+
     @Override
     public String urlImage(MediaStocke media) {
         String transformation = "svg".equals(media.format()) ? "fl_sanitize" : "f_auto,q_auto";

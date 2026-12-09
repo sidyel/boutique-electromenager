@@ -95,7 +95,8 @@ public class RendezVousService {
     @Transactional
     public void liberer(long commandeId) {
         jdbc.sql("""
-                        update rendez_vous set statut = 'ANNULE', a_appeler = null, date_modification = :m, version = version + 1
+                        update rendez_vous set statut = 'ANNULE', a_appeler = null, technicien_id = null, date_modification = :m,
+                               version = version + 1
                          where commande_id = :c and statut <> 'ANNULE'
                         """).param("c", commandeId).param("m", maintenant()).update();
     }
@@ -188,6 +189,9 @@ public class RendezVousService {
     private String blocage(Etat etat) {
         if (etat.commandeClose() || etat.statut() == StatutRendezVous.ANNULE) {
             return "COMMANDE_CLOSE";
+        }
+        if (interventionTerminee(etat.id())) {
+            return "INTERVENTION_FAITE";
         }
         if (etat.statut() == StatutRendezVous.PREVU
                 && etat.creneau().debutLe(etat.date()).minus(DELAI_MODIFICATION).isBefore(horloge.instant())) {
@@ -385,18 +389,33 @@ public class RendezVousService {
 
     /** Un nouveau créneau remet à zéro le rappel et les appels à passer. */
     private void prevoir(Etat etat, LocalDate date, Creneau creneau) {
+        oublierIntervention(etat);
         jdbc.sql("""
                         update rendez_vous set statut = 'PREVU', date_rdv = :d, creneau = :c, rappel_envoye_le = null,
-                               a_appeler = null, date_modification = :m, version = version + 1
+                               technicien_id = null, a_appeler = null, date_modification = :m, version = version + 1
                          where id = :i
                         """).param("d", Date.valueOf(date)).param("c", creneau.name()).param("m", maintenant())
                 .param("i", etat.id()).update();
     }
 
+    /** Une date qui change repart de zéro (le technicien est à réaffecter) ; une intervention faite ne se déplace pas. */
+    private void oublierIntervention(Etat etat) {
+        if (interventionTerminee(etat.id())) {
+            throw new ConflitException("INTERVENTION_FAITE", "L'installation est déjà faite : ce rendez-vous ne change plus.");
+        }
+        jdbc.sql("delete from intervention where rendez_vous_id = :r").param("r", etat.id()).update();
+    }
+
+    private boolean interventionTerminee(long rendezVousId) {
+        return jdbc.sql("select count(*) from intervention where rendez_vous_id = :r and etape = 'TERMINEE'")
+                .param("r", rendezVousId).query(Long.class).single() > 0;
+    }
+
     private void remettreAFixer(Etat etat) {
+        oublierIntervention(etat);
         jdbc.sql("""
                         update rendez_vous set statut = 'A_FIXER', date_rdv = null, creneau = null, rappel_envoye_le = null,
-                               a_appeler = null, date_modification = :m, version = version + 1
+                               technicien_id = null, a_appeler = null, date_modification = :m, version = version + 1
                          where id = :i
                         """).param("m", maintenant()).param("i", etat.id()).update();
     }

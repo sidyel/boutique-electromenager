@@ -82,7 +82,8 @@ public class SecuriteConfig {
                                 "/api/admin/prestations/**", "/api/admin/supplements/**",
                                 "/api/admin/disponibilites", "/api/admin/disponibilites/**",
                                 "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**",
-                                "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres")
+                                "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres",
+                                "/api/admin/caisse", "/api/admin/caisse/**")
                         .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers("/api/admin/clients/**", "/api/admin/clients", "/api/admin/avis/**", "/api/admin/avis",
                                 "/api/admin/sav/**", "/api/admin/sav", "/api/admin/blocages-telephone/**",
@@ -118,6 +119,7 @@ public class SecuriteConfig {
                         .requestMatchers("/api/admin/produits", "/api/admin/produits/**", "/api/admin/medias/**")
                         .hasAnyRole(ROLES_MEDIAS)
                         .requestMatchers("/api/admin/**").hasAnyRole(ROLES_INTERNES)
+                        .requestMatchers("/api/technicien/**").hasRole(Role.TECHNICIEN.name())
                         .requestMatchers("/api/compte/**").authenticated()
                         .requestMatchers("/api/**", "/error").permitAll()
                         // Référencement (ADR 0007) : lus par les moteurs de recherche

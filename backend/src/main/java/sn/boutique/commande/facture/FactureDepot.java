@@ -49,7 +49,7 @@ public class FactureDepot {
                                   String vendeurAdresse, RegimeTva regimeTva, int tauxTvaBp, String mentionTva,
                                   String clientNom, String clientTelephone, String clientEmail, String clientAdresse,
                                   String modePaiement, long totalTtc, long totalHt, long totalTva,
-                                  byte[] pdf, String pdfSha256, List<NouvelleLigne> lignes) {
+                                  byte[] pdf, String pdfSha256, List<NouvelleLigne> lignes, boolean complementaire) {
     }
 
     private static final String COLONNES = """
@@ -83,9 +83,9 @@ public class FactureDepot {
                         insert into facture (numero, commande_id, date_emission, vendeur_raison_sociale, vendeur_ninea,
                             vendeur_rccm, vendeur_adresse, regime_tva, taux_tva_bp, mention_tva, client_nom,
                             client_telephone, client_email, client_adresse, mode_paiement, total_ttc, total_ht,
-                            total_tva, pdf, pdf_sha256)
+                            total_tva, pdf, pdf_sha256, complementaire)
                         values (:numero, :commande, :date, :raison, :ninea, :rccm, :adresseVendeur, :regime, :taux,
-                            :mention, :nom, :telephone, :email, :adresseClient, :mode, :ttc, :ht, :tva, :pdf, :sha)
+                            :mention, :nom, :telephone, :email, :adresseClient, :mode, :ttc, :ht, :tva, :pdf, :sha, :complementaire)
                         returning id
                         """)
                 .param("numero", f.numero()).param("commande", f.commandeId())
@@ -96,7 +96,7 @@ public class FactureDepot {
                 .param("nom", f.clientNom()).param("telephone", f.clientTelephone()).param("email", f.clientEmail())
                 .param("adresseClient", f.clientAdresse()).param("mode", f.modePaiement())
                 .param("ttc", f.totalTtc()).param("ht", f.totalHt()).param("tva", f.totalTva())
-                .param("pdf", f.pdf()).param("sha", f.pdfSha256())
+                .param("pdf", f.pdf()).param("sha", f.pdfSha256()).param("complementaire", f.complementaire())
                 .query(Long.class).single();
         int rang = 1;
         for (NouvelleLigne l : f.lignes()) {
@@ -116,9 +116,16 @@ public class FactureDepot {
         return id;
     }
 
+    /** La facture principale de la commande ; les factures complémentaires (suppléments sur place) se lisent par numéro. */
     public Optional<FactureArchivee> trouverParCommande(long commandeId) {
-        return jdbc.sql("select " + COLONNES + " from facture where commande_id = :c").param("c", commandeId)
+        return jdbc.sql("select " + COLONNES + " from facture where commande_id = :c and not complementaire").param("c", commandeId)
                 .query(FACTURE).optional();
+    }
+
+    /** La facture (principale ou complémentaire) corrigée par un avoir. */
+    public Optional<FactureArchivee> trouverParAvoir(String numeroAvoir) {
+        return jdbc.sql("select " + COLONNES + " from facture where id = (select facture_id from avoir where numero = :n)")
+                .param("n", numeroAvoir).query(FACTURE).optional();
     }
 
     public Optional<FactureArchivee> trouverParNumero(String numero) {
