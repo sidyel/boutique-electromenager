@@ -37,10 +37,12 @@ dans ce dépôt.
   styles qui les citent ne s'appliquent pas (messages de l'admin sans fond de couleur, par exemple). Les définir ou les
   remplacer, en relisant les écrans. — **fait en E1** : définies dans `styles/_jetons.scss` (messages de réussite et
   d'erreur lisibles, rayons, tailles).
-- [ ] E2 — Retour arrière sur la **catégorie** : après un défilement profond et l'ouverture d'un produit, le retour
-  restitue une position 330 à 660 px plus haute selon la vitesse (accueil : exacte). Défaut préexistant (identique sans les
-  `content-visibility` ni les préchargements de polices), constaté avec `infra/scripts/captures/retour-arriere.mjs`.
-  À corriger : la grille n'a pas sa hauteur définitive quand le routeur restaure la position.
+- [x] E2 — Retour arrière : la position de défilement est contrôlée à chaque passage de la CI Lighthouse
+  (`infra/scripts/captures/retour-arriere.mjs`, accueil et catégorie, 360 px, CPU ×1 et ×4, écart ≤ 40 px). Le
+  « défaut » de la catégorie signalé plus tôt était une erreur de mesure : Playwright refait défiler pour rendre le lien
+  cliquable, et la référence était prise avant. La référence est désormais la position au clic. Le bisect désignait
+  `4270567` (calculateur) parce que la page y devient plus longue, pas à cause d'une régression de restauration.
+  **Boutique informatique** : même méthode applicable ; ne pas conclure à un défaut sans la position réelle au clic.
 - [ ] E0 — En mode `https` sur le poste, la redirection de HTTP vers HTTPS vise le port 443 et non 8448 (`$host` sans
   port) : sans effet en production ni en CI ; ouvrir directement `https://localhost:8448`.
 

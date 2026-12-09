@@ -10,15 +10,15 @@ const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application
 const navigateur = await chromium.launch({ executablePath: CHROME, headless: true });
 let echecs = 0;
 
-// Écart toléré (px). Accueil : restauration exacte. Catégorie : défaut PRÉEXISTANT (même résultat sans les
-// content-visibility et sans les préchargements de polices) : le retour s'arrête 330 à 660 px plus haut ; le seuil
-// détecte une aggravation (voir docs/ENGAGEMENTS.md).
+// Écart toléré (px) : la restauration doit être exacte (les sections différées ont une hauteur réservée).
+const seulement = process.env.SEULEMENT; // sous-chaîne : ne teste que les pages concernées
+const vitesses = (process.env.VITESSES ?? '1,4').split(',').map(Number);
 for (const [chemin, profondeur, lien, toleree] of [
   ['/', 1700, 'a[href^="/produit/"]', 40],
-  ['/categorie/climatiseurs', 2300, 'a[href^="/produit/"]', 700],
-]) {
-  for (const throttle of [1, 4]) {
-    const contexte = await navigateur.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true });
+  ['/categorie/climatiseurs', 2300, 'a[href^="/produit/"]', 40],
+].filter(([c]) => !seulement || c.includes(seulement))) {
+  for (const throttle of vitesses) {
+    const contexte = await navigateur.newContext({ viewport: { width: 360, height: 740 }, isMobile: true, hasTouch: true, ignoreHTTPSErrors: true });
     const page = await contexte.newPage();
     if (process.env.ANCIEN) {
       // Ancien comportement : sans les préchargements de polices ni aucun content-visibility
@@ -53,8 +53,12 @@ for (const [chemin, profondeur, lien, toleree] of [
     const liens = page.locator(lien);
     const cibleLien = chemin === '/' ? liens.filter({ visible: true }).first() : liens.nth(8);
     await cibleLien.scrollIntoViewIfNeeded();
-    const positionClic = await page.evaluate(() => Math.round(window.scrollY));
+    // Référence : la position au moment même du clic (Playwright peut refaire défiler pour rendre le lien cliquable)
+    await page.evaluate(() => {
+      addEventListener('click', () => (window.__positionClic = Math.round(scrollY)), { capture: true, once: true });
+    });
     await cibleLien.click();
+    const positionClic = await page.evaluate(() => window.__positionClic);
     await page.waitForURL(/\/produit\//);
     await page.waitForTimeout(800);
     await page.goBack({ waitUntil: 'load' });

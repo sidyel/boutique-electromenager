@@ -117,6 +117,17 @@ jobs:
           done
           echo "::error::Le catalogue de démonstration n'est pas disponible"; exit 1
 
+      # Position de défilement au retour arrière (accueil et catégorie), à 360 px : doit être restituée à 40 px près.
+      # playwright-core (pilote seul, sans navigateur téléchargé) sert à piloter le Chrome du poste de CI ; installé hors dépôt.
+      - name: Retour arrière : position de défilement
+        working-directory: infra/scripts/captures
+        env:
+          BASE: https://localhost
+          CHROME: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --no-package-lock playwright-core
+          node retour-arriere.mjs
+
       # Pages connectées (5b) : compte de test dédié (DEMO_CLIENT_*), une session neuve par passage, limitation du débit
       # coupée par docker-compose.ci-sans-limitation-debit.yml (sinon 7 connexions par page dépasseraient la limite horaire e-mail + IP).
       # Pages ajoutées au fil des parties : fiche produit en 3c, panier et commande en 4b (mesurés avec un panier
