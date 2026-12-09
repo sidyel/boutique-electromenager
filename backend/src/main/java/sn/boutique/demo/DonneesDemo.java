@@ -31,7 +31,8 @@ final class DonneesDemo {
 
     /** {@code ordreCarte} (1 à 4) et {@code libelleCourt} : caractéristique affichée sur la carte produit. */
     record DefinitionDemo(String cle, String libelle, TypeCaracteristique type, String unite, String groupe,
-                          boolean filtrable, boolean cleRecherche, Integer ordreCarte, String libelleCourt) {
+                          boolean filtrable, boolean cleRecherche, Integer ordreCarte, String libelleCourt,
+                          List<String> options) {
     }
 
     /** {@code caracteristiques} : clé de la définition → valeur (texte, nombre ou booléen selon le type). */
@@ -47,7 +48,8 @@ final class DonneesDemo {
     }
 
     record Site(ParametresDemo parametres, List<ZoneDemo> zones, List<PageDemo> pages, List<BanniereDemo> bannieres,
-                List<CodePromoDemo> codesPromo, List<ArticleDemo> articles, List<CollectionDemo> collections) {
+                List<CodePromoDemo> codesPromo, List<ArticleDemo> articles, List<CollectionDemo> collections,
+                List<AvisDemo> avis) {
     }
 
     record ParametresDemo(String telephone, String whatsapp, String email, String adresse, String horaires,
@@ -75,5 +77,9 @@ final class DonneesDemo {
     }
 
     record CollectionDemo(String slug, String titre, String description, boolean indexable, List<String> produits) {
+    }
+
+    /** Avis publié, fictif et signalé comme tel, pour montrer les notes sur les fiches. */
+    record AvisDemo(String produit, String auteur, int note, String titre, String commentaire) {
     }
 }

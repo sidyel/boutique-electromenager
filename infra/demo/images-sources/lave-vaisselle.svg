@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Lave-vaisselle">
+  <rect width="800" height="800" fill="#EEF0F2"/>
+  <rect x="12" y="12" width="776" height="776" fill="none" stroke="#E4E7EB" stroke-width="2"/>
+  <g transform="translate(140 150) scale(1.3)" fill="none" stroke="#5B6573" stroke-width="4.62" stroke-linecap="round" stroke-linejoin="round"><style>.a{stroke:#1E6FD9}</style><rect x="90" y="20" width="220" height="265" rx="12"/><path d="M90 75 h220"/><path d="M165 48 h70" class="a"/><path d="M120 180 h160 l-15 45 h-130 z"/><path d="M145 180 q0-50 20-50 M190 180 q0-50 20-50 M235 180 q0-50 20-50"/></g>
+  <text x="400" y="668" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="34" font-weight="600" fill="#1C2128">Lave-vaisselle</text>
+  <text x="400" y="714" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" fill="#5B6573">Image de démonstration</text>
+</svg>

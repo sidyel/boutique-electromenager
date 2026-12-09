@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800" role="img" aria-label="Sèche-linge">
+  <rect width="800" height="800" fill="#EEF0F2"/>
+  <rect x="12" y="12" width="776" height="776" fill="none" stroke="#E4E7EB" stroke-width="2"/>
+  <g transform="translate(140 150) scale(1.3)" fill="none" stroke="#5B6573" stroke-width="4.62" stroke-linecap="round" stroke-linejoin="round"><style>.a{stroke:#1E6FD9}</style><rect x="90" y="20" width="220" height="265" rx="12"/><path d="M90 80 h220"/><circle cx="130" cy="50" r="12"/><circle cx="200" cy="180" r="75"/><path class="a" d="M170 155 q18 25 0 50 M200 155 q18 25 0 50 M230 155 q18 25 0 50"/></g>
+  <text x="400" y="668" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="34" font-weight="600" fill="#1C2128">Sèche-linge</text>
+  <text x="400" y="714" text-anchor="middle" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif" font-size="20" fill="#5B6573">Image de démonstration</text>
+</svg>

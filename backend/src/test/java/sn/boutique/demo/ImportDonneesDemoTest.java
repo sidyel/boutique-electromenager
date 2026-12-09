@@ -110,16 +110,26 @@ class ImportDonneesDemoTest {
 
     @Test
     void laRechercheFonctionneSurLeCatalogueDeDemonstration() {
-        assertThat(produitDepot.rechercher("asus portable", 20)).extracting(Produit::getSlug)
-                .contains("asus-vivobook-15-x1504va", "asus-zenbook-14-oled-ux3405ma")
-                .doesNotContain("asus-tuf-gaming-a15-fa507nv".replace("asus-", "lenovo-"));
-        assertThat(produitDepot.rechercher("onduleur", 20)).extracting(Produit::getSlug)
-                .contains("apc-back-ups-700va-bx700ui", "apc-back-ups-1200va-bx1200mi");
-        // Caractéristique clé (processeur) et unité
-        assertThat(produitDepot.rechercher("ryzen 7", 20)).extracting(Produit::getSlug)
-                .contains("asus-tuf-gaming-a15-fa507nv", "amd-ryzen-7-7800x3d");
-        assertThat(produitDepot.rechercher("ecran 27 pouces", 20)).extracting(Produit::getSlug)
-                .contains("lg-ultragear-27gs60f");
+        assertThat(produitDepot.rechercher("split inverter", 20)).extracting(Produit::getSlug)
+                .contains("lg-split-dual-inverter", "samsung-split-inverter-windfree");
+        assertThat(produitDepot.rechercher("congelateur", 20)).extracting(Produit::getSlug)
+                .contains("hisense-congelateur-coffre", "beko-congelateur-armoire");
+        assertThat(produitDepot.rechercher("chambre froide", 20)).extracting(Produit::getSlug)
+                .contains("froid-pro-chambre-froide-positive", "froid-pro-chambre-froide-negative");
+    }
+
+    /** Chaque produit est publiable : classe de livraison connue pour toutes ses variantes. */
+    @Test
+    @Transactional
+    void chaqueVarianteAUneClasseDeLivraisonEtChaqueRayonDesProduits() {
+        assertThat(produitDepot.findAll()).allSatisfy(produit -> assertThat(produit.getVariantes())
+                .as(produit.getSlug()).allSatisfy(v -> assertThat(v.classeLivraisonEffective()).isNotNull()));
+        assertThat(jdbc.sql("""
+                select c.slug from categorie c where c.parent_id is not null
+                   and not exists (select 1 from produit p where p.categorie_id = c.id)""")
+                .query(String.class).list()).isEmpty();
+        assertThat(jdbc.sql("select count(*) from avis where statut = 'APPROUVE' and utilisateur_id is null")
+                .query(Long.class).single()).isEqualTo(6);
     }
 
     @Test

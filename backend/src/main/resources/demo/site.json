@@ -30,8 +30,8 @@
       },
       {
         "icone": "SAV",
-        "titre": "SAV à Dakar",
-        "texte": "Diagnostic sous 72 h"
+        "titre": "Installation et SAV",
+        "texte": "Nos techniciens, à Dakar"
       },
       {
         "icone": "RETOUR",
@@ -153,12 +153,12 @@
     {
       "slug": "livraison",
       "titre": "Livraison",
-      "contenu": "<p>Livraison à Dakar en 24 h, en banlieue sous 24 à 48 h et dans les régions sous 2 à 4 jours. Tarifs selon la zone, affichés avant la validation de la commande.</p><p><em>Contenu de démonstration : à remplacer par le texte validé par la boutique.</em></p>"
+      "contenu": "<p>Livraison à Dakar en 24 h, en banlieue sous 24 à 48 h et dans les régions sous 2 à 4 jours. Les tarifs sont affichés avant la validation de la commande. Pour un appareil volumineux (réfrigérateur, climatiseur, chambre froide), nous confirmons par téléphone l’accès et l’étage.</p><p><em>Contenu de démonstration : à remplacer par le texte validé par la boutique.</em></p>"
     },
     {
       "slug": "retours-garantie",
       "titre": "Retours et garantie",
-      "contenu": "<p>Garantie de 6 à 60 mois selon le produit (indiquée sur chaque fiche). Signalez une panne depuis votre compte, rubrique « Mes demandes SAV ».</p><p><em>Contenu de démonstration : à remplacer par le texte validé par la boutique.</em></p>"
+      "contenu": "<p>Garantie de 6 à 24 mois selon le produit, indiquée sur chaque fiche. Pour un climatiseur, la pose doit être faite par un professionnel. Signalez une panne depuis votre compte, rubrique « Mes demandes SAV ».</p><p><em>Contenu de démonstration : à remplacer par le texte validé par la boutique.</em></p>"
     },
     {
       "slug": "a-propos",
@@ -172,32 +172,32 @@
   "bannieres": [
     {
       "emplacement": "ACCUEIL_CARROUSEL",
-      "image": "banniere-livraison",
-      "texteAlternatif": "Livraison à Dakar en 24 h",
-      "titre": "Livraison à Dakar en 24 h",
-      "sousTitre": "Paiement à la livraison, sans avance",
-      "texteBouton": "Voir les PC portables",
-      "lien": "/categorie/pc-portables",
+      "image": "banniere-chaleur",
+      "texteAlternatif": "Climatiseurs pour la saison chaude",
+      "titre": "Saison chaude : climatiseurs",
+      "sousTitre": "De 1 à 6 CV, Inverter ou classique",
+      "texteBouton": "Voir les climatiseurs",
+      "lien": "/categorie/climatiseurs",
       "position": 0
     },
     {
       "emplacement": "ACCUEIL_CARROUSEL",
-      "image": "banniere-gaming",
-      "texteAlternatif": "PC portables gaming",
-      "titre": "PC portables gaming",
-      "sousTitre": "RTX 4050 à 4060, garantie 12 mois",
-      "texteBouton": "Découvrir",
-      "lien": "/categorie/pc-portables-gaming",
+      "image": "banniere-installation",
+      "texteAlternatif": "Choisir la puissance d’un climatiseur",
+      "titre": "Quelle puissance pour votre pièce ?",
+      "sousTitre": "Surface, soleil, toiture : réponse en une minute",
+      "texteBouton": "Calculer",
+      "lien": "/quelle-puissance-climatiseur",
       "position": 1
     },
     {
       "emplacement": "ACCUEIL_PROMO",
-      "image": "banniere-onduleurs",
-      "texteAlternatif": "Onduleurs APC",
-      "titre": "Protégez votre matériel",
-      "sousTitre": "Onduleurs APC contre les coupures",
-      "texteBouton": "Voir les onduleurs",
-      "lien": "/categorie/onduleurs",
+      "image": "banniere-froid",
+      "texteAlternatif": "Froid pour les commerces",
+      "titre": "Froid pour les commerces",
+      "sousTitre": "Congélateurs, vitrines, chambres froides",
+      "texteBouton": "Voir le rayon froid",
+      "lien": "/categorie/froid",
       "position": 0
     }
   ],
@@ -218,34 +218,79 @@
   ],
   "articles": [
     {
-      "slug": "quel-pc-portable-pour-la-fac",
-      "titre": "Quel PC portable choisir pour la fac ?",
-      "extrait": "Budget, autonomie, poids : nos conseils pour choisir un portable qui tiendra toute la licence.",
-      "image": "guide-pc-etudiant",
-      "categorie": "pc-portables",
-      "contenu": "<h2>Le processeur</h2><p>Un Core i3 récent ou un Core i5 suffit pour la bureautique et les cours en ligne.</p><h2>La mémoire</h2><p>Visez 8 Go au minimum, 16 Go si vous gardez beaucoup d'onglets ouverts.</p><h2>Le stockage</h2><p>Un SSD est indispensable : le PC démarre en quelques secondes.</p><h2>Pensez à l'onduleur</h2><p>Un onduleur protège votre travail lors des coupures de courant.</p><p><em>Contenu de démonstration : à remplacer par le texte validé par la boutique.</em></p>",
+      "slug": "choisir-la-puissance-de-son-climatiseur",
+      "titre": "Bien choisir la puissance de son climatiseur",
+      "extrait": "CV, BTU, soleil, toiture : ce qui compte vraiment avant d’acheter un climatiseur.",
+      "image": "guide-climatiseur",
+      "categorie": "climatiseurs",
+      "contenu": "<h2>CV et BTU, de quoi parle-t-on ?</h2><p>Au Sénégal, la puissance d’un climatiseur se dit souvent en chevaux (CV). Les fiches techniques l’indiquent en BTU par heure : 1 CV correspond à environ 9 000 BTU, 1,5 CV à 12 000 BTU et 2 CV à 18 000 BTU.</p><h2>Pourquoi la surface ne suffit pas</h2><p>Un plafond haut, de grandes fenêtres au soleil, une pièce sous la dalle ou sous les tôles, du monde dans la salle : tout cela ajoute de la chaleur à évacuer.</p><h2>Ni trop petit, ni trop gros</h2><p>Trop petit, l’appareil tourne sans arrêt et consomme. Trop gros, il coûte plus cher à l’achat et s’arrête avant d’avoir bien asséché l’air.</p><h2>Inverter ou classique ?</h2><p>Un Inverter adapte sa vitesse au besoin : il consomme moins quand il sert plusieurs heures par jour. Un modèle classique coûte moins cher à l’achat.</p><h2>La pose compte autant que l’appareil</h2><p>Longueur des liaisons, emplacement de l’unité extérieure, protection électrique : faites installer par un technicien, qui confirmera aussi la puissance.</p><p><em>Contenu de démonstration : à remplacer par le texte validé par la boutique.</em></p>",
       "produitsLies": [
-        "lenovo-ideapad-slim-3-15ian8",
-        "asus-vivobook-15-x1504va",
-        "dell-latitude-5420-reconditionne",
-        "apc-back-ups-700va-bx700ui"
+        "lg-split-dual-inverter",
+        "samsung-split-inverter-windfree",
+        "hisense-split-classique"
       ]
     }
   ],
   "collections": [
     {
-      "slug": "petits-prix",
-      "titre": "Petits prix",
+      "slug": "saison-chaude",
+      "titre": "Saison chaude",
       "indexable": true,
-      "description": "Accessoires et composants à moins de 50 000 FCFA.",
+      "description": "Climatiseurs, ventilateurs et froid pour les mois les plus chauds.",
       "produits": [
-        "logitech-mk270-sans-fil",
-        "crucial-ddr4-3200-so-dimm",
-        "kingston-nv3-nvme",
-        "crucial-bx500-sata-480-go",
-        "ugreen-hub-usb-c-7-en-1",
-        "hp-sacoche-prelude-15-6-pouces"
+        "lg-split-dual-inverter",
+        "samsung-split-inverter-windfree",
+        "hisense-split-classique",
+        "binatone-ventilateur-sur-pied",
+        "midea-ventilateur-de-plafond",
+        "hisense-refrigerateur-une-porte",
+        "hisense-congelateur-coffre",
+        "haier-vitrine-a-boissons"
       ]
+    }
+  ],
+  "avis": [
+    {
+      "produit": "lg-split-dual-inverter",
+      "auteur": "Cliente démo",
+      "note": 5,
+      "titre": "Silencieux la nuit",
+      "commentaire": "La chambre est fraîche en dix minutes et on ne l’entend presque pas. (Avis de démonstration.)"
+    },
+    {
+      "produit": "lg-split-dual-inverter",
+      "auteur": "Client démo",
+      "note": 4,
+      "titre": "Bon appareil",
+      "commentaire": "Refroidit bien. La télécommande demande un peu d’habitude. (Avis de démonstration.)"
+    },
+    {
+      "produit": "samsung-split-inverter-windfree",
+      "auteur": "Client démo",
+      "note": 5,
+      "titre": "Très efficace",
+      "commentaire": "Posé dans un salon au dernier étage, il tient bien la température. (Avis de démonstration.)"
+    },
+    {
+      "produit": "hisense-congelateur-coffre",
+      "auteur": "Boutique démo",
+      "note": 4,
+      "titre": "Pratique pour la boutique",
+      "commentaire": "Grand volume, bonne tenue du froid. Les paniers sont un peu justes. (Avis de démonstration.)"
+    },
+    {
+      "produit": "lg-machine-a-laver-frontale-inverter",
+      "auteur": "Cliente démo",
+      "note": 5,
+      "titre": "Linge bien essoré",
+      "commentaire": "Peu de bruit et le linge sèche vite après lavage. (Avis de démonstration.)"
+    },
+    {
+      "produit": "moulinex-blender-avec-moulin",
+      "auteur": "Cliente démo",
+      "note": 3,
+      "titre": "Correct",
+      "commentaire": "Fait de bons jus, le couvercle du moulin est fragile. (Avis de démonstration.)"
     }
   ]
 }

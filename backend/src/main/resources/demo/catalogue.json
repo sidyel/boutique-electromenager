@@ -1,54 +1,6 @@
 {
   "marques": [
     {
-      "slug": "asus",
-      "nom": "Asus"
-    },
-    {
-      "slug": "lenovo",
-      "nom": "Lenovo"
-    },
-    {
-      "slug": "hp",
-      "nom": "HP"
-    },
-    {
-      "slug": "dell",
-      "nom": "Dell"
-    },
-    {
-      "slug": "acer",
-      "nom": "Acer"
-    },
-    {
-      "slug": "apple",
-      "nom": "Apple"
-    },
-    {
-      "slug": "msi",
-      "nom": "MSI"
-    },
-    {
-      "slug": "amd",
-      "nom": "AMD"
-    },
-    {
-      "slug": "intel",
-      "nom": "Intel"
-    },
-    {
-      "slug": "gigabyte",
-      "nom": "Gigabyte"
-    },
-    {
-      "slug": "kingston",
-      "nom": "Kingston"
-    },
-    {
-      "slug": "crucial",
-      "nom": "Crucial"
-    },
-    {
       "slug": "samsung",
       "nom": "Samsung"
     },
@@ -57,2131 +9,3859 @@
       "nom": "LG"
     },
     {
-      "slug": "logitech",
-      "nom": "Logitech"
+      "slug": "hisense",
+      "nom": "Hisense"
     },
     {
-      "slug": "hyperx",
-      "nom": "HyperX"
+      "slug": "midea",
+      "nom": "Midea"
     },
     {
-      "slug": "tp-link",
-      "nom": "TP-Link"
+      "slug": "gree",
+      "nom": "Gree"
     },
     {
-      "slug": "apc",
-      "nom": "APC"
+      "slug": "haier",
+      "nom": "Haier"
     },
     {
-      "slug": "ugreen",
-      "nom": "Ugreen"
+      "slug": "beko",
+      "nom": "Beko"
+    },
+    {
+      "slug": "whirlpool",
+      "nom": "Whirlpool"
+    },
+    {
+      "slug": "electrolux",
+      "nom": "Electrolux"
+    },
+    {
+      "slug": "bosch",
+      "nom": "Bosch"
+    },
+    {
+      "slug": "sharp",
+      "nom": "Sharp"
+    },
+    {
+      "slug": "moulinex",
+      "nom": "Moulinex"
+    },
+    {
+      "slug": "philips",
+      "nom": "Philips"
+    },
+    {
+      "slug": "binatone",
+      "nom": "Binatone"
+    },
+    {
+      "slug": "tefal",
+      "nom": "Tefal"
+    },
+    {
+      "slug": "froid-pro",
+      "nom": "Froid Pro"
     }
   ],
   "categories": [
     {
-      "slug": "ordinateurs",
-      "nom": "Ordinateurs",
+      "slug": "climatiseurs",
+      "nom": "Climatiseurs",
       "parent": null,
       "position": 0,
-      "image": "portable",
-      "categorieGoogle": "278",
-      "description": "PC portables, PC gaming et PC de bureau, neufs et reconditionnés, garantis.",
+      "image": "climatiseur-mural",
+      "categorieGoogle": "605",
+      "description": "Climatiseurs split, multi-split, cassette, gainables et armoires, de 1 à 6 CV, installation par nos techniciens sur devis.",
       "caracteristiques": []
     },
     {
-      "slug": "pc-portables",
-      "nom": "PC portables",
-      "parent": "ordinateurs",
+      "slug": "split-mural",
+      "nom": "Split mural",
+      "parent": "climatiseurs",
+      "position": 0,
+      "image": "climatiseur-mural",
+      "categorieGoogle": "605",
+      "description": "Le climatiseur le plus courant pour une chambre, un salon ou un bureau.",
+      "caracteristiques": [
+        {
+          "cle": "puissance_cv",
+          "libelle": "Puissance",
+          "type": "LISTE",
+          "unite": "CV",
+          "groupe": "Puissance",
+          "filtrable": true,
+          "cleRecherche": true,
+          "ordreCarte": 1,
+          "libelleCourt": "Puissance",
+          "options": [
+            "1",
+            "1,5",
+            "2",
+            "2,5",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "cle": "puissance_btu",
+          "libelle": "Puissance frigorifique",
+          "type": "NOMBRE",
+          "unite": "BTU",
+          "groupe": "Puissance",
+          "filtrable": false,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Froid",
+          "options": null
+        },
+        {
+          "cle": "surface_m2",
+          "libelle": "Surface conseillée (jusqu’à)",
+          "type": "NOMBRE",
+          "unite": "m²",
+          "groupe": "Puissance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Surface",
+          "options": null
+        },
+        {
+          "cle": "inverter",
+          "libelle": "Inverter",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Inverter",
+          "options": null
+        },
+        {
+          "cle": "gaz",
+          "libelle": "Gaz réfrigérant",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "R32",
+            "R410A",
+            "R22"
+          ]
+        },
+        {
+          "cle": "alimentation",
+          "libelle": "Alimentation",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "Monophasé 220 V",
+            "Triphasé 380 V"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore intérieur",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Confort",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "multi-split",
+      "nom": "Multi-split",
+      "parent": "climatiseurs",
       "position": 1,
-      "image": "portable",
-      "categorieGoogle": "328",
-      "description": "PC portables pour les études, le bureau et la création, de 13 à 16 pouces.",
+      "image": "multi-split",
+      "categorieGoogle": "605",
+      "description": "Une seule unité extérieure pour climatiser plusieurs pièces.",
       "caracteristiques": [
         {
-          "cle": "processeur_modele",
-          "libelle": "Processeur",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Processeur",
-          "filtrable": false,
+          "cle": "puissance_cv",
+          "libelle": "Puissance",
+          "type": "LISTE",
+          "unite": "CV",
+          "groupe": "Puissance",
+          "filtrable": true,
           "cleRecherche": true,
           "ordreCarte": 1,
-          "libelleCourt": "CPU"
+          "libelleCourt": "Puissance",
+          "options": [
+            "1",
+            "1,5",
+            "2",
+            "2,5",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
         },
         {
-          "cle": "ram_go",
-          "libelle": "Mémoire vive",
+          "cle": "puissance_btu",
+          "libelle": "Puissance frigorifique",
           "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Mémoire",
-          "filtrable": true,
+          "unite": "BTU",
+          "groupe": "Puissance",
+          "filtrable": false,
           "cleRecherche": false,
           "ordreCarte": 2,
-          "libelleCourt": "RAM"
+          "libelleCourt": "Froid",
+          "options": null
         },
         {
-          "cle": "stockage_go",
-          "libelle": "Stockage",
+          "cle": "surface_m2",
+          "libelle": "Surface conseillée (jusqu’à)",
           "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Stockage",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 3,
-          "libelleCourt": "Disque"
-        },
-        {
-          "cle": "type_stockage",
-          "libelle": "Type de stockage",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Stockage",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "carte_graphique",
-          "libelle": "Carte graphique",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Graphisme",
-          "filtrable": false,
-          "cleRecherche": true
-        },
-        {
-          "cle": "systeme",
-          "libelle": "Système d'exploitation",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Logiciel",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "ecran_pouces",
-          "libelle": "Taille d'écran",
-          "type": "NOMBRE",
-          "unite": "pouces",
-          "groupe": "Écran",
+          "unite": "m²",
+          "groupe": "Puissance",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 4,
-          "libelleCourt": "Écran"
+          "libelleCourt": "Surface",
+          "options": null
         },
         {
-          "cle": "frequence_ecran_hz",
-          "libelle": "Fréquence d'écran",
-          "type": "NOMBRE",
-          "unite": "Hz",
-          "groupe": "Écran",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "poids_kg",
-          "libelle": "Poids",
-          "type": "NOMBRE",
-          "unite": "kg",
-          "groupe": "Dimensions",
-          "filtrable": false,
-          "cleRecherche": false
-        },
-        {
-          "cle": "clavier_azerty",
-          "libelle": "Clavier AZERTY",
+          "cle": "inverter",
+          "libelle": "Inverter",
           "type": "BOOLEEN",
           "unite": null,
-          "groupe": "Clavier",
+          "groupe": "Technologie",
           "filtrable": true,
-          "cleRecherche": false
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Inverter",
+          "options": null
+        },
+        {
+          "cle": "gaz",
+          "libelle": "Gaz réfrigérant",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "R32",
+            "R410A",
+            "R22"
+          ]
+        },
+        {
+          "cle": "alimentation",
+          "libelle": "Alimentation",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "Monophasé 220 V",
+            "Triphasé 380 V"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore intérieur",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Confort",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
         }
       ]
     },
     {
-      "slug": "pc-portables-gaming",
-      "nom": "PC portables gaming",
-      "parent": "ordinateurs",
+      "slug": "cassette",
+      "nom": "Cassette",
+      "parent": "climatiseurs",
       "position": 2,
-      "image": "portable-gaming",
-      "categorieGoogle": "328",
-      "description": "PC portables équipés de cartes graphiques RTX, écrans 144 Hz et plus.",
+      "image": "cassette",
+      "categorieGoogle": "605",
+      "description": "Climatiseurs encastrés au plafond pour boutiques, restaurants et salles de réunion.",
       "caracteristiques": [
         {
-          "cle": "processeur_modele",
-          "libelle": "Processeur",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Processeur",
-          "filtrable": false,
+          "cle": "puissance_cv",
+          "libelle": "Puissance",
+          "type": "LISTE",
+          "unite": "CV",
+          "groupe": "Puissance",
+          "filtrable": true,
           "cleRecherche": true,
           "ordreCarte": 1,
-          "libelleCourt": "CPU"
+          "libelleCourt": "Puissance",
+          "options": [
+            "1",
+            "1,5",
+            "2",
+            "2,5",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
         },
         {
-          "cle": "ram_go",
-          "libelle": "Mémoire vive",
+          "cle": "puissance_btu",
+          "libelle": "Puissance frigorifique",
           "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Mémoire",
-          "filtrable": true,
+          "unite": "BTU",
+          "groupe": "Puissance",
+          "filtrable": false,
           "cleRecherche": false,
-          "ordreCarte": 3,
-          "libelleCourt": "RAM"
+          "ordreCarte": 2,
+          "libelleCourt": "Froid",
+          "options": null
         },
         {
-          "cle": "stockage_go",
-          "libelle": "Stockage",
+          "cle": "surface_m2",
+          "libelle": "Surface conseillée (jusqu’à)",
           "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Stockage",
+          "unite": "m²",
+          "groupe": "Puissance",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 4,
-          "libelleCourt": "Disque"
+          "libelleCourt": "Surface",
+          "options": null
         },
         {
-          "cle": "type_stockage",
-          "libelle": "Type de stockage",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Stockage",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "carte_graphique",
-          "libelle": "Carte graphique",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Graphisme",
-          "filtrable": false,
-          "cleRecherche": true,
-          "ordreCarte": 2,
-          "libelleCourt": "GPU"
-        },
-        {
-          "cle": "systeme",
-          "libelle": "Système d'exploitation",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Logiciel",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "ecran_pouces",
-          "libelle": "Taille d'écran",
-          "type": "NOMBRE",
-          "unite": "pouces",
-          "groupe": "Écran",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "frequence_ecran_hz",
-          "libelle": "Fréquence d'écran",
-          "type": "NOMBRE",
-          "unite": "Hz",
-          "groupe": "Écran",
-          "filtrable": true,
-          "cleRecherche": false
-        },
-        {
-          "cle": "poids_kg",
-          "libelle": "Poids",
-          "type": "NOMBRE",
-          "unite": "kg",
-          "groupe": "Dimensions",
-          "filtrable": false,
-          "cleRecherche": false
-        },
-        {
-          "cle": "clavier_azerty",
-          "libelle": "Clavier AZERTY",
+          "cle": "inverter",
+          "libelle": "Inverter",
           "type": "BOOLEEN",
           "unite": null,
-          "groupe": "Clavier",
-          "filtrable": true,
-          "cleRecherche": false
-        }
-      ]
-    },
-    {
-      "slug": "pc-de-bureau",
-      "nom": "PC de bureau",
-      "parent": "ordinateurs",
-      "position": 3,
-      "image": "pc-bureau",
-      "categorieGoogle": "325",
-      "description": "Tours et mini-PC pour le bureau, la caisse et la maison.",
-      "caracteristiques": [
-        {
-          "cle": "processeur_modele",
-          "libelle": "Processeur",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Processeur",
-          "filtrable": false,
-          "cleRecherche": true,
-          "ordreCarte": 1,
-          "libelleCourt": "CPU"
-        },
-        {
-          "cle": "ram_go",
-          "libelle": "Mémoire vive",
-          "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Mémoire",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 2,
-          "libelleCourt": "RAM"
-        },
-        {
-          "cle": "stockage_go",
-          "libelle": "Stockage",
-          "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Stockage",
+          "groupe": "Technologie",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 3,
-          "libelleCourt": "Disque"
+          "libelleCourt": "Inverter",
+          "options": null
         },
         {
-          "cle": "type_stockage",
-          "libelle": "Type de stockage",
+          "cle": "gaz",
+          "libelle": "Gaz réfrigérant",
           "type": "LISTE",
           "unite": null,
-          "groupe": "Stockage",
+          "groupe": "Technologie",
           "filtrable": true,
-          "cleRecherche": false
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "R32",
+            "R410A",
+            "R22"
+          ]
         },
         {
-          "cle": "carte_graphique",
-          "libelle": "Carte graphique",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Graphisme",
-          "filtrable": false,
-          "cleRecherche": true,
-          "ordreCarte": 4,
-          "libelleCourt": "GPU"
-        },
-        {
-          "cle": "systeme",
-          "libelle": "Système d'exploitation",
+          "cle": "alimentation",
+          "libelle": "Alimentation",
           "type": "LISTE",
           "unite": null,
-          "groupe": "Logiciel",
+          "groupe": "Technologie",
           "filtrable": true,
-          "cleRecherche": false
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "Monophasé 220 V",
+            "Triphasé 380 V"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore intérieur",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Confort",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
         }
       ]
     },
     {
-      "slug": "composants",
-      "nom": "Composants",
-      "parent": null,
+      "slug": "gainable",
+      "nom": "Gainable",
+      "parent": "climatiseurs",
+      "position": 3,
+      "image": "gainable",
+      "categorieGoogle": "605",
+      "description": "Climatisation discrète par gaines, installée dans un faux plafond.",
+      "caracteristiques": [
+        {
+          "cle": "puissance_cv",
+          "libelle": "Puissance",
+          "type": "LISTE",
+          "unite": "CV",
+          "groupe": "Puissance",
+          "filtrable": true,
+          "cleRecherche": true,
+          "ordreCarte": 1,
+          "libelleCourt": "Puissance",
+          "options": [
+            "1",
+            "1,5",
+            "2",
+            "2,5",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "cle": "puissance_btu",
+          "libelle": "Puissance frigorifique",
+          "type": "NOMBRE",
+          "unite": "BTU",
+          "groupe": "Puissance",
+          "filtrable": false,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Froid",
+          "options": null
+        },
+        {
+          "cle": "surface_m2",
+          "libelle": "Surface conseillée (jusqu’à)",
+          "type": "NOMBRE",
+          "unite": "m²",
+          "groupe": "Puissance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Surface",
+          "options": null
+        },
+        {
+          "cle": "inverter",
+          "libelle": "Inverter",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Inverter",
+          "options": null
+        },
+        {
+          "cle": "gaz",
+          "libelle": "Gaz réfrigérant",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "R32",
+            "R410A",
+            "R22"
+          ]
+        },
+        {
+          "cle": "alimentation",
+          "libelle": "Alimentation",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "Monophasé 220 V",
+            "Triphasé 380 V"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore intérieur",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Confort",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "armoire",
+      "nom": "Armoire",
+      "parent": "climatiseurs",
       "position": 4,
-      "image": "processeur",
-      "categorieGoogle": "285",
-      "description": "Processeurs, cartes graphiques, mémoire et stockage pour monter ou améliorer un PC.",
+      "image": "armoire",
+      "categorieGoogle": "605",
+      "description": "Climatiseurs sur pied pour les grandes salles et les lieux recevant du public.",
+      "caracteristiques": [
+        {
+          "cle": "puissance_cv",
+          "libelle": "Puissance",
+          "type": "LISTE",
+          "unite": "CV",
+          "groupe": "Puissance",
+          "filtrable": true,
+          "cleRecherche": true,
+          "ordreCarte": 1,
+          "libelleCourt": "Puissance",
+          "options": [
+            "1",
+            "1,5",
+            "2",
+            "2,5",
+            "3",
+            "4",
+            "5",
+            "6"
+          ]
+        },
+        {
+          "cle": "puissance_btu",
+          "libelle": "Puissance frigorifique",
+          "type": "NOMBRE",
+          "unite": "BTU",
+          "groupe": "Puissance",
+          "filtrable": false,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Froid",
+          "options": null
+        },
+        {
+          "cle": "surface_m2",
+          "libelle": "Surface conseillée (jusqu’à)",
+          "type": "NOMBRE",
+          "unite": "m²",
+          "groupe": "Puissance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Surface",
+          "options": null
+        },
+        {
+          "cle": "inverter",
+          "libelle": "Inverter",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Inverter",
+          "options": null
+        },
+        {
+          "cle": "gaz",
+          "libelle": "Gaz réfrigérant",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "R32",
+            "R410A",
+            "R22"
+          ]
+        },
+        {
+          "cle": "alimentation",
+          "libelle": "Alimentation",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Technologie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "Monophasé 220 V",
+            "Triphasé 380 V"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore intérieur",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Confort",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "froid",
+      "nom": "Froid",
+      "parent": null,
+      "position": 1,
+      "image": "refrigerateur",
+      "categorieGoogle": "604",
+      "description": "Réfrigérateurs, congélateurs, vitrines et chambres froides pour la maison et les commerces.",
       "caracteristiques": []
     },
     {
-      "slug": "processeurs",
-      "nom": "Processeurs",
-      "parent": "composants",
-      "position": 5,
-      "image": "processeur",
-      "categorieGoogle": "292",
-      "description": "Processeurs AMD Ryzen et Intel Core, en boîte.",
+      "slug": "refrigerateurs",
+      "nom": "Réfrigérateurs",
+      "parent": "froid",
+      "position": 0,
+      "image": "refrigerateur",
+      "categorieGoogle": "686",
+      "description": "Réfrigérateurs une porte, deux portes, combinés et américains.",
       "caracteristiques": [
         {
-          "cle": "socket",
-          "libelle": "Socket",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Compatibilité",
+          "cle": "capacite_l",
+          "libelle": "Volume utile",
+          "type": "NOMBRE",
+          "unite": "L",
+          "groupe": "Capacité",
           "filtrable": true,
-          "cleRecherche": true,
+          "cleRecherche": false,
           "ordreCarte": 1,
-          "libelleCourt": "Socket"
+          "libelleCourt": "Volume",
+          "options": null
         },
         {
-          "cle": "coeurs",
-          "libelle": "Cœurs",
+          "cle": "portes",
+          "libelle": "Nombre de portes",
           "type": "NOMBRE",
           "unite": null,
-          "groupe": "Performances",
+          "groupe": "Froid",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 2,
-          "libelleCourt": "Cœurs"
+          "libelleCourt": "Portes",
+          "options": null
         },
         {
-          "cle": "frequence_boost_ghz",
-          "libelle": "Fréquence boost",
-          "type": "NOMBRE",
-          "unite": "GHz",
-          "groupe": "Performances",
-          "filtrable": false,
-          "cleRecherche": false,
-          "ordreCarte": 3,
-          "libelleCourt": "Boost"
-        },
-        {
-          "cle": "tdp_w",
-          "libelle": "TDP",
-          "type": "NOMBRE",
-          "unite": "W",
-          "groupe": "Consommation",
-          "filtrable": false,
-          "cleRecherche": false,
-          "ordreCarte": 4,
-          "libelleCourt": "TDP"
-        },
-        {
-          "cle": "graphique_integre",
-          "libelle": "Graphique intégré",
+          "cle": "no_frost",
+          "libelle": "No Frost (sans givre)",
           "type": "BOOLEEN",
           "unite": null,
-          "groupe": "Performances",
+          "groupe": "Froid",
           "filtrable": true,
-          "cleRecherche": false
-        }
-      ]
-    },
-    {
-      "slug": "cartes-graphiques",
-      "nom": "Cartes graphiques",
-      "parent": "composants",
-      "position": 6,
-      "image": "carte-graphique",
-      "categorieGoogle": "297",
-      "description": "Cartes graphiques NVIDIA GeForce et AMD Radeon pour le jeu et la création.",
-      "caracteristiques": [
-        {
-          "cle": "puce_graphique",
-          "libelle": "Puce graphique",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Performances",
-          "filtrable": true,
-          "cleRecherche": true,
-          "ordreCarte": 1,
-          "libelleCourt": "Puce"
-        },
-        {
-          "cle": "memoire_video_go",
-          "libelle": "Mémoire vidéo",
-          "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Performances",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 2,
-          "libelleCourt": "VRAM"
-        },
-        {
-          "cle": "alimentation_recommandee_w",
-          "libelle": "Alimentation recommandée",
-          "type": "NOMBRE",
-          "unite": "W",
-          "groupe": "Consommation",
-          "filtrable": false,
           "cleRecherche": false,
           "ordreCarte": 3,
-          "libelleCourt": "Alim."
+          "libelleCourt": "No Frost",
+          "options": null
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Classe",
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "dimensions",
+          "libelle": "Dimensions (H × L × P)",
+          "type": "TEXTE",
+          "unite": null,
+          "groupe": "Encombrement",
+          "filtrable": false,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
         }
       ]
     },
     {
-      "slug": "memoire-ram",
-      "nom": "Mémoire RAM",
-      "parent": "composants",
-      "position": 7,
-      "image": "memoire",
-      "categorieGoogle": "1733",
-      "description": "Barrettes DDR4 et DDR5 pour PC de bureau et portables.",
+      "slug": "congelateurs",
+      "nom": "Congélateurs",
+      "parent": "froid",
+      "position": 1,
+      "image": "congelateur",
+      "categorieGoogle": "681",
+      "description": "Congélateurs coffres et armoires pour la famille ou la boutique.",
       "caracteristiques": [
         {
-          "cle": "type_memoire",
-          "libelle": "Type",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Compatibilité",
+          "cle": "capacite_l",
+          "libelle": "Volume utile",
+          "type": "NOMBRE",
+          "unite": "L",
+          "groupe": "Capacité",
           "filtrable": true,
-          "cleRecherche": true,
+          "cleRecherche": false,
           "ordreCarte": 1,
-          "libelleCourt": "Type"
+          "libelleCourt": "Volume",
+          "options": null
         },
         {
-          "cle": "format_memoire",
+          "cle": "format",
           "libelle": "Format",
           "type": "LISTE",
           "unite": null,
-          "groupe": "Compatibilité",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 4,
-          "libelleCourt": "Format"
-        },
-        {
-          "cle": "capacite_go",
-          "libelle": "Capacité",
-          "type": "NOMBRE",
-          "unite": "Go",
-          "groupe": "Capacité",
+          "groupe": "Froid",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 2,
-          "libelleCourt": "Capacité"
+          "libelleCourt": "Format",
+          "options": [
+            "Coffre",
+            "Armoire"
+          ]
         },
         {
-          "cle": "frequence_mhz",
-          "libelle": "Fréquence",
-          "type": "NOMBRE",
-          "unite": "MHz",
-          "groupe": "Performances",
+          "cle": "no_frost",
+          "libelle": "No Frost (sans givre)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Froid",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 3,
-          "libelleCourt": "Fréq."
+          "libelleCourt": "No Frost",
+          "options": null
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Classe",
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "dimensions",
+          "libelle": "Dimensions (H × L × P)",
+          "type": "TEXTE",
+          "unite": null,
+          "groupe": "Encombrement",
+          "filtrable": false,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
         }
       ]
     },
     {
-      "slug": "stockage-ssd",
-      "nom": "Stockage SSD",
-      "parent": "composants",
-      "position": 8,
-      "image": "ssd",
-      "categorieGoogle": "380",
-      "description": "SSD NVMe et SATA pour accélérer un PC ou augmenter sa capacité.",
+      "slug": "vitrines-refrigerees",
+      "nom": "Vitrines réfrigérées",
+      "parent": "froid",
+      "position": 2,
+      "image": "vitrine",
+      "categorieGoogle": "4160",
+      "description": "Vitrines pour boissons, produits frais et pâtisserie.",
       "caracteristiques": [
         {
-          "cle": "interface",
-          "libelle": "Interface",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Compatibilité",
-          "filtrable": true,
-          "cleRecherche": true,
-          "ordreCarte": 1,
-          "libelleCourt": "Interface"
-        },
-        {
-          "cle": "capacite_go",
-          "libelle": "Capacité",
+          "cle": "capacite_l",
+          "libelle": "Volume utile",
           "type": "NOMBRE",
-          "unite": "Go",
+          "unite": "L",
           "groupe": "Capacité",
           "filtrable": true,
           "cleRecherche": false,
-          "ordreCarte": 2,
-          "libelleCourt": "Capacité"
+          "ordreCarte": 1,
+          "libelleCourt": "Volume",
+          "options": null
         },
         {
-          "cle": "lecture_mo_s",
-          "libelle": "Lecture séquentielle",
+          "cle": "temperature",
+          "libelle": "Température",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Froid",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Froid",
+          "options": [
+            "Positive",
+            "Négative"
+          ]
+        },
+        {
+          "cle": "portes",
+          "libelle": "Nombre de portes",
           "type": "NOMBRE",
-          "unite": "Mo/s",
-          "groupe": "Performances",
+          "unite": null,
+          "groupe": "Froid",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Portes",
+          "options": null
+        },
+        {
+          "cle": "tropicalise",
+          "libelle": "Tropicalisé (classe T3)",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Climat",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "dimensions",
+          "libelle": "Dimensions (H × L × P)",
+          "type": "TEXTE",
+          "unite": null,
+          "groupe": "Encombrement",
+          "filtrable": false,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "chambres-froides",
+      "nom": "Chambres froides",
+      "parent": "froid",
+      "position": 3,
+      "image": "chambre-froide",
+      "categorieGoogle": "135",
+      "description": "Chambres froides standard en panneaux isolants, positives ou négatives, montées sur place.",
+      "caracteristiques": [
+        {
+          "cle": "volume_m3",
+          "libelle": "Volume intérieur",
+          "type": "NOMBRE",
+          "unite": "m³",
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Volume",
+          "options": null
+        },
+        {
+          "cle": "temperature",
+          "libelle": "Température",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Froid",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Froid",
+          "options": [
+            "Positive",
+            "Négative"
+          ]
+        },
+        {
+          "cle": "dimensions_int",
+          "libelle": "Dimensions intérieures (L × P × H)",
+          "type": "TEXTE",
+          "unite": null,
+          "groupe": "Encombrement",
           "filtrable": false,
           "cleRecherche": false,
           "ordreCarte": 3,
-          "libelleCourt": "Lecture"
-        }
-      ]
-    },
-    {
-      "slug": "ecrans",
-      "nom": "Écrans",
-      "parent": null,
-      "position": 9,
-      "image": "ecran",
-      "categorieGoogle": "305",
-      "description": "Écrans bureautiques et gaming, de 24 à 27 pouces.",
-      "caracteristiques": [
+          "libelleCourt": "Intérieur",
+          "options": null
+        },
         {
-          "cle": "taille_pouces",
-          "libelle": "Taille",
+          "cle": "epaisseur_panneau_mm",
+          "libelle": "Épaisseur des panneaux",
           "type": "NOMBRE",
-          "unite": "pouces",
-          "groupe": "Écran",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 1,
-          "libelleCourt": "Taille"
-        },
-        {
-          "cle": "resolution",
-          "libelle": "Résolution",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Écran",
-          "filtrable": true,
-          "cleRecherche": true,
-          "ordreCarte": 2,
-          "libelleCourt": "Résol."
-        },
-        {
-          "cle": "dalle",
-          "libelle": "Dalle",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Écran",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 3,
-          "libelleCourt": "Dalle"
-        },
-        {
-          "cle": "frequence_hz",
-          "libelle": "Fréquence",
-          "type": "NOMBRE",
-          "unite": "Hz",
-          "groupe": "Écran",
+          "unite": "mm",
+          "groupe": "Isolation",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 4,
-          "libelleCourt": "Fréq."
+          "libelleCourt": "Panneaux",
+          "options": null
+        },
+        {
+          "cle": "groupe_froid",
+          "libelle": "Groupe frigorifique",
+          "type": "TEXTE",
+          "unite": null,
+          "groupe": "Froid",
+          "filtrable": false,
+          "cleRecherche": true,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        },
+        {
+          "cle": "alimentation",
+          "libelle": "Alimentation",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Froid",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": [
+            "Monophasé 220 V",
+            "Triphasé 380 V"
+          ]
         }
       ]
     },
     {
-      "slug": "peripheriques",
-      "nom": "Périphériques",
+      "slug": "cuisson",
+      "nom": "Cuisson",
       "parent": null,
-      "position": 10,
-      "image": "clavier-souris",
-      "categorieGoogle": "279",
-      "description": "Claviers, souris et casques.",
+      "position": 2,
+      "image": "cuisiniere",
+      "categorieGoogle": "730",
+      "description": "Cuisinières, fours, plaques et hottes, à gaz, électriques ou mixtes.",
       "caracteristiques": []
     },
     {
-      "slug": "claviers-souris",
-      "nom": "Claviers et souris",
-      "parent": "peripheriques",
-      "position": 11,
-      "image": "clavier-souris",
-      "categorieGoogle": "1928",
-      "description": "Claviers AZERTY, souris bureautiques et gaming, ensembles sans fil.",
+      "slug": "cuisinieres",
+      "nom": "Cuisinières",
+      "parent": "cuisson",
+      "position": 0,
+      "image": "cuisiniere",
+      "categorieGoogle": "685",
+      "description": "Cuisinières à gaz, électriques ou mixtes, avec ou sans four.",
       "caracteristiques": [
         {
-          "cle": "connexion",
-          "libelle": "Connexion",
-          "type": "LISTE",
+          "cle": "feux",
+          "libelle": "Nombre de feux",
+          "type": "NOMBRE",
           "unite": null,
-          "groupe": "Connectivité",
+          "groupe": "Cuisson",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 1,
-          "libelleCourt": "Connexion"
+          "libelleCourt": "Feux",
+          "options": null
         },
         {
-          "cle": "disposition",
-          "libelle": "Disposition",
+          "cle": "energie",
+          "libelle": "Énergie",
           "type": "LISTE",
           "unite": null,
-          "groupe": "Clavier",
+          "groupe": "Cuisson",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 2,
-          "libelleCourt": "Clavier"
-        }
-      ]
-    },
-    {
-      "slug": "casques-audio",
-      "nom": "Casques et audio",
-      "parent": "peripheriques",
-      "position": 12,
-      "image": "casque",
-      "categorieGoogle": "505771",
-      "description": "Casques gaming et micro-casques pour les visioconférences.",
-      "caracteristiques": [
-        {
-          "cle": "connexion",
-          "libelle": "Connexion",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Connectivité",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 1,
-          "libelleCourt": "Connexion"
+          "libelleCourt": "Énergie",
+          "options": [
+            "Gaz",
+            "Électrique",
+            "Mixte"
+          ]
         },
         {
-          "cle": "micro",
-          "libelle": "Microphone",
+          "cle": "four",
+          "libelle": "Four",
           "type": "BOOLEEN",
           "unite": null,
-          "groupe": "Audio",
+          "groupe": "Cuisson",
           "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 2,
-          "libelleCourt": "Micro"
-        }
-      ]
-    },
-    {
-      "slug": "reseau",
-      "nom": "Réseau",
-      "parent": null,
-      "position": 13,
-      "image": "routeur",
-      "categorieGoogle": "342",
-      "description": "Routeurs Wi-Fi et systèmes maillés pour la maison et le bureau.",
-      "caracteristiques": [
-        {
-          "cle": "norme_wifi",
-          "libelle": "Norme Wi-Fi",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Sans fil",
-          "filtrable": true,
-          "cleRecherche": true,
-          "ordreCarte": 1,
-          "libelleCourt": "Wi-Fi"
-        },
-        {
-          "cle": "debit_max_mbps",
-          "libelle": "Débit maximal",
-          "type": "NOMBRE",
-          "unite": "Mbit/s",
-          "groupe": "Sans fil",
-          "filtrable": false,
-          "cleRecherche": false,
-          "ordreCarte": 2,
-          "libelleCourt": "Débit"
-        }
-      ]
-    },
-    {
-      "slug": "onduleurs",
-      "nom": "Onduleurs",
-      "parent": null,
-      "position": 14,
-      "image": "onduleur",
-      "categorieGoogle": "1348",
-      "description": "Onduleurs pour protéger PC, box et caisses enregistreuses des coupures et des surtensions.",
-      "caracteristiques": [
-        {
-          "cle": "puissance_va",
-          "libelle": "Puissance",
-          "type": "NOMBRE",
-          "unite": "VA",
-          "groupe": "Alimentation",
-          "filtrable": true,
-          "cleRecherche": false,
-          "ordreCarte": 1,
-          "libelleCourt": "Puiss."
-        },
-        {
-          "cle": "puissance_w",
-          "libelle": "Puissance active",
-          "type": "NOMBRE",
-          "unite": "W",
-          "groupe": "Alimentation",
-          "filtrable": false,
-          "cleRecherche": false,
-          "ordreCarte": 2,
-          "libelleCourt": "Active"
-        },
-        {
-          "cle": "prises",
-          "libelle": "Prises protégées",
-          "type": "NOMBRE",
-          "unite": null,
-          "groupe": "Connectique",
-          "filtrable": false,
           "cleRecherche": false,
           "ordreCarte": 3,
-          "libelleCourt": "Prises"
+          "libelleCourt": "Four",
+          "options": null
         },
         {
-          "cle": "technologie",
-          "libelle": "Technologie",
-          "type": "LISTE",
-          "unite": null,
-          "groupe": "Alimentation",
+          "cle": "largeur_cm",
+          "libelle": "Largeur",
+          "type": "NOMBRE",
+          "unite": "cm",
+          "groupe": "Encombrement",
           "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 4,
-          "libelleCourt": "Techno."
+          "libelleCourt": "Largeur",
+          "options": null
+        },
+        {
+          "cle": "capacite_four_l",
+          "libelle": "Volume du four",
+          "type": "NOMBRE",
+          "unite": "L",
+          "groupe": "Cuisson",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
         }
       ]
     },
     {
-      "slug": "accessoires",
-      "nom": "Accessoires",
-      "parent": null,
-      "position": 15,
-      "image": "accessoire",
-      "categorieGoogle": "279",
-      "description": "Sacoches, hubs USB-C et petits accessoires.",
+      "slug": "fours",
+      "nom": "Fours",
+      "parent": "cuisson",
+      "position": 1,
+      "image": "four",
+      "categorieGoogle": "683",
+      "description": "Fours encastrables et posables.",
       "caracteristiques": [
         {
-          "cle": "compatibilite",
-          "libelle": "Compatibilité",
-          "type": "TEXTE",
-          "unite": null,
-          "groupe": "Compatibilité",
-          "filtrable": false,
+          "cle": "capacite_l",
+          "libelle": "Volume du four",
+          "type": "NOMBRE",
+          "unite": "L",
+          "groupe": "Capacité",
+          "filtrable": true,
           "cleRecherche": false,
           "ordreCarte": 1,
-          "libelleCourt": "Compat."
+          "libelleCourt": "Volume",
+          "options": null
+        },
+        {
+          "cle": "energie",
+          "libelle": "Énergie",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Cuisson",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Énergie",
+          "options": [
+            "Gaz",
+            "Électrique",
+            "Mixte"
+          ]
+        },
+        {
+          "cle": "nettoyage",
+          "libelle": "Nettoyage",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Cuisson",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Nettoyage",
+          "options": [
+            "Manuel",
+            "Catalyse",
+            "Pyrolyse"
+          ]
+        },
+        {
+          "cle": "largeur_cm",
+          "libelle": "Largeur",
+          "type": "NOMBRE",
+          "unite": "cm",
+          "groupe": "Encombrement",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Largeur",
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "plaques-de-cuisson",
+      "nom": "Plaques de cuisson",
+      "parent": "cuisson",
+      "position": 2,
+      "image": "plaque",
+      "categorieGoogle": "679",
+      "description": "Plaques à encastrer à gaz, vitrocéramiques et à induction.",
+      "caracteristiques": [
+        {
+          "cle": "feux",
+          "libelle": "Nombre de feux",
+          "type": "NOMBRE",
+          "unite": null,
+          "groupe": "Cuisson",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Feux",
+          "options": null
+        },
+        {
+          "cle": "energie",
+          "libelle": "Énergie",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Cuisson",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Énergie",
+          "options": [
+            "Gaz",
+            "Électrique",
+            "Mixte"
+          ]
+        },
+        {
+          "cle": "largeur_cm",
+          "libelle": "Largeur",
+          "type": "NOMBRE",
+          "unite": "cm",
+          "groupe": "Encombrement",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Largeur",
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "hottes",
+      "nom": "Hottes",
+      "parent": "cuisson",
+      "position": 3,
+      "image": "hotte",
+      "categorieGoogle": "684",
+      "description": "Hottes casquettes, décoratives et encastrables.",
+      "caracteristiques": [
+        {
+          "cle": "largeur_cm",
+          "libelle": "Largeur",
+          "type": "NOMBRE",
+          "unite": "cm",
+          "groupe": "Encombrement",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Largeur",
+          "options": null
+        },
+        {
+          "cle": "type_hotte",
+          "libelle": "Type de hotte",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Aspiration",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Type",
+          "options": [
+            "Casquette",
+            "Décorative",
+            "Encastrable"
+          ]
+        },
+        {
+          "cle": "debit_m3h",
+          "libelle": "Débit d’air",
+          "type": "NOMBRE",
+          "unite": "m³/h",
+          "groupe": "Aspiration",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Débit",
+          "options": null
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Aspiration",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "lavage",
+      "nom": "Lavage",
+      "parent": null,
+      "position": 3,
+      "image": "lave-linge",
+      "categorieGoogle": "604",
+      "description": "Machines à laver, sèche-linge et lave-vaisselle.",
+      "caracteristiques": []
+    },
+    {
+      "slug": "machines-a-laver",
+      "nom": "Machines à laver",
+      "parent": "lavage",
+      "position": 0,
+      "image": "lave-linge",
+      "categorieGoogle": "2549",
+      "description": "Machines à laver à hublot, à chargement par le dessus et semi-automatiques.",
+      "caracteristiques": [
+        {
+          "cle": "capacite_kg",
+          "libelle": "Capacité de linge",
+          "type": "NOMBRE",
+          "unite": "kg",
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Capacité",
+          "options": null
+        },
+        {
+          "cle": "essorage_tr_min",
+          "libelle": "Essorage",
+          "type": "NOMBRE",
+          "unite": "tr/min",
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Essorage",
+          "options": null
+        },
+        {
+          "cle": "chargement",
+          "libelle": "Chargement",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Type",
+          "options": [
+            "Hublot",
+            "Dessus",
+            "Semi-automatique"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Classe",
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "inverter",
+          "libelle": "Moteur Inverter",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": null,
+          "libelleCourt": null,
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "seche-linge",
+      "nom": "Sèche-linge",
+      "parent": "lavage",
+      "position": 1,
+      "image": "seche-linge",
+      "categorieGoogle": "2612",
+      "description": "Sèche-linge à évacuation, à condensation et à pompe à chaleur.",
+      "caracteristiques": [
+        {
+          "cle": "capacite_kg",
+          "libelle": "Capacité de linge",
+          "type": "NOMBRE",
+          "unite": "kg",
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Capacité",
+          "options": null
+        },
+        {
+          "cle": "sechage",
+          "libelle": "Séchage",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Type",
+          "options": [
+            "Évacuation",
+            "Condensation",
+            "Pompe à chaleur"
+          ]
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Classe",
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "lave-vaisselle",
+      "nom": "Lave-vaisselle",
+      "parent": "lavage",
+      "position": 2,
+      "image": "lave-vaisselle",
+      "categorieGoogle": "680",
+      "description": "Lave-vaisselle posables et encastrables.",
+      "caracteristiques": [
+        {
+          "cle": "couverts",
+          "libelle": "Nombre de couverts",
+          "type": "NOMBRE",
+          "unite": null,
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Couverts",
+          "options": null
+        },
+        {
+          "cle": "classe_energie",
+          "libelle": "Classe énergétique",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Énergie",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Classe",
+          "options": [
+            "A+++",
+            "A++",
+            "A+",
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "cle": "niveau_sonore_db",
+          "libelle": "Niveau sonore",
+          "type": "NOMBRE",
+          "unite": "dB",
+          "groupe": "Confort",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Bruit",
+          "options": null
+        },
+        {
+          "cle": "largeur_cm",
+          "libelle": "Largeur",
+          "type": "NOMBRE",
+          "unite": "cm",
+          "groupe": "Encombrement",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Largeur",
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "petit-electromenager",
+      "nom": "Petit électroménager",
+      "parent": null,
+      "position": 4,
+      "image": "mixeur",
+      "categorieGoogle": "604",
+      "description": "Ventilateurs, micro-ondes, mixeurs et fers à repasser.",
+      "caracteristiques": []
+    },
+    {
+      "slug": "ventilateurs",
+      "nom": "Ventilateurs",
+      "parent": "petit-electromenager",
+      "position": 0,
+      "image": "ventilateur",
+      "categorieGoogle": "608",
+      "description": "Ventilateurs sur pied, muraux, de table et de plafond.",
+      "caracteristiques": [
+        {
+          "cle": "type_ventilateur",
+          "libelle": "Type",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Ventilation",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Type",
+          "options": [
+            "Sur pied",
+            "Plafond",
+            "Mural",
+            "De table"
+          ]
+        },
+        {
+          "cle": "diametre_cm",
+          "libelle": "Diamètre",
+          "type": "NOMBRE",
+          "unite": "cm",
+          "groupe": "Ventilation",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Diamètre",
+          "options": null
+        },
+        {
+          "cle": "vitesses",
+          "libelle": "Nombre de vitesses",
+          "type": "NOMBRE",
+          "unite": null,
+          "groupe": "Ventilation",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Vitesses",
+          "options": null
+        },
+        {
+          "cle": "puissance_w",
+          "libelle": "Puissance",
+          "type": "NOMBRE",
+          "unite": "W",
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 4,
+          "libelleCourt": "Puissance",
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "micro-ondes",
+      "nom": "Micro-ondes",
+      "parent": "petit-electromenager",
+      "position": 1,
+      "image": "micro-ondes",
+      "categorieGoogle": "753",
+      "description": "Fours à micro-ondes, avec ou sans gril.",
+      "caracteristiques": [
+        {
+          "cle": "capacite_l",
+          "libelle": "Volume",
+          "type": "NOMBRE",
+          "unite": "L",
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Volume",
+          "options": null
+        },
+        {
+          "cle": "puissance_w",
+          "libelle": "Puissance",
+          "type": "NOMBRE",
+          "unite": "W",
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Puissance",
+          "options": null
+        },
+        {
+          "cle": "gril",
+          "libelle": "Gril",
+          "type": "BOOLEEN",
+          "unite": null,
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Gril",
+          "options": null
+        }
+      ]
+    },
+    {
+      "slug": "mixeurs",
+      "nom": "Mixeurs",
+      "parent": "petit-electromenager",
+      "position": 2,
+      "image": "mixeur",
+      "categorieGoogle": "505666",
+      "description": "Mixeurs et blenders pour les jus, les sauces et les soupes.",
+      "caracteristiques": [
+        {
+          "cle": "puissance_w",
+          "libelle": "Puissance",
+          "type": "NOMBRE",
+          "unite": "W",
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Puissance",
+          "options": null
+        },
+        {
+          "cle": "bol_l",
+          "libelle": "Contenance du bol",
+          "type": "NOMBRE",
+          "unite": "L",
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Bol",
+          "options": null
+        },
+        {
+          "cle": "bol_matiere",
+          "libelle": "Matière du bol",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Capacité",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Matière",
+          "options": [
+            "Verre",
+            "Plastique",
+            "Inox"
+          ]
+        }
+      ]
+    },
+    {
+      "slug": "fers-a-repasser",
+      "nom": "Fers à repasser",
+      "parent": "petit-electromenager",
+      "position": 3,
+      "image": "fer",
+      "categorieGoogle": "5139",
+      "description": "Fers à vapeur, fers à sec et centrales vapeur.",
+      "caracteristiques": [
+        {
+          "cle": "puissance_w",
+          "libelle": "Puissance",
+          "type": "NOMBRE",
+          "unite": "W",
+          "groupe": "Performance",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 1,
+          "libelleCourt": "Puissance",
+          "options": null
+        },
+        {
+          "cle": "type_fer",
+          "libelle": "Type",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Repassage",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 2,
+          "libelleCourt": "Type",
+          "options": [
+            "Vapeur",
+            "À sec",
+            "Centrale vapeur"
+          ]
+        },
+        {
+          "cle": "semelle",
+          "libelle": "Semelle",
+          "type": "LISTE",
+          "unite": null,
+          "groupe": "Repassage",
+          "filtrable": true,
+          "cleRecherche": false,
+          "ordreCarte": 3,
+          "libelleCourt": "Semelle",
+          "options": [
+            "Céramique",
+            "Inox",
+            "Antiadhésive"
+          ]
         }
       ]
     }
   ],
   "produits": [
     {
-      "slug": "asus-vivobook-15-x1504va",
-      "nom": "Vivobook 15 X1504VA",
-      "marque": "asus",
-      "categorie": "pc-portables",
+      "slug": "samsung-split-inverter-windfree",
+      "nom": "Samsung Split Inverter WindFree",
+      "marque": "samsung",
+      "categorie": "split-mural",
       "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": "X1504VA",
+      "garantieMois": 24,
+      "mpn": null,
       "misEnAvant": true,
-      "descriptionCourte": "15,6 pouces Full HD, Intel Core i5 de 13e génération, SSD NVMe. Un portable polyvalent pour les études et le bureau.",
-      "descriptionLongue": "<p>15,6 pouces Full HD, Intel Core i5 de 13e génération, SSD NVMe. Un portable polyvalent pour les études et le bureau.</p>",
-      "image": "portable",
+      "descriptionCourte": "Climatiseur mural Inverter au gaz R32, conçu pour les fortes chaleurs.",
+      "descriptionLongue": "<p>Climatiseur mural Inverter au gaz R32, conçu pour les fortes chaleurs.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "climatiseur-mural",
       "caracteristiques": {
-        "processeur_modele": "Intel Core i5-1335U",
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel Iris Xe",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 60,
-        "poids_kg": 1.7,
-        "clavier_azerty": true
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A++",
+        "niveau_sonore_db": 21,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
       },
       "variantes": [
         {
-          "sku": "ASUS-X1504VA-8-512",
-          "libelle": "8 Go / 512 Go",
+          "sku": "SAM-WF-15CV",
+          "libelle": "1,5 CV (12 000 BTU)",
           "attributs": {
-            "ram": "8 Go",
-            "stockage": "512 Go"
+            "puissance": "1,5 CV"
+          },
+          "prix": 359000,
+          "prixBarre": 389000,
+          "stock": 8,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1,5",
+            "puissance_btu": 12000,
+            "surface_m2": 20
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "SAM-WF-2CV",
+          "libelle": "2 CV (18 000 BTU)",
+          "attributs": {
+            "puissance": "2 CV"
+          },
+          "prix": 469000,
+          "prixBarre": null,
+          "stock": 5,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "2",
+            "puissance_btu": 18000,
+            "surface_m2": 30
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "SAM-WF-25CV",
+          "libelle": "2,5 CV (24 000 BTU)",
+          "attributs": {
+            "puissance": "2,5 CV"
+          },
+          "prix": 579000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "2,5",
+            "puissance_btu": 24000,
+            "surface_m2": 40
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "lg-split-dual-inverter",
+      "nom": "LG Split Dual Inverter",
+      "marque": "lg",
+      "categorie": "split-mural",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Climatiseur mural Dual Inverter, silencieux et économe pour la chambre et le salon.",
+      "descriptionLongue": "<p>Climatiseur mural Dual Inverter, silencieux et économe pour la chambre et le salon.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "climatiseur-mural",
+      "caracteristiques": {
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A++",
+        "niveau_sonore_db": 23,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
+      },
+      "variantes": [
+        {
+          "sku": "LG-DI-1CV",
+          "libelle": "1 CV (9 000 BTU)",
+          "attributs": {
+            "puissance": "1 CV"
+          },
+          "prix": 289000,
+          "prixBarre": null,
+          "stock": 6,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1",
+            "puissance_btu": 9000,
+            "surface_m2": 15
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "LG-DI-15CV",
+          "libelle": "1,5 CV (12 000 BTU)",
+          "attributs": {
+            "puissance": "1,5 CV"
+          },
+          "prix": 339000,
+          "prixBarre": null,
+          "stock": 9,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1,5",
+            "puissance_btu": 12000,
+            "surface_m2": 20
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "LG-DI-2CV",
+          "libelle": "2 CV (18 000 BTU)",
+          "attributs": {
+            "puissance": "2 CV"
+          },
+          "prix": 445000,
+          "prixBarre": null,
+          "stock": 4,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "2",
+            "puissance_btu": 18000,
+            "surface_m2": 30
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "hisense-split-classique",
+      "nom": "Hisense Split Classique",
+      "marque": "hisense",
+      "categorie": "split-mural",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Climatiseur mural simple et robuste, à petit prix.",
+      "descriptionLongue": "<p>Climatiseur mural simple et robuste, à petit prix.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "climatiseur-mural",
+      "caracteristiques": {
+        "inverter": false,
+        "gaz": "R410A",
+        "classe_energie": "B",
+        "niveau_sonore_db": 32,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
+      },
+      "variantes": [
+        {
+          "sku": "HIS-CL-1CV",
+          "libelle": "1 CV (9 000 BTU)",
+          "attributs": {
+            "puissance": "1 CV"
+          },
+          "prix": 185000,
+          "prixBarre": null,
+          "stock": 12,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1",
+            "puissance_btu": 9000,
+            "surface_m2": 15
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-CL-15CV",
+          "libelle": "1,5 CV (12 000 BTU)",
+          "attributs": {
+            "puissance": "1,5 CV"
+          },
+          "prix": 229000,
+          "prixBarre": null,
+          "stock": 10,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1,5",
+            "puissance_btu": 12000,
+            "surface_m2": 20
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-CL-2CV",
+          "libelle": "2 CV (18 000 BTU)",
+          "attributs": {
+            "puissance": "2 CV"
+          },
+          "prix": 315000,
+          "prixBarre": null,
+          "stock": 7,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "2",
+            "puissance_btu": 18000,
+            "surface_m2": 30
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "midea-split-inverter-xtreme",
+      "nom": "Midea Split Inverter Xtreme",
+      "marque": "midea",
+      "categorie": "split-mural",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Inverter au gaz R32 avec traitement anticorrosion, adapté au bord de mer.",
+      "descriptionLongue": "<p>Inverter au gaz R32 avec traitement anticorrosion, adapté au bord de mer.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "climatiseur-mural",
+      "caracteristiques": {
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A+",
+        "niveau_sonore_db": 24,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
+      },
+      "variantes": [
+        {
+          "sku": "MID-XT-15CV",
+          "libelle": "1,5 CV (12 000 BTU)",
+          "attributs": {
+            "puissance": "1,5 CV"
+          },
+          "prix": 295000,
+          "prixBarre": null,
+          "stock": 7,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1,5",
+            "puissance_btu": 12000,
+            "surface_m2": 20
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "MID-XT-2CV",
+          "libelle": "2 CV (18 000 BTU)",
+          "attributs": {
+            "puissance": "2 CV"
           },
           "prix": 389000,
           "prixBarre": null,
-          "stock": 7,
-          "poidsGrammes": 1700,
+          "stock": 0,
+          "poidsGrammes": null,
           "caracteristiques": {
-            "ram_go": 8
-          }
+            "puissance_cv": "2",
+            "puissance_btu": 18000,
+            "surface_m2": 30
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "gree-split-fairy-inverter",
+      "nom": "Gree Split Fairy Inverter",
+      "marque": "gree",
+      "categorie": "split-mural",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Climatiseur Inverter avec filtre anti-poussière lavable, utile en période d’harmattan.",
+      "descriptionLongue": "<p>Climatiseur Inverter avec filtre anti-poussière lavable, utile en période d’harmattan.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "climatiseur-mural",
+      "caracteristiques": {
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A++",
+        "niveau_sonore_db": 22,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
+      },
+      "variantes": [
+        {
+          "sku": "GRE-FA-1CV",
+          "libelle": "1 CV (9 000 BTU)",
+          "attributs": {
+            "puissance": "1 CV"
+          },
+          "prix": 275000,
+          "prixBarre": null,
+          "stock": 5,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1",
+            "puissance_btu": 9000,
+            "surface_m2": 15
+          },
+          "classeLivraison": null
         },
         {
-          "sku": "ASUS-X1504VA-16-512",
-          "libelle": "16 Go / 512 Go",
+          "sku": "GRE-FA-25CV",
+          "libelle": "2,5 CV (24 000 BTU)",
           "attributs": {
-            "ram": "16 Go",
-            "stockage": "512 Go"
+            "puissance": "2,5 CV"
           },
-          "prix": 429000,
+          "prix": 549000,
           "prixBarre": null,
-          "stock": 4,
-          "poidsGrammes": 1700,
+          "stock": 2,
+          "poidsGrammes": null,
           "caracteristiques": {
-            "ram_go": 16
-          }
-        }
-      ]
-    },
-    {
-      "slug": "lenovo-ideapad-slim-3-15ian8",
-      "nom": "IdeaPad Slim 3 15IAN8",
-      "marque": "lenovo",
-      "categorie": "pc-portables",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Portable léger et économique, Intel Core i3-N305 8 cœurs, idéal pour la bureautique et les cours en ligne.",
-      "descriptionLongue": "<p>Portable léger et économique, Intel Core i3-N305 8 cœurs, idéal pour la bureautique et les cours en ligne.</p>",
-      "image": "portable",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core i3-N305",
-        "ram_go": 8,
-        "stockage_go": 256,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel UHD",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 60,
-        "poids_kg": 1.62,
-        "clavier_azerty": true
-      },
-      "variantes": [
-        {
-          "sku": "LEN-IPS3-15IAN8-8-256",
-          "libelle": "8 Go / 256 Go",
-          "attributs": {
-            "ram": "8 Go",
-            "stockage": "256 Go"
+            "puissance_cv": "2,5",
+            "puissance_btu": 24000,
+            "surface_m2": 40
           },
-          "prix": 299000,
+          "classeLivraison": null
+        },
+        {
+          "sku": "GRE-FA-3CV",
+          "libelle": "3 CV (30 000 BTU)",
+          "attributs": {
+            "puissance": "3 CV"
+          },
+          "prix": 689000,
           "prixBarre": null,
-          "stock": 12,
-          "poidsGrammes": 1620,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "hp-250-g10",
-      "nom": "250 G10",
-      "marque": "hp",
-      "categorie": "pc-portables",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Le portable professionnel le plus vendu de HP : Core i5, 8 Go, SSD 512 Go, robuste et facile à réparer.",
-      "descriptionLongue": "<p>Le portable professionnel le plus vendu de HP : Core i5, 8 Go, SSD 512 Go, robuste et facile à réparer.</p>",
-      "image": "portable",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core i5-1335U",
-        "ram_go": 8,
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel Iris Xe",
-        "systeme": "Windows 11 Professionnel",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 60,
-        "poids_kg": 1.74,
-        "clavier_azerty": true
-      },
-      "variantes": [
-        {
-          "sku": "HP-250G10-I5-8-512",
-          "libelle": "Core i5 / 8 Go / 512 Go",
-          "attributs": {
-            "processeur": "Core i5",
-            "ram": "8 Go"
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "3",
+            "puissance_btu": 30000,
+            "surface_m2": 50
           },
-          "prix": 365000,
-          "prixBarre": 395000,
-          "stock": 9,
-          "poidsGrammes": 1740,
-          "caracteristiques": {}
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "VOLUMINEUX"
     },
     {
-      "slug": "dell-latitude-5420-reconditionne",
-      "nom": "Latitude 5420 reconditionné",
-      "marque": "dell",
-      "categorie": "pc-portables",
+      "slug": "haier-split-reconditionne",
+      "nom": "Haier Split reconditionné",
+      "marque": "haier",
+      "categorie": "split-mural",
       "etat": "RECONDITIONNE",
       "garantieMois": 6,
       "mpn": null,
-      "misEnAvant": true,
-      "descriptionCourte": "Reconditionné grade A, testé et nettoyé : Core i5 11e génération, 16 Go, SSD 256 Go, batterie contrôlée.",
-      "descriptionLongue": "<p>Reconditionné grade A, testé et nettoyé : Core i5 11e génération, 16 Go, SSD 256 Go, batterie contrôlée.</p>",
-      "image": "portable",
+      "misEnAvant": false,
+      "descriptionCourte": "Climatiseur contrôlé et nettoyé en atelier, garanti 6 mois.",
+      "descriptionLongue": "<p>Climatiseur contrôlé et nettoyé en atelier, garanti 6 mois.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "climatiseur-mural",
       "caracteristiques": {
-        "processeur_modele": "Intel Core i5-1145G7",
-        "ram_go": 16,
-        "stockage_go": 256,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel Iris Xe",
-        "systeme": "Windows 11 Professionnel",
-        "ecran_pouces": 14,
-        "frequence_ecran_hz": 60,
-        "poids_kg": 1.45,
-        "clavier_azerty": true
+        "inverter": false,
+        "gaz": "R410A",
+        "classe_energie": "B",
+        "niveau_sonore_db": 34,
+        "tropicalise": false,
+        "alimentation": "Monophasé 220 V"
       },
       "variantes": [
         {
-          "sku": "DELL-LAT5420-R-16-256",
-          "libelle": "16 Go / 256 Go",
+          "sku": "HAI-RE-15CV",
+          "libelle": "1,5 CV (12 000 BTU)",
           "attributs": {
-            "ram": "16 Go",
-            "stockage": "256 Go"
+            "puissance": "1,5 CV"
+          },
+          "prix": 145000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "1,5",
+            "puissance_btu": 12000,
+            "surface_m2": 20
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "lg-multi-split-inverter",
+      "nom": "LG Multi-split Inverter",
+      "marque": "lg",
+      "categorie": "multi-split",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Une unité extérieure pour deux ou trois unités intérieures.",
+      "descriptionLongue": "<p>Une unité extérieure pour deux ou trois unités intérieures.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "multi-split",
+      "caracteristiques": {
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A++",
+        "niveau_sonore_db": 23,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
+      },
+      "variantes": [
+        {
+          "sku": "LG-MS-3CV",
+          "libelle": "3 CV (30 000 BTU)",
+          "attributs": {
+            "puissance": "3 CV"
+          },
+          "prix": 1150000,
+          "prixBarre": null,
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "3",
+            "puissance_btu": 30000,
+            "surface_m2": 50
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "LG-MS-4CV",
+          "libelle": "4 CV (36 000 BTU)",
+          "attributs": {
+            "puissance": "4 CV"
+          },
+          "prix": 1490000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "4",
+            "puissance_btu": 36000,
+            "surface_m2": 60
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "midea-cassette-4-voies",
+      "nom": "Midea Cassette 4 voies",
+      "marque": "midea",
+      "categorie": "cassette",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Diffusion sur quatre côtés pour les boutiques et les salles de réunion.",
+      "descriptionLongue": "<p>Diffusion sur quatre côtés pour les boutiques et les salles de réunion.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "cassette",
+      "caracteristiques": {
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A+",
+        "niveau_sonore_db": 38,
+        "tropicalise": true,
+        "alimentation": "Monophasé 220 V"
+      },
+      "variantes": [
+        {
+          "sku": "MID-CA-3CV",
+          "libelle": "3 CV (30 000 BTU)",
+          "attributs": {
+            "puissance": "3 CV"
+          },
+          "prix": 895000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "3",
+            "puissance_btu": 30000,
+            "surface_m2": 50
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "MID-CA-5CV",
+          "libelle": "5 CV (48 000 BTU)",
+          "attributs": {
+            "puissance": "5 CV"
+          },
+          "prix": 1295000,
+          "prixBarre": null,
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "5",
+            "puissance_btu": 48000,
+            "surface_m2": 80
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "gree-gainable-inverter",
+      "nom": "Gree Gainable Inverter",
+      "marque": "gree",
+      "categorie": "gainable",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Climatisation invisible par gaines pour villa ou bureaux.",
+      "descriptionLongue": "<p>Climatisation invisible par gaines pour villa ou bureaux.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "gainable",
+      "caracteristiques": {
+        "inverter": true,
+        "gaz": "R32",
+        "classe_energie": "A+",
+        "niveau_sonore_db": 36,
+        "tropicalise": true,
+        "alimentation": "Triphasé 380 V"
+      },
+      "variantes": [
+        {
+          "sku": "GRE-GA-4CV",
+          "libelle": "4 CV (36 000 BTU)",
+          "attributs": {
+            "puissance": "4 CV"
+          },
+          "prix": 1350000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "4",
+            "puissance_btu": 36000,
+            "surface_m2": 60
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "GRE-GA-5CV",
+          "libelle": "5 CV (48 000 BTU)",
+          "attributs": {
+            "puissance": "5 CV"
+          },
+          "prix": 1650000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "5",
+            "puissance_btu": 48000,
+            "surface_m2": 80
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "hisense-climatiseur-armoire",
+      "nom": "Hisense Climatiseur armoire",
+      "marque": "hisense",
+      "categorie": "armoire",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Grand débit d’air pour restaurant, salle de fête ou lieu de prière.",
+      "descriptionLongue": "<p>Grand débit d’air pour restaurant, salle de fête ou lieu de prière.</p><p>Installation par nos techniciens sur devis : support, liaisons et mise en service.</p>",
+      "image": "armoire",
+      "caracteristiques": {
+        "inverter": false,
+        "gaz": "R410A",
+        "classe_energie": "B",
+        "niveau_sonore_db": 46,
+        "tropicalise": true,
+        "alimentation": "Triphasé 380 V"
+      },
+      "variantes": [
+        {
+          "sku": "HIS-AR-5CV",
+          "libelle": "5 CV (48 000 BTU)",
+          "attributs": {
+            "puissance": "5 CV"
+          },
+          "prix": 1250000,
+          "prixBarre": null,
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "5",
+            "puissance_btu": 48000,
+            "surface_m2": 80
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-AR-6CV",
+          "libelle": "6 CV (60 000 BTU)",
+          "attributs": {
+            "puissance": "6 CV"
+          },
+          "prix": 1520000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "puissance_cv": "6",
+            "puissance_btu": 60000,
+            "surface_m2": 100
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "samsung-refrigerateur-combine-no-frost",
+      "nom": "Samsung Réfrigérateur combiné No Frost",
+      "marque": "samsung",
+      "categorie": "refrigerateurs",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Combiné sans givre à deux portes, avec bac fraîcheur.",
+      "descriptionLongue": "<p>Combiné sans givre à deux portes, avec bac fraîcheur.</p><p>Mesurez la porte et le passage avant de commander : la livraison à l’étage se confirme par téléphone.</p>",
+      "image": "refrigerateur",
+      "caracteristiques": {
+        "portes": 2,
+        "no_frost": true,
+        "classe_energie": "A+",
+        "dimensions": "178 × 60 × 66 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "SAM-CB-340-INO",
+          "libelle": "340 L inox",
+          "attributs": {
+            "volume": "340 L",
+            "couleur": "Inox"
+          },
+          "prix": 429000,
+          "prixBarre": null,
+          "stock": 5,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 340
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "SAM-CB-340-BLA",
+          "libelle": "340 L blanc",
+          "attributs": {
+            "volume": "340 L",
+            "couleur": "Blanc"
+          },
+          "prix": 409000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 340
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "lg-refrigerateur-deux-portes-smart-inverter",
+      "nom": "LG Réfrigérateur deux portes Smart Inverter",
+      "marque": "lg",
+      "categorie": "refrigerateurs",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Congélateur en haut et compresseur Inverter qui supporte les variations de courant.",
+      "descriptionLongue": "<p>Congélateur en haut et compresseur Inverter qui supporte les variations de courant.</p><p>Mesurez la porte et le passage avant de commander : la livraison à l’étage se confirme par téléphone.</p>",
+      "image": "refrigerateur",
+      "caracteristiques": {
+        "portes": 2,
+        "no_frost": true,
+        "classe_energie": "A++",
+        "dimensions": "168 × 60 × 71 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "LG-2P-335",
+          "libelle": "335 L",
+          "attributs": {
+            "volume": "335 L"
+          },
+          "prix": 385000,
+          "prixBarre": 419000,
+          "stock": 6,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 335
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "LG-2P-423",
+          "libelle": "423 L",
+          "attributs": {
+            "volume": "423 L"
+          },
+          "prix": 515000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 423
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "hisense-refrigerateur-une-porte",
+      "nom": "Hisense Réfrigérateur une porte",
+      "marque": "hisense",
+      "categorie": "refrigerateurs",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Petit réfrigérateur économique pour chambre, studio ou bureau.",
+      "descriptionLongue": "<p>Petit réfrigérateur économique pour chambre, studio ou bureau.</p><p>Mesurez la porte et le passage avant de commander : la livraison à l’étage se confirme par téléphone.</p>",
+      "image": "refrigerateur",
+      "caracteristiques": {
+        "portes": 1,
+        "no_frost": false,
+        "classe_energie": "A",
+        "dimensions": "85 × 50 × 52 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "HIS-1P-94",
+          "libelle": "94 L",
+          "attributs": {
+            "volume": "94 L"
+          },
+          "prix": 89000,
+          "prixBarre": null,
+          "stock": 15,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 94
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-1P-150",
+          "libelle": "150 L",
+          "attributs": {
+            "volume": "150 L"
+          },
+          "prix": 135000,
+          "prixBarre": null,
+          "stock": 8,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 150
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "beko-refrigerateur-combine-trois-tiroirs",
+      "nom": "Beko Réfrigérateur combiné trois tiroirs",
+      "marque": "beko",
+      "categorie": "refrigerateurs",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Réfrigérateur en haut, congélateur à trois tiroirs en bas.",
+      "descriptionLongue": "<p>Réfrigérateur en haut, congélateur à trois tiroirs en bas.</p><p>Mesurez la porte et le passage avant de commander : la livraison à l’étage se confirme par téléphone.</p>",
+      "image": "refrigerateur",
+      "caracteristiques": {
+        "portes": 2,
+        "no_frost": false,
+        "classe_energie": "A+",
+        "dimensions": "171 × 54 × 57 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "BEK-3T-270",
+          "libelle": "270 L",
+          "attributs": {
+            "volume": "270 L"
+          },
+          "prix": 295000,
+          "prixBarre": null,
+          "stock": 4,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 270
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "haier-refrigerateur-americain",
+      "nom": "Haier Réfrigérateur américain",
+      "marque": "haier",
+      "categorie": "refrigerateurs",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Grand volume à portes battantes, avec distributeur d’eau.",
+      "descriptionLongue": "<p>Grand volume à portes battantes, avec distributeur d’eau.</p><p>Mesurez la porte et le passage avant de commander : la livraison à l’étage se confirme par téléphone.</p>",
+      "image": "refrigerateur",
+      "caracteristiques": {
+        "portes": 2,
+        "no_frost": true,
+        "classe_energie": "A+",
+        "dimensions": "177 × 91 × 70 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "HAI-AM-521",
+          "libelle": "521 L",
+          "attributs": {
+            "volume": "521 L"
+          },
+          "prix": 895000,
+          "prixBarre": null,
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 521
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "sharp-refrigerateur-deux-portes-compact",
+      "nom": "Sharp Réfrigérateur deux portes compact",
+      "marque": "sharp",
+      "categorie": "refrigerateurs",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Deux portes compact et tropicalisé.",
+      "descriptionLongue": "<p>Deux portes compact et tropicalisé.</p><p>Mesurez la porte et le passage avant de commander : la livraison à l’étage se confirme par téléphone.</p>",
+      "image": "refrigerateur",
+      "caracteristiques": {
+        "portes": 2,
+        "no_frost": false,
+        "classe_energie": "A",
+        "dimensions": "143 × 54 × 55 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "SHA-2P-205",
+          "libelle": "205 L",
+          "attributs": {
+            "volume": "205 L"
+          },
+          "prix": 215000,
+          "prixBarre": null,
+          "stock": 0,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 205
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "hisense-congelateur-coffre",
+      "nom": "Hisense Congélateur coffre",
+      "marque": "hisense",
+      "categorie": "congelateurs",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Coffre à congélation rapide, très utilisé en boutique et en poissonnerie.",
+      "descriptionLongue": "<p>Coffre à congélation rapide, très utilisé en boutique et en poissonnerie.</p><p>En cas de coupure de courant, gardez la porte fermée pour conserver le froid plus longtemps.</p>",
+      "image": "congelateur",
+      "caracteristiques": {
+        "format": "Coffre",
+        "no_frost": false,
+        "classe_energie": "A",
+        "dimensions": "85 × 94 × 56 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "HIS-CO-198",
+          "libelle": "198 L",
+          "attributs": {
+            "volume": "198 L"
+          },
+          "prix": 175000,
+          "prixBarre": null,
+          "stock": 10,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 198
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-CO-297",
+          "libelle": "297 L",
+          "attributs": {
+            "volume": "297 L"
           },
           "prix": 245000,
           "prixBarre": null,
           "stock": 6,
-          "poidsGrammes": 1450,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "asus-zenbook-14-oled-ux3405ma",
-      "nom": "Zenbook 14 OLED UX3405MA",
-      "marque": "asus",
-      "categorie": "pc-portables",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": "UX3405MA",
-      "misEnAvant": false,
-      "descriptionCourte": "14 pouces OLED 3K, Intel Core Ultra 7, 16 Go, SSD 1 To, 1,2 kg : pour les déplacements et la création.",
-      "descriptionLongue": "<p>14 pouces OLED 3K, Intel Core Ultra 7, 16 Go, SSD 1 To, 1,2 kg : pour les déplacements et la création.</p>",
-      "image": "portable",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core Ultra 7 155H",
-        "ram_go": 16,
-        "stockage_go": 1000,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel Arc",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 14,
-        "frequence_ecran_hz": 120,
-        "poids_kg": 1.2,
-        "clavier_azerty": true
-      },
-      "variantes": [
-        {
-          "sku": "ASUS-UX3405MA-16-1T",
-          "libelle": "16 Go / 1 To",
-          "attributs": {
-            "ram": "16 Go",
-            "stockage": "1 To"
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 297
           },
-          "prix": 749000,
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-CO-420",
+          "libelle": "420 L",
+          "attributs": {
+            "volume": "420 L"
+          },
+          "prix": 345000,
           "prixBarre": null,
           "stock": 3,
-          "poidsGrammes": 1200,
-          "caracteristiques": {}
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 420
+          },
+          "classeLivraison": "TRES_VOLUMINEUX"
         }
-      ]
+      ],
+      "classeLivraison": "VOLUMINEUX"
     },
     {
-      "slug": "apple-macbook-air-13-m2",
-      "nom": "MacBook Air 13 M2",
-      "marque": "apple",
-      "categorie": "pc-portables",
+      "slug": "beko-congelateur-armoire",
+      "nom": "Beko Congélateur armoire",
+      "marque": "beko",
+      "categorie": "congelateurs",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Puce Apple M2, écran Liquid Retina 13,6 pouces, jusqu'à 18 h d'autonomie, sans ventilateur.",
-      "descriptionLongue": "<p>Puce Apple M2, écran Liquid Retina 13,6 pouces, jusqu'à 18 h d'autonomie, sans ventilateur.</p>",
-      "image": "portable",
+      "descriptionCourte": "Congélateur vertical à tiroirs, facile à ranger.",
+      "descriptionLongue": "<p>Congélateur vertical à tiroirs, facile à ranger.</p><p>En cas de coupure de courant, gardez la porte fermée pour conserver le froid plus longtemps.</p>",
+      "image": "congelateur",
       "caracteristiques": {
-        "processeur_modele": "Apple M2",
-        "ram_go": 8,
-        "stockage_go": 256,
-        "type_stockage": "SSD",
-        "carte_graphique": "GPU Apple M2 8 cœurs",
-        "systeme": "macOS",
-        "ecran_pouces": 13.6,
-        "frequence_ecran_hz": 60,
-        "poids_kg": 1.24,
-        "clavier_azerty": true
+        "format": "Armoire",
+        "no_frost": true,
+        "classe_energie": "A+",
+        "dimensions": "171 × 60 × 65 cm",
+        "tropicalise": true
       },
       "variantes": [
         {
-          "sku": "APPLE-MBA13-M2-8-256-MINUIT",
-          "libelle": "8 Go / 256 Go / Minuit",
+          "sku": "BEK-CA-250",
+          "libelle": "250 L",
           "attributs": {
-            "ram": "8 Go",
-            "stockage": "256 Go",
-            "couleur": "Minuit"
+            "volume": "250 L"
           },
-          "prix": 689000,
+          "prix": 385000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 250
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "midea-congelateur-coffre-double-porte",
+      "nom": "Midea Congélateur coffre double porte",
+      "marque": "midea",
+      "categorie": "congelateurs",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Deux compartiments séparés pour les commerces.",
+      "descriptionLongue": "<p>Deux compartiments séparés pour les commerces.</p><p>En cas de coupure de courant, gardez la porte fermée pour conserver le froid plus longtemps.</p>",
+      "image": "congelateur",
+      "caracteristiques": {
+        "format": "Coffre",
+        "no_frost": false,
+        "classe_energie": "A",
+        "dimensions": "85 × 141 × 70 cm",
+        "tropicalise": true
+      },
+      "variantes": [
+        {
+          "sku": "MID-DP-510",
+          "libelle": "510 L",
+          "attributs": {
+            "volume": "510 L"
+          },
+          "prix": 465000,
           "prixBarre": null,
           "stock": 2,
-          "poidsGrammes": 1240,
-          "caracteristiques": {}
-        },
-        {
-          "sku": "APPLE-MBA13-M2-8-256-STELLAIRE",
-          "libelle": "8 Go / 256 Go / Lumière stellaire",
-          "attributs": {
-            "ram": "8 Go",
-            "stockage": "256 Go",
-            "couleur": "Lumière stellaire"
-          },
-          "prix": 689000,
-          "prixBarre": null,
-          "stock": 1,
-          "poidsGrammes": 1240,
-          "caracteristiques": {}
-        },
-        {
-          "sku": "APPLE-MBA13-M2-16-512-MINUIT",
-          "libelle": "16 Go / 512 Go / Minuit",
-          "attributs": {
-            "ram": "16 Go",
-            "stockage": "512 Go",
-            "couleur": "Minuit"
-          },
-          "prix": 889000,
-          "prixBarre": null,
-          "stock": 1,
-          "poidsGrammes": 1240,
+          "poidsGrammes": null,
           "caracteristiques": {
-            "ram_go": 16,
-            "stockage_go": 512
-          }
+            "capacite_l": 510
+          },
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
     },
     {
-      "slug": "hp-probook-450-g10",
-      "nom": "ProBook 450 G10",
-      "marque": "hp",
-      "categorie": "pc-portables",
+      "slug": "haier-vitrine-a-boissons",
+      "nom": "Haier Vitrine à boissons",
+      "marque": "haier",
+      "categorie": "vitrines-refrigerees",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Core i7, 16 Go, SSD 512 Go, lecteur d'empreintes : un portable d'entreprise sécurisé et durable.",
-      "descriptionLongue": "<p>Core i7, 16 Go, SSD 512 Go, lecteur d'empreintes : un portable d'entreprise sécurisé et durable.</p>",
-      "image": "portable",
+      "descriptionCourte": "Vitrine verticale à porte vitrée pour boissons fraîches.",
+      "descriptionLongue": "<p>Vitrine verticale à porte vitrée pour boissons fraîches.</p><p>Éclairage intérieur et clayettes réglables.</p>",
+      "image": "vitrine",
       "caracteristiques": {
-        "processeur_modele": "Intel Core i7-1355U",
-        "ram_go": 16,
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel Iris Xe",
-        "systeme": "Windows 11 Professionnel",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 60,
-        "poids_kg": 1.79,
-        "clavier_azerty": true
+        "temperature": "Positive",
+        "portes": 1,
+        "dimensions": "190 × 60 × 60 cm",
+        "tropicalise": true
       },
       "variantes": [
         {
-          "sku": "HP-PB450G10-I7-16-512",
-          "libelle": "Core i7 / 16 Go / 512 Go",
+          "sku": "HAI-VB-310",
+          "libelle": "310 L",
           "attributs": {
-            "processeur": "Core i7",
-            "ram": "16 Go"
+            "volume": "310 L"
           },
-          "prix": 589000,
+          "prix": 395000,
           "prixBarre": null,
-          "stock": 5,
-          "poidsGrammes": 1790,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "asus-tuf-gaming-a15-fa507nv",
-      "nom": "TUF Gaming A15 FA507NV",
-      "marque": "asus",
-      "categorie": "pc-portables-gaming",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": "FA507NV",
-      "misEnAvant": true,
-      "descriptionCourte": "Ryzen 7 7735HS et RTX 4060, écran 144 Hz, châssis renforcé : le gaming solide à prix maîtrisé.",
-      "descriptionLongue": "<p>Ryzen 7 7735HS et RTX 4060, écran 144 Hz, châssis renforcé : le gaming solide à prix maîtrisé.</p>",
-      "image": "portable-gaming",
-      "caracteristiques": {
-        "processeur_modele": "AMD Ryzen 7 7735HS",
-        "ram_go": 16,
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "NVIDIA GeForce RTX 4060 8 Go",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 144,
-        "poids_kg": 2.2,
-        "clavier_azerty": true
-      },
-      "variantes": [
-        {
-          "sku": "ASUS-FA507NV-16-512",
-          "libelle": "16 Go / 512 Go",
-          "attributs": {
-            "ram": "16 Go",
-            "stockage": "512 Go"
-          },
-          "prix": 749000,
-          "prixBarre": 799000,
           "stock": 4,
-          "poidsGrammes": 2200,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "acer-nitro-v-15-anv15-51",
-      "nom": "Nitro V 15 ANV15-51",
-      "marque": "acer",
-      "categorie": "pc-portables-gaming",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Core i5 13e génération et RTX 4050 : l'entrée de gamme gaming pour jouer en 1080p.",
-      "descriptionLongue": "<p>Core i5 13e génération et RTX 4050 : l'entrée de gamme gaming pour jouer en 1080p.</p>",
-      "image": "portable-gaming",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core i5-13420H",
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "NVIDIA GeForce RTX 4050 6 Go",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 144,
-        "poids_kg": 2.11,
-        "clavier_azerty": true
-      },
-      "variantes": [
-        {
-          "sku": "ACER-ANV15-51-8-512",
-          "libelle": "8 Go / 512 Go",
-          "attributs": {
-            "ram": "8 Go",
-            "stockage": "512 Go"
-          },
-          "prix": 589000,
-          "prixBarre": null,
-          "stock": 6,
-          "poidsGrammes": 2110,
+          "poidsGrammes": null,
           "caracteristiques": {
-            "ram_go": 8
-          }
+            "capacite_l": 310
+          },
+          "classeLivraison": null
         },
         {
-          "sku": "ACER-ANV15-51-16-512",
-          "libelle": "16 Go / 512 Go",
+          "sku": "HAI-VB-420",
+          "libelle": "420 L",
           "attributs": {
-            "ram": "16 Go",
-            "stockage": "512 Go"
+            "volume": "420 L"
           },
-          "prix": 639000,
-          "prixBarre": null,
-          "stock": 3,
-          "poidsGrammes": 2110,
-          "caracteristiques": {
-            "ram_go": 16
-          }
-        }
-      ]
-    },
-    {
-      "slug": "msi-katana-15-b13vfk",
-      "nom": "Katana 15 B13VFK",
-      "marque": "msi",
-      "categorie": "pc-portables-gaming",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Core i7-13620H, RTX 4060, SSD 1 To, clavier rétroéclairé rouge.",
-      "descriptionLongue": "<p>Core i7-13620H, RTX 4060, SSD 1 To, clavier rétroéclairé rouge.</p>",
-      "image": "portable-gaming",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core i7-13620H",
-        "ram_go": 16,
-        "stockage_go": 1000,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "NVIDIA GeForce RTX 4060 8 Go",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 144,
-        "poids_kg": 2.25,
-        "clavier_azerty": true
-      },
-      "variantes": [
-        {
-          "sku": "MSI-KATANA15-B13VFK-16-1T",
-          "libelle": "16 Go / 1 To",
-          "attributs": {
-            "ram": "16 Go",
-            "stockage": "1 To"
-          },
-          "prix": 849000,
+          "prix": 485000,
           "prixBarre": null,
           "stock": 2,
-          "poidsGrammes": 2250,
-          "caracteristiques": {}
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 420
+          },
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
     },
     {
-      "slug": "lenovo-loq-15irx9",
-      "nom": "LOQ 15IRX9",
-      "marque": "lenovo",
-      "categorie": "pc-portables-gaming",
+      "slug": "hisense-vitrine-double-porte",
+      "nom": "Hisense Vitrine double porte",
+      "marque": "hisense",
+      "categorie": "vitrines-refrigerees",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Core i5-13450HX et RTX 3050, refroidissement Legion : un premier PC gaming fiable.",
-      "descriptionLongue": "<p>Core i5-13450HX et RTX 3050, refroidissement Legion : un premier PC gaming fiable.</p>",
-      "image": "portable-gaming",
+      "descriptionCourte": "Grande vitrine à deux portes pour supérette.",
+      "descriptionLongue": "<p>Grande vitrine à deux portes pour supérette.</p><p>Éclairage intérieur et clayettes réglables.</p>",
+      "image": "vitrine",
       "caracteristiques": {
-        "processeur_modele": "Intel Core i5-13450HX",
-        "ram_go": 16,
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "NVIDIA GeForce RTX 3050 6 Go",
-        "systeme": "Windows 11 Famille",
-        "ecran_pouces": 15.6,
-        "frequence_ecran_hz": 144,
-        "poids_kg": 2.38,
-        "clavier_azerty": true
+        "temperature": "Positive",
+        "portes": 2,
+        "dimensions": "199 × 110 × 71 cm",
+        "tropicalise": true
       },
       "variantes": [
         {
-          "sku": "LEN-LOQ15IRX9-16-512",
-          "libelle": "16 Go / 512 Go",
+          "sku": "HIS-VD-758",
+          "libelle": "758 L",
           "attributs": {
-            "ram": "16 Go",
-            "stockage": "512 Go"
+            "volume": "758 L"
           },
-          "prix": 619000,
+          "prix": 895000,
           "prixBarre": null,
-          "stock": 0,
-          "poidsGrammes": 2380,
-          "caracteristiques": {}
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_l": 758
+          },
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
     },
     {
-      "slug": "hp-pro-tower-290-g9",
-      "nom": "Pro Tower 290 G9",
-      "marque": "hp",
-      "categorie": "pc-de-bureau",
+      "slug": "froid-pro-chambre-froide-positive",
+      "nom": "Froid Pro Chambre froide positive",
+      "marque": "froid-pro",
+      "categorie": "chambres-froides",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Chambre froide standard pour fruits, légumes, boissons et produits laitiers.",
+      "descriptionLongue": "<p>Chambre froide standard pour fruits, légumes, boissons et produits laitiers.</p><p>Montage et mise en service sur place après visite technique. Prix hors maçonnerie et arrivée électrique.</p>",
+      "image": "chambre-froide",
+      "caracteristiques": {},
+      "variantes": [
+        {
+          "sku": "FP-CFP-6",
+          "libelle": "6 m³ positive",
+          "attributs": {
+            "volume": "6 m³"
+          },
+          "prix": 2450000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "volume_m3": 6,
+            "dimensions_int": "2,00 × 1,50 × 2,00 m",
+            "epaisseur_panneau_mm": 80,
+            "temperature": "Positive",
+            "groupe_froid": "Monobloc 1,5 CV",
+            "alimentation": "Monophasé 220 V"
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "FP-CFP-12",
+          "libelle": "12 m³ positive",
+          "attributs": {
+            "volume": "12 m³"
+          },
+          "prix": 3650000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "volume_m3": 12,
+            "dimensions_int": "3,00 × 2,00 × 2,00 m",
+            "epaisseur_panneau_mm": 80,
+            "temperature": "Positive",
+            "groupe_froid": "Split 2,5 CV",
+            "alimentation": "Triphasé 380 V"
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "froid-pro-chambre-froide-negative",
+      "nom": "Froid Pro Chambre froide négative",
+      "marque": "froid-pro",
+      "categorie": "chambres-froides",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Tour bureautique Core i5 12e génération, 8 Go, SSD 512 Go, évolutive (emplacements RAM et disque libres).",
-      "descriptionLongue": "<p>Tour bureautique Core i5 12e génération, 8 Go, SSD 512 Go, évolutive (emplacements RAM et disque libres).</p>",
-      "image": "pc-bureau",
+      "descriptionCourte": "Chambre froide standard pour poisson, viande et produits surgelés.",
+      "descriptionLongue": "<p>Chambre froide standard pour poisson, viande et produits surgelés.</p><p>Montage et mise en service sur place après visite technique. Prix hors maçonnerie et arrivée électrique.</p>",
+      "image": "chambre-froide",
+      "caracteristiques": {},
+      "variantes": [
+        {
+          "sku": "FP-CFN-6",
+          "libelle": "6 m³ négative",
+          "attributs": {
+            "volume": "6 m³"
+          },
+          "prix": 3250000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "volume_m3": 6,
+            "dimensions_int": "2,00 × 1,50 × 2,00 m",
+            "epaisseur_panneau_mm": 100,
+            "temperature": "Négative",
+            "groupe_froid": "Split 2,5 CV",
+            "alimentation": "Monophasé 220 V"
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "FP-CFN-12",
+          "libelle": "12 m³ négative",
+          "attributs": {
+            "volume": "12 m³"
+          },
+          "prix": 4850000,
+          "prixBarre": null,
+          "stock": 1,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "volume_m3": 12,
+            "dimensions_int": "3,00 × 2,00 × 2,00 m",
+            "epaisseur_panneau_mm": 120,
+            "temperature": "Négative",
+            "groupe_froid": "Split 4 CV",
+            "alimentation": "Triphasé 380 V"
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "TRES_VOLUMINEUX"
+    },
+    {
+      "slug": "beko-cuisiniere-4-feux-avec-four",
+      "nom": "Beko Cuisinière 4 feux avec four",
+      "marque": "beko",
+      "categorie": "cuisinieres",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Quatre feux gaz, four à gaz et couvercle en verre.",
+      "descriptionLongue": "<p>Quatre feux gaz, four à gaz et couvercle en verre.</p><p>Bouteille de gaz et détendeur non fournis.</p>",
+      "image": "cuisiniere",
       "caracteristiques": {
-        "processeur_modele": "Intel Core i5-12400",
-        "ram_go": 8,
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel UHD 730",
-        "systeme": "Windows 11 Professionnel"
+        "feux": 4,
+        "energie": "Gaz",
+        "four": true,
+        "largeur_cm": 60,
+        "capacite_four_l": 65
       },
       "variantes": [
         {
-          "sku": "HP-PT290G9-I5-8-512",
-          "libelle": "Core i5 / 8 Go / 512 Go",
+          "sku": "BEK-C4-INO",
+          "libelle": "Inox",
           "attributs": {
-            "ram": "8 Go"
+            "couleur": "Inox"
           },
-          "prix": 349000,
+          "prix": 189000,
+          "prixBarre": 209000,
+          "stock": 6,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        },
+        {
+          "sku": "BEK-C4-NOI",
+          "libelle": "Noir",
+          "attributs": {
+            "couleur": "Noir"
+          },
+          "prix": 189000,
+          "prixBarre": 209000,
+          "stock": 4,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "midea-cuisiniere-5-feux-mixte",
+      "nom": "Midea Cuisinière 5 feux mixte",
+      "marque": "midea",
+      "categorie": "cuisinieres",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Cinq feux gaz et four électrique pour les grandes familles.",
+      "descriptionLongue": "<p>Cinq feux gaz et four électrique pour les grandes familles.</p><p>Bouteille de gaz et détendeur non fournis.</p>",
+      "image": "cuisiniere",
+      "caracteristiques": {
+        "feux": 5,
+        "energie": "Mixte",
+        "four": true,
+        "largeur_cm": 90,
+        "capacite_four_l": 100
+      },
+      "variantes": [
+        {
+          "sku": "MID-C5-INO",
+          "libelle": "Inox",
+          "attributs": {
+            "couleur": "Inox"
+          },
+          "prix": 345000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "hisense-cuisiniere-3-feux-et-1-plaque",
+      "nom": "Hisense Cuisinière 3 feux et 1 plaque",
+      "marque": "hisense",
+      "categorie": "cuisinieres",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Format compact de 50 cm, avec une plaque électrique pour les jours sans gaz.",
+      "descriptionLongue": "<p>Format compact de 50 cm, avec une plaque électrique pour les jours sans gaz.</p><p>Bouteille de gaz et détendeur non fournis.</p>",
+      "image": "cuisiniere",
+      "caracteristiques": {
+        "feux": 4,
+        "energie": "Mixte",
+        "four": true,
+        "largeur_cm": 50,
+        "capacite_four_l": 55
+      },
+      "variantes": [
+        {
+          "sku": "HIS-C3-BLA",
+          "libelle": "Blanc",
+          "attributs": {
+            "couleur": "Blanc"
+          },
+          "prix": 129000,
           "prixBarre": null,
           "stock": 8,
-          "poidsGrammes": 4500,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "dell-optiplex-7010-tower",
-      "nom": "OptiPlex 7010 Tower",
-      "marque": "dell",
-      "categorie": "pc-de-bureau",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Core i5 13e génération, 16 Go, SSD 512 Go : la tour d'entreprise Dell, silencieuse et fiable.",
-      "descriptionLongue": "<p>Core i5 13e génération, 16 Go, SSD 512 Go : la tour d'entreprise Dell, silencieuse et fiable.</p>",
-      "image": "pc-bureau",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core i5-13500",
-        "ram_go": 16,
-        "stockage_go": 512,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel UHD 770",
-        "systeme": "Windows 11 Professionnel"
-      },
-      "variantes": [
-        {
-          "sku": "DELL-OPTI7010T-I5-16-512",
-          "libelle": "Core i5 / 16 Go / 512 Go",
-          "attributs": {
-            "ram": "16 Go"
-          },
-          "prix": 489000,
-          "prixBarre": null,
-          "stock": 5,
-          "poidsGrammes": 5200,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "lenovo-thinkcentre-m70q-gen-4",
-      "nom": "ThinkCentre M70q Gen 4",
-      "marque": "lenovo",
-      "categorie": "pc-de-bureau",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Mini-PC de 1 litre à fixer derrière l'écran : Core i5, 8 Go, SSD 256 Go, parfait pour les caisses et l'accueil.",
-      "descriptionLongue": "<p>Mini-PC de 1 litre à fixer derrière l'écran : Core i5, 8 Go, SSD 256 Go, parfait pour les caisses et l'accueil.</p>",
-      "image": "pc-bureau",
-      "caracteristiques": {
-        "processeur_modele": "Intel Core i5-13400T",
-        "ram_go": 8,
-        "stockage_go": 256,
-        "type_stockage": "SSD NVMe",
-        "carte_graphique": "Intel UHD 730",
-        "systeme": "Windows 11 Professionnel"
-      },
-      "variantes": [
-        {
-          "sku": "LEN-M70Q-G4-I5-8-256",
-          "libelle": "Core i5 / 8 Go / 256 Go",
-          "attributs": {
-            "ram": "8 Go"
-          },
-          "prix": 399000,
-          "prixBarre": null,
-          "stock": 4,
-          "poidsGrammes": 1300,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "amd-ryzen-5-7600",
-      "nom": "Ryzen 5 7600",
-      "marque": "amd",
-      "categorie": "processeurs",
-      "etat": "NEUF",
-      "garantieMois": 12,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "6 cœurs, 12 threads, jusqu'à 5,1 GHz, socket AM5, ventirad fourni.",
-      "descriptionLongue": "<p>6 cœurs, 12 threads, jusqu'à 5,1 GHz, socket AM5, ventirad fourni.</p>",
-      "image": "processeur",
-      "caracteristiques": {
-        "socket": "AM5",
-        "coeurs": 6,
-        "frequence_boost_ghz": 5.1,
-        "tdp_w": 65,
-        "graphique_integre": true
-      },
-      "variantes": [
-        {
-          "sku": "AMD-R5-7600-BOX",
-          "libelle": "En boîte",
-          "attributs": {},
-          "prix": 139000,
-          "prixBarre": null,
-          "stock": 10,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "VOLUMINEUX"
     },
     {
-      "slug": "amd-ryzen-7-7800x3d",
-      "nom": "Ryzen 7 7800X3D",
-      "marque": "amd",
-      "categorie": "processeurs",
+      "slug": "bosch-four-encastrable-multifonction",
+      "nom": "Bosch Four encastrable multifonction",
+      "marque": "bosch",
+      "categorie": "fours",
       "etat": "NEUF",
-      "garantieMois": 12,
+      "garantieMois": 24,
       "mpn": null,
-      "misEnAvant": true,
-      "descriptionCourte": "Le processeur gaming de référence : 8 cœurs, cache 3D V-Cache 96 Mo, socket AM5.",
-      "descriptionLongue": "<p>Le processeur gaming de référence : 8 cœurs, cache 3D V-Cache 96 Mo, socket AM5.</p>",
-      "image": "processeur",
+      "misEnAvant": false,
+      "descriptionCourte": "Four à chaleur tournante.",
+      "descriptionLongue": "<p>Four à chaleur tournante.</p><p>Encastrement standard de 60 cm.</p>",
+      "image": "four",
       "caracteristiques": {
-        "socket": "AM5",
-        "coeurs": 8,
-        "frequence_boost_ghz": 5.0,
-        "tdp_w": 120,
-        "graphique_integre": true
+        "capacite_l": 71,
+        "energie": "Électrique",
+        "nettoyage": "Catalyse",
+        "largeur_cm": 60
       },
       "variantes": [
         {
-          "sku": "AMD-R7-7800X3D-BOX",
-          "libelle": "En boîte",
-          "attributs": {},
-          "prix": 289000,
+          "sku": "BOS-FOUR-71",
+          "libelle": "Inox",
+          "attributs": {
+            "couleur": "Inox"
+          },
+          "prix": 285000,
           "prixBarre": null,
           "stock": 3,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "MOYEN"
     },
     {
-      "slug": "intel-core-i5-14400f",
-      "nom": "Core i5-14400F",
-      "marque": "intel",
-      "categorie": "processeurs",
+      "slug": "electrolux-plaque-4-feux-gaz",
+      "nom": "Electrolux Plaque 4 feux gaz",
+      "marque": "electrolux",
+      "categorie": "plaques-de-cuisson",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "10 cœurs (6 P + 4 E), jusqu'à 4,7 GHz, socket LGA1700. Sans graphique intégré : carte graphique nécessaire.",
-      "descriptionLongue": "<p>10 cœurs (6 P + 4 E), jusqu'à 4,7 GHz, socket LGA1700. Sans graphique intégré : carte graphique nécessaire.</p>",
-      "image": "processeur",
+      "descriptionCourte": "Plaque à encastrer avec allumage intégré et supports en fonte.",
+      "descriptionLongue": "<p>Plaque à encastrer avec allumage intégré et supports en fonte.</p><p>Bouteille de gaz et détendeur non fournis.</p>",
+      "image": "plaque",
       "caracteristiques": {
-        "socket": "LGA1700",
-        "coeurs": 10,
-        "frequence_boost_ghz": 4.7,
-        "tdp_w": 65,
-        "graphique_integre": false
+        "feux": 4,
+        "energie": "Gaz",
+        "largeur_cm": 60
       },
       "variantes": [
         {
-          "sku": "INTEL-I5-14400F-BOX",
-          "libelle": "En boîte",
-          "attributs": {},
-          "prix": 129000,
+          "sku": "ELX-PL-60",
+          "libelle": "Inox",
+          "attributs": {
+            "couleur": "Inox"
+          },
+          "prix": 98000,
           "prixBarre": null,
           "stock": 7,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "MOYEN"
     },
     {
-      "slug": "msi-geforce-rtx-4060-ventus-2x-8g",
-      "nom": "GeForce RTX 4060 Ventus 2X 8G",
-      "marque": "msi",
-      "categorie": "cartes-graphiques",
+      "slug": "whirlpool-hotte-decorative",
+      "nom": "Whirlpool Hotte décorative",
+      "marque": "whirlpool",
+      "categorie": "hottes",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "RTX 4060 8 Go GDDR6, double ventilateur, DLSS 3 : le jeu en 1080p au maximum des réglages.",
-      "descriptionLongue": "<p>RTX 4060 8 Go GDDR6, double ventilateur, DLSS 3 : le jeu en 1080p au maximum des réglages.</p>",
-      "image": "carte-graphique",
+      "descriptionCourte": "Hotte murale à trois vitesses avec filtres lavables.",
+      "descriptionLongue": "<p>Hotte murale à trois vitesses avec filtres lavables.</p><p>Évacuation extérieure ou recyclage.</p>",
+      "image": "hotte",
       "caracteristiques": {
-        "puce_graphique": "NVIDIA GeForce RTX 4060",
-        "memoire_video_go": 8,
-        "alimentation_recommandee_w": 550
+        "type_hotte": "Décorative",
+        "debit_m3h": 430,
+        "niveau_sonore_db": 62
       },
       "variantes": [
         {
-          "sku": "MSI-RTX4060-VENTUS2X-8G",
-          "libelle": "8 Go",
-          "attributs": {},
-          "prix": 199000,
+          "sku": "WHI-HO-60",
+          "libelle": "60 cm",
+          "attributs": {
+            "largeur": "60 cm"
+          },
+          "prix": 95000,
           "prixBarre": null,
           "stock": 5,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {
+            "largeur_cm": 60
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "WHI-HO-90",
+          "libelle": "90 cm",
+          "attributs": {
+            "largeur": "90 cm"
+          },
+          "prix": 139000,
+          "prixBarre": null,
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "largeur_cm": 90
+          },
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "MOYEN"
     },
     {
-      "slug": "gigabyte-radeon-rx-7600-gaming-oc-8g",
-      "nom": "Radeon RX 7600 Gaming OC 8G",
-      "marque": "gigabyte",
-      "categorie": "cartes-graphiques",
+      "slug": "lg-machine-a-laver-frontale-inverter",
+      "nom": "LG Machine à laver frontale Inverter",
+      "marque": "lg",
+      "categorie": "machines-a-laver",
       "etat": "NEUF",
-      "garantieMois": 12,
+      "garantieMois": 24,
       "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "RX 7600 8 Go, triple ventilateur WINDFORCE, excellent rapport prix/performances en 1080p.",
-      "descriptionLongue": "<p>RX 7600 8 Go, triple ventilateur WINDFORCE, excellent rapport prix/performances en 1080p.</p>",
-      "image": "carte-graphique",
+      "misEnAvant": true,
+      "descriptionCourte": "Moteur à entraînement direct et programmes rapides.",
+      "descriptionLongue": "<p>Moteur à entraînement direct et programmes rapides.</p><p>Prévoyez une arrivée d’eau, une évacuation et une prise avec terre.</p>",
+      "image": "lave-linge",
       "caracteristiques": {
-        "puce_graphique": "AMD Radeon RX 7600",
-        "memoire_video_go": 8,
-        "alimentation_recommandee_w": 550
+        "chargement": "Hublot",
+        "classe_energie": "A+++",
+        "inverter": true
       },
       "variantes": [
         {
-          "sku": "GIGA-RX7600-GAMINGOC-8G",
-          "libelle": "8 Go",
-          "attributs": {},
-          "prix": 179000,
+          "sku": "LG-ML-7KG",
+          "libelle": "7 kg",
+          "attributs": {
+            "capacite": "7 kg"
+          },
+          "prix": 289000,
           "prixBarre": null,
+          "stock": 6,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_kg": 7,
+            "essorage_tr_min": 1200
+          },
+          "classeLivraison": null
+        },
+        {
+          "sku": "LG-ML-9KG",
+          "libelle": "9 kg",
+          "attributs": {
+            "capacite": "9 kg"
+          },
+          "prix": 375000,
+          "prixBarre": 399000,
           "stock": 4,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {
+            "capacite_kg": 9,
+            "essorage_tr_min": 1400
+          },
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "VOLUMINEUX"
     },
     {
-      "slug": "kingston-fury-beast-ddr5-5600",
-      "nom": "Fury Beast DDR5 5600",
-      "marque": "kingston",
-      "categorie": "memoire-ram",
+      "slug": "samsung-machine-a-laver-a-chargement-par-le-dessus",
+      "nom": "Samsung Machine à laver à chargement par le dessus",
+      "marque": "samsung",
+      "categorie": "machines-a-laver",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Kit DDR5 5600 MT/s pour PC de bureau, profils Intel XMP et AMD EXPO.",
-      "descriptionLongue": "<p>Kit DDR5 5600 MT/s pour PC de bureau, profils Intel XMP et AMD EXPO.</p>",
-      "image": "memoire",
+      "descriptionCourte": "Lavage automatique avec tambour inox.",
+      "descriptionLongue": "<p>Lavage automatique avec tambour inox.</p><p>Prévoyez une arrivée d’eau, une évacuation et une prise avec terre.</p>",
+      "image": "lave-linge",
       "caracteristiques": {
-        "type_memoire": "DDR5",
-        "format_memoire": "DIMM (PC de bureau)",
-        "frequence_mhz": 5600
+        "chargement": "Dessus",
+        "classe_energie": "A",
+        "inverter": false
       },
       "variantes": [
         {
-          "sku": "KING-FB-DDR5-5600-16",
-          "libelle": "16 Go (2 × 8 Go)",
+          "sku": "SAM-TOP-8KG",
+          "libelle": "8 kg",
           "attributs": {
-            "capacite": "16 Go"
+            "capacite": "8 kg"
           },
-          "prix": 49000,
+          "prix": 215000,
           "prixBarre": null,
-          "stock": 15,
+          "stock": 5,
           "poidsGrammes": null,
           "caracteristiques": {
-            "capacite_go": 16
-          }
+            "capacite_kg": 8,
+            "essorage_tr_min": 700
+          },
+          "classeLivraison": null
         },
         {
-          "sku": "KING-FB-DDR5-5600-32",
-          "libelle": "32 Go (2 × 16 Go)",
+          "sku": "SAM-TOP-12KG",
+          "libelle": "12 kg",
           "attributs": {
-            "capacite": "32 Go"
+            "capacite": "12 kg"
           },
-          "prix": 89000,
+          "prix": 295000,
           "prixBarre": null,
-          "stock": 8,
+          "stock": 2,
           "poidsGrammes": null,
           "caracteristiques": {
-            "capacite_go": 32
-          }
+            "capacite_kg": 12,
+            "essorage_tr_min": 700
+          },
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "VOLUMINEUX"
     },
     {
-      "slug": "crucial-ddr4-3200-so-dimm",
-      "nom": "DDR4 3200 SO-DIMM",
-      "marque": "crucial",
-      "categorie": "memoire-ram",
+      "slug": "hisense-machine-a-laver-semi-automatique",
+      "nom": "Hisense Machine à laver semi-automatique",
+      "marque": "hisense",
+      "categorie": "machines-a-laver",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Barrette pour PC portable : ajoutez de la mémoire en quelques minutes pour gagner en fluidité.",
-      "descriptionLongue": "<p>Barrette pour PC portable : ajoutez de la mémoire en quelques minutes pour gagner en fluidité.</p>",
-      "image": "memoire",
+      "descriptionCourte": "Deux bacs et faible consommation d’eau.",
+      "descriptionLongue": "<p>Deux bacs et faible consommation d’eau.</p><p>Fonctionne aussi sans arrivée d’eau : remplissage à la main.</p>",
+      "image": "lave-linge",
       "caracteristiques": {
-        "type_memoire": "DDR4",
-        "format_memoire": "SO-DIMM (portable)",
-        "frequence_mhz": 3200
+        "chargement": "Semi-automatique",
+        "classe_energie": "B",
+        "inverter": false
       },
       "variantes": [
         {
-          "sku": "CRU-DDR4-3200-SO-8",
-          "libelle": "8 Go",
+          "sku": "HIS-SA-7KG",
+          "libelle": "7 kg",
           "attributs": {
-            "capacite": "8 Go"
+            "capacite": "7 kg"
           },
-          "prix": 19000,
-          "prixBarre": null,
-          "stock": 20,
-          "poidsGrammes": null,
-          "caracteristiques": {
-            "capacite_go": 8
-          }
-        },
-        {
-          "sku": "CRU-DDR4-3200-SO-16",
-          "libelle": "16 Go",
-          "attributs": {
-            "capacite": "16 Go"
-          },
-          "prix": 32000,
+          "prix": 95000,
           "prixBarre": null,
           "stock": 14,
           "poidsGrammes": null,
           "caracteristiques": {
-            "capacite_go": 16
-          }
-        }
-      ]
-    },
-    {
-      "slug": "samsung-990-pro-nvme",
-      "nom": "990 Pro NVMe",
-      "marque": "samsung",
-      "categorie": "stockage-ssd",
-      "etat": "NEUF",
-      "garantieMois": 60,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "SSD NVMe PCIe 4.0 haut de gamme, jusqu'à 7 450 Mo/s en lecture, garantie 5 ans.",
-      "descriptionLongue": "<p>SSD NVMe PCIe 4.0 haut de gamme, jusqu'à 7 450 Mo/s en lecture, garantie 5 ans.</p>",
-      "image": "ssd",
-      "caracteristiques": {
-        "interface": "NVMe PCIe 4.0",
-        "lecture_mo_s": 7450
-      },
-      "variantes": [
-        {
-          "sku": "SAM-990PRO-1T",
-          "libelle": "1 To",
-          "attributs": {
-            "capacite": "1 To"
+            "capacite_kg": 7,
+            "essorage_tr_min": 1300
           },
-          "prix": 79000,
+          "classeLivraison": null
+        },
+        {
+          "sku": "HIS-SA-10KG",
+          "libelle": "10 kg",
+          "attributs": {
+            "capacite": "10 kg"
+          },
+          "prix": 129000,
           "prixBarre": null,
           "stock": 9,
           "poidsGrammes": null,
           "caracteristiques": {
-            "capacite_go": 1000
-          }
-        },
-        {
-          "sku": "SAM-990PRO-2T",
-          "libelle": "2 To",
-          "attributs": {
-            "capacite": "2 To"
+            "capacite_kg": 10,
+            "essorage_tr_min": 1300
           },
-          "prix": 139000,
-          "prixBarre": null,
-          "stock": 4,
-          "poidsGrammes": null,
-          "caracteristiques": {
-            "capacite_go": 2000
-          }
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "VOLUMINEUX"
     },
     {
-      "slug": "kingston-nv3-nvme",
-      "nom": "NV3 NVMe",
-      "marque": "kingston",
-      "categorie": "stockage-ssd",
-      "etat": "NEUF",
-      "garantieMois": 36,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "SSD NVMe PCIe 4.0 économique, jusqu'à 6 000 Mo/s : la mise à niveau la plus rentable.",
-      "descriptionLongue": "<p>SSD NVMe PCIe 4.0 économique, jusqu'à 6 000 Mo/s : la mise à niveau la plus rentable.</p>",
-      "image": "ssd",
-      "caracteristiques": {
-        "interface": "NVMe PCIe 4.0"
-      },
-      "variantes": [
-        {
-          "sku": "KING-NV3-500",
-          "libelle": "500 Go",
-          "attributs": {
-            "capacite": "500 Go"
-          },
-          "prix": 29000,
-          "prixBarre": null,
-          "stock": 18,
-          "poidsGrammes": null,
-          "caracteristiques": {
-            "capacite_go": 500,
-            "lecture_mo_s": 5000
-          }
-        },
-        {
-          "sku": "KING-NV3-1T",
-          "libelle": "1 To",
-          "attributs": {
-            "capacite": "1 To"
-          },
-          "prix": 45000,
-          "prixBarre": null,
-          "stock": 12,
-          "poidsGrammes": null,
-          "caracteristiques": {
-            "capacite_go": 1000,
-            "lecture_mo_s": 6000
-          }
-        }
-      ]
-    },
-    {
-      "slug": "crucial-bx500-sata-480-go",
-      "nom": "BX500 SATA 480 Go",
-      "marque": "crucial",
-      "categorie": "stockage-ssd",
-      "etat": "NEUF",
-      "garantieMois": 36,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "SSD 2,5 pouces SATA pour redonner vie à un ancien PC portable ou de bureau.",
-      "descriptionLongue": "<p>SSD 2,5 pouces SATA pour redonner vie à un ancien PC portable ou de bureau.</p>",
-      "image": "ssd",
-      "caracteristiques": {
-        "interface": "SATA",
-        "capacite_go": 480,
-        "lecture_mo_s": 540
-      },
-      "variantes": [
-        {
-          "sku": "CRU-BX500-480",
-          "libelle": "480 Go",
-          "attributs": {},
-          "prix": 22000,
-          "prixBarre": null,
-          "stock": 16,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "samsung-essential-s3-24-pouces-s24c310",
-      "nom": "Essential S3 24 pouces S24C310",
-      "marque": "samsung",
-      "categorie": "ecrans",
+      "slug": "beko-seche-linge-a-condensation",
+      "nom": "Beko Sèche-linge à condensation",
+      "marque": "beko",
+      "categorie": "seche-linge",
       "etat": "NEUF",
       "garantieMois": 12,
-      "mpn": "LS24C310EAUXEN",
+      "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "24 pouces IPS Full HD 75 Hz, bords fins, HDMI et VGA : l'écran de bureau simple et fiable.",
-      "descriptionLongue": "<p>24 pouces IPS Full HD 75 Hz, bords fins, HDMI et VGA : l'écran de bureau simple et fiable.</p>",
-      "image": "ecran",
+      "descriptionCourte": "Pour la saison des pluies : pas de gaine d’évacuation à prévoir.",
+      "descriptionLongue": "<p>Pour la saison des pluies : pas de gaine d’évacuation à prévoir.</p><p>Bac d’eau à vider après chaque cycle.</p>",
+      "image": "seche-linge",
       "caracteristiques": {
-        "taille_pouces": 24,
-        "resolution": "Full HD 1920 × 1080",
-        "dalle": "IPS",
-        "frequence_hz": 75
+        "sechage": "Condensation",
+        "classe_energie": "B"
       },
       "variantes": [
         {
-          "sku": "SAM-S24C310",
-          "libelle": "24 pouces",
-          "attributs": {},
-          "prix": 69000,
+          "sku": "BEK-SL-8",
+          "libelle": "8 kg",
+          "attributs": {
+            "capacite": "8 kg"
+          },
+          "prix": 319000,
+          "prixBarre": null,
+          "stock": 2,
+          "poidsGrammes": null,
+          "caracteristiques": {
+            "capacite_kg": 8
+          },
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "bosch-lave-vaisselle-13-couverts",
+      "nom": "Bosch Lave-vaisselle 13 couverts",
+      "marque": "bosch",
+      "categorie": "lave-vaisselle",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Lave-vaisselle posable silencieux avec demi-charge.",
+      "descriptionLongue": "<p>Lave-vaisselle posable silencieux avec demi-charge.</p><p>Prévoyez une arrivée d’eau, une évacuation et une prise avec terre.</p>",
+      "image": "lave-vaisselle",
+      "caracteristiques": {
+        "couverts": 13,
+        "classe_energie": "A++",
+        "niveau_sonore_db": 46,
+        "largeur_cm": 60
+      },
+      "variantes": [
+        {
+          "sku": "BOS-LV-13",
+          "libelle": "Inox",
+          "attributs": {
+            "couleur": "Inox"
+          },
+          "prix": 365000,
+          "prixBarre": null,
+          "stock": 3,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "VOLUMINEUX"
+    },
+    {
+      "slug": "binatone-ventilateur-sur-pied",
+      "nom": "Binatone Ventilateur sur pied",
+      "marque": "binatone",
+      "categorie": "ventilateurs",
+      "etat": "NEUF",
+      "garantieMois": 6,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Hauteur réglable, trois vitesses et oscillation.",
+      "descriptionLongue": "<p>Hauteur réglable, trois vitesses et oscillation.</p><p>Grille démontable pour le nettoyage.</p>",
+      "image": "ventilateur",
+      "caracteristiques": {
+        "type_ventilateur": "Sur pied",
+        "diametre_cm": 40,
+        "vitesses": 3,
+        "puissance_w": 55
+      },
+      "variantes": [
+        {
+          "sku": "BIN-VP-NOI",
+          "libelle": "Noir",
+          "attributs": {
+            "couleur": "Noir"
+          },
+          "prix": 19500,
+          "prixBarre": null,
+          "stock": 30,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        },
+        {
+          "sku": "BIN-VP-BLA",
+          "libelle": "Blanc",
+          "attributs": {
+            "couleur": "Blanc"
+          },
+          "prix": 19500,
+          "prixBarre": null,
+          "stock": 22,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "PETIT"
+    },
+    {
+      "slug": "midea-ventilateur-de-plafond",
+      "nom": "Midea Ventilateur de plafond",
+      "marque": "midea",
+      "categorie": "ventilateurs",
+      "etat": "NEUF",
+      "garantieMois": 12,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Grand brassage d’air et télécommande.",
+      "descriptionLongue": "<p>Grand brassage d’air et télécommande.</p><p>Pose au plafond à prévoir.</p>",
+      "image": "ventilateur",
+      "caracteristiques": {
+        "type_ventilateur": "Plafond",
+        "diametre_cm": 142,
+        "vitesses": 5,
+        "puissance_w": 70
+      },
+      "variantes": [
+        {
+          "sku": "MID-VPL",
+          "libelle": "Blanc",
+          "attributs": {
+            "couleur": "Blanc"
+          },
+          "prix": 39500,
           "prixBarre": null,
           "stock": 11,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "MOYEN"
     },
     {
-      "slug": "lg-ultragear-27gs60f",
-      "nom": "UltraGear 27GS60F",
-      "marque": "lg",
-      "categorie": "ecrans",
+      "slug": "samsung-micro-ondes-avec-gril",
+      "nom": "Samsung Micro-ondes avec gril",
+      "marque": "samsung",
+      "categorie": "micro-ondes",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "27 pouces IPS 180 Hz, 1 ms, compatible G-SYNC : fluide pour le jeu compétitif.",
-      "descriptionLongue": "<p>27 pouces IPS 180 Hz, 1 ms, compatible G-SYNC : fluide pour le jeu compétitif.</p>",
-      "image": "ecran",
+      "descriptionCourte": "Réchauffe, décongèle et grille.",
+      "descriptionLongue": "<p>Réchauffe, décongèle et grille.</p><p>Plateau tournant en verre.</p>",
+      "image": "micro-ondes",
       "caracteristiques": {
-        "taille_pouces": 27,
-        "resolution": "Full HD 1920 × 1080",
-        "dalle": "IPS",
-        "frequence_hz": 180
+        "capacite_l": 28,
+        "puissance_w": 900,
+        "gril": true
       },
       "variantes": [
         {
-          "sku": "LG-27GS60F",
-          "libelle": "27 pouces",
-          "attributs": {},
-          "prix": 149000,
-          "prixBarre": 165000,
-          "stock": 5,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "dell-p2425h",
-      "nom": "P2425H",
-      "marque": "dell",
-      "categorie": "ecrans",
-      "etat": "NEUF",
-      "garantieMois": 36,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "24 pouces IPS 100 Hz, pied réglable en hauteur et pivotant, USB-C : l'écran de bureau ergonomique.",
-      "descriptionLongue": "<p>24 pouces IPS 100 Hz, pied réglable en hauteur et pivotant, USB-C : l'écran de bureau ergonomique.</p>",
-      "image": "ecran",
-      "caracteristiques": {
-        "taille_pouces": 24,
-        "resolution": "Full HD 1920 × 1080",
-        "dalle": "IPS",
-        "frequence_hz": 100
-      },
-      "variantes": [
-        {
-          "sku": "DELL-P2425H",
-          "libelle": "24 pouces",
-          "attributs": {},
-          "prix": 119000,
-          "prixBarre": null,
-          "stock": 6,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "logitech-mk270-sans-fil",
-      "nom": "MK270 sans fil",
-      "marque": "logitech",
-      "categorie": "claviers-souris",
-      "etat": "NEUF",
-      "garantieMois": 24,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Clavier AZERTY et souris sans fil avec un seul récepteur USB, piles longue durée.",
-      "descriptionLongue": "<p>Clavier AZERTY et souris sans fil avec un seul récepteur USB, piles longue durée.</p>",
-      "image": "clavier-souris",
-      "caracteristiques": {
-        "connexion": "Sans fil 2,4 GHz",
-        "disposition": "AZERTY"
-      },
-      "variantes": [
-        {
-          "sku": "LOGI-MK270-FR",
-          "libelle": "AZERTY",
-          "attributs": {},
-          "prix": 19500,
-          "prixBarre": null,
-          "stock": 25,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "logitech-g502-hero",
-      "nom": "G502 HERO",
-      "marque": "logitech",
-      "categorie": "claviers-souris",
-      "etat": "NEUF",
-      "garantieMois": 24,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Souris gaming filaire, capteur HERO 25 600 ppp, 11 boutons programmables, poids réglables.",
-      "descriptionLongue": "<p>Souris gaming filaire, capteur HERO 25 600 ppp, 11 boutons programmables, poids réglables.</p>",
-      "image": "clavier-souris",
-      "caracteristiques": {
-        "connexion": "Filaire USB",
-        "disposition": "Sans objet"
-      },
-      "variantes": [
-        {
-          "sku": "LOGI-G502-HERO",
-          "libelle": "Filaire",
-          "attributs": {},
-          "prix": 35000,
-          "prixBarre": null,
-          "stock": 10,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "hyperx-cloud-ii",
-      "nom": "Cloud II",
-      "marque": "hyperx",
-      "categorie": "casques-audio",
-      "etat": "NEUF",
-      "garantieMois": 24,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Casque gaming confortable, son surround 7.1 virtuel, micro détachable, USB et jack 3,5 mm.",
-      "descriptionLongue": "<p>Casque gaming confortable, son surround 7.1 virtuel, micro détachable, USB et jack 3,5 mm.</p>",
-      "image": "casque",
-      "caracteristiques": {
-        "connexion": "USB et jack 3,5 mm",
-        "micro": true
-      },
-      "variantes": [
-        {
-          "sku": "HYPERX-CLOUD2-ROUGE",
-          "libelle": "Rouge",
+          "sku": "SAM-MO-28",
+          "libelle": "Noir",
           "attributs": {
-            "couleur": "Rouge"
+            "couleur": "Noir"
           },
-          "prix": 59000,
-          "prixBarre": null,
-          "stock": 7,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "tp-link-archer-ax55",
-      "nom": "Archer AX55",
-      "marque": "tp-link",
-      "categorie": "reseau",
-      "etat": "NEUF",
-      "garantieMois": 36,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Routeur Wi-Fi 6 double bande AX3000, 4 antennes : couvre un appartement et supporte de nombreux appareils.",
-      "descriptionLongue": "<p>Routeur Wi-Fi 6 double bande AX3000, 4 antennes : couvre un appartement et supporte de nombreux appareils.</p>",
-      "image": "routeur",
-      "caracteristiques": {
-        "norme_wifi": "Wi-Fi 6",
-        "debit_max_mbps": 3000
-      },
-      "variantes": [
-        {
-          "sku": "TPL-ARCHER-AX55",
-          "libelle": "AX3000",
-          "attributs": {},
-          "prix": 49000,
-          "prixBarre": null,
+          "prix": 79000,
+          "prixBarre": 89000,
           "stock": 9,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "MOYEN"
     },
     {
-      "slug": "tp-link-deco-x20-pack-de-2",
-      "nom": "Deco X20 (pack de 2)",
-      "marque": "tp-link",
-      "categorie": "reseau",
-      "etat": "NEUF",
-      "garantieMois": 36,
-      "mpn": null,
-      "misEnAvant": false,
-      "descriptionCourte": "Système Wi-Fi 6 maillé : deux bornes pour couvrir une villa sur plusieurs niveaux sans zone blanche.",
-      "descriptionLongue": "<p>Système Wi-Fi 6 maillé : deux bornes pour couvrir une villa sur plusieurs niveaux sans zone blanche.</p>",
-      "image": "routeur",
-      "caracteristiques": {
-        "norme_wifi": "Wi-Fi 6",
-        "debit_max_mbps": 1800
-      },
-      "variantes": [
-        {
-          "sku": "TPL-DECO-X20-2P",
-          "libelle": "Pack de 2",
-          "attributs": {},
-          "prix": 89000,
-          "prixBarre": null,
-          "stock": 5,
-          "poidsGrammes": null,
-          "caracteristiques": {}
-        }
-      ]
-    },
-    {
-      "slug": "apc-back-ups-700va-bx700ui",
-      "nom": "Back-UPS 700VA BX700UI",
-      "marque": "apc",
-      "categorie": "onduleurs",
+      "slug": "sharp-micro-ondes-simple",
+      "nom": "Sharp Micro-ondes simple",
+      "marque": "sharp",
+      "categorie": "micro-ondes",
       "etat": "NEUF",
       "garantieMois": 12,
-      "mpn": "BX700UI",
-      "misEnAvant": true,
-      "descriptionCourte": "Onduleur line-interactive 700 VA : quelques minutes d'autonomie pour enregistrer et éteindre proprement lors d'une coupure.",
-      "descriptionLongue": "<p>Onduleur line-interactive 700 VA : quelques minutes d'autonomie pour enregistrer et éteindre proprement lors d'une coupure.</p>",
-      "image": "onduleur",
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Commandes mécaniques faciles à utiliser.",
+      "descriptionLongue": "<p>Commandes mécaniques faciles à utiliser.</p><p>Idéal pour réchauffer au quotidien.</p>",
+      "image": "micro-ondes",
       "caracteristiques": {
-        "puissance_va": 700,
-        "puissance_w": 390,
-        "prises": 4,
-        "technologie": "Line-interactive"
+        "capacite_l": 20,
+        "puissance_w": 700,
+        "gril": false
       },
       "variantes": [
         {
-          "sku": "APC-BX700UI",
-          "libelle": "700 VA",
-          "attributs": {},
-          "prix": 59000,
+          "sku": "SHA-MO-20",
+          "libelle": "Blanc",
+          "attributs": {
+            "couleur": "Blanc"
+          },
+          "prix": 49000,
           "prixBarre": null,
           "stock": 12,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "MOYEN"
     },
     {
-      "slug": "apc-back-ups-1200va-bx1200mi",
-      "nom": "Back-UPS 1200VA BX1200MI",
-      "marque": "apc",
-      "categorie": "onduleurs",
+      "slug": "moulinex-blender-avec-moulin",
+      "nom": "Moulinex Blender avec moulin",
+      "marque": "moulinex",
+      "categorie": "mixeurs",
       "etat": "NEUF",
       "garantieMois": 12,
-      "mpn": "BX1200MI",
-      "misEnAvant": false,
-      "descriptionCourte": "1200 VA pour un PC de bureau, un écran et la box internet, avec régulation de tension (AVR).",
-      "descriptionLongue": "<p>1200 VA pour un PC de bureau, un écran et la box internet, avec régulation de tension (AVR).</p>",
-      "image": "onduleur",
+      "mpn": null,
+      "misEnAvant": true,
+      "descriptionCourte": "Pour les jus de bouye et de bissap, les sauces et les épices.",
+      "descriptionLongue": "<p>Pour les jus de bouye et de bissap, les sauces et les épices.</p><p>Lames inox et moulin à épices.</p>",
+      "image": "mixeur",
       "caracteristiques": {
-        "puissance_va": 1200,
-        "puissance_w": 650,
-        "prises": 6,
-        "technologie": "Line-interactive"
+        "puissance_w": 600,
+        "bol_l": 1.5,
+        "bol_matiere": "Plastique"
       },
       "variantes": [
         {
-          "sku": "APC-BX1200MI",
-          "libelle": "1200 VA",
-          "attributs": {},
-          "prix": 99000,
+          "sku": "MOU-BL-15",
+          "libelle": "Blanc",
+          "attributs": {
+            "couleur": "Blanc"
+          },
+          "prix": 34500,
           "prixBarre": null,
-          "stock": 6,
+          "stock": 18,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "PETIT"
     },
     {
-      "slug": "hp-sacoche-prelude-15-6-pouces",
-      "nom": "Sacoche Prelude 15,6 pouces",
-      "marque": "hp",
-      "categorie": "accessoires",
+      "slug": "philips-blender-bol-en-verre",
+      "nom": "Philips Blender bol en verre",
+      "marque": "philips",
+      "categorie": "mixeurs",
+      "etat": "NEUF",
+      "garantieMois": 24,
+      "mpn": null,
+      "misEnAvant": false,
+      "descriptionCourte": "Bol en verre résistant et moteur puissant.",
+      "descriptionLongue": "<p>Bol en verre résistant et moteur puissant.</p><p>Pile la glace.</p>",
+      "image": "mixeur",
+      "caracteristiques": {
+        "puissance_w": 800,
+        "bol_l": 2,
+        "bol_matiere": "Verre"
+      },
+      "variantes": [
+        {
+          "sku": "PHI-BL-20",
+          "libelle": "Noir",
+          "attributs": {
+            "couleur": "Noir"
+          },
+          "prix": 52000,
+          "prixBarre": null,
+          "stock": 7,
+          "poidsGrammes": null,
+          "caracteristiques": {},
+          "classeLivraison": null
+        }
+      ],
+      "classeLivraison": "PETIT"
+    },
+    {
+      "slug": "tefal-fer-a-vapeur",
+      "nom": "Tefal Fer à vapeur",
+      "marque": "tefal",
+      "categorie": "fers-a-repasser",
       "etat": "NEUF",
       "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "Sacoche déperlante avec compartiment rembourré pour portable jusqu'à 15,6 pouces et poche pour chargeur.",
-      "descriptionLongue": "<p>Sacoche déperlante avec compartiment rembourré pour portable jusqu'à 15,6 pouces et poche pour chargeur.</p>",
-      "image": "accessoire",
+      "descriptionCourte": "Semelle antiadhésive et jet de vapeur pour les boubous et le bazin.",
+      "descriptionLongue": "<p>Semelle antiadhésive et jet de vapeur pour les boubous et le bazin.</p><p>Réservoir facile à remplir.</p>",
+      "image": "fer",
       "caracteristiques": {
-        "compatibilite": "PC portables jusqu'à 15,6 pouces"
+        "puissance_w": 2400,
+        "type_fer": "Vapeur",
+        "semelle": "Antiadhésive"
       },
       "variantes": [
         {
-          "sku": "HP-PRELUDE-156",
-          "libelle": "15,6 pouces",
-          "attributs": {},
-          "prix": 15000,
+          "sku": "TEF-FV-24",
+          "libelle": "Bleu",
+          "attributs": {
+            "couleur": "Bleu"
+          },
+          "prix": 27500,
           "prixBarre": null,
           "stock": 20,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "PETIT"
     },
     {
-      "slug": "ugreen-hub-usb-c-7-en-1",
-      "nom": "Hub USB-C 7 en 1",
-      "marque": "ugreen",
-      "categorie": "accessoires",
+      "slug": "philips-centrale-vapeur",
+      "nom": "Philips Centrale vapeur",
+      "marque": "philips",
+      "categorie": "fers-a-repasser",
       "etat": "NEUF",
-      "garantieMois": 12,
+      "garantieMois": 24,
       "mpn": null,
       "misEnAvant": false,
-      "descriptionCourte": "HDMI 4K, 3 ports USB-A, lecteur SD et microSD, recharge USB-C 100 W : un seul câble pour tout brancher.",
-      "descriptionLongue": "<p>HDMI 4K, 3 ports USB-A, lecteur SD et microSD, recharge USB-C 100 W : un seul câble pour tout brancher.</p>",
-      "image": "accessoire",
+      "descriptionCourte": "Pour repasser vite de grandes quantités de linge.",
+      "descriptionLongue": "<p>Pour repasser vite de grandes quantités de linge.</p><p>Réservoir amovible.</p>",
+      "image": "fer",
       "caracteristiques": {
-        "compatibilite": "PC portables et MacBook avec USB-C"
+        "puissance_w": 2600,
+        "type_fer": "Centrale vapeur",
+        "semelle": "Céramique"
       },
       "variantes": [
         {
-          "sku": "UGREEN-HUB-USBC-7EN1",
-          "libelle": "7 ports",
-          "attributs": {},
-          "prix": 25000,
+          "sku": "PHI-CV-26",
+          "libelle": "Blanc",
+          "attributs": {
+            "couleur": "Blanc"
+          },
+          "prix": 98000,
           "prixBarre": null,
-          "stock": 15,
+          "stock": 4,
           "poidsGrammes": null,
-          "caracteristiques": {}
+          "caracteristiques": {},
+          "classeLivraison": null
         }
-      ]
+      ],
+      "classeLivraison": "PETIT"
     }
   ]
 }

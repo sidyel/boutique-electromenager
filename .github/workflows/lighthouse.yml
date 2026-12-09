@@ -140,11 +140,11 @@ jobs:
             --passages "${PASSAGES}" \
             --sortie rapports-lighthouse \
             --page accueil=/ \
-            --page categorie=/categorie/pc-portables \
-            --page fiche=/produit/apple-macbook-air-13-m2 \
+            --page categorie=/categorie/climatiseurs \
+            --page fiche=/produit/lg-split-dual-inverter \
             --page connexion=/connexion \
             --page inscription=/inscription \
-            --variante-demo apple-macbook-air-13-m2 \
+            --variante-demo lg-split-dual-inverter \
             --page-panier panier=/panier \
             --page-panier commande=/commande \
             "${PAGES_PRIVEES[@]}"

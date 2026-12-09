@@ -13,8 +13,8 @@ deux passages ne se comparent qu'à indice proche.
 
 Usage :
   python3 infra/scripts/lighthouse_mediane.py --base https://localhost --page accueil=/ \\
-      [--page categorie=/categorie/pc-portables] [--passages 7] [--sortie rapports-lighthouse] \\
-      [--certificat-autosigne] [--variante-demo apple-macbook-air-13-m2 --page-panier panier=/panier]
+      [--page categorie=/categorie/climatiseurs] [--passages 7] [--sortie rapports-lighthouse] \\
+      [--certificat-autosigne] [--variante-demo lg-split-dual-inverter --page-panier panier=/panier]
 
 --page-panier nom=/chemin : page personnelle mesurée AVEC un panier de démonstration (panier, commande). Le script
 crée un panier invité (1 exemplaire du produit --variante-demo) et le présente à Lighthouse par l'en-tête Cookie.
