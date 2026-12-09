@@ -7,6 +7,7 @@ import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.administration.journal.JournalAdministration;
@@ -28,6 +29,7 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 public class SupplementAdminService {
 
     private final SupplementDepot depot;
+    private final JdbcClient jdbc;
     private final JournalAdministration journal;
     private final ApplicationEventPublisher evenements;
 
@@ -72,6 +74,14 @@ public class SupplementAdminService {
     @Transactional
     public void supprimer(long id) {
         Supplement s = trouver(id);
+        // type-ligne: tous — un supplément vendu est une ligne de commande de type SUPPLEMENT
+        long ventes = jdbc.sql("select count(*) from ligne_commande where supplement_id = :id").param("id", id)
+                .query(Long.class).single();
+        if (ventes > 0) {
+            throw new ConflitException("SUPPLEMENT_UTILISE",
+                    "Ce supplément a déjà été facturé (%d ligne(s) de commande) : il ne peut plus être supprimé. Désactivez-le : il ne sera plus proposé, et les commandes et factures existantes gardent leur libellé et leur prix."
+                            .formatted(ventes));
+        }
         Map<String, Object> avant = valeurs(s);
         depot.delete(s);
         depot.flush();

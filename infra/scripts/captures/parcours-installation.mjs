@@ -4,7 +4,7 @@
 // Variables : BASE, CHROME, SORTIE, ADMIN_EMAIL, ADMIN_MOT_DE_PASSE, ADMIN_TOTP_SECRET (comme parcours-admin.mjs).
 import { chromium } from 'playwright-core';
 import { createHmac } from 'node:crypto';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 
 const BASE = process.env.BASE ?? 'http://localhost:8088';
 const SORTIE = process.env.SORTIE ?? './sorties-e2a';
@@ -83,6 +83,36 @@ async function mesurer(page, nom, largeur) {
 }
 
 const navigateur = await chromium.launch({ executablePath: CHROME, headless: true });
+
+// Une seule connexion admin pour tout le script (le limiteur de connexion est strict) : la session est enregistrée dans
+// un storageState réutilisé par chaque contexte, et par les exécutions suivantes tant qu'elle est valide (ETAT_ADMIN).
+const ETAT = process.env.ETAT_ADMIN ?? `${SORTIE}/etat-admin.json`;
+async function sessionValide(chemin) {
+  if (!existsSync(chemin)) return false;
+  const ctx = await navigateur.newContext({ storageState: chemin });
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
+  const valide = !p.url().includes('/admin/connexion');
+  await ctx.close();
+  return valide;
+}
+if (!(await sessionValide(ETAT))) {
+  const ctx = await navigateur.newContext();
+  const p = await ctx.newPage();
+  await p.goto(`${BASE}/admin/connexion`, { waitUntil: 'networkidle' });
+  await p.getByLabel(/Adresse e-mail/).fill(EMAIL);
+  await p.getByLabel(/Mot de passe/).fill(MDP);
+  await p.getByRole('button', { name: /continuer/i }).click();
+  await p.getByLabel(/Code de votre application/).waitFor();
+  await p.getByLabel(/Code de votre application/).fill(await codeTotp());
+  await p.getByRole('button', { name: /se connecter/i }).click();
+  await p.waitForURL(`${BASE}/admin`);
+  await ctx.storageState({ path: ETAT });
+  await ctx.close();
+  console.log('Connexion admin effectuée (une seule pour tout le script).');
+} else {
+  console.log('Session admin réutilisée : aucune connexion consommée.');
+}
 const json = { 'Content-Type': 'application/json', Origin: BASE };
 let numeroCommande = null;
 
@@ -153,18 +183,9 @@ for (const v of [
   await contexte.close();
 
   // ---------------------------------------------------------------- administration
-  const ctxAdmin = await navigateur.newContext({ viewport: { width: v.largeur, height: v.hauteur }, isMobile: v.mobile, hasTouch: v.mobile });
+  const ctxAdmin = await navigateur.newContext({ viewport: { width: v.largeur, height: v.hauteur }, isMobile: v.mobile, hasTouch: v.mobile, storageState: ETAT });
   const admin = await ctxAdmin.newPage();
   const capA = (nom) => admin.screenshot({ path: `${SORTIE}/admin-${nom}-${v.nom}.png`, fullPage: true });
-  await admin.goto(`${BASE}/admin/connexion`, { waitUntil: 'networkidle' });
-  await admin.getByLabel(/Adresse e-mail/).fill(EMAIL);
-  await admin.getByLabel(/Mot de passe/).fill(MDP);
-  await admin.getByRole('button', { name: /continuer/i }).click();
-  await admin.getByLabel(/Code de votre application/).waitFor();
-  await admin.getByLabel(/Code de votre application/).fill(await codeTotp());
-  await admin.getByRole('button', { name: /se connecter/i }).click();
-  await admin.waitForURL(`${BASE}/admin`);
-
   await admin.goto(`${BASE}/admin/commandes/${numeroCommande}`, { waitUntil: 'networkidle' });
   await capA('commande');
   await mesurer(admin, 'admin commande', v.nom);

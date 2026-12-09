@@ -12,6 +12,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.installation.modele.Prestation;
+import sn.boutique.installation.modele.Supplement;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
@@ -47,6 +48,11 @@ public class LigneCommande extends EntiteAuditee {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "prestation_id")
     private Prestation prestation;
+
+    /** Supplément du catalogue d'où vient la ligne (statistiques, suppression refusée si vendu). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supplement_id")
+    private Supplement supplement;
 
     /** Taux de TVA (points de base) figé à la commande ; absent des lignes antérieures. */
     @Column
@@ -113,6 +119,10 @@ public class LigneCommande extends EntiteAuditee {
         this.prixUnitaire = prixUnitaire;
         this.quantite = quantite;
         this.totalLigne = Math.multiplyExact(prixUnitaire, (long) quantite);
+    }
+
+    public void setSupplement(Supplement supplement) {
+        this.supplement = supplement;
     }
 
     public void setPrestation(Prestation prestation) {

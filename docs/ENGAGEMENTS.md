@@ -120,6 +120,12 @@ dans ce dépôt.
 - [ ] E2c : la suppression d'un supplément devra vérifier qu'aucune intervention ne l'a utilisé.
 - [ ] E2b/E2d : le supplément de déplacement est aujourd'hui calculé par zone ; l'affiner par créneau (même client,
   même adresse, même créneau) quand les rendez-vous existeront.
+- [ ] Liens du téléphone et de WhatsApp en haut de page à 1280 px : 32 px de haut (au-dessus du minimum de 24 px, souris
+  seulement) ; à agrandir au prochain passage sur l'en-tête.
+- [x] Suppression d'une prestation ou d'un supplément déjà vendu : refusée avec proposition de désactivation (V47 :
+  `ligne_commande.supplement_id`) ; permise seulement s'il n'a jamais été vendu.
+- [x] Captures admin : `infra/scripts/captures/parcours-installation.mjs` se connecte une seule fois (storageState,
+  `ETAT_ADMIN`) pour ne pas consommer le limiteur de connexion ; **à garder pour les scripts des phases suivantes**.
 - [ ] Catégories d'une prestation : réglées à la création des données ; pas encore modifiables depuis l'écran admin.
 - [ ] Import et export CSV du catalogue : colonnes de prestation et d'installation obligatoire pas encore prévues.
 - **À reporter dans la boutique informatique** : sans objet (installation propre à l'électroménager).

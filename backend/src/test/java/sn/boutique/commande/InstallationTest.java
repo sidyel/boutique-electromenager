@@ -204,6 +204,55 @@ class InstallationTest extends CommandeTestBase {
                 .contains("\"supplementDeplacement\": 0").contains("\"supplementDeplacement\": 7000");
     }
 
+    // ------------------------------------------------------------------ suppression d'un service déjà vendu
+
+    @Test
+    void uneSuppressionDUnServiceDejaVenduEstRefuseeEtProposeLaDesactivation() throws Exception {
+        String admin = acces(utilisateur(Role.ADMIN));
+        zone(true, 0);
+        plafondLivraison(5_000_000);
+        Prestation prestation = prestation(45_000);
+        VarianteProduit variante = variante(300_000, 10);
+        relier(variante, prestation, false);
+        String jeton = jeton(ajouter(null, variante, 1, true));
+        String numero = numero(commander(jeton, panier(jeton).path("total").asLong()));
+
+        // Prestation vendue : refus clair, rien n'est supprimé
+        jdbc.sql("update produit set prestation_id = null where id = :id").param("id", variante.getProduit().getId()).update();
+        envoyer(delete("/api/admin/prestations/" + prestation.getId()), null, admin, null)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRESTATION_UTILISEE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Désactivez-la")));
+        assertThat(jdbc.sql("select count(*) from prestation where id = :i").param("i", prestation.getId())
+                .query(Long.class).single()).isEqualTo(1);
+
+        // Désactivée, elle reste lisible sur la commande
+        JsonNode ligne = corps(envoyer(get("/api/admin/prestations"), null, admin, null)).findValues("id").stream()
+                .filter(n -> n.asLong() == prestation.getId()).findFirst().map(n -> n).orElseThrow();
+        assertThat(ligne.asLong()).isEqualTo(prestation.getId());
+
+        // Supplément facturé : refus ; jamais vendu : suppression possible
+        String code = "SUP-" + COMPTEUR.incrementAndGet();
+        long vendu = corps(envoyer(post("/api/admin/supplements"), null, admin,
+                "{\"code\":\"%s\",\"nom\":\"Mètre en plus\",\"unite\":\"mètre\",\"prix\":8000,\"actif\":true}".formatted(code))
+                .andExpect(status().isCreated())).path("id").asLong();
+        long libre = corps(envoyer(post("/api/admin/supplements"), null, admin,
+                "{\"code\":\"%s-B\",\"nom\":\"Support\",\"unite\":\"support\",\"prix\":25000,\"actif\":true}".formatted(code))
+                .andExpect(status().isCreated())).path("id").asLong();
+        jdbc.sql("""
+                insert into ligne_commande (commande_id, type, ligne_liee_id, nom_produit, sku, libelle_variante, prix_unitaire,
+                                            quantite, total_ligne, supplement_id)
+                select c.id, 'SUPPLEMENT', (select id from ligne_commande where commande_id = c.id and type = 'PRODUIT'),
+                       'Mètre en plus', :code, '', 8000, 1, 8000, :s from commande c where c.numero = :n
+                """).param("code", code).param("s", vendu).param("n", numero).update();
+
+        envoyer(delete("/api/admin/supplements/" + vendu), null, admin, null).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SUPPLEMENT_UTILISE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("Désactivez-le")));
+        envoyer(delete("/api/admin/supplements/" + libre), null, admin, null).andExpect(status().isNoContent());
+        assertThat(jdbc.sql("select count(*) from supplement where id in (:a, :b)").param("a", vendu).param("b", libre)
+                .query(Long.class).single()).isEqualTo(1);
+    }
+
     // ------------------------------------------------------------------ fiche et panier
 
     @Test

@@ -87,10 +87,15 @@ public class PrestationAdminService {
         Prestation p = trouver(id);
         long commandes = commandes(id);
         long produits = produits(id);
-        if (commandes > 0 || produits > 0) {
+        if (commandes > 0) {
             throw new ConflitException("PRESTATION_UTILISEE",
-                    "Cette prestation est utilisée (%d produit(s), %d commande(s)) : elle ne peut pas être supprimée. Désactivez-la."
-                            .formatted(produits, commandes));
+                    "Cette prestation a déjà été vendue (%d ligne(s) de commande) : elle ne peut plus être supprimée. Désactivez-la : elle ne sera plus proposée, et les commandes et factures existantes gardent leur libellé et leur prix."
+                            .formatted(commandes));
+        }
+        if (produits > 0) {
+            throw new ConflitException("PRESTATION_UTILISEE",
+                    "%d produit(s) proposent encore cette prestation : retirez-la de ces produits, ou désactivez-la."
+                            .formatted(produits));
         }
         Map<String, Object> avant = valeurs(p);
         depot.delete(p);
