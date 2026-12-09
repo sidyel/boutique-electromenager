@@ -162,6 +162,8 @@ dans ce dépôt.
 - [ ] **Comptable** : facturation des acomptes. **Juriste** : paiement échelonné, remboursements, crédit. — *§7*
 
 ### E6 — livraison et zones
+- [ ] Date de livraison prévue pour **toutes** les commandes (pas seulement celles avec installation), affichée au client
+  (compte, suivi), avec un e-mail quand elle est fixée ou change. La colonne `commande.date_livraison_prevue` existe (V49).
 - [ ] Tarif = zone × classe de livraison ; installation par zone (disponibilité, supplément, délai, capacité). — *cahier §8*
 
 ### E7 — après-vente, SEO, suivi
