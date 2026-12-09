@@ -14,13 +14,14 @@ export interface Moi {
   avertissements: { code: string; message: string }[];
 }
 
-export type RoleEquipe = 'SERVICE_CLIENT' | 'GESTIONNAIRE_STOCK' | 'ADMIN' | 'SUPER_ADMIN';
+export type RoleEquipe = 'SERVICE_CLIENT' | 'GESTIONNAIRE_STOCK' | 'ADMIN' | 'SUPER_ADMIN' | 'TECHNICIEN';
 
 export const LIBELLES_ROLES: Record<RoleEquipe, string> = {
   SERVICE_CLIENT: 'Service client',
   GESTIONNAIRE_STOCK: 'Gestionnaire de stock',
   ADMIN: 'Administrateur',
   SUPER_ADMIN: 'Super-administrateur',
+  TECHNICIEN: 'Technicien',
 };
 
 /**

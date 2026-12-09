@@ -6,7 +6,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Creneau, libelleCreneau, libelleDate } from '../../noyau/rendez-vous/modeles-rendez-vous';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
-import { LigneRdv, Occupation, Planning } from './modeles-admin-rdv';
+import { LIBELLES_INTERVENTION, LigneRdv, Occupation, Planning } from './modeles-admin-rdv';
 import { RdvCommande } from './rdv-commande';
 
 type Vue = 'planning' | 'a-fixer' | 'a-appeler';
@@ -80,6 +80,7 @@ const URL = '/api/admin/rendez-vous';
                     <li class="rdv">
                       <p><a [routerLink]="['/admin/commandes', r.numero]">{{ r.numero }}</a> · {{ r.client }}@if (r.dureeCreneaux > 1) { · journée entière }</p>
                       <p class="meta">{{ r.adresse }}</p>
+                      <p class="meme-jour">{{ r.technicien ?? 'Sans technicien' }}@if (r.etape) { · {{ etapes[r.etape] }} }</p>
                       @if (r.livraisonMemeJour) { <p class="meme-jour">Livraison prévue le même jour : une seule visite.</p> }
                       <div class="actions">
                         @if (r.telephone) { <a [href]="'tel:' + r.telephone">Appeler {{ r.telephone }}</a> }
@@ -96,7 +97,7 @@ const URL = '/api/admin/rendez-vous';
           <p class="adm-info">Aucun rendez-vous sur les deux semaines affichées.</p>
         }
       } @else {
-        <p class="aide">{{ vue() === 'a-fixer' ? 'Installations vendues sans date.' : 'Rappel non parti (pas d’e-mail ou échec), commandes livrées sans rendez-vous et rendez-vous à déplacer.' }}</p>
+        <p class="aide">{{ vue() === 'a-fixer' ? 'Installations vendues sans date.' : 'Rappel non parti (pas d’e-mail ou échec), commandes livrées sans rendez-vous, interventions impossibles et rendez-vous à déplacer.' }}</p>
         <ul class="liste">
           @for (r of liste(); track r.numero) {
             <li class="rdv">
@@ -104,6 +105,7 @@ const URL = '/api/admin/rendez-vous';
               @if (r.aAppeler === 'RAPPEL') { <p class="meme-jour">Rappel à faire : rendez-vous {{ r.date ? date(r.date) : '' }}.</p> }
               @if (r.aAppeler === 'SANS_RENDEZ_VOUS') { <p class="meme-jour">Livrée depuis plus de trois jours sans rendez-vous.</p> }
               @if (r.aAppeler === 'LIVRAISON_APRES') { <p class="meme-jour">Rendez-vous prévu avant la livraison : à déplacer.</p> }
+              @if (r.aAppeler === 'IMPOSSIBLE') { <p class="meme-jour">Le technicien n’a pas pu intervenir : à replanifier.</p> }
               <p class="meta">{{ r.adresse }}</p>
               <div class="actions">
                 @if (r.telephone) { <a [href]="'tel:' + r.telephone">Appeler {{ r.telephone }}</a> }
@@ -136,6 +138,7 @@ export class PlanningRdv implements OnInit {
   protected readonly liste = computed(() => (this.vue() === 'a-fixer' ? this.aFixer() : this.aAppeler()));
   protected readonly jours = computed(() => grouper(this.planning()));
   protected readonly date = libelleDate;
+  protected readonly etapes = LIBELLES_INTERVENTION;
 
   protected creneau(c: Creneau): string {
     return libelleCreneau(c, 1);

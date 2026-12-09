@@ -3,7 +3,7 @@ import { grouper } from './planning-rdv';
 
 const ligne: LigneRdv = {
   numero: 'CMD-1', statut: 'PREVU', date: '2026-12-14', creneau: 'MATIN', dureeCreneaux: 2, zoneId: 1, zone: 'Plateau',
-  client: 'Awa', telephone: null, adresse: null, statutCommande: 'CONFIRMEE', livraisonMemeJour: false, aAppeler: null,
+  client: 'Awa', telephone: null, adresse: null, statutCommande: 'CONFIRMEE', livraisonMemeJour: false, aAppeler: null, technicienId: null, technicien: null, etape: null,
 };
 
 describe('grouper (planning des rendez-vous)', () => {

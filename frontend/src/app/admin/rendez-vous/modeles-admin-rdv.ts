@@ -11,7 +11,18 @@ export interface FicheEquipe {
   livraison: string;
   livraisonFixee: boolean;
   creneaux: JourEquipe[];
+  technicienId: number | null;
+  etape: EtapeIntervention | null;
 }
+
+export type EtapeIntervention = 'EN_ROUTE' | 'SUR_PLACE' | 'TERMINEE' | 'IMPOSSIBLE';
+
+export const LIBELLES_INTERVENTION: Record<EtapeIntervention, string> = {
+  EN_ROUTE: 'Technicien en route',
+  SUR_PLACE: 'Technicien sur place',
+  TERMINEE: 'Installation terminée',
+  IMPOSSIBLE: 'Intervention impossible',
+};
 
 /** L'équipe peut tout choisir : complet et délai court sont signalés, puis confirmés au moment d'enregistrer. */
 export function joursEquipe(jours: JourEquipe[]): JourCreneaux[] {
@@ -41,7 +52,10 @@ export interface LigneRdv {
   statutCommande: string;
   /** Appareil pas encore livré, livraison prévue ce jour-là : une seule visite. */
   livraisonMemeJour: boolean;
-  aAppeler: 'RAPPEL' | 'SANS_RENDEZ_VOUS' | 'LIVRAISON_APRES' | null;
+  aAppeler: 'RAPPEL' | 'SANS_RENDEZ_VOUS' | 'LIVRAISON_APRES' | 'IMPOSSIBLE' | null;
+  technicienId: number | null;
+  technicien: string | null;
+  etape: EtapeIntervention | null;
 }
 
 /** Places prises sur la capacité d'un créneau (équipe seulement). */

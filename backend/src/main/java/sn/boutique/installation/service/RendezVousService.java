@@ -230,16 +230,20 @@ public class RendezVousService {
 
     /** Rendez-vous d'une commande vu par l'équipe : date de livraison qui le borne et créneaux, forçables ou non. */
     public record FicheEquipe(VueClient rendezVous, LocalDate livraison, boolean livraisonFixee,
-                              List<DisponibiliteService.JourEquipe> creneaux) {
+                              List<DisponibiliteService.JourEquipe> creneaux, Long technicienId, String etape) {
     }
 
     @Transactional(readOnly = true)
     public Optional<FicheEquipe> ficheEquipe(long commandeId) {
         return vueClient(commandeId).map(vue -> {
             Etat e = exiger(commandeId);
+            Long technicien = jdbc.sql("select technicien_id from rendez_vous where id = :r").param("r", e.id())
+                    .query((rs, i) -> (Long) rs.getObject(1, Long.class)).list().getFirst();
+            String etape = jdbc.sql("select etape from intervention where rendez_vous_id = :r").param("r", e.id())
+                    .query(String.class).optional().orElse(null);
             return new FicheEquipe(vue, livraison(e), e.livraisonFixee() != null,
                     e.commandeClose() ? List.of() : disponibilites.disponibilitesEquipe(e.zoneId(), e.duree(),
-                            apresLivraison(e), delaiHabituel(e), e.id()));
+                            apresLivraison(e), delaiHabituel(e), e.id()), technicien, etape);
         });
     }
 

@@ -6,7 +6,7 @@ import { ChoixCreneau, libelleDate, libelleRendezVous } from '../../noyau/rendez
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { SelecteurCreneau } from '../../partage/composants/selecteur-creneau/selecteur-creneau';
 import { ApiAdminService } from '../noyau/api-admin.service';
-import { FicheEquipe, joursEquipe } from './modeles-admin-rdv';
+import { FicheEquipe, LIBELLES_INTERVENTION, joursEquipe } from './modeles-admin-rdv';
 
 /**
  * Rendez-vous d'une commande côté équipe : fixer pendant l'appel de confirmation, déplacer ou annuler. Le client est
@@ -31,6 +31,16 @@ import { FicheEquipe, joursEquipe } from './modeles-admin-rdv';
           <p class="date"><strong>{{ prevu(f) }}</strong></p>
         } @else {
           <p>Rendez-vous <strong>à fixer</strong>.</p>
+        }
+        @if (f.etape; as e) { <p><strong>{{ etapes[e] }}</strong></p> }
+        @if (f.rendezVous.statut === 'PREVU') {
+          <label class="adm-etiquette saisie-date">Technicien
+            <select class="adm-saisie" [name]="'technicien-' + numero()" [disabled]="envoi() || commencee(f)"
+              [ngModel]="f.technicienId" (ngModelChange)="affecter($event)">
+              <option [ngValue]="null">Pas encore affecté</option>
+              @for (t of techniciens(); track t.id) { <option [ngValue]="t.id">{{ t.nom }}</option> }
+            </select>
+          </label>
         }
         <p>Livraison {{ f.livraisonFixee ? 'fixée au' : 'estimée au' }} {{ jour(f.livraison) }} : pas d’installation avant.</p>
         <label class="adm-etiquette saisie-date">Date de livraison
@@ -62,7 +72,7 @@ import { FicheEquipe, joursEquipe } from './modeles-admin-rdv';
               </button>
             }
             <button biBouton type="button" variante="contour" (click)="basculer()">Fermer</button>
-          } @else {
+          } @else if (f.etape !== 'TERMINEE') {
             <button biBouton type="button" variante="contour" (click)="basculer()">
               {{ f.rendezVous.statut === 'PREVU' ? 'Déplacer' : 'Fixer le rendez-vous' }}
             </button>
@@ -91,6 +101,16 @@ export class RdvCommande implements OnChanges {
   protected readonly envoi = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly libelle = libelleRendezVous;
+  protected readonly etapes = LIBELLES_INTERVENTION;
+  protected readonly techniciens = signal<{ id: number; nom: string }[]>([]);
+
+  protected commencee(f: FicheEquipe): boolean {
+    return f.etape !== null && f.etape !== 'IMPOSSIBLE';
+  }
+
+  protected affecter(technicienId: number | null): Promise<void> {
+    return this.agir(() => this.api.put(`${this.url()}/technicien`, { technicienId }));
+  }
 
   ngOnChanges(): void {
     this.fiche.set(null);
@@ -142,6 +162,9 @@ export class RdvCommande implements OnChanges {
       const fiche = await this.api.get<FicheEquipe | null>(this.url());
       this.fiche.set(fiche?.rendezVous ? fiche : null);
       this.dateLivraison.set(fiche?.livraisonFixee ? fiche.livraison : '');
+      if (fiche?.rendezVous?.statut === 'PREVU') {
+        this.techniciens.set(await this.api.get<{ id: number; nom: string }[]>('/api/admin/rendez-vous/techniciens'));
+      }
     } catch {
       // Rôle sans accès aux rendez-vous : le bloc n'apparaît pas
       this.fiche.set(null);
