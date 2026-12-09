@@ -47,6 +47,11 @@ dans ce dépôt.
   de démonstration les écrit), alors que les filtres et les cartes les utilisent. — *constat E1, point 1*
 - [ ] Caractéristiques de type liste : l'unité n'est pas ajoutée dans les filtres et les valeurs sont triées comme du
   texte (« 10 » avant « 2 »). — *constat E1, point 2*
+- [ ] Des tests d'envoi de photo échouaient au hasard avec 503 : `AdminMediaTest` programme des échecs sur le faux
+  stockage (`provoquerEchecs(1_000)`), bean partagé par toute la suite, et ne les retirait pas ; le test suivant qui
+  envoyait une image les subissait selon l'ordre aléatoire. Corrigé ici par l'extension `RestaurationStockageFaux`
+  (compteurs remis à zéro avant et après chaque test) et `RestaurationStockageFauxTest`. Le même défaut existe dans la
+  boutique informatique (mêmes classes). — *constat E2, point préalable 2*
 - [ ] Huit variables CSS sont utilisées sans être déclarées : `--couleur-succes-leger`, `--couleur-succes-fonce`,
   `--couleur-danger-leger`, `--couleur-danger-fonce`, `--rayon-sm`, `--rayon-md`, `--taille-md`, `--taille-petite`. Les
   messages de réussite et d'erreur (admin, connexion, espace client) n'ont donc pas de fond de couleur et les coins ne

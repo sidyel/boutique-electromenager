@@ -126,6 +126,12 @@ public class FauxStockageMedia implements StockageMedia {
         echecsAProvoquer = echecs;
     }
 
+    /** Annule les échecs programmés qui n'ont pas été consommés (voir {@link RestaurationStockageFaux}). */
+    public synchronized void retirerLesEchecsProvoques() {
+        reussitesAvantEchecs = 0;
+        echecsAProvoquer = 0;
+    }
+
     public boolean contient(String idPublic) {
         return fichiers.containsKey(idPublic) || imagesDistantes.containsKey(idPublic) || videos.containsKey(idPublic);
     }
@@ -144,8 +150,7 @@ public class FauxStockageMedia implements StockageMedia {
         videos.clear();
         signatures.clear();
         suppressions.clear();
-        echecsAProvoquer = 0;
-        reussitesAvantEchecs = 0;
+        retirerLesEchecsProvoques();
     }
 
     private synchronized void echouerSiDemande() {
