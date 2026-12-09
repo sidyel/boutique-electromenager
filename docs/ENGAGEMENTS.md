@@ -51,6 +51,23 @@ dans ce dépôt.
   de démonstration les écrit), alors que les filtres et les cartes les utilisent. — *constat E1, point 1*
 - [ ] Caractéristiques de type liste : l'unité n'est pas ajoutée dans les filtres et les valeurs sont triées comme du
   texte (« 10 » avant « 2 »). — *constat E1, point 2*
+- [ ] Temps de blocage (TBT) de l'accueil et de la catégorie, enquête E2 (rapports Lighthouse de la CI + profil CPU ×4).
+  **Applicable à la boutique informatique** (même code) :
+  1. `CatalogueService.marques` triait avec `localeCompare(…, 'fr')` : le premier appel initialise les données de langue
+     du navigateur, **50 à 80 ms** sur un processeur ralenti 4 fois, au démarrage. Remplacé par une comparaison simple.
+  2. `content-visibility: auto` sur le pied de page et sur les cartes de la grille au-delà de la première rangée
+     (`:nth-child(n + 7)`). La catégorie y gagne le plus.
+  3. **À ne pas faire** : précharger Space Grotesk et JetBrains Mono. En local (réseau non limité) la mise en page de
+     l'accueil baissait de 40 %, mais en CI (réseau simulé) le LCP de l'accueil passait de 1,40 s à 1,66 s sans gain de TBT
+     (62 Ko sur le chemin critique). Retiré.
+  4. Le chargement de GTM et du pixel est déjà reporté à l'inactivité ; le reste du temps est l'amorçage d'Angular
+     (`chunk` principal, environ 550 ms de script en CI) et trois à quatre mises en page complètes provoquées par l'arrivée
+     des polices : pistes pour plus tard (polices à métriques ajustées, ou `font-display: optional` pour la police mono).
+  Outils : `infra/scripts/captures/mesure-fil-principal.mjs` (comparaison locale sur une même machine) et
+  `retour-arriere.mjs`. Lighthouse : `workflow_dispatch` accepte `pages=principales` (accueil, catégorie, fiche).
+- [ ] Rapport Lighthouse : le SEO plafonne à 69 en CI (noindex de la pile de mesure, volontaire et protégé par un
+  garde-fou au démarrage) ; le rapport affiche désormais aussi le score hors cet audit (100 sur les pages publiques) et
+  avertit sinon. Les pages privées n'avaient pas de `meta description` : phrase neutre dans `SeoService`. Applicable là-bas.
 - [ ] Des tests d'envoi de photo échouaient au hasard avec 503 : `AdminMediaTest` programme des échecs sur le faux
   stockage (`provoquerEchecs(1_000)`), bean partagé par toute la suite, et ne les retirait pas ; le test suivant qui
   envoyait une image les subissait selon l'ordre aléatoire. Corrigé ici par l'extension `RestaurationStockageFaux`
