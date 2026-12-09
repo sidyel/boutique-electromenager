@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 
 import { gardeConnecte, gardeVisiteur } from './noyau/auth/gardes';
 import { MiseEnPagePublique } from './mise-en-page/mise-en-page-publique';
+import { gardeTechnicien } from './technicien/garde-technicien';
 
 /**
  * Pages publiques dans leur cadre (en-tête, pied de page), chacune chargée à la demande.
@@ -11,6 +12,11 @@ export const routes: Routes = [
   {
     path: 'admin',
     loadChildren: () => import('./admin/admin.routes').then((m) => m.adminRoutes),
+  },
+  {
+    path: 'technicien',
+    canActivate: [gardeTechnicien],
+    loadComponent: () => import('./technicien/espace-technicien').then((m) => m.EspaceTechnicien),
   },
   {
     path: '',

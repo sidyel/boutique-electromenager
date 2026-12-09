@@ -70,6 +70,19 @@ describe('SessionService et intercepteur', () => {
     expect(localStorage.getItem('session_active')).toBeNull();
   });
 
+  it('hors réseau ou serveur en panne, un rafraîchissement manqué ne déconnecte pas', async () => {
+    await connecter();
+    for (const statut of [0, 502, 429]) {
+      const p = session.rafraichir(true);
+      const requete = controleur.expectOne('/api/auth/rafraichir');
+      if (statut === 0) requete.error(new ProgressEvent('error'));
+      else requete.flush({}, { status: statut, statusText: 'x' });
+      expect(await p).toBe(false);
+      expect(session.connecte()).toBe(true);
+      expect(localStorage.getItem('session_active')).toBe('1');
+    }
+  });
+
   it('joint le jeton aux appels de l’API, sauf à l’authentification', async () => {
     await connecter('jeton-abc');
     const profil = firstValueFrom(http.get('/api/compte/profil'));

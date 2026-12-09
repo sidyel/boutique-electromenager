@@ -12,6 +12,7 @@ export const gardeEquipe: CanActivateFn = async (_route, etat) => {
   await session.restaurer();
   const role = session.utilisateur()?.role;
   if (role && ROLES_EQUIPE.includes(role)) return true;
+  if (role === 'TECHNICIEN') return router.createUrlTree(['/technicien']);
   return router.createUrlTree(['/admin/connexion'], { queryParams: { retour: etat.url } });
 };
 

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
@@ -150,8 +150,10 @@ export class SessionService {
         const reponse = await firstValueFrom(this.http.post<ReponseConnexion>('/api/auth/rafraichir', {}));
         this.adopter(reponse);
         return true;
-      } catch {
-        this.oublier(true);
+      } catch (e) {
+        // Réseau coupé, serveur en panne ou trop sollicité : la session existe toujours, on réessaiera
+        const statut = e instanceof HttpErrorResponse ? e.status : 0;
+        if (statut !== 0 && statut !== 429 && statut < 500) this.oublier(true);
         return false;
       }
     };

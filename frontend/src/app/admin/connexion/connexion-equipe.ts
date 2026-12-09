@@ -221,7 +221,11 @@ export class ConnexionEquipe implements OnInit {
   }
 
   private async terminer(reponse: ReponseConnexion): Promise<void> {
-    this.session.ouvrirSessionEquipe(reponse);
+    const profil = this.session.ouvrirSessionEquipe(reponse);
+    if (profil.role === 'TECHNICIEN') {
+      await this.router.navigateByUrl('/technicien');
+      return;
+    }
     const retour = this.route.snapshot.queryParamMap.get('retour');
     await this.router.navigateByUrl(retour && retour.startsWith('/admin') && !retour.startsWith('//') ? retour : '/admin');
   }
