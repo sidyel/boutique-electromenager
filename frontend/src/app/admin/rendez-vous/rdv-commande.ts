@@ -1,10 +1,12 @@
-import { ChangeDetectionStrategy, Component, OnChanges, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnChanges, computed, inject, input, output, signal } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
-import { ChoixCreneau, FicheRendezVous, libelleRendezVous } from '../../noyau/rendez-vous/modeles-rendez-vous';
+import { ChoixCreneau, libelleDate, libelleRendezVous } from '../../noyau/rendez-vous/modeles-rendez-vous';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { SelecteurCreneau } from '../../partage/composants/selecteur-creneau/selecteur-creneau';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { FicheEquipe, joursEquipe } from './modeles-admin-rdv';
 
 /**
  * Rendez-vous d'une commande côté équipe : fixer pendant l'appel de confirmation, déplacer ou annuler. Le client est
@@ -12,13 +14,14 @@ import { ApiAdminService } from '../noyau/api-admin.service';
  */
 @Component({
   selector: 'bi-rdv-commande',
-  imports: [Bouton, SelecteurCreneau],
+  imports: [FormsModule, Bouton, SelecteurCreneau],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
     .titre { margin: 0; font-size: var(--taille-md); }
     p { margin: 0; }
     .date::first-letter { text-transform: uppercase; }
+    .saisie-date { max-width: 16rem; }
   `,
   template: `
     @if (fiche(); as f) {
@@ -29,13 +32,31 @@ import { ApiAdminService } from '../noyau/api-admin.service';
         } @else {
           <p>Rendez-vous <strong>à fixer</strong>.</p>
         }
+        <p>Livraison {{ f.livraisonFixee ? 'fixée au' : 'estimée au' }} {{ jour(f.livraison) }} : pas d’installation avant.</p>
+        <label class="adm-etiquette saisie-date">Date de livraison
+          <input class="adm-saisie" type="date" [name]="'livraison-' + numero()" [ngModel]="dateLivraison()" (ngModelChange)="dateLivraison.set($event)" />
+        </label>
+        <div class="adm-actions">
+          <button biBouton type="button" variante="contour" [disabled]="envoi() || !dateLivraison() || (f.livraisonFixee && dateLivraison() === f.livraison)"
+            (click)="livrer(dateLivraison())">Enregistrer la date de livraison</button>
+          @if (f.livraisonFixee) {
+            <button biBouton type="button" variante="contour" [disabled]="envoi()" (click)="livrer(null)">Revenir à l’estimation</button>
+          }
+        </div>
         @if (erreur(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
         @if (ouvert()) {
-          <bi-selecteur-creneau [jours]="f.creneaux" [duree]="f.rendezVous.dureeCreneaux" [valeur]="choix()" (choisir)="choix.set($event)" />
+          <bi-selecteur-creneau [jours]="jours()" [duree]="f.rendezVous.dureeCreneaux" [valeur]="choix()" (choisir)="choisir($event)" />
+        }
+        @if (aForcer(); as demande) {
+          <div class="adm-erreur" role="alert">{{ demande.message }}</div>
+          <div class="adm-actions">
+            <button biBouton type="button" variante="principal" [disabled]="envoi()" (click)="enregistrer(demande.choix, true)">Forcer ce créneau</button>
+            <button biBouton type="button" variante="contour" (click)="aForcer.set(null)">Choisir un autre créneau</button>
+          </div>
         }
         <div class="adm-actions">
           @if (ouvert()) {
-            @if (choix(); as c) {
+            @if (!aForcer() && choix(); as c) {
               <button biBouton type="button" variante="principal" [disabled]="envoi()" (click)="enregistrer(c)">
                 Enregistrer : {{ libelle(c, f.rendezVous.dureeCreneaux) }}
               </button>
@@ -60,7 +81,11 @@ export class RdvCommande implements OnChanges {
 
   private readonly api = inject(ApiAdminService);
 
-  protected readonly fiche = signal<FicheRendezVous | null>(null);
+  protected readonly fiche = signal<FicheEquipe | null>(null);
+  protected readonly jours = computed(() => joursEquipe(this.fiche()?.creneaux ?? []));
+  protected readonly dateLivraison = signal('');
+  protected readonly aForcer = signal<{ choix: ChoixCreneau; message: string } | null>(null);
+  protected readonly jour = libelleDate;
   protected readonly ouvert = signal(false);
   protected readonly choix = signal<ChoixCreneau | null>(null);
   protected readonly envoi = signal(false);
@@ -71,11 +96,22 @@ export class RdvCommande implements OnChanges {
     this.fiche.set(null);
     this.ouvert.set(false);
     this.choix.set(null);
+    this.aForcer.set(null);
     this.erreur.set(null);
     void this.charger();
   }
 
-  protected prevu(f: FicheRendezVous): string {
+  protected choisir(choix: ChoixCreneau): void {
+    this.choix.set(choix);
+    this.aForcer.set(null);
+    this.erreur.set(null);
+  }
+
+  protected livrer(date: string | null): Promise<void> {
+    return this.agir(() => this.api.put(`${this.url()}/livraison`, { date }));
+  }
+
+  protected prevu(f: FicheEquipe): string {
     const r = f.rendezVous;
     return r.date && r.creneau ? libelleRendezVous({ date: r.date, creneau: r.creneau }, r.dureeCreneaux) : '';
   }
@@ -83,11 +119,13 @@ export class RdvCommande implements OnChanges {
   protected basculer(): void {
     this.ouvert.update((o) => !o);
     this.choix.set(null);
+    this.aForcer.set(null);
     this.erreur.set(null);
   }
 
-  protected enregistrer(choix: ChoixCreneau): Promise<void> {
-    return this.agir(() => this.api.put(this.url(), choix));
+  /** Sans `forcer`, le serveur refuse un créneau complet ou trop proche et dit pourquoi : on demande confirmation. */
+  protected enregistrer(choix: ChoixCreneau, forcer = false): Promise<void> {
+    return this.agir(() => this.api.put(this.url(), { ...choix, forcer }), choix);
   }
 
   protected async annuler(): Promise<void> {
@@ -101,15 +139,16 @@ export class RdvCommande implements OnChanges {
 
   private async charger(): Promise<void> {
     try {
-      const fiche = await this.api.get<FicheRendezVous | null>(this.url());
+      const fiche = await this.api.get<FicheEquipe | null>(this.url());
       this.fiche.set(fiche?.rendezVous ? fiche : null);
+      this.dateLivraison.set(fiche?.livraisonFixee ? fiche.livraison : '');
     } catch {
       // Rôle sans accès aux rendez-vous : le bloc n'apparaît pas
       this.fiche.set(null);
     }
   }
 
-  private async agir(action: () => Promise<unknown>): Promise<void> {
+  private async agir(action: () => Promise<unknown>, demande?: ChoixCreneau): Promise<void> {
     if (this.envoi()) return;
     this.envoi.set(true);
     this.erreur.set(null);
@@ -117,11 +156,18 @@ export class RdvCommande implements OnChanges {
       await action();
       this.ouvert.set(false);
       this.choix.set(null);
+      this.aForcer.set(null);
       await this.charger();
       this.modifie.emit();
     } catch (e) {
-      this.erreur.set(lireErreur(e).message);
+      const lue = lireErreur(e);
+      if (demande && lue.code === 'DEROGATION_REQUISE') {
+        this.aForcer.set({ choix: demande, message: lue.message });
+        return;
+      }
+      this.erreur.set(lue.message);
       this.choix.set(null);
+      this.aForcer.set(null);
       await this.charger();
     } finally {
       this.envoi.set(false);

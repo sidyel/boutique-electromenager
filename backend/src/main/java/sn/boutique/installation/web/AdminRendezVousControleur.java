@@ -5,6 +5,7 @@ import java.util.List;
 
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,9 +20,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.commande.depot.CommandeDepot;
-import sn.boutique.installation.dto.RendezVousDto.ChoixCreneau;
-import sn.boutique.installation.dto.RendezVousDto.VueClient;
-import sn.boutique.installation.service.DisponibiliteService.Jour;
+import sn.boutique.installation.modele.Creneau;
 import sn.boutique.installation.service.PlanningService;
 import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -36,8 +35,13 @@ public class AdminRendezVousControleur {
     private final RendezVousService service;
     private final CommandeDepot commandes;
 
-    /** Rendez-vous d'une commande et créneaux qu'on peut proposer au client. */
-    public record Fiche(VueClient rendezVous, List<Jour> creneaux) {
+    /** @param forcer confirmation explicite d'un créneau complet ou sous le délai habituel */
+    public record FixationRequete(@NotNull(message = "La date est obligatoire") LocalDate date,
+                                  @NotNull(message = "Le créneau est obligatoire") Creneau creneau, Boolean forcer) {
+    }
+
+    /** @param date nulle pour revenir à la date estimée */
+    public record LivraisonRequete(LocalDate date) {
     }
 
     @GetMapping
@@ -59,16 +63,20 @@ public class AdminRendezVousControleur {
 
     /** 204 pour une commande sans installation ou annulée. */
     @GetMapping("/{numero}")
-    public ResponseEntity<Fiche> fiche(@PathVariable String numero) {
-        long id = id(numero);
-        return service.vueClient(id).map(v -> ResponseEntity.ok(new Fiche(v, service.creneaux(id, false))))
-                .orElseGet(() -> ResponseEntity.noContent().build());
+    public ResponseEntity<RendezVousService.FicheEquipe> fiche(@PathVariable String numero) {
+        return service.ficheEquipe(id(numero)).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     @PutMapping("/{numero}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void fixer(@PathVariable String numero, @Valid @RequestBody ChoixCreneau choix) {
-        service.fixerParAdmin(id(numero), choix.date(), choix.creneau());
+    public void fixer(@PathVariable String numero, @Valid @RequestBody FixationRequete r) {
+        service.fixerParAdmin(id(numero), r.date(), r.creneau(), Boolean.TRUE.equals(r.forcer()));
+    }
+
+    @PutMapping("/{numero}/livraison")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void livraison(@PathVariable String numero, @Valid @RequestBody LivraisonRequete r) {
+        service.fixerLivraison(id(numero), r.date());
     }
 
     @DeleteMapping("/{numero}")

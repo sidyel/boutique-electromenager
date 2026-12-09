@@ -10,6 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Predicate;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -36,6 +37,77 @@ public class DisponibiliteService {
     }
 
     public record Jour(LocalDate date, List<Choix> creneaux) {
+    }
+
+    /** Ce que voit l'équipe : places prises, capacité, et ce qu'il faudrait forcer. */
+    public record ChoixEquipe(Creneau creneau, int prises, int capacite, boolean complet, boolean delaiCourt) {
+    }
+
+    public record JourEquipe(LocalDate date, List<ChoixEquipe> creneaux) {
+    }
+
+    /** Jours ouvrés : ni fermés chaque semaine, ni dans la liste de l'administration. */
+    public Predicate<LocalDate> joursOuvres(LocalDate depuis) {
+        Set<Integer> hebdomadaires = joursHebdomadaires();
+        Set<LocalDate> fermes = new HashSet<>(jdbc.sql("select date_jour from jour_ferme where date_jour >= :d")
+                .param("d", Date.valueOf(depuis)).query((rs, i) -> rs.getDate(1).toLocalDate()).list());
+        // semaine entièrement fermée : on ne boucle pas sans fin
+        boolean toutFerme = hebdomadaires.size() >= 7;
+        return d -> toutFerme || !hebdomadaires.contains(d.getDayOfWeek().getValue()) && !fermes.contains(d);
+    }
+
+    /** Date de livraison estimée : le délai de la zone compté en jours ouvrés (pas de livraison les jours fermés). */
+    public LocalDate livraisonEstimee(LocalDate commande, int delaiJours) {
+        Predicate<LocalDate> ouvre = joursOuvres(commande);
+        LocalDate date = commande;
+        for (int restants = delaiJours; restants > 0; ) {
+            date = date.plusDays(1);
+            if (ouvre.test(date)) {
+                restants--;
+            }
+        }
+        while (!ouvre.test(date)) {
+            date = date.plusDays(1);
+        }
+        return date;
+    }
+
+    /**
+     * Créneaux proposés à l'équipe : tous ceux qui sont à venir à partir du premier jour de livraison possible, même
+     * complets ou sous le délai habituel (elle peut les forcer, avec confirmation).
+     *
+     * @param delaiHabituel un créneau commençant avant cet instant est « sous le délai »
+     */
+    public List<JourEquipe> disponibilitesEquipe(long zoneId, int duree, LocalDate premierJour, Instant delaiHabituel,
+                                                 Long exclureRdvId) {
+        LocalDate dernier = premierJour.plusDays(HORIZON_JOURS - 1);
+        Predicate<LocalDate> ouvre = joursOuvres(premierJour);
+        Capacites capacites = capacites(zoneId, premierJour, dernier, exclureRdvId);
+        List<JourEquipe> jours = new ArrayList<>();
+        for (LocalDate date = premierJour; !date.isAfter(dernier); date = date.plusDays(1)) {
+            if (!ouvre.test(date)) {
+                continue;
+            }
+            List<ChoixEquipe> choix = new ArrayList<>();
+            for (Creneau creneau : departs(duree)) {
+                if (creneau.debutLe(date).isAfter(horloge.instant())) {
+                    // le créneau le plus chargé de la visite est celui qui compte
+                    Creneau charge = creneau;
+                    for (Creneau c : duree > 1 ? List.of(Creneau.values()) : List.of(creneau)) {
+                        if (capacites.capacite(date, c) - capacites.prises(date, c)
+                                < capacites.capacite(date, charge) - capacites.prises(date, charge)) {
+                            charge = c;
+                        }
+                    }
+                    choix.add(new ChoixEquipe(creneau, capacites.prises(date, charge), capacites.capacite(date, charge),
+                            !capacites.libre(date, creneau, duree), creneau.debutLe(date).isBefore(delaiHabituel)));
+                }
+            }
+            if (!choix.isEmpty()) {
+                jours.add(new JourEquipe(date, choix));
+            }
+        }
+        return jours;
     }
 
     /**

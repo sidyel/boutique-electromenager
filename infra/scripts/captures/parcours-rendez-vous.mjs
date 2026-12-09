@@ -104,7 +104,7 @@ if (ETAPE === 'parcours') {
     await admin.goto(`${BASE}/admin/rendez-vous`, { waitUntil: 'networkidle' });
     await capturer(admin, 'admin-planning', f);
     await admin.getByRole('button', { name: 'Déplacer ou annuler' }).first().click();
-    await admin.locator('bi-rdv-commande .adm-actions button').first().click();
+    await admin.locator('bi-rdv-commande').getByRole('button', { name: /^(Déplacer|Fixer le rendez-vous)$/ }).click();
     await admin.waitForTimeout(500);
     await capturer(admin, 'admin-deplacer', f);
     await admin.getByRole('button', { name: /^À fixer/ }).click();
@@ -112,6 +112,11 @@ if (ETAPE === 'parcours') {
     await admin.goto(`${BASE}/admin/commandes/${plusTard.numero}`, { waitUntil: 'networkidle' });
     await admin.locator('bi-rdv-commande').getByRole('button', { name: 'Fixer le rendez-vous' }).click();
     await capturer(admin, 'admin-commande-fixer', f);
+    // le premier créneau proposé à l'équipe est sous les 48 h : confirmation demandée (on ne force pas)
+    await admin.locator('bi-rdv-commande bi-selecteur-creneau .creneau').first().click();
+    await admin.locator('bi-rdv-commande').getByRole('button', { name: /^Enregistrer :/ }).click();
+    await admin.getByRole('button', { name: 'Forcer ce créneau' }).waitFor();
+    await capturer(admin, 'admin-forcer', f);
 
     await admin.goto(`${BASE}/admin/disponibilites`, { waitUntil: 'networkidle' });
     const demain = new Date(Date.now() + (f.nom === '360' ? 5 : 6) * 86_400_000).toISOString().slice(0, 10);

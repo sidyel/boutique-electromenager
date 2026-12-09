@@ -1,4 +1,31 @@
-import { Creneau } from '../../noyau/rendez-vous/modeles-rendez-vous';
+import { Creneau, JourCreneaux, RendezVous } from '../../noyau/rendez-vous/modeles-rendez-vous';
+
+export interface JourEquipe {
+  date: string;
+  creneaux: { creneau: Creneau; prises: number; capacite: number; complet: boolean; delaiCourt: boolean }[];
+}
+
+export interface FicheEquipe {
+  rendezVous: RendezVous;
+  /** Date de livraison qui borne l'installation : fixée par l'équipe, sinon estimée. */
+  livraison: string;
+  livraisonFixee: boolean;
+  creneaux: JourEquipe[];
+}
+
+/** L'équipe peut tout choisir : complet et délai court sont signalés, puis confirmés au moment d'enregistrer. */
+export function joursEquipe(jours: JourEquipe[]): JourCreneaux[] {
+  return jours.map((j) => ({
+    date: j.date,
+    creneaux: j.creneaux.map((c) => ({
+      creneau: c.creneau,
+      disponible: true,
+      mention: [`${c.complet ? 'Complet ' : ''}${c.prises} / ${c.capacite}`, c.delaiCourt ? 'délai court' : '']
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  }));
+}
 
 export interface LigneRdv {
   numero: string;
@@ -14,7 +41,7 @@ export interface LigneRdv {
   statutCommande: string;
   /** Appareil pas encore livré, livraison prévue ce jour-là : une seule visite. */
   livraisonMemeJour: boolean;
-  aAppeler: 'RAPPEL' | 'SANS_RENDEZ_VOUS' | null;
+  aAppeler: 'RAPPEL' | 'SANS_RENDEZ_VOUS' | 'LIVRAISON_APRES' | null;
 }
 
 /** Places prises sur la capacité d'un créneau (équipe seulement). */

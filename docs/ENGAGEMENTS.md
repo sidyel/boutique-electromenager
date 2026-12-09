@@ -126,7 +126,14 @@ dans ce dépôt.
 - [ ] E2d : affectation à un technicien ; deux commandes d'un même client, à la même adresse et au même créneau, comptent
   encore deux interventions et deux déplacements.
 - [ ] Rendez-vous : pas de SMS ni de WhatsApp automatique (e-mail ou appel). À revoir si un prestataire est branché.
-- [ ] Le délai « jours » d'une zone est compté en jours calendaires (les jours fermés ne le rallongent pas).
+- [x] **Retours E2b** (V49) : livraison estimée en jours ouvrés (ni jours fermés de la semaine ni jours de l'admin) ;
+  date de livraison fixée par l'équipe, qui borne le créneau (rendez-vous antérieur : liste « à appeler ») ; créneau
+  complet ou trop proche forçable par l'équipe après confirmation (`RENDEZ_VOUS_FORCE` au journal), jamais par le client.
+- [x] Parcours d'achat avec installation dans la CI (`infra/scripts/captures/tunnel-installation.mjs`, job `parcours`) :
+  échoue si le total du tunnel diffère de celui du serveur (défaut d'E2a). **À étendre aux packs (E3) et devis (E4).**
+- [ ] La date de livraison ne se saisit que sur les commandes avec installation et n'est pas annoncée au client : à
+  reprendre avec la livraison (E6).
+- [ ] Le délai d'installation d'une zone (distinct du délai de livraison) reste compté en jours calendaires.
 - [ ] **Juriste** : conditions de report et d'annulation d'un rendez-vous à écrire dans les CGV.
 - [ ] Liens du téléphone et de WhatsApp en haut de page à 1280 px : 32 px de haut (au-dessus du minimum de 24 px, souris
   seulement) ; à agrandir au prochain passage sur l'en-tête.

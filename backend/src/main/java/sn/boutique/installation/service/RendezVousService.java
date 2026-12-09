@@ -7,6 +7,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,19 +59,24 @@ public class RendezVousService {
     /** Rendez-vous et ce qu'il faut de la commande pour appliquer les règles. */
     public record Etat(long id, long commandeId, String numero, long zoneId, StatutRendezVous statut, LocalDate date,
                        Creneau creneau, int duree, int reportsClient, Instant commandeLe, String statutCommande,
-                       int delaiLivraisonJours, int delaiInstallationJours) {
+                       int delaiLivraisonJours, int delaiInstallationJours, LocalDate livraisonFixee) {
 
         boolean commandeClose() {
             return "ANNULEE".equals(statutCommande) || "REMBOURSEE".equals(statutCommande);
         }
 
-        /** Premier jour possible : délai de la zone, et jamais avant la livraison prévue tant qu'elle n'a pas eu lieu. */
-        LocalDate premierJour() {
-            LocalDate commande = LocalDate.ofInstant(commandeLe, Creneau.DAKAR);
-            LocalDate zone = commande.plusDays(delaiInstallationJours);
-            LocalDate livraison = "LIVREE".equals(statutCommande) ? commande : commande.plusDays(delaiLivraisonJours);
-            return zone.isAfter(livraison) ? zone : livraison;
+        LocalDate dateCommande() {
+            return LocalDate.ofInstant(commandeLe, Creneau.DAKAR);
         }
+    }
+
+    /** Date de livraison qui borne l'installation : celle fixée par l'équipe, sinon l'estimation en jours ouvrés. */
+    private LocalDate livraison(Etat etat) {
+        if (etat.livraisonFixee() != null) {
+            return etat.livraisonFixee();
+        }
+        return "LIVREE".equals(etat.statutCommande()) ? etat.dateCommande()
+                : disponibilites.livraisonEstimee(etat.dateCommande(), etat.delaiLivraisonJours());
     }
 
     // ------------------------------------------------------------------------------------------ cycle de vie
@@ -107,7 +113,7 @@ public class RendezVousService {
     /** Choix fait pendant la commande : mêmes règles, sans e-mail à part (la confirmation de commande l'annonce). */
     @Transactional
     public void choisirALaCommande(long commandeId, LocalDate date, Creneau creneau) {
-        reserver(exiger(commandeId), date, creneau, true);
+        reserver(exiger(commandeId), date, creneau);
     }
 
     // ------------------------------------------------------------------------------------------ tunnel
@@ -127,8 +133,10 @@ public class RendezVousService {
             return new CreneauxPanier(duree, List.of());
         }
         Instant maintenant = horloge.instant();
-        LocalDate premier = LocalDate.ofInstant(maintenant, Creneau.DAKAR)
-                .plusDays(Math.max(zone.delaiLivraison(), zone.delaiInstallation()));
+        LocalDate aujourdhui = LocalDate.ofInstant(maintenant, Creneau.DAKAR);
+        LocalDate livraison = disponibilites.livraisonEstimee(aujourdhui, zone.delaiLivraison());
+        LocalDate installation = aujourdhui.plusDays(zone.delaiInstallation());
+        LocalDate premier = livraison.isAfter(installation) ? livraison : installation;
         return new CreneauxPanier(duree, disponibilites.disponibilites(zoneId, duree, premier,
                 maintenant.plus(DELAI_APRES_COMMANDE), null));
     }
@@ -147,7 +155,7 @@ public class RendezVousService {
         if (report && date.equals(etat.date()) && creneau == etat.creneau()) {
             return vue(etat);
         }
-        reserver(etat, date, creneau, true);
+        reserver(etat, date, creneau);
         if (report) {
             jdbc.sql("update rendez_vous set reports_client = reports_client + 1 where id = :i").param("i", etat.id()).update();
         }
@@ -206,27 +214,103 @@ public class RendezVousService {
 
     /** Créneaux proposés pour une commande déjà passée. */
     @Transactional(readOnly = true)
-    public List<DisponibiliteService.Jour> creneaux(long commandeId, boolean client) {
+    public List<DisponibiliteService.Jour> creneaux(long commandeId) {
         Etat etat = exiger(commandeId);
         if (etat.commandeClose() || etat.statut() == StatutRendezVous.ANNULE) {
             return List.of();
         }
-        return disponibilites.disponibilites(etat.zoneId(), etat.duree(), premierJour(etat), auPlusTot(etat, client), etat.id());
+        return disponibilites.disponibilites(etat.zoneId(), etat.duree(), premierJour(etat), auPlusTotClient(etat), etat.id());
     }
 
     // ------------------------------------------------------------------------------------------ administration
 
-    /** Fixer ou déplacer un rendez-vous (pendant l'appel de confirmation, ou à la demande du client). */
+    /** Rendez-vous d'une commande vu par l'équipe : date de livraison qui le borne et créneaux, forçables ou non. */
+    public record FicheEquipe(VueClient rendezVous, LocalDate livraison, boolean livraisonFixee,
+                              List<DisponibiliteService.JourEquipe> creneaux) {
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<FicheEquipe> ficheEquipe(long commandeId) {
+        return vueClient(commandeId).map(vue -> {
+            Etat e = exiger(commandeId);
+            return new FicheEquipe(vue, livraison(e), e.livraisonFixee() != null,
+                    e.commandeClose() ? List.of() : disponibilites.disponibilitesEquipe(e.zoneId(), e.duree(),
+                            apresLivraison(e), delaiHabituel(e), e.id()));
+        });
+    }
+
+    /**
+     * Fixer ou retirer la date de livraison. Un rendez-vous prévu avant elle n'est pas annulé en silence : le client
+     * passe dans la liste « à appeler ».
+     */
     @Transactional
-    public void fixerParAdmin(long commandeId, LocalDate date, Creneau creneau) {
+    public void fixerLivraison(long commandeId, LocalDate date) {
+        Etat etat = exiger(commandeId);
+        if (etat.commandeClose()) {
+            throw new ConflitException("COMMANDE_CLOSE", "La commande est annulée ou remboursée.");
+        }
+        if (date != null && (date.isBefore(etat.dateCommande()) || date.isAfter(etat.dateCommande().plusYears(1)))) {
+            throw new RegleMetierException("DATE_LIVRAISON_INVALIDE",
+                    "La livraison doit être prévue après la commande, dans l'année.");
+        }
+        jdbc.sql("update commande set date_livraison_prevue = :d where id = :c")
+                .param("d", date == null ? null : Date.valueOf(date), java.sql.Types.DATE).param("c", commandeId).update();
+        if (etat.statut() == StatutRendezVous.PREVU && date != null && etat.date().isBefore(date)) {
+            jdbc.sql("update rendez_vous set a_appeler = 'LIVRAISON_APRES', date_modification = :m where id = :i")
+                    .param("m", maintenant()).param("i", etat.id()).update();
+        } else {
+            jdbc.sql("update rendez_vous set a_appeler = null where id = :i and a_appeler = 'LIVRAISON_APRES'")
+                    .param("i", etat.id()).update();
+        }
+        Map<String, Object> avant = new LinkedHashMap<>();
+        avant.put("dateLivraison", etat.livraisonFixee() == null ? null : etat.livraisonFixee().toString());
+        Map<String, Object> apres = new LinkedHashMap<>();
+        apres.put("dateLivraison", date == null ? null : date.toString());
+        journal.enregistrer("DATE_LIVRAISON_MODIFIEE", "RendezVous", etat.numero(), avant, apres);
+    }
+
+    /**
+     * Fixer ou déplacer un rendez-vous (pendant l'appel de confirmation, ou à la demande du client). L'équipe peut
+     * forcer un créneau complet ou sous le délai habituel, après confirmation, et c'est tracé. Jamais un jour fermé,
+     * un créneau passé ni avant la livraison.
+     */
+    @Transactional
+    public void fixerParAdmin(long commandeId, LocalDate date, Creneau creneau, boolean forcer) {
         Etat etat = exiger(commandeId);
         if (etat.commandeClose() || etat.statut() == StatutRendezVous.ANNULE) {
             throw new ConflitException("COMMANDE_CLOSE", "La commande est annulée ou remboursée : aucun rendez-vous à fixer.");
         }
         boolean deplacement = etat.statut() == StatutRendezVous.PREVU;
-        reserver(etat, date, creneau, false);
-        journal.enregistrer(deplacement ? "RENDEZ_VOUS_DEPLACE" : "RENDEZ_VOUS_FIXE", "RendezVous", etat.numero(),
-                valeurs(etat), valeurs(exiger(commandeId)));
+        verrouiller(etat, date);
+        LocalDate premier = apresLivraison(etat);
+        if (date.isBefore(premier) || date.isAfter(premier.plusDays(DisponibiliteService.HORIZON_JOURS - 1))
+                || !creneau.debutLe(date).isAfter(horloge.instant())
+                || !DisponibiliteService.departs(etat.duree()).contains(creneau)) {
+            throw new ConflitException("CRENEAU_NON_PROPOSE",
+                    "Ce créneau n'est pas possible : il est passé, trop lointain ou avant la date de livraison.");
+        }
+        if (!disponibilites.joursOuvres(date).test(date)) {
+            throw new ConflitException("JOUR_FERME", "Ce jour est fermé : rouvrez-le dans les capacités pour y intervenir.");
+        }
+        List<String> derogations = new ArrayList<>();
+        if (!disponibilites.capacites(etat.zoneId(), date, date, etat.id()).libre(date, creneau, etat.duree())) {
+            derogations.add("dépasse la capacité");
+        }
+        if (creneau.debutLe(date).isBefore(delaiHabituel(etat))) {
+            derogations.add(creneau.debutLe(date).isBefore(etat.commandeLe().plus(DELAI_APRES_COMMANDE))
+                    ? "délai inférieur à 48 h" : "délai inférieur à celui de la zone");
+        }
+        if (!derogations.isEmpty() && !forcer) {
+            throw new ConflitException("DEROGATION_REQUISE",
+                    "À confirmer pour ce créneau : " + String.join(" ; ", derogations) + ".");
+        }
+        prevoir(etat, date, creneau);
+        Map<String, Object> apres = new LinkedHashMap<>(valeurs(exiger(commandeId)));
+        if (!derogations.isEmpty()) {
+            apres.put("derogations", String.join(" ; ", derogations));
+        }
+        String action = !derogations.isEmpty() ? "RENDEZ_VOUS_FORCE" : deplacement ? "RENDEZ_VOUS_DEPLACE" : "RENDEZ_VOUS_FIXE";
+        journal.enregistrer(action, "RendezVous", etat.numero(), valeurs(etat), apres);
         evenements.publishEvent(new RendezVousModifie(commandeId, deplacement ? Nature.DEPLACE : Nature.FIXE));
     }
 
@@ -252,40 +336,61 @@ public class RendezVousService {
 
     // ------------------------------------------------------------------------------------------ interne
 
-    /** Premier jour proposé : jamais dans le passé, même pour une commande ancienne encore « à fixer ». */
-    private LocalDate premierJour(Etat etat) {
+    /** Premier jour de livraison possible, jamais dans le passé (commande ancienne encore « à fixer »). */
+    private LocalDate apresLivraison(Etat etat) {
         LocalDate aujourdhui = LocalDate.ofInstant(horloge.instant(), Creneau.DAKAR);
-        return etat.premierJour().isAfter(aujourdhui) ? etat.premierJour() : aujourdhui;
+        LocalDate livraison = livraison(etat);
+        return livraison.isAfter(aujourdhui) ? livraison : aujourdhui;
     }
 
-    /** 48 h après la commande au plus tôt ; le client ne prend pas non plus un créneau à moins de 24 h. */
-    private Instant auPlusTot(Etat etat, boolean client) {
+    /** Premier jour proposé au client : aussi le délai d'installation de la zone. */
+    private LocalDate premierJour(Etat etat) {
+        LocalDate zone = etat.dateCommande().plusDays(etat.delaiInstallationJours());
+        LocalDate livraison = apresLivraison(etat);
+        return zone.isAfter(livraison) ? zone : livraison;
+    }
+
+    /** Le client : 48 h après la commande au plus tôt, et jamais à moins de 24 h. */
+    private Instant auPlusTotClient(Etat etat) {
         Instant apresCommande = etat.commandeLe().plus(DELAI_APRES_COMMANDE);
-        Instant plancher = client ? horloge.instant().plus(DELAI_MODIFICATION) : horloge.instant();
+        Instant plancher = horloge.instant().plus(DELAI_MODIFICATION);
         return apresCommande.isAfter(plancher) ? apresCommande : plancher;
     }
 
-    private void reserver(Etat etat, LocalDate date, Creneau creneau, boolean client) {
-        // Un seul à la fois par zone et par jour : la capacité est relue après le verrou
+    /** En dessous, l'équipe doit confirmer qu'elle force : 48 h après la commande et délai d'installation de la zone. */
+    private Instant delaiHabituel(Etat etat) {
+        Instant apresCommande = etat.commandeLe().plus(DELAI_APRES_COMMANDE);
+        Instant zone = etat.dateCommande().plusDays(etat.delaiInstallationJours()).atStartOfDay(Creneau.DAKAR).toInstant();
+        return apresCommande.isAfter(zone) ? apresCommande : zone;
+    }
+
+    /** Un seul à la fois par zone et par jour : la capacité est relue après le verrou. */
+    private void verrouiller(Etat etat, LocalDate date) {
         jdbc.sql("select pg_advisory_xact_lock(hashtext(:cle))").param("cle", "rdv:" + etat.zoneId() + ":" + date)
                 .query((rs, i) -> 0).list();
+    }
+
+    private void reserver(Etat etat, LocalDate date, Creneau creneau) {
+        verrouiller(etat, date);
         DisponibiliteService.Etat disponibilite = disponibilites.etat(etat.zoneId(), date, creneau, etat.duree(),
-                premierJour(etat), auPlusTot(etat, client), etat.id());
+                premierJour(etat), auPlusTotClient(etat), etat.id());
         switch (disponibilite) {
             case COMPLET -> throw new ConflitException("CRENEAU_COMPLET", "Ce créneau est complet : choisissez-en un autre.");
             case JOUR_FERME -> throw new ConflitException("JOUR_FERME", "Nous n'intervenons pas ce jour-là : choisissez une autre date.");
             case HORS_PERIODE -> throw new ConflitException("CRENEAU_NON_PROPOSE",
                     "Ce créneau n'est pas proposé (au plus tôt 48 heures après la commande, et pas avant la livraison).");
-            case LIBRE -> {
-                // un nouveau créneau remet à zéro le rappel et les appels à passer
-                jdbc.sql("""
-                                update rendez_vous set statut = 'PREVU', date_rdv = :d, creneau = :c, rappel_envoye_le = null,
-                                       a_appeler = null, date_modification = :m, version = version + 1
-                                 where id = :i
-                                """).param("d", Date.valueOf(date)).param("c", creneau.name()).param("m", maintenant())
-                        .param("i", etat.id()).update();
-            }
+            case LIBRE -> prevoir(etat, date, creneau);
         }
+    }
+
+    /** Un nouveau créneau remet à zéro le rappel et les appels à passer. */
+    private void prevoir(Etat etat, LocalDate date, Creneau creneau) {
+        jdbc.sql("""
+                        update rendez_vous set statut = 'PREVU', date_rdv = :d, creneau = :c, rappel_envoye_le = null,
+                               a_appeler = null, date_modification = :m, version = version + 1
+                         where id = :i
+                        """).param("d", Date.valueOf(date)).param("c", creneau.name()).param("m", maintenant())
+                .param("i", etat.id()).update();
     }
 
     private void remettreAFixer(Etat etat) {
@@ -299,7 +404,8 @@ public class RendezVousService {
     public Optional<Etat> trouver(long commandeId) {
         return jdbc.sql("""
                         select r.id, r.commande_id, c.numero, r.zone_id, r.statut, r.date_rdv, r.creneau, r.duree_creneaux,
-                               r.reports_client, c.date_creation, c.statut, z.delai_jours, z.delai_installation_jours
+                               r.reports_client, c.date_creation, c.statut, z.delai_jours, z.delai_installation_jours,
+                               c.date_livraison_prevue
                           from rendez_vous r
                           join commande c on c.id = r.commande_id
                           join zone_livraison z on z.id = r.zone_id
@@ -309,7 +415,8 @@ public class RendezVousService {
                 .query((rs, i) -> new Etat(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getLong(4),
                         StatutRendezVous.valueOf(rs.getString(5)), rs.getDate(6) == null ? null : rs.getDate(6).toLocalDate(),
                         rs.getString(7) == null ? null : Creneau.valueOf(rs.getString(7)), rs.getInt(8), rs.getInt(9),
-                        rs.getObject(10, OffsetDateTime.class).toInstant(), rs.getString(11), rs.getInt(12), rs.getInt(13)))
+                        rs.getObject(10, OffsetDateTime.class).toInstant(), rs.getString(11), rs.getInt(12), rs.getInt(13),
+                        rs.getDate(14) == null ? null : rs.getDate(14).toLocalDate()))
                 .optional();
     }
 

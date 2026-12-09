@@ -94,7 +94,7 @@ public class RendezVousControleur {
     private ResponseEntity<Fiche> fiche(long commandeId) {
         return service.vueClient(commandeId)
                 .map(v -> ResponseEntity.ok().cacheControl(CacheControl.noStore())
-                        .body(new Fiche(v, v.peutChoisir() ? service.creneaux(commandeId, true) : List.of())))
+                        .body(new Fiche(v, v.peutChoisir() ? service.creneaux(commandeId) : List.of())))
                 .orElseGet(() -> ResponseEntity.noContent().build());
     }
 

@@ -96,13 +96,14 @@ const URL = '/api/admin/rendez-vous';
           <p class="adm-info">Aucun rendez-vous sur les deux semaines affichées.</p>
         }
       } @else {
-        <p class="aide">{{ vue() === 'a-fixer' ? 'Installations vendues sans date.' : 'Rappel non parti (pas d’e-mail ou échec) et commandes livrées sans rendez-vous.' }}</p>
+        <p class="aide">{{ vue() === 'a-fixer' ? 'Installations vendues sans date.' : 'Rappel non parti (pas d’e-mail ou échec), commandes livrées sans rendez-vous et rendez-vous à déplacer.' }}</p>
         <ul class="liste">
           @for (r of liste(); track r.numero) {
             <li class="rdv">
               <p><a [routerLink]="['/admin/commandes', r.numero]">{{ r.numero }}</a> · {{ r.client }} · {{ r.zone }}</p>
               @if (r.aAppeler === 'RAPPEL') { <p class="meme-jour">Rappel à faire : rendez-vous {{ r.date ? date(r.date) : '' }}.</p> }
               @if (r.aAppeler === 'SANS_RENDEZ_VOUS') { <p class="meme-jour">Livrée depuis plus de trois jours sans rendez-vous.</p> }
+              @if (r.aAppeler === 'LIVRAISON_APRES') { <p class="meme-jour">Rendez-vous prévu avant la livraison : à déplacer.</p> }
               <p class="meta">{{ r.adresse }}</p>
               <div class="actions">
                 @if (r.telephone) { <a [href]="'tel:' + r.telephone">Appeler {{ r.telephone }}</a> }

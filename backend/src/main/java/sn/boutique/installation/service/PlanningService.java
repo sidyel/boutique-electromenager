@@ -38,8 +38,7 @@ public class PlanningService {
     private static final String SELECTION = """
             select c.numero, r.statut, r.date_rdv, r.creneau, r.duree_creneaux, z.id, z.nom, c.nom_client, c.telephone_client,
                    concat_ws(', ', c.livraison_adresse_ligne, c.livraison_quartier, c.livraison_ville), c.statut,
-                   (c.statut <> 'LIVREE' and r.date_rdv = (c.date_creation at time zone 'Africa/Dakar')::date + z.delai_jours),
-                   r.a_appeler
+                   (c.date_creation at time zone 'Africa/Dakar')::date, z.delai_jours, r.a_appeler, c.date_livraison_prevue
               from rendez_vous r
               join commande c on c.id = r.commande_id
               join zone_livraison z on z.id = r.zone_id
@@ -100,10 +99,23 @@ public class PlanningService {
     }
 
     private List<Ligne> lire(String requete, Map<String, ?> parametres) {
-        return jdbc.sql(requete).params(parametres)
-                .query((rs, i) -> new Ligne(rs.getString(1), rs.getString(2), rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(),
+        record Brute(Ligne ligne, LocalDate commande, int delai, LocalDate livraisonFixee) {
+        }
+        List<Brute> brutes = jdbc.sql(requete).params(parametres)
+                .query((rs, i) -> new Brute(new Ligne(rs.getString(1), rs.getString(2),
+                        rs.getDate(3) == null ? null : rs.getDate(3).toLocalDate(),
                         rs.getString(4) == null ? null : Creneau.valueOf(rs.getString(4)), rs.getInt(5), rs.getLong(6), rs.getString(7),
-                        rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), rs.getBoolean(12), rs.getString(13)))
+                        rs.getString(8), rs.getString(9), rs.getString(10), rs.getString(11), false, rs.getString(14)),
+                        rs.getDate(12).toLocalDate(), rs.getInt(13), rs.getDate(15) == null ? null : rs.getDate(15).toLocalDate()))
                 .list();
+        // livraison et installation le même jour : une seule visite à annoncer à l'équipe
+        return brutes.stream().map(b -> {
+            Ligne l = b.ligne();
+            boolean memeJour = l.date() != null && !"LIVREE".equals(l.statutCommande())
+                    && l.date().equals(b.livraisonFixee() != null ? b.livraisonFixee()
+                            : disponibilites.livraisonEstimee(b.commande(), b.delai()));
+            return !memeJour ? l : new Ligne(l.numero(), l.statut(), l.date(), l.creneau(), l.dureeCreneaux(), l.zoneId(),
+                    l.zone(), l.client(), l.telephone(), l.adresse(), l.statutCommande(), true, l.aAppeler());
+        }).toList();
     }
 }

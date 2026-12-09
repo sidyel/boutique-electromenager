@@ -32,6 +32,7 @@ const JOURS_AFFICHES = 5;
                   (click)="choisir.emit({ date: jour.date, creneau: c.creneau })">
                   <span>{{ libelle(c.creneau) }}</span>
                   @if (!c.disponible) { <span class="creneau__complet">Complet</span> }
+                  @if (c.mention) { <span class="creneau__mention">{{ c.mention }}</span> }
                 </button>
               }
             </span>
@@ -68,6 +69,7 @@ const JOURS_AFFICHES = 5;
     .creneau:disabled { cursor: not-allowed; color: var(--couleur-texte-secondaire); background: var(--couleur-surface-alt); }
     .creneau:focus-visible, .plus:focus-visible { outline: none; box-shadow: var(--anneau-focus); }
     .creneau__complet { font-size: var(--taille-xs); text-transform: uppercase; }
+    .creneau__mention { font-size: var(--taille-xs); }
     .plus {
       min-height: var(--cible-tactile);
       margin-block-start: var(--espace-2);

@@ -230,6 +230,91 @@ class RendezVousTest extends CommandeTestBase {
                 .andExpect(jsonPath("$.code").value("JOUR_FERME"));
     }
 
+    private String premiereDateDuPanier(String jeton) throws Exception {
+        return creneauxDuPanier(jeton).path("jours").get(0).path("date").asString();
+    }
+
+    @Test
+    void leDelaiDeLivraisonSeCompteSansLesJoursFermes() throws Exception {
+        jdbc.sql("update zone_livraison set delai_jours = 3, delai_installation_jours = 0 where id = :z").param("z", zoneId).update();
+        String jeton = panierInstallation(1);
+        assertThat(premiereDateDuPanier(jeton)).isEqualTo(dans(3).toString());
+
+        // un jour fermé chaque semaine et un jour de la liste dans l'intervalle : la livraison recule d'autant
+        jdbc.sql("insert into jour_ferme_hebdomadaire (jour) values (:j)").param("j", dans(1).getDayOfWeek().getValue()).update();
+        jdbc.sql("insert into jour_ferme (date_jour, libelle) values (:d, 'Magal')").param("d", java.sql.Date.valueOf(dans(2))).update();
+        assertThat(premiereDateDuPanier(jeton)).isEqualTo(dans(5).toString());
+        passer(jeton, "awa@exemple.sn", dans(4), Creneau.MATIN).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CRENEAU_NON_PROPOSE"));
+    }
+
+    @Test
+    void laDateDeLivraisonFixeeParLEquipeBorneLeRendezVous() throws Exception {
+        Passee c = commande(1, "awa@exemple.sn", dans(5), Creneau.MATIN);
+        String serviceClient = acces(utilisateur(Role.SERVICE_CLIENT));
+        String chemin = "/api/admin/rendez-vous/" + c.numero();
+
+        livrer(chemin, serviceClient, dans(9)).andExpect(status().isNoContent());
+        // le rendez-vous d'avant la livraison reste, mais le client est à appeler
+        assertThat(etat(c.id())).isEqualTo("PREVU " + dans(5) + " MATIN LIVRAISON_APRES");
+        assertThat(corps(mockMvc.perform(get(suivi(c)))).path("creneaux").get(0).path("date").asString())
+                .isEqualTo(dans(9).toString());
+        choisir(suivi(c), dans(8), Creneau.MATIN).andExpect(status().isConflict());
+        fixer(chemin, serviceClient, dans(8), true).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CRENEAU_NON_PROPOSE"));
+        choisir(suivi(c), dans(9), Creneau.MATIN).andExpect(status().isOk());
+        assertThat(etat(c.id())).endsWith(" -");
+
+        // avancée : les dates plus proches redeviennent possibles
+        livrer(chemin, serviceClient, dans(3)).andExpect(status().isNoContent());
+        assertThat(corps(mockMvc.perform(get(suivi(c)))).path("creneaux").get(0).path("date").asString())
+                .isEqualTo(dans(3).toString());
+        livrer(chemin, serviceClient, dans(-1)).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("DATE_LIVRAISON_INVALIDE"));
+        assertThat(jdbc.sql("select count(*) from journal_administration where action = 'DATE_LIVRAISON_MODIFIEE' "
+                + "and entite_id = :n").param("n", c.numero()).query(Long.class).single()).isEqualTo(2);
+    }
+
+    private ResultActions livrer(String chemin, String jeton, LocalDate date) throws Exception {
+        return envoyer(put(chemin + "/livraison"), null, jeton, "{\"date\":\"%s\"}".formatted(date));
+    }
+
+    private ResultActions fixer(String chemin, String jeton, LocalDate date, boolean forcer) throws Exception {
+        return envoyer(put(chemin), null, jeton,
+                "{\"date\":\"%s\",\"creneau\":\"MATIN\",\"forcer\":%s}".formatted(date, forcer));
+    }
+
+    @Test
+    void lEquipeForceUnCreneauCompletOuSousLeDelaiApresConfirmationEtPasLeClient() throws Exception {
+        capacite(1);
+        jdbc.sql("update zone_livraison set delai_jours = 1, delai_installation_jours = 0 where id = :z").param("z", zoneId).update();
+        commande(1, "awa@exemple.sn", dans(5), Creneau.MATIN);
+        Passee c = commande(1, "awa@exemple.sn", null, null);
+        String serviceClient = acces(utilisateur(Role.SERVICE_CLIENT));
+        String chemin = "/api/admin/rendez-vous/" + c.numero();
+
+        fixer(chemin, serviceClient, dans(5), false).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("DEROGATION_REQUISE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("dépasse la capacité")));
+        fixer(chemin, serviceClient, dans(1), false).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("délai inférieur à 48 h")));
+        choisir(suivi(c), dans(5), Creneau.MATIN).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CRENEAU_COMPLET"));
+        choisir(suivi(c), dans(1), Creneau.MATIN).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CRENEAU_NON_PROPOSE"));
+        assertThat(etat(c.id())).startsWith("A_FIXER");
+
+        fixer(chemin, serviceClient, dans(5), true).andExpect(status().isNoContent());
+        fixer(chemin, serviceClient, dans(1), true).andExpect(status().isNoContent());
+        assertThat(etat(c.id())).isEqualTo("PREVU " + dans(1) + " MATIN -");
+        assertThat(jdbc.sql("select apres::text from journal_administration where action = 'RENDEZ_VOUS_FORCE' "
+                + "and entite_id = :n order by id").param("n", c.numero()).query(String.class).list())
+                .hasSize(2).satisfies(l -> {
+                    assertThat(l.get(0)).contains("dépasse la capacité");
+                    assertThat(l.get(1)).contains("délai inférieur à 48 h");
+                });
+    }
+
     @Test
     void uneCommandeAncienneEncoreAFixerProposeToujoursDesDatesAVenir() throws Exception {
         Passee c = commande(1, "awa@exemple.sn", null, null);

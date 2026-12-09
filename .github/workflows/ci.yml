@@ -183,6 +183,56 @@ jobs:
       - name: Les journaux nginx ne contiennent aucun jeton
         run: bash infra/scripts/verifier_journaux_nginx.sh
 
+  # Parcours d'achat avec installation dans la vraie pile (nginx, SSR, backend, base de démonstration) : les tests
+  # unitaires ne voient pas un total du tunnel différent de celui du serveur.
+  parcours:
+    name: Parcours d'achat avec installation (navigateur)
+    needs: changements
+    if: needs.changements.outputs.backend == 'true' || needs.changements.outputs.frontend == 'true' || needs.changements.outputs.infra == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+
+      # Valeurs de l'exemple et clés jetables, propres à ce job
+      - name: Fichier .env de CI
+        run: |
+          cp .env.exemple .env
+          sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$(openssl rand -base64 48 | tr -d '\n')|" .env
+          sed -i "s|^ADMIN_CLE_CHIFFREMENT=.*|ADMIN_CLE_CHIFFREMENT=$(openssl rand -base64 32 | tr -d '\n')|" .env
+
+      - name: Démarrage de la pile avec les données de démonstration
+        env:
+          DEMO: '1'
+        run: >-
+          docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml
+          up -d --build --wait --wait-timeout 900
+
+      - name: Attente du catalogue de démonstration
+        run: |
+          for i in $(seq 1 60); do
+            curl -fsS -o /dev/null http://localhost:8088/api/produits/samsung-split-inverter-windfree && exit 0
+            sleep 5
+          done
+          echo "::error::Le catalogue de démonstration n'est pas disponible"; exit 1
+
+      # playwright-core (pilote seul) avec le Chrome de la machine de CI, installé hors dépôt
+      - name: Parcours d'achat avec installation
+        working-directory: infra/scripts/captures
+        env:
+          CHROME: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --no-package-lock playwright-core
+          node tunnel-installation.mjs
+
+      - name: Journaux de la pile
+        if: failure()
+        run: docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml logs --no-color --tail=200 backend frontend nginx
+
   # Construit l'image du frontend seulement quand ce qu'elle embarque peut changer (minutes limitées)
   image-frontend:
     name: Image du frontend sans fichiers de démonstration

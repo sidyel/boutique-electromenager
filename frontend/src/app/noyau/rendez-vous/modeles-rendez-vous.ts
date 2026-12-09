@@ -9,7 +9,8 @@ export interface ChoixCreneau {
 /** « disponible » ou « complet » : le nombre de places n'est jamais transmis au client. */
 export interface JourCreneaux {
   date: string;
-  creneaux: { creneau: Creneau; disponible: boolean }[];
+  /** `mention` : précision affichée à l'équipe seulement (places prises, délai). */
+  creneaux: { creneau: Creneau; disponible: boolean; mention?: string }[];
 }
 
 export interface CreneauxPanier {
