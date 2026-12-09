@@ -112,12 +112,12 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
 
     @Test
     void ladministrationCreeUneCategorieAvecSonAdresseEtLitLArbre() throws Exception {
-        String nom = uniqueNom("Ordinateurs");
+        String nom = uniqueNom("Climatiseurs");
         JsonNode racine = creerCategorie(nom, null);
-        assertThat(racine.get("slug").asString()).startsWith("ordinateurs-");
+        assertThat(racine.get("slug").asString()).startsWith("climatiseurs-");
         assertThat(racine.get("actif").asBoolean()).isTrue();
 
-        JsonNode enfant = creerCategorie(uniqueNom("Portables"), racine.get("id").asLong());
+        JsonNode enfant = creerCategorie(uniqueNom("Splits"), racine.get("id").asLong());
         assertThat(enfant.get("parentId").asLong()).isEqualTo(racine.get("id").asLong());
         assertThat(enfant.get("position").asInt()).isZero();
 
@@ -153,10 +153,10 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
 
     @Test
     void changerLAdresseRedirigeLesAnciennesAdressesVersLaNouvelleSansChaine() throws Exception {
-        JsonNode fiche = creerCategorie(uniqueNom("Écrans"), null);
+        JsonNode fiche = creerCategorie(uniqueNom("Éviers"), null);
         String premier = fiche.get("slug").asString();
-        String deuxieme = "ecrans-" + unique("b");
-        String troisieme = "ecrans-" + unique("c");
+        String deuxieme = "eviers-" + unique("b");
+        String troisieme = "eviers-" + unique("c");
 
         Map<String, Object> corps = pourModifier(fiche);
         corps.put("slug", deuxieme);
@@ -202,7 +202,7 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
 
     @Test
     void desactiverUneCategorieRedirigeVersLaParenteMaisPasTantQueDesSousCategoriesSontActives() throws Exception {
-        JsonNode parente = creerCategorie(uniqueNom("Composants"), null);
+        JsonNode parente = creerCategorie(uniqueNom("Accessoires pro"), null);
         JsonNode enfant = creerCategorie(uniqueNom("Cartes graphiques"), parente.get("id").asLong());
         assertThat(enfant.get("adresseSiDesactivee").asString()).isEqualTo("/categorie/" + parente.get("slug").asString());
         assertThat(estNul(parente.path("adresseSiDesactivee"))).isTrue();
@@ -285,9 +285,9 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
     @Test
     void uneCategorieAvecDesProduitsOuDesSousCategoriesNeSeSupprimePas() throws Exception {
         JsonNode parente = creerCategorie(uniqueNom("Périphériques"), null);
-        JsonNode enfant = creerCategorie(uniqueNom("Claviers"), parente.get("id").asLong());
+        JsonNode enfant = creerCategorie(uniqueNom("Mixeurs"), parente.get("id").asLong());
         Categorie entite = enTransaction(em -> em.find(Categorie.class, enfant.get("id").asLong()));
-        Produit produit = produit("Clavier test", marque, entite, true);
+        Produit produit = produit("Mixeur test", marque, entite, true);
 
         appel(delete("/api/admin/categories/{id}", parente.get("id").asLong()), null, "ADMIN").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("CATEGORIE_A_DES_SOUS_CATEGORIES"));
@@ -300,7 +300,7 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
             return null;
         });
         Map<String, Object> corps = pourModifier(enfant);
-        corps.put("slug", "claviers-" + unique("z"));
+        corps.put("slug", "mixeurs-" + unique("z"));
         appel(put("/api/admin/categories/{id}", enfant.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk());
         assertThat(compter("historique_slug", "type_entite = 'CATEGORIE' and entite_id = ?", enfant.get("id").asLong())).isEqualTo(1);
 
@@ -314,14 +314,14 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
 
     @Test
     void uneCategorieModifieeEntreTempsNEstJamaisEcrasee() throws Exception {
-        JsonNode fiche = creerCategorie(uniqueNom("Imprimantes"), null);
+        JsonNode fiche = creerCategorie(uniqueNom("Aspirateurs"), null);
         Map<String, Object> premiere = pourModifier(fiche);
-        premiere.put("nom", uniqueNom("Imprimantes laser"));
+        premiere.put("nom", uniqueNom("Aspirateurs laser"));
         appel(put("/api/admin/categories/{id}", fiche.get("id").asLong()), premiere, "ADMIN").andExpect(status().isOk());
 
         // Même version lue au départ : la seconde sauvegarde est refusée
         Map<String, Object> seconde = pourModifier(fiche);
-        seconde.put("nom", uniqueNom("Imprimantes jet"));
+        seconde.put("nom", uniqueNom("Aspirateurs jet"));
         appel(put("/api/admin/categories/{id}", fiche.get("id").asLong()), seconde, "ADMIN").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("MODIFICATION_CONCURRENTE"));
         // Sans version : refusée aussi
@@ -374,14 +374,14 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
 
     @Test
     void lesMarquesSeCreentSeModifientEtRedirigentLAncienneAdresse() throws Exception {
-        String nom = uniqueNom("Gigabyte");
+        String nom = uniqueNom("Westpoint");
         JsonNode creee = corps(appel(post("/api/admin/marques"), requeteMarque(nom, null), "ADMIN").andExpect(status().isCreated()));
         String ancien = creee.get("slug").asString();
-        assertThat(ancien).startsWith("gigabyte-");
+        assertThat(ancien).startsWith("westpoint-");
 
         Map<String, Object> corps = requeteMarque(nom, creee.get("version").asLong());
-        corps.put("slug", "gigabyte-" + unique("nouveau"));
-        corps.put("metaTitre", "Gigabyte au Sénégal");
+        corps.put("slug", "westpoint-" + unique("nouveau"));
+        corps.put("metaTitre", "Westpoint au Sénégal");
         JsonNode modifiee = corps(appel(put("/api/admin/marques/{id}", creee.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk()));
         assertThat(modifiee.get("version").asLong()).isGreaterThan(creee.get("version").asLong());
         redirection("/marque/" + ancien).andExpect(status().isOk()).andExpect(jsonPath("$.statut").value(301))

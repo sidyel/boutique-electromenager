@@ -24,8 +24,8 @@ class AvisEtLivraisonPublicsTest extends CatalogueTestBase {
 
     @Test
     void seulsLesAvisApprouvesSontPubliesDuPlusRecentAuPlusAncienSansDonneePersonnelle() throws Exception {
-        Produit produit = produit("Vivobook 15", marque("Asus"), categorie("PC portables", null, 0, true), true);
-        Avis ancien = avis(produit, true, "Awa D.", 4, StatutAvis.APPROUVE, true, "Bon portable");
+        Produit produit = produit("Frostline 15", marque("Haier"), categorie("Splits muraux", null, 0, true), true);
+        Avis ancien = avis(produit, true, "Awa D.", 4, StatutAvis.APPROUVE, true, "Bon split");
         Avis enAttente = avis(produit, true, "Awa D.", 1, StatutAvis.EN_ATTENTE, true, "Pas encore modéré");
         // Nom saisi en entier : seule l'initiale du nom de famille est publiée
         Avis nomComplet = avis(produit, true, "moussa Diop", 5, StatutAvis.APPROUVE, false, "Très rapide");
@@ -57,7 +57,7 @@ class AvisEtLivraisonPublicsTest extends CatalogueTestBase {
         assertThat(page.get("elements").get(2).get("auteur").asString()).isEqualTo("Moussa D.");
         assertThat(page.get("elements").get(3).get("auteur").asString()).isEqualTo("Awa D.");
         assertThat(page.get("elements").get(3).get("note").asInt()).isEqualTo(4);
-        assertThat(page.get("elements").get(3).get("titre").asString()).isEqualTo("Bon portable");
+        assertThat(page.get("elements").get(3).get("titre").asString()).isEqualTo("Bon split");
 
         // Ni e-mail, ni identifiant de compte, ni photos (phase 8), nulle part dans la réponse
         String brut = page.toString();
@@ -66,7 +66,7 @@ class AvisEtLivraisonPublicsTest extends CatalogueTestBase {
 
     @Test
     void lesAvisSontPaginesEtLesParametresVerifies() throws Exception {
-        Produit produit = produit("Ideapad 3", marque("Lenovo"), categorie("PC portables", null, 0, true), true);
+        Produit produit = produit("CoolMax 3", marque("Whirlpool"), categorie("Splits muraux", null, 0, true), true);
         for (int i = 1; i <= 7; i++) {
             avis(produit, true, "Awa D.", 5, StatutAvis.APPROUVE, true, "Avis " + i);
         }
@@ -82,7 +82,7 @@ class AvisEtLivraisonPublicsTest extends CatalogueTestBase {
         lire("/api/produits/{slug}/avis?taille=21", produit.getSlug()).andExpect(status().isBadRequest());
         lire("/api/produits/{slug}/avis?page=0", produit.getSlug()).andExpect(status().isBadRequest());
         lire("/api/produits/{slug}/avis", "produit-inexistant").andExpect(status().isNotFound());
-        Produit retire = produit("Modèle retiré", marque("Lenovo"), categorie("PC portables", null, 0, true), false);
+        Produit retire = produit("Modèle retiré", marque("Whirlpool"), categorie("Splits muraux", null, 0, true), false);
         lire("/api/produits/{slug}/avis", retire.getSlug()).andExpect(status().isNotFound());
     }
 

@@ -19,7 +19,7 @@ public class RechercheControleur {
 
     private final MoteurRecherche moteurRecherche;
 
-    /** Exemple : {@code /api/recherche?q=portable asus&marque=asus&tri=prix-croissant}. Mêmes filtres que les listes. */
+    /** Exemple : {@code /api/recherche?q=split lg&marque=lg&tri=prix-croissant}. Mêmes filtres que les listes. */
     @GetMapping
     public RechercheReponse rechercher(@RequestParam(required = false) String q,
                                        @RequestParam MultiValueMap<String, String> parametres) {

@@ -63,7 +63,7 @@ class PaydunyaFournisseurTest {
 
     private static DemandePaiement demande() {
         return new DemandePaiement("CMD-2026-000042", 125_000, ModePaiement.MOBILE_MONEY, "Awa Diop", "771234567",
-                null, List.of(new FournisseurPaiement.Article("Souris", 1, 125_000)),
+                null, List.of(new FournisseurPaiement.Article("Fer", 1, 125_000)),
                 "https://boutique.sn/commande/retour/abc", "https://boutique.sn/commande/retour/abc?annule=1",
                 "https://boutique.sn/api/paiements/paydunya/webhook");
     }

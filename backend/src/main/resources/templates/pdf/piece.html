@@ -34,7 +34,7 @@
 <table class="entete">
     <tr>
         <td>
-            <p class="vendeur" th:text="${p.vendeur.raisonSociale}">Boutique Informatique SARL</p>
+            <p class="vendeur" th:text="${p.vendeur.raisonSociale}">Boutique SARL</p>
             <div class="petit" th:if="${p.vendeur.adresse != null}" th:text="${p.vendeur.adresse}">Dakar</div>
             <div class="petit" th:if="${p.vendeur.ninea != null}">NINEA : <span th:text="${p.vendeur.ninea}">0012345</span></div>
             <div class="petit" th:if="${p.vendeur.rccm != null}">RCCM : <span th:text="${p.vendeur.rccm}">SN-DKR-2026-B-1</span></div>
@@ -82,9 +82,9 @@
     </thead>
     <tbody>
     <tr th:each="l : ${p.lignes}">
-        <td class="ref" th:text="${l.reference}">ASUS-A15-16-512</td>
+        <td class="ref" th:text="${l.reference}">LG-DI-15CV</td>
         <td>
-            <span th:text="${l.designation}">PC portable</span>
+            <span th:text="${l.designation}">Climatiseur mural</span>
             <div class="petit" th:if="${l.remiseTtc > 0}">Remise : -<span
                     th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(l.remiseTtc)}">1 000 FCFA</span></div>
         </td>

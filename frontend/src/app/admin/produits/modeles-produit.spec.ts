@@ -10,23 +10,23 @@ import {
   DefinitionCaracteristique,
 } from './modeles-produit';
 
-const saisie = { nom: 'Asus Vivobook 15', slug: 'asus-vivobook-15', metaTitre: '', metaDescription: '', descriptionCourte: '' };
+const saisie = { nom: 'Haier Frostline 15', slug: 'haier-frostline-15', metaTitre: '', metaDescription: '', descriptionCourte: '' };
 
 describe('apercuGoogle', () => {
   it('compose le titre « titre | nom du site » et reprend le nom du produit sans titre SEO', () => {
     const a = apercuGoogle(saisie, 'Boutique Dakar', 'https://exemple.sn/');
-    expect(a.titre).toBe('Asus Vivobook 15 | Boutique Dakar');
-    expect(a.adresse).toBe('exemple.sn › produit › asus-vivobook-15');
+    expect(a.titre).toBe('Haier Frostline 15 | Boutique Dakar');
+    expect(a.adresse).toBe('exemple.sn › produit › haier-frostline-15');
   });
 
   it('préfère le titre SEO et la méta-description, sinon la description courte (signalé)', () => {
-    const avecMeta = apercuGoogle({ ...saisie, metaTitre: 'PC portable 15 pouces', metaDescription: 'Livraison à Dakar en 24 h.' }, 'B', '');
-    expect(avecMeta.titre).toBe('PC portable 15 pouces | B');
+    const avecMeta = apercuGoogle({ ...saisie, metaTitre: 'Split mural 15 pouces', metaDescription: 'Livraison à Dakar en 24 h.' }, 'B', '');
+    expect(avecMeta.titre).toBe('Split mural 15 pouces | B');
     expect(avecMeta.description).toBe('Livraison à Dakar en 24 h.');
     expect(avecMeta.descriptionDeSecours).toBe(false);
 
-    const secours = apercuGoogle({ ...saisie, descriptionCourte: 'Un portable fin.' }, 'B', '');
-    expect(secours.description).toBe('Un portable fin.');
+    const secours = apercuGoogle({ ...saisie, descriptionCourte: 'Un split fin.' }, 'B', '');
+    expect(secours.description).toBe('Un split fin.');
     expect(secours.descriptionDeSecours).toBe(true);
   });
 
@@ -60,16 +60,16 @@ describe('caractéristiques selon la catégorie', () => {
 
   it('groupe en gardant l\'ordre', () => {
     const d = (id: number, groupe: string) => ({ id, groupe }) as DefinitionCaracteristique;
-    expect(grouper([d(1, 'Mémoire'), d(2, 'Écran'), d(3, 'Mémoire')]).map((g) => [g.groupe, g.definitions.length])).toEqual([
+    expect(grouper([d(1, 'Mémoire'), d(2, 'Évier'), d(3, 'Mémoire')]).map((g) => [g.groupe, g.definitions.length])).toEqual([
       ['Mémoire', 2],
-      ['Écran', 1],
+      ['Évier', 1],
     ]);
   });
 });
 
 describe('slugDepuis', () => {
   it('retire les accents et les caractères spéciaux', () => {
-    expect(slugDepuis('  Écran 27" Gamer – 144 Hz !')).toBe('ecran-27-gamer-144-hz');
+    expect(slugDepuis('  Évier 27" Premium – 144 W !')).toBe('evier-27-premium-144-w');
   });
 });
 

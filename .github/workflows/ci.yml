@@ -2,15 +2,16 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Les branches de phase sont testées à chaque push (Lighthouse, lui, reste réservé à main et au lancement à la main)
+    branches: [main, 'phase-**']
   pull_request:
 
 # Sur main, aucun run n'est annulé : avec le filtre par chemins, un push suivant qui ne touche pas le
-# backend sauterait ses tests, et une modification annulée ne serait jamais vérifiée. Seules les pull
-# requests annulent le run précédent (le run suivant reteste toute la branche).
+# backend sauterait ses tests, et une modification annulée ne serait jamais vérifiée. Ailleurs (pull requests
+# et branches de phase, comparées à main), le run suivant reteste toute la branche : le précédent est annulé.
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 permissions:
   contents: read
@@ -65,11 +66,12 @@ jobs:
     if: needs.changements.outputs.backend == 'true'
     runs-on: ubuntu-latest
     # Les tests tournent dans un ordre aléatoire : trois graines différentes révèlent les dépendances à l'ordre.
+    # Sur une branche de phase, une seule graine (quota de minutes partagé) ; les trois à la fusion sur main.
     # Pour rejouer un échec : -Dsurefire.runOrder.random.seed=N -Djunit.jupiter.execution.order.random.seed=N
     strategy:
       fail-fast: false
       matrix:
-        graine: [20261127, 7919, 314159265]
+        graine: ${{ fromJSON(startsWith(github.ref, 'refs/heads/phase-') && '[20261127]' || '[20261127, 7919, 314159265]') }}
     defaults:
       run:
         working-directory: backend

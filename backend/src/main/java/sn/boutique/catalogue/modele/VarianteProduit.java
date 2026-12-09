@@ -38,7 +38,7 @@ public class VarianteProduit extends EntiteAuditee {
     @Column(nullable = false, length = 150)
     private String libelle;
 
-    /** Attributs de déclinaison : {"couleur": "Gris", "ram": "16 Go"}. */
+    /** Attributs de déclinaison : {"couleur": "Gris", "puissance": "1,5 CV"}. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false)
     private Map<String, String> attributs = new LinkedHashMap<>();
@@ -68,6 +68,16 @@ public class VarianteProduit extends EntiteAuditee {
     /** Référence fabricant propre à cette configuration (V39) ; absente : celle du produit. */
     @Column(length = 70)
     private String mpn;
+
+    /** Remplace la classe de livraison du produit quand elle est renseignée. */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(length = 20)
+    private ClasseLivraison classeLivraison;
+
+    /** La sienne, sinon celle du produit ; {@code null} si aucune n'est renseignée. */
+    public ClasseLivraison classeLivraisonEffective() {
+        return classeLivraison != null ? classeLivraison : produit.getClasseLivraison();
+    }
 
     @Column(nullable = false)
     private boolean actif = true;

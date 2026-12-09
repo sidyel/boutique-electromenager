@@ -3,6 +3,7 @@ package sn.boutique.catalogue.service;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -69,15 +70,7 @@ public class FicheProduitService {
         Set<Long> variantesActives = variantes.stream().map(VarianteProduit::getId).collect(Collectors.toSet());
         List<ValeurCaracteristique> valeurs = valeurDepot.trouverParProduit(produit.getId());
 
-        Map<Long, List<ValeurVariante>> valeursParVariante = new HashMap<>();
-        for (ValeurCaracteristique valeur : valeurs) {
-            if (valeur.getVariante() != null && variantesActives.contains(valeur.getVariante().getId())) {
-                DefinitionCaracteristique definition = valeur.getDefinition();
-                valeursParVariante.computeIfAbsent(valeur.getVariante().getId(), id -> new ArrayList<>())
-                        .add(new ValeurVariante(definition.getCle(), MiseEnFormeCatalogue.valeurAffichee(
-                                definition.getType(), MiseEnFormeCatalogue.valeurBrute(valeur)), definition.getUnite()));
-            }
-        }
+        Map<Long, List<ValeurVariante>> valeursParVariante = valeursEffectives(valeurs, variantesActives);
 
         Disponibilite disponibilite = Disponibilite.RUPTURE;
         List<Variante> reponsesVariantes = new ArrayList<>();
@@ -153,30 +146,71 @@ public class FicheProduitService {
     }
 
     /**
-     * Tableau de caractéristiques par groupe, dans l'ordre des définitions. Une caractéristique propre aux
-     * variantes affiche la valeur de la première variante (la moins chère) : le site la remplace quand
-     * le client choisit une autre variante.
+     * Pour chaque variante active, la valeur de chaque caractéristique qui varie d'une variante à l'autre : la sienne,
+     * sinon celle du produit. Le navigateur n'a ainsi rien à deviner quand le client change de variante.
+     */
+    private static Map<Long, List<ValeurVariante>> valeursEffectives(List<ValeurCaracteristique> valeurs,
+                                                                     Set<Long> variantesActives) {
+        Map<String, ValeurCaracteristique> duProduit = new HashMap<>();
+        Map<String, Map<Long, ValeurCaracteristique>> propres = new LinkedHashMap<>();
+        for (ValeurCaracteristique valeur : valeurs) {
+            String cle = valeur.getDefinition().getCle();
+            if (valeur.getVariante() == null) {
+                duProduit.put(cle, valeur);
+            } else if (variantesActives.contains(valeur.getVariante().getId())) {
+                propres.computeIfAbsent(cle, c -> new HashMap<>()).put(valeur.getVariante().getId(), valeur);
+            }
+        }
+        Map<Long, List<ValeurVariante>> resultat = new HashMap<>();
+        propres.forEach((cle, parVariante) -> variantesActives.forEach(id -> {
+            ValeurCaracteristique valeur = parVariante.getOrDefault(id, duProduit.get(cle));
+            if (valeur != null) {
+                resultat.computeIfAbsent(id, i -> new ArrayList<>()).add(new ValeurVariante(cle,
+                        affichee(valeur), valeur.getDefinition().getUnite()));
+            }
+        }));
+        return resultat;
+    }
+
+    private static String affichee(ValeurCaracteristique valeur) {
+        return MiseEnFormeCatalogue.valeurAffichee(valeur.getDefinition().getType(),
+                MiseEnFormeCatalogue.valeurBrute(valeur));
+    }
+
+    /**
+     * Tableau des caractéristiques, dans l'ordre des définitions. Une caractéristique propre à au moins une variante est
+     * marquée « par variante » et montre la valeur de la première variante (la moins chère), « — » si elle n'en a pas.
      */
     private static List<GroupeCaracteristiques> tableau(List<ValeurCaracteristique> valeurs,
                                                          List<VarianteProduit> variantes) {
+        Set<Long> actives = variantes.stream().map(VarianteProduit::getId).collect(Collectors.toSet());
         Long premiereVariante = variantes.isEmpty() ? null : variantes.getFirst().getId();
-        Map<DefinitionCaracteristique, Caracteristique> elements = new HashMap<>();
+        Map<DefinitionCaracteristique, ValeurCaracteristique> duProduit = new HashMap<>();
+        Map<DefinitionCaracteristique, ValeurCaracteristique> deLaPremiere = new HashMap<>();
+        Set<DefinitionCaracteristique> parVariante = new HashSet<>();
         for (ValeurCaracteristique valeur : valeurs) {
             DefinitionCaracteristique definition = valeur.getDefinition();
-            boolean parVariante = valeur.getVariante() != null;
-            if (parVariante && !valeur.getVariante().getId().equals(premiereVariante)) {
-                continue;
+            if (valeur.getVariante() == null) {
+                duProduit.put(definition, valeur);
+            } else if (actives.contains(valeur.getVariante().getId())) {
+                parVariante.add(definition);
+                if (valeur.getVariante().getId().equals(premiereVariante)) {
+                    deLaPremiere.put(definition, valeur);
+                }
             }
-            elements.put(definition, new Caracteristique(definition.getCle(), definition.getLibelle(),
-                    MiseEnFormeCatalogue.valeurAffichee(definition.getType(), MiseEnFormeCatalogue.valeurBrute(valeur)),
-                    definition.getUnite(), parVariante));
         }
+        Set<DefinitionCaracteristique> toutes = new HashSet<>(duProduit.keySet());
+        toutes.addAll(parVariante);
         Map<String, List<Caracteristique>> groupes = new LinkedHashMap<>();
-        elements.keySet().stream()
+        toutes.stream()
                 .sorted(Comparator.comparingInt(DefinitionCaracteristique::getOrdre)
                         .thenComparing(DefinitionCaracteristique::getLibelle))
-                .forEach(definition -> groupes.computeIfAbsent(definition.getGroupe(), g -> new ArrayList<>())
-                        .add(elements.get(definition)));
+                .forEach(definition -> {
+                    ValeurCaracteristique valeur = deLaPremiere.getOrDefault(definition, duProduit.get(definition));
+                    groupes.computeIfAbsent(definition.getGroupe(), g -> new ArrayList<>()).add(new Caracteristique(
+                            definition.getCle(), definition.getLibelle(), valeur == null ? "—" : affichee(valeur),
+                            valeur == null ? null : definition.getUnite(), parVariante.contains(definition)));
+                });
         return groupes.entrySet().stream()
                 .map(groupe -> new GroupeCaracteristiques(groupe.getKey(), List.copyOf(groupe.getValue())))
                 .toList();

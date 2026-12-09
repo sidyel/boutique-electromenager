@@ -21,16 +21,16 @@ const PARAMETRES: Partial<ParametresPublics> = {
 
 const CATEGORIES: CategorieNoeud[] = [
   {
-    nom: 'Ordinateurs',
-    slug: 'ordinateurs',
+    nom: 'Climatiseurs',
+    slug: 'climatiseurs',
     imageUrl: null,
     nombreProduits: 12,
     enfants: [
-      { nom: 'PC portables', slug: 'pc-portables', imageUrl: null, nombreProduits: 8, enfants: [] },
-      { nom: 'PC de bureau', slug: 'pc-de-bureau', imageUrl: null, nombreProduits: 0, enfants: [] },
+      { nom: 'Splits muraux', slug: 'splits-muraux', imageUrl: null, nombreProduits: 8, enfants: [] },
+      { nom: 'Climatiseur armoire', slug: 'climatiseur-armoire', imageUrl: null, nombreProduits: 0, enfants: [] },
     ],
   },
-  { nom: 'Onduleurs', slug: 'onduleurs', imageUrl: null, nombreProduits: 3, enfants: [] },
+  { nom: 'Ventilateurs', slug: 'ventilateurs', imageUrl: null, nombreProduits: 3, enfants: [] },
 ];
 
 async function rendre<T>(composant: Type<T>, parametres: Partial<ParametresPublics> = PARAMETRES) {
@@ -49,7 +49,7 @@ async function rendre<T>(composant: Type<T>, parametres: Partial<ParametresPubli
   http.match('/api/parametres').forEach((r) => r.flush(parametres));
   http.match('/api/categories').forEach((r) => r.flush(CATEGORIES));
   http.match('/api/marques').forEach((r) =>
-    r.flush([{ nom: 'Asus', slug: 'asus', logoUrl: null, nombreProduits: 5 }]),
+    r.flush([{ nom: 'Haier', slug: 'haier', logoUrl: null, nombreProduits: 5 }]),
   );
   await TestBed.inject(ApplicationRef).whenStable();
   fixture.detectChanges();
@@ -159,8 +159,8 @@ describe('MiseEnPagePublique', () => {
     expect(tiroir.getAttribute('aria-modal')).toBe('true');
     expect(bouton.getAttribute('aria-expanded')).toBe('true');
     // Sous-catégorie vide masquée, catégorie sans enfant en lien direct
-    expect(tiroir.textContent).not.toContain('PC de bureau');
-    expect(tiroir.querySelector('a[href="/categorie/onduleurs"]')).not.toBeNull();
+    expect(tiroir.textContent).not.toContain('Climatiseur armoire');
+    expect(tiroir.querySelector('a[href="/categorie/ventilateurs"]')).not.toBeNull();
 
     tiroir.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     fixture.detectChanges();
@@ -182,8 +182,8 @@ describe('MegaMenu', () => {
     const fixture = await rendre(MegaMenu);
     vi.useFakeTimers();
     const menu: HTMLElement = fixture.nativeElement;
-    const entree = menu.querySelector('[data-categorie="ordinateurs"]')!;
-    const panneau = () => menu.querySelector<HTMLElement>('#panneau-ordinateurs')!;
+    const entree = menu.querySelector('[data-categorie="climatiseurs"]')!;
+    const panneau = () => menu.querySelector<HTMLElement>('#panneau-climatiseurs')!;
 
     survol(entree, 'pointerenter', 'mouse');
     vi.advanceTimersByTime(DELAI_OUVERTURE_MS - 10);
@@ -211,7 +211,7 @@ describe('MegaMenu', () => {
     const fixture = await rendre(MegaMenu);
     vi.useFakeTimers();
     const menu: HTMLElement = fixture.nativeElement;
-    const entree = menu.querySelector<HTMLButtonElement>('[data-categorie="ordinateurs"]')!;
+    const entree = menu.querySelector<HTMLButtonElement>('[data-categorie="climatiseurs"]')!;
 
     survol(entree, 'pointerenter', 'touch');
     vi.advanceTimersByTime(DELAI_OUVERTURE_MS * 2);
@@ -221,8 +221,8 @@ describe('MegaMenu', () => {
     entree.click();
     fixture.detectChanges();
     expect(entree.getAttribute('aria-expanded')).toBe('true');
-    expect(menu.querySelector('#panneau-ordinateurs a[href="/categorie/pc-portables"]')).not.toBeNull();
-    expect(menu.querySelector('#panneau-ordinateurs a[href="/marque/asus"]')).not.toBeNull();
+    expect(menu.querySelector('#panneau-climatiseurs a[href="/categorie/splits-muraux"]')).not.toBeNull();
+    expect(menu.querySelector('#panneau-climatiseurs a[href="/marque/haier"]')).not.toBeNull();
 
     menu.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     fixture.detectChanges();

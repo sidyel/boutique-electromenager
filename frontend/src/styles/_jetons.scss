@@ -61,6 +61,11 @@
   --couleur-promo-fond: #fdeeee;
   --couleur-danger: var(--couleur-promo);
   --couleur-danger-survol: var(--couleur-promo-fonce);
+  // Messages de réussite et d'erreur : texte foncé sur fond léger (vert 6,5:1, rouge 5,7:1)
+  --couleur-succes-leger: var(--couleur-succes-fond);
+  --couleur-succes-fonce: #166534;
+  --couleur-danger-leger: var(--couleur-promo-fond);
+  --couleur-danger-fonce: var(--couleur-promo-fonce);
   // Information : gris ardoise, toujours accompagné d'une icône (styles/_information.scss)
   --couleur-info: #475569;
   --couleur-info-fond: #f1f5f9;
@@ -94,6 +99,8 @@
   --taille-xs: 0.75rem; //   12 px
   --taille-sm: 0.875rem; //  14 px — caractéristiques, méta
   --taille-base: 1rem; //    16 px
+  --taille-md: var(--taille-base);
+  --taille-petite: var(--taille-sm);
   --taille-lg: 1.125rem; //  18 px
   --taille-xl: 1.25rem; //   20 px
   --taille-2xl: clamp(1.375rem, 1.2rem + 0.75vw, 1.625rem);
@@ -129,6 +136,8 @@
   --rayon-2: 4px;
   --rayon-3: 6px;
   --rayon-rond: 999px;
+  --rayon-sm: var(--rayon-2);
+  --rayon-md: var(--rayon-3);
 
   // --- Ombres (discrètes, deux niveaux seulement) ----------------------------
   --ombre-1: 0 1px 2px rgb(14 17 22 / 0.06), 0 1px 1px rgb(14 17 22 / 0.04);

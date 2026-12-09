@@ -17,14 +17,16 @@ import sn.boutique.noyau.erreur.ParametreInvalideException;
  * Caractéristiques filtrables d'une catégorie (filtres {@code f.<cle>}).
  * <p>
  * Les définitions sont portées par les catégories qui les déclarent (en général les feuilles). Pour une
- * catégorie parente (« Ordinateurs »), on propose les clés <strong>communes à toutes</strong> les catégories de
+ * catégorie parente (« Climatiseurs »), on propose les clés <strong>communes à toutes</strong> les catégories de
  * sa sous-arborescence qui déclarent des caractéristiques filtrables, et de même type partout.
  */
 @Component
 @RequiredArgsConstructor
 class CaracteristiquesFiltrables {
 
-    record Definition(String cle, String libelle, String unite, TypeCaracteristique type, String groupe) {
+    /** {@code options} : ordre voulu des valeurs d'une liste (vide si la liste est libre). */
+    record Definition(String cle, String libelle, String unite, TypeCaracteristique type, String groupe,
+                      List<String> options) {
     }
 
     private record Ligne(long categorieId, Definition definition) {
@@ -35,7 +37,8 @@ class CaracteristiquesFiltrables {
     /** Définitions communes aux catégories données, dans l'ordre d'affichage (ordre, libellé). */
     List<Definition> communes(List<Long> categories) {
         List<Ligne> lignes = jdbc.sql("""
-                        select d.categorie_id, d.cle, d.libelle, d.unite, d.type, d.groupe
+                        select d.categorie_id, d.cle, d.libelle, d.unite, d.type, d.groupe,
+                               array(select jsonb_array_elements_text(coalesce(d.options, '[]'::jsonb))) as options
                           from definition_caracteristique d
                          where d.filtrable and d.categorie_id in (:categories)
                          order by d.ordre, d.libelle, d.categorie_id
@@ -43,7 +46,8 @@ class CaracteristiquesFiltrables {
                 .param("categories", categories)
                 .query((ligne, n) -> new Ligne(ligne.getLong("categorie_id"), new Definition(ligne.getString("cle"),
                         ligne.getString("libelle"), ligne.getString("unite"),
-                        TypeCaracteristique.valueOf(ligne.getString("type")), ligne.getString("groupe"))))
+                        TypeCaracteristique.valueOf(ligne.getString("type")), ligne.getString("groupe"),
+                        List.of((String[]) ligne.getArray("options").getArray()))))
                 .list();
         Set<Long> categoriesAvecFiltres = lignes.stream().map(Ligne::categorieId).collect(Collectors.toSet());
         Map<String, List<Ligne>> parCle = new LinkedHashMap<>();
@@ -54,7 +58,11 @@ class CaracteristiquesFiltrables {
                     .equals(categoriesAvecFiltres);
             boolean memeType = definitions.stream().map(l -> l.definition().type()).distinct().count() == 1;
             if (partout && memeType) {
-                communes.add(definitions.getFirst().definition());
+                Definition premiere = definitions.getFirst().definition();
+                // Options de toutes les catégories, dans l'ordre de leur première apparition
+                List<String> options = definitions.stream().flatMap(l -> l.definition().options().stream()).distinct().toList();
+                communes.add(new Definition(premiere.cle(), premiere.libelle(), premiere.unite(), premiere.type(),
+                        premiere.groupe(), options));
             }
         });
         return communes;

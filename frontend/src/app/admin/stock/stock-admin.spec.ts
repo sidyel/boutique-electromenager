@@ -8,7 +8,7 @@ import { LigneStock, PageStock } from './modeles-stock';
 import { StockAdmin } from './stock-admin';
 
 const LIGNE: LigneStock = {
-  varianteId: 5, produitId: 2, produit: 'Asus TUF A15', slug: 'asus-tuf-a15', libelle: '16 Go / 512 Go', sku: 'ASUS-A15-16',
+  varianteId: 5, produitId: 2, produit: 'Haier KGN A15', slug: 'haier-kgn-a15', libelle: '16 L / 512 L', sku: 'HAIER-A15-16',
   gtin: '4711081111111', stock: 8, reserve: 2, physique: 10, seuilAlerte: 2, actif: true, etat: 'NORMAL',
 };
 
@@ -55,8 +55,8 @@ function saisir(el: HTMLElement, nom: string, valeur: string): void {
 describe('StockAdmin', () => {
   it('affiche une carte par variante avec ses compteurs, ruptures en tête de filtre', async () => {
     const { el } = await monter();
-    expect(el.textContent).toContain('Asus TUF A15');
-    expect(el.textContent).toContain('ASUS-A15-16');
+    expect(el.textContent).toContain('Haier KGN A15');
+    expect(el.textContent).toContain('HAIER-A15-16');
     expect(bouton(el, 'Ruptures').textContent).toContain('(1)');
     expect(bouton(el, 'Stock faible').textContent).toContain('(4)');
   });

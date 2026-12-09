@@ -3,6 +3,15 @@
 export type EtatProduit = 'NEUF' | 'RECONDITIONNE' | 'OCCASION';
 export type TypeCaracteristique = 'TEXTE' | 'NOMBRE' | 'BOOLEEN' | 'LISTE';
 
+export type ClasseLivraison = 'PETIT' | 'MOYEN' | 'VOLUMINEUX' | 'TRES_VOLUMINEUX';
+
+export const LIBELLES_CLASSES_LIVRAISON: Record<ClasseLivraison, string> = {
+  PETIT: 'Petit (mixeur, fer, ventilateur)',
+  MOYEN: 'Moyen (micro-ondes, hotte)',
+  VOLUMINEUX: 'Volumineux (split, cuisinière, lave-linge)',
+  TRES_VOLUMINEUX: 'Très volumineux (grand réfrigérateur, armoire, chambre froide)',
+};
+
 export const LIBELLES_ETATS: Record<EtatProduit, string> = {
   NEUF: 'Neuf',
   RECONDITIONNE: 'Reconditionné',
@@ -25,6 +34,9 @@ export interface VarianteDetail {
   actif: boolean;
   skuFige: boolean;
   raisonSkuFige: string | null;
+  /** Valeurs propres à la variante (puissance, capacité…) : elles remplacent celles du produit. */
+  caracteristiques: ValeurDetail[];
+  classeLivraison: ClasseLivraison | null;
 }
 
 /** Produit publié proposé comme remplaçant lors d'un retrait. */
@@ -80,6 +92,7 @@ export interface ProduitDetail {
   nombreImages: number;
   manques: string[];
   dejaCommande: boolean;
+  classeLivraison: ClasseLivraison | null;
 }
 
 export interface LigneProduit {
@@ -222,7 +235,7 @@ export function valeursPourEnvoi(
     .map((d) => ({ definitionId: d.id, valeur: (valeurs[d.id] ?? '').trim() }));
 }
 
-/** Regroupe les définitions par groupe (« Mémoire », « Écran »…) en gardant l'ordre reçu. */
+/** Regroupe les définitions par groupe (« Puissance », « Confort »…) en gardant l'ordre reçu. */
 export function grouper(definitions: DefinitionCaracteristique[]): { groupe: string; definitions: DefinitionCaracteristique[] }[] {
   const groupes = new Map<string, DefinitionCaracteristique[]>();
   for (const d of definitions) groupes.set(d.groupe, [...(groupes.get(d.groupe) ?? []), d]);

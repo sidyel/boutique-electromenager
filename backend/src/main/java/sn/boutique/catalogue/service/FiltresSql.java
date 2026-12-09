@@ -17,8 +17,8 @@ import sn.boutique.catalogue.modele.EtatProduit;
  *   <li><strong>variante</strong> (alias {@code v}, variante active du produit {@code p}) : prix, disponibilité et
  *       caractéristiques. Une variante ne convient que si elle satisfait <em>tous</em> ces filtres à la fois.</li>
  * </ul>
- * Pour une caractéristique, la valeur d'une variante est sa valeur propre si elle en a une (RAM d'une
- * déclinaison), sinon celle du produit (processeur commun à toutes les déclinaisons).
+ * Pour une caractéristique, la valeur d'une variante est sa valeur propre si elle en a une (puissance d'une
+ * déclinaison), sinon celle du produit (gaz commun à toutes les déclinaisons).
  */
 final class FiltresSql {
 

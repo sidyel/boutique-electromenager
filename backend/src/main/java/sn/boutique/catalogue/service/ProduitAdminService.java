@@ -218,11 +218,10 @@ public class ProduitAdminService {
         List<DefinitionCaracteristique> applicables = caracteristiques.applicables(categorie);
         if (requete.caracteristiques() != null) {
             caracteristiques.remplacer(produit, saisies(requete.caracteristiques()), applicables);
-        } else if (categorieChangee) {
-            Set<Long> ids = applicables.stream().map(DefinitionCaracteristique::getId).collect(Collectors.toSet());
-            List<String> perimees = produit.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
-                    .map(ValeurCaracteristique::getDefinition).filter(d -> !ids.contains(d.getId()))
-                    .map(DefinitionCaracteristique::getLibelle).toList();
+        }
+        if (categorieChangee) {
+            // Y compris les valeurs propres aux variantes, que le formulaire du produit ne remplace pas
+            List<String> perimees = caracteristiques.libellesInapplicables(produit, applicables);
             if (!perimees.isEmpty()) {
                 throw new RegleMetierException("CARACTERISTIQUE_INAPPLICABLE",
                         "Ces caractéristiques ne s'appliquent pas à la nouvelle catégorie : " + String.join(", ", perimees)
@@ -447,6 +446,7 @@ public class ProduitAdminService {
         copie.setMpn(source.getMpn());
         copie.setMetaTitre(source.getMetaTitre());
         copie.setMetaDescription(source.getMetaDescription());
+        copie.setClasseLivraison(source.getClasseLivraison());
         // GTIN : un code-barres identifie un produit réel, il ne se duplique pas
         Map<Long, VarianteProduit> nouvelles = new HashMap<>();
         for (VarianteProduit v : source.getVariantes()) {
@@ -457,6 +457,7 @@ public class ProduitAdminService {
             n.setPoidsGrammes(v.getPoidsGrammes());
             n.setQuantiteMax(v.getQuantiteMax());
             n.setMpn(v.getMpn());
+            n.setClasseLivraison(v.getClasseLivraison());
             n.setActif(false);
             nouvelles.put(v.getId(), n);
         }
@@ -498,6 +499,10 @@ public class ProduitAdminService {
         if (!produit.getCategorie().isActif()) {
             manques.add("une catégorie active");
         }
+        if (produit.getVariantes().stream().anyMatch(v -> v.isActif() && v.classeLivraisonEffective() == null)
+                || produit.getClasseLivraison() == null && produit.getVariantes().stream().noneMatch(VarianteProduit::isActif)) {
+            manques.add("la classe de livraison (sur le produit, ou sur chaque variante en vente)");
+        }
         return manques;
     }
 
@@ -524,6 +529,10 @@ public class ProduitAdminService {
         produit.setMisEnAvant(Boolean.TRUE.equals(requete.misEnAvant()));
         produit.setMetaTitre(vide(requete.metaTitre()));
         produit.setMetaDescription(vide(requete.metaDescription()));
+        // Absente de la requête : inchangée (un produit publié ne doit pas la perdre par un formulaire partiel)
+        if (requete.classeLivraison() != null) {
+            produit.setClasseLivraison(requete.classeLivraison());
+        }
     }
 
     /** Enregistre, fait monter la version si rien n'a changé dans la ligne du produit, relit et signale. */
@@ -625,7 +634,10 @@ public class ProduitAdminService {
                     String raison = v.isDejaPubliee() ? "déjà publiée" : commandee ? "déjà commandée" : null;
                     return new VarianteDetail(v.getId(), v.getSku(), v.getLibelle(), v.getAttributs(), v.getPrix(),
                             v.getPrixBarre(), v.getStock(), v.getSeuilAlerte(), v.getPoidsGrammes(), v.getQuantiteMax(),
-                            v.isActif(), raison != null, raison, v.getGtin(), v.getMpn());
+                            v.isActif(), raison != null, raison, v.getGtin(), v.getMpn(),
+                            p.getCaracteristiques().stream().filter(c -> CaracteristiquesAdmin.estPortee(c, v))
+                                    .map(c -> new ValeurDetail(c.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(c)))
+                                    .toList(), v.getClasseLivraison());
                 }).toList();
         List<ValeurDetail> valeurs = p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .map(v -> new ValeurDetail(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v))).toList();
@@ -635,7 +647,7 @@ public class ProduitAdminService {
                 p.getMarque().getId(), p.getCategorie().getId(), p.getDescriptionCourte(), p.getDescriptionLongue(),
                 p.getEtat(), p.getGarantieMois(), p.getGtin(), p.getMpn(), p.isMisEnAvant(), p.getMetaTitre(),
                 p.getMetaDescription(), p.getPrixMinimum(), p.getStockTotal(), variantes, valeurs, images, manques(p),
-                dejaCommande(p.getId()));
+                dejaCommande(p.getId()), p.getClasseLivraison());
     }
 
     /** Champs de la fiche pour le journal : « intitule » et non « nom », que le journal masque comme donnée personnelle. */
@@ -654,6 +666,7 @@ public class ProduitAdminService {
         m.put("misEnAvant", p.isMisEnAvant());
         m.put("metaTitre", p.getMetaTitre());
         m.put("metaDescription", p.getMetaDescription());
+        m.put("classeLivraison", p.getClasseLivraison() == null ? null : p.getClasseLivraison().name());
         Map<Long, String> valeurs = new TreeMap<>();
         p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .forEach(v -> valeurs.put(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v)));

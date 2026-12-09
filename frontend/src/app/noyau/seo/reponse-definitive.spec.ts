@@ -59,7 +59,7 @@ describe('reponseDefinitive', () => {
     const { hote, http } = creer();
     chemin.set('/produit/eee-pc');
     TestBed.tick();
-    const retrait = { nom: 'Eee PC', categorie: { nom: 'Ordinateurs', slug: 'ordinateurs' } };
+    const retrait = { nom: 'Eee PC', categorie: { nom: 'Climatiseurs', slug: 'climatiseurs' } };
     http.expectOne('/api/redirections?chemin=%2Fproduit%2Feee-pc')
       .flush({ destination: null, statut: 410, retrait });
     TestBed.tick();

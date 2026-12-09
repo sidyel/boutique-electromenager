@@ -1,4 +1,4 @@
-<h1 class="visuellement-masque">{{ site.nomSite() }} : matériel informatique au Sénégal</h1>
+<h1 class="visuellement-masque">{{ site.nomSite() }} : électroménager et climatisation au Sénégal</h1>
 
 <!-- Carrousel : squelette aux proportions finales pendant le chargement (aucun décalage), rien si vide -->
 @if (carrousel.isLoading() && !carrousel.hasValue()) {
@@ -24,6 +24,13 @@
         </li>
       }
     </ul>
+  }
+
+  @if (climatisation()) {
+    <a class="aide-puissance" routerLink="/quelle-puissance-climatiseur">
+      <strong>Quelle puissance de climatiseur pour votre pièce ?</strong>
+      <span>Calculer en CV et en BTU</span>
+    </a>
   }
 
   @if (catalogue.categories().length) {

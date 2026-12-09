@@ -6,7 +6,7 @@
 Sources : **ADR** = `docs/decisions/` ; **bilan N** = bilan de fin de phase validé ; **décision** = choix
 exprimé lors d'une validation ; **README** = section « À traiter avant la mise en production ».
 
-Mis à jour à la fin de la phase E0 (2026-12-08).
+Mis à jour à la fin de la phase E1 (2026-12-09).
 
 Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, dans
 [exploitation/liste-de-lancement.md](exploitation/liste-de-lancement.md) : la cocher, puis reporter ici.
@@ -28,22 +28,47 @@ dans ce dépôt.
   consulter la page de facturation du compte.
 - [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
 
-- [ ] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
-  liste des produits (4,46), « Aucune image envoyée » sur l'aperçu sombre des paramètres (illisible, 1,17). Les éléments
-  inactifs grisés (variante inexistante, étape à venir) sont volontaires.
+- [x] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
+  liste des produits (4,46 → 4,60), « Aucune image envoyée » sur l'aperçu sombre des paramètres (1,17 → texte gris clair).
+  Les éléments inactifs grisés (variante inexistante, étape à venir) sont volontaires. — **fait en E1**. Les deux défauts
+  existent aussi dans la boutique informatique (voir « À reporter »).
+- [x] E1 — Des variables CSS utilisées ne sont définies nulle part : `--couleur-succes-leger`, `--couleur-succes-fonce`,
+  `--couleur-danger-leger`, `--couleur-danger-fonce`, `--rayon-sm`, `--rayon-md`, `--taille-md`, `--taille-petite`. Les
+  styles qui les citent ne s'appliquent pas (messages de l'admin sans fond de couleur, par exemple). Les définir ou les
+  remplacer, en relisant les écrans. — **fait en E1** : définies dans `styles/_jetons.scss` (messages de réussite et
+  d'erreur lisibles, rayons, tailles).
 - [ ] E0 — En mode `https` sur le poste, la redirection de HTTP vers HTTPS vise le port 443 et non 8448 (`$host` sans
   port) : sans effet en production ni en CI ; ouvrir directement `https://localhost:8448`.
 
+## À reporter dans la boutique informatique (constaté ici, rien n'a été modifié là-bas)
+
+- [ ] Contraste de la pastille « Publié » (4,46) et « Aucune image envoyée » illisible sur l'aperçu sombre. — *E0, E1*
+- [ ] Les caractéristiques propres à une variante ne sont modifiables ni dans l'admin ni par l'import CSV (seul l'import
+  de démonstration les écrit), alors que les filtres et les cartes les utilisent. — *constat E1, point 1*
+- [ ] Caractéristiques de type liste : l'unité n'est pas ajoutée dans les filtres et les valeurs sont triées comme du
+  texte (« 10 » avant « 2 »). — *constat E1, point 2*
+- [ ] Une liste de caractéristiques de type booléen s'affichait comme un champ texte dans le formulaire de variante, et la
+  valeur d'une variante n'écrasait pas celle du produit sur la fiche publique. Corrigé ici en E1 (commit `9a648e0`).
+
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 
-### E1 — catalogue, classe de livraison, démo, calculateur
-- [ ] Catégories et caractéristiques électroménager, classe de livraison (`PETIT`, `MOYEN`, `VOLUMINEUX`,
-  `TRES_VOLUMINEUX`), nouvelles données de démo et images neutres. — *cahier §3*
-- [ ] Calculateur de puissance de climatisation : page indexable, formule réglable, **validée par un technicien**. — *§3.3*
-- [ ] Retirer les contenus propres à l'informatique encore présents : titre et description de l'accueil, texte d'aide de
-  la recherche, panier vide, exemples du guide de style, modèles de pages, données et images de démo, exemples des
-  tests et de `docs/echantillons/`. — *cahier §11*
+### E1 — catalogue, classe de livraison, démo, calculateur (fait le 2026-12-09)
+- [x] Catégories et caractéristiques électroménager, classe de livraison (`PETIT`, `MOYEN`, `VOLUMINEUX`,
+  `TRES_VOLUMINEUX`) obligatoire pour publier (produit ou chaque variante), nouvelles données de démo (42 produits,
+  69 variantes) et images neutres. — *cahier §3*
+- [x] Calculateur de puissance de climatisation : page `/quelle-puissance-climatiseur` indexable, formule et paliers
+  réglables dans l'admin (ADR 0015). — *§3.3*
+- [ ] **Les coefficients et les paliers CV / BTU doivent être validés par un technicien** avant l'ouverture (marqués
+  « à valider » dans l'ADR et dans l'admin), puis remplacer le guide de démonstration par le texte de la boutique.
+- [ ] Le guide sous le calculateur est un article : son texte est aussi lisible sous `/blog/…` (contenu dupliqué) ; choisir
+  entre une redirection ou un `canonical` vers le calculateur. — *ADR 0015*
+- [x] Contenus propres à l'informatique retirés (accueil, recherche, panier vide, guide de style, admin, données et images
+  de démo, exemples des tests, `docs/echantillons/`, PDF d'exemple, scripts). Vérifié par recherche dans tout le dépôt :
+  il ne reste que les documents d'historique, les migrations publiées et les mentions de l'autre boutique.
+- [ ] Les six avis de la démo sont fictifs (étiquetés « Avis de démonstration », non vérifiés) : ils ne doivent jamais
+  partir en production (le profil `demo` n'y est pas actif).
 - [ ] Logo et favicon définitifs (provisoires : carré bleu, initiale « B ») et nom de la boutique. — *cahier §2*
+- [ ] Classe de livraison dans le calcul des frais : **E6** (aujourd'hui elle est seulement saisie).
 
 ### E2 — installation, rendez-vous, techniciens
 - [ ] Prestations à prix fixe et suppléments ; créneaux par demi-journée ; rôle `TECHNICIEN` avec double

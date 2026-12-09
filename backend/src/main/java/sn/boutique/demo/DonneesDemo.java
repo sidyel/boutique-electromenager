@@ -3,6 +3,7 @@ package sn.boutique.demo;
 import java.util.List;
 import java.util.Map;
 
+import sn.boutique.catalogue.modele.ClasseLivraison;
 import sn.boutique.catalogue.modele.EtatProduit;
 import sn.boutique.catalogue.modele.TypeCaracteristique;
 import sn.boutique.contenu.modele.ElementConfiance;
@@ -30,22 +31,25 @@ final class DonneesDemo {
 
     /** {@code ordreCarte} (1 à 4) et {@code libelleCourt} : caractéristique affichée sur la carte produit. */
     record DefinitionDemo(String cle, String libelle, TypeCaracteristique type, String unite, String groupe,
-                          boolean filtrable, boolean cleRecherche, Integer ordreCarte, String libelleCourt) {
+                          boolean filtrable, boolean cleRecherche, Integer ordreCarte, String libelleCourt,
+                          List<String> options) {
     }
 
     /** {@code caracteristiques} : clé de la définition → valeur (texte, nombre ou booléen selon le type). */
     record ProduitDemo(String slug, String nom, String marque, String categorie, EtatProduit etat, int garantieMois,
                        String mpn, boolean misEnAvant, String descriptionCourte, String descriptionLongue, String image,
-                       Map<String, Object> caracteristiques, List<VarianteDemo> variantes) {
+                       Map<String, Object> caracteristiques, List<VarianteDemo> variantes,
+                       ClasseLivraison classeLivraison) {
     }
 
     /** {@code caracteristiques} : valeurs propres à la variante (surchargent celles du produit). */
     record VarianteDemo(String sku, String libelle, Map<String, String> attributs, long prix, Long prixBarre, int stock,
-                        Integer poidsGrammes, Map<String, Object> caracteristiques) {
+                        Integer poidsGrammes, Map<String, Object> caracteristiques, ClasseLivraison classeLivraison) {
     }
 
     record Site(ParametresDemo parametres, List<ZoneDemo> zones, List<PageDemo> pages, List<BanniereDemo> bannieres,
-                List<CodePromoDemo> codesPromo, List<ArticleDemo> articles, List<CollectionDemo> collections) {
+                List<CodePromoDemo> codesPromo, List<ArticleDemo> articles, List<CollectionDemo> collections,
+                List<AvisDemo> avis) {
     }
 
     record ParametresDemo(String telephone, String whatsapp, String email, String adresse, String horaires,
@@ -73,5 +77,9 @@ final class DonneesDemo {
     }
 
     record CollectionDemo(String slug, String titre, String description, boolean indexable, List<String> produits) {
+    }
+
+    /** Avis publié, fictif et signalé comme tel, pour montrer les notes sur les fiches. */
+    record AvisDemo(String produit, String auteur, int note, String titre, String commentaire) {
     }
 }

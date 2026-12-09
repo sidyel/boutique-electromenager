@@ -23,7 +23,7 @@ class SignatureCloudinaryTest {
 
     @Test
     void laSignatureNeCouvreQueCetIdPublicEnVideoSansEcrasement() throws Exception {
-        String idPublic = "dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz";
+        String idPublic = "dev/electromenager/produits/42/videos/frostline-15-k3f9q2mz";
         Instant horodatage = Instant.parse("2026-11-25T09:30:00Z");
 
         StockageMedia.SignatureEnvoi envoi = stockage.signerEnvoiVideo(idPublic, horodatage);
@@ -52,12 +52,12 @@ class SignatureCloudinaryTest {
     @Test
     void laVideoEtSaMiniatureSontServiesEnUrlsTransformees() {
         StockageMedia.MediaStocke video = new StockageMedia.MediaStocke(
-                "dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz", 1732520000L, "mp4", 1920, 1080, 50_000_000L);
+                "dev/electromenager/produits/42/videos/frostline-15-k3f9q2mz", 1732520000L, "mp4", 1920, 1080, 50_000_000L);
 
         assertThat(stockage.urlVideo(video)).isEqualTo("https://res.cloudinary.com/nuage-test/video/upload/f_auto,q_auto"
-                + "/v1732520000/dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz.mp4");
+                + "/v1732520000/dev/electromenager/produits/42/videos/frostline-15-k3f9q2mz.mp4");
         assertThat(stockage.urlMiniatureVideo(video)).isEqualTo("https://res.cloudinary.com/nuage-test/video/upload/"
-                + "so_auto,f_auto,q_auto/v1732520000/dev/electromenager/produits/42/videos/vivobook-15-k3f9q2mz.jpg");
+                + "so_auto,f_auto,q_auto/v1732520000/dev/electromenager/produits/42/videos/frostline-15-k3f9q2mz.jpg");
     }
 
     @Test

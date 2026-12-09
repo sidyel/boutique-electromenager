@@ -252,7 +252,7 @@ public class FacettesService {
                 continue;
             }
             List<Option> valeurs = comptes.entrySet().stream()
-                    .sorted(ordreValeurs(definition.type()))
+                    .sorted(ordreValeurs(definition))
                     .map(entree -> new Option(entree.getKey(), libelle(definition, entree.getKey()), entree.getValue(),
                             selection.contains(entree.getKey())))
                     .toList();
@@ -274,8 +274,16 @@ public class FacettesService {
         return options;
     }
 
-    private static Comparator<Map.Entry<String, Long>> ordreValeurs(TypeCaracteristique type) {
-        return switch (type) {
+    /** Nombres croissants, « Oui » avant « Non », listes dans l'ordre de leurs options (puis ordre alphabétique). */
+    private static Comparator<Map.Entry<String, Long>> ordreValeurs(CaracteristiquesFiltrables.Definition definition) {
+        if (definition.type() == TypeCaracteristique.LISTE && !definition.options().isEmpty()) {
+            Comparator<Map.Entry<String, Long>> parOption = Comparator.comparingInt(entree -> {
+                int rang = definition.options().indexOf(entree.getKey());
+                return rang < 0 ? Integer.MAX_VALUE : rang;
+            });
+            return parOption.thenComparing(Map.Entry::getKey, String.CASE_INSENSITIVE_ORDER);
+        }
+        return switch (definition.type()) {
             case NOMBRE -> Comparator.comparing(entree -> new BigDecimal(entree.getKey()));
             case BOOLEEN -> Comparator.comparing(entree -> !Boolean.parseBoolean(entree.getKey()));
             default -> Comparator.comparing(Map.Entry::getKey, String.CASE_INSENSITIVE_ORDER);
@@ -284,7 +292,8 @@ public class FacettesService {
 
     private static String libelle(CaracteristiquesFiltrables.Definition definition, String valeur) {
         String affichee = MiseEnFormeCatalogue.valeurAffichee(definition.type(), valeur);
-        return definition.unite() == null || definition.type() != TypeCaracteristique.NOMBRE
+        boolean avecUnite = definition.type() == TypeCaracteristique.NOMBRE || definition.type() == TypeCaracteristique.LISTE;
+        return definition.unite() == null || definition.unite().isBlank() || !avecUnite
                 ? affichee
                 : affichee + " " + definition.unite();
     }

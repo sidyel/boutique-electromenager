@@ -129,7 +129,7 @@ jobs:
             --page-equipe admin-compte=/admin/mon-compte
             # Pages de commande (sans trafic publicitaire) : vraie commande de démonstration, paiement fictif en base
             # Produit peu cher et bien approvisionné : le paiement à la livraison est plafonné
-            --variante-commande ugreen-hub-usb-c-7-en-1
+            --variante-commande tefal-fer-a-vapeur
             --page-commande suivi
             --page-commande retour
             --psql "docker compose -f infra/docker-compose.yml exec -T postgres sh -c 'exec psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" \"\$@\"' psql"
@@ -140,11 +140,12 @@ jobs:
             --passages "${PASSAGES}" \
             --sortie rapports-lighthouse \
             --page accueil=/ \
-            --page categorie=/categorie/pc-portables \
-            --page fiche=/produit/apple-macbook-air-13-m2 \
+            --page categorie=/categorie/climatiseurs \
+            --page fiche=/produit/lg-split-dual-inverter \
+            --page calculateur=/quelle-puissance-climatiseur \
             --page connexion=/connexion \
             --page inscription=/inscription \
-            --variante-demo apple-macbook-air-13-m2 \
+            --variante-demo lg-split-dual-inverter \
             --page-panier panier=/panier \
             --page-panier commande=/commande \
             "${PAGES_PRIVEES[@]}"

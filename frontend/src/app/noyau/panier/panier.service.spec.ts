@@ -40,14 +40,14 @@ describe('PanierService', () => {
     expect(requete.request.body).toEqual({ varianteId: 10, quantite: 3 });
     // Stock : 2 seulement ; prix actuel 445 000
     requete.flush(panier([ligne({ quantite: 2, prixUnitaire: 445_000, totalLigne: 890_000 })], {
-      avertissements: ['Quantité de « TUF Gaming A15 » ramenée à 2 (stock disponible).'],
+      avertissements: ['Quantité de « KGN Inverter A15 » ramenée à 2 (stock disponible).'],
     }));
 
     expect(await ajout).toBe(true);
     expect(service.nombreArticles()).toBe(2);
     expect(service.tiroirOuvert()).toBe(true);
     expect(suivi.ajouterAuPanier).toHaveBeenCalledWith(
-      'ASUS-TUF-A15-16-512',
+      'HAIER-KGN-A15-16-512',
       445_000,
       2,
       expect.objectContaining({ nom: expect.any(String), marque: expect.any(String), categorie: expect.any(String) }),
@@ -76,7 +76,7 @@ describe('PanierService', () => {
     const reduction = service.modifierQuantite(7, 1);
     http.expectOne('/api/panier/lignes/7').flush(panier([ligne({ id: 7, quantite: 1, prixUnitaire: 445_000 })]));
     await reduction;
-    expect(suivi.retirerDuPanier).toHaveBeenLastCalledWith(expect.objectContaining({ sku: 'ASUS-TUF-A15-16-512', quantite: 2, prix: 445_000 }));
+    expect(suivi.retirerDuPanier).toHaveBeenLastCalledWith(expect.objectContaining({ sku: 'HAIER-KGN-A15-16-512', quantite: 2, prix: 445_000 }));
 
     const suppression = service.supprimer(7);
     http.expectOne('/api/panier/lignes/7').flush(panier([]));
@@ -90,12 +90,12 @@ describe('PanierService', () => {
     service.panier.set(panier([ligne({ quantite: 5, quantiteMax: 5 })]));
     const ajout = service.ajouter(10);
     http.expectOne('/api/panier/lignes').flush(
-      { status: 422, code: 'QUANTITE_MAXIMALE', detail: '« TUF Gaming A15 » est limité à 5 par commande.' },
+      { status: 422, code: 'QUANTITE_MAXIMALE', detail: '« KGN Inverter A15 » est limité à 5 par commande.' },
       { status: 422, statusText: 'Unprocessable Content' },
     );
 
     expect(await ajout).toBe(false);
-    expect(service.erreur()).toBe('« TUF Gaming A15 » est limité à 5 par commande.');
+    expect(service.erreur()).toBe('« KGN Inverter A15 » est limité à 5 par commande.');
     expect(suivi.ajouterAuPanier).not.toHaveBeenCalled();
     expect(service.tiroirOuvert()).toBe(false);
   });

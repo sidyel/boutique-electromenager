@@ -37,7 +37,7 @@ class GenerateurExemplesPdf {
     }
 
     private static PieceImprimable.Vendeur vendeur() {
-        return new PieceImprimable.Vendeur("EXEMPLE – Boutique Informatique SARL (société fictive)",
+        return new PieceImprimable.Vendeur("EXEMPLE – Boutique Électroménager SARL (société fictive)",
                 "NINEA EXEMPLE 0000000 0X0", "RCCM EXEMPLE SN-DKR-0000-B-0000",
                 "EXEMPLE – 1 avenue de l'Exemple, Dakar (adresse fictive)");
     }
@@ -77,9 +77,9 @@ class GenerateurExemplesPdf {
         Path dossier = Path.of(System.getProperty("exemples.dossier"));
         Files.createDirectories(dossier);
         Object[][] commande = {
-                {"EXEMPLE-PC-001", "PC portable 15,6\" Ryzen 5 – 16 Go / 512 Go SSD", 389_000, 1, 0},
-                {"EXEMPLE-SOU-002", "Souris sans fil « silencieuse »", 8_500, 2, 0},
-                {"EXEMPLE-SAC-003", "Sac à dos pour portable 15,6\" – remise code EXEMPLE", 15_000, 1, 5_000},
+                {"EXEMPLE-PC-001", "Split mural 15,6\" Rotary 5 – 16 L / 512 L R32", 389_000, 1, 0},
+                {"EXEMPLE-SOU-002", "Fer sans fil « silencieuse »", 8_500, 2, 0},
+                {"EXEMPLE-SAC-003", "Sac à dos pour split 15,6\" – remise code EXEMPLE", 15_000, 1, 5_000},
                 {"LIVRAISON", "Livraison – Dakar (24 h)", 2_000, 1, 0}};
 
         Files.write(dossier.resolve("facture-exemple-tva-18.pdf"), service().rendre(piece("Facture",
@@ -89,7 +89,7 @@ class GenerateurExemplesPdf {
                 "FAC-2026-000002", null, null, RegimeTva.NON_APPLICABLE, "TVA non applicable",
                 lignes(0, commande))));
         Object[][] credit = {
-                {"EXEMPLE-SOU-002", "Souris sans fil « silencieuse »", 8_500, 1, 0}};
+                {"EXEMPLE-SOU-002", "Fer sans fil « silencieuse »", 8_500, 1, 0}};
         Files.write(dossier.resolve("avoir-exemple-partiel.pdf"), service().rendre(piece("Avoir", "AV-2026-000001",
                 "FAC-2026-000001", "Une souris défectueuse retournée par le client", RegimeTva.ASSUJETTI,
                 "TVA 18 % incluse dans les prix TTC", lignes(1800, credit))));

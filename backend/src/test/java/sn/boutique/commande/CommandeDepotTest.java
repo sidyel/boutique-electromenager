@@ -49,7 +49,7 @@ class CommandeDepotTest {
 
     private VarianteProduit variante(long prix, int stock) {
         Produit produit = FabriqueCatalogue.produit(em);
-        VarianteProduit variante = produit.ajouterVariante(unique("SKU"), "16 Go / 512 Go", prix, stock);
+        VarianteProduit variante = produit.ajouterVariante(unique("SKU"), "16 L / 512 L", prix, stock);
         em.persist(produit);
         return variante;
     }
@@ -75,14 +75,14 @@ class CommandeDepotTest {
 
         // Le prix et le nom changent après la commande
         variante.setPrix(399_000);
-        variante.getProduit().setNom("TUF Gaming A15 (2026)");
+        variante.getProduit().setNom("KGN Inverter A15 (2026)");
         em.flush();
         em.clear();
 
         Commande relue = commandeDepot.findByNumero(commande.getNumero()).orElseThrow();
         LigneCommande ligne = relue.getLignes().getFirst();
         assertThat(ligne.getPrixUnitaire()).isEqualTo(450_000);
-        assertThat(ligne.getNomProduit()).isEqualTo("TUF Gaming A15");
+        assertThat(ligne.getNomProduit()).isEqualTo("KGN Inverter A15");
         assertThat(ligne.getTotalLigne()).isEqualTo(900_000);
         assertThat(relue.getTotal()).isEqualTo(900_000);
         assertThat(relue.getTelephoneClient()).isEqualTo("+221771234567");

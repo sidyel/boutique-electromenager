@@ -27,7 +27,7 @@ import {
   preparerFbq,
 } from './regies';
 
-/** Liste de produits vue : `item_list_id` GA4 (« accueil-nouveautes », « categorie-pc-portables »…). */
+/** Liste de produits vue : `item_list_id` GA4 (« accueil-nouveautes », « categorie-climatiseurs »…). */
 export interface ListeSuivie {
   id: string;
   nom: string;

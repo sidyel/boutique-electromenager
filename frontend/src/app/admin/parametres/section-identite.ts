@@ -31,6 +31,7 @@ const IMAGES: ImageParametre[] = [
     .image { display: flex; flex-direction: column; gap: var(--espace-2); padding-block: var(--espace-3); border-top: 1px solid var(--couleur-bordure); }
     .image__apercu { display: flex; align-items: center; justify-content: center; min-height: 4rem; padding: var(--espace-3); background: var(--couleur-fond); border-radius: var(--rayon-sm); }
     .image__apercu--sombre { background: var(--couleur-sombre); }
+    .image__apercu--sombre .adm-info { margin: 0; background: transparent; border-color: transparent; color: var(--couleur-sombre-texte-secondaire); }
     .image__apercu img { max-width: 100%; max-height: 6rem; object-fit: contain; }
     input[type='file'] { min-height: 2.75rem; padding-block: var(--espace-2); font-size: 1rem; max-width: 100%; }
   `,

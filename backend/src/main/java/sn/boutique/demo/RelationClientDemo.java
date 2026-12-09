@@ -56,9 +56,9 @@ public class RelationClientDemo {
         List<Long> produits = jdbc.sql("select id from produit where actif and date_retrait is null order by id limit 3")
                 .query(Long.class).list();
         String[][] avis = {
-                {"5", "Très bon écran", "Reçu en 24 h à Dakar, bien emballé. L'image est nette, rien à redire."},
-                {"4", "Bon rapport qualité-prix", "Fait le travail. Le clavier est un peu bruyant mais le prix est correct."},
-                {"2", "Déçu par la batterie", "La batterie tient à peine deux heures, bien moins que ce qui est annoncé."},
+                {"5", "Livré et posé vite", "Reçu en 24 h à Dakar, bien emballé. La pièce se refroidit vite."},
+                {"4", "Bon rapport qualité-prix", "Fait le travail. L'unité extérieure est un peu bruyante mais le prix est correct."},
+                {"2", "Déçu par la télécommande", "La télécommande répond mal, il faut s'approcher de l'appareil."},
         };
         for (int i = 0; i < Math.min(avis.length, produits.size()); i++) {
             jdbc.sql("insert into avis (produit_id, utilisateur_id, nom_auteur, note, titre, commentaire, achat_verifie, statut) "
@@ -70,16 +70,16 @@ public class RelationClientDemo {
                 .query(String.class).list();
 
         DemandeSav parClient = new DemandeSav(livree, MotifSav.DEFECTUEUX,
-                "L'écran clignote par intermittence depuis hier. Je l'ai branché sur un autre ordinateur, même problème.");
+                "Le climatiseur coule à l'intérieur depuis hier. Les filtres sont propres, le problème continue.");
         parClient.setPhotos(photos);
         parClient.ajouterMessage(client, "Awa Démo", false, false, "Voici des photos du problème.");
         savDepot.save(parClient);
 
-        DemandeSav parEquipe = new DemandeSav(livree, MotifSav.GARANTIE, "Le client demande si la garantie couvre un changement de câble.");
+        DemandeSav parEquipe = new DemandeSav(livree, MotifSav.GARANTIE, "Le client demande si la garantie couvre un remplacement de télécommande.");
         parEquipe.setCreeeParEquipe(true);
         parEquipe.setStatut(StatutSav.EN_COURS);
         parEquipe.ajouterMessage(null, "Équipe", true, true, "Demande saisie par l'équipe au nom du client (appel).");
-        parEquipe.ajouterMessage(null, "Équipe", true, false, "La garantie couvre le câble d'origine ; passez à la boutique avec la facture.");
+        parEquipe.ajouterMessage(null, "Équipe", true, false, "La garantie couvre la télécommande d'origine ; passez à la boutique avec la facture.");
         savDepot.save(parEquipe);
         log.info("Avis et demandes SAV de démonstration créés pour {}", client.getEmail());
     }

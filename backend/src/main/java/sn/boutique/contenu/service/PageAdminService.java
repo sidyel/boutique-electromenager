@@ -48,7 +48,8 @@ public class PageAdminService {
     /** Adresses réservées : routes de l'application, qu'une page ne doit jamais masquer. */
     static final Set<String> RESERVES = Set.of("admin", "api", "blog", "produit", "categorie", "marque", "recherche", "panier",
             "commande", "compte", "compte-supprime", "connexion", "inscription", "mot-de-passe-oublie", "suivi", "guide-style",
-            "collection", "collections", "sitemap", "robots", "assets", "polices", "images", "demo");
+            "collection", "collections", "sitemap", "robots", "assets", "polices", "images", "demo",
+            "quelle-puissance-climatiseur");
 
     /** Modèles de départ : adresse → titre. Le fichier est {@code contenu/modeles/{adresse}.html}. */
     static final Map<String, String> MODELES = Map.of(

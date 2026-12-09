@@ -9,13 +9,13 @@ const SITE = 'boutique.sn';
 describe('construireTouche', () => {
   it('lit les UTM et garde la page d’arrivée sans identifiant de régie', () => {
     const touche = construireTouche(
-      'https://boutique.sn/categorie/pc-portables?utm_source=facebook&utm_medium=cpc&utm_campaign=soldes&gclid=ABC&fbclid=DEF&page=2',
+      'https://boutique.sn/categorie/splits-muraux?utm_source=facebook&utm_medium=cpc&utm_campaign=soldes&gclid=ABC&fbclid=DEF&page=2',
       'https://l.facebook.com/',
       SITE,
     );
 
     expect(touche).toMatchObject({ source: 'facebook', medium: 'cpc', campagne: 'soldes', direct: false });
-    expect(touche.page).toBe('/categorie/pc-portables?utm_source=facebook&utm_medium=cpc&utm_campaign=soldes&page=2');
+    expect(touche.page).toBe('/categorie/splits-muraux?utm_source=facebook&utm_medium=cpc&utm_campaign=soldes&page=2');
     expect(JSON.stringify(touche)).not.toMatch(/gclid|fbclid|ABC|DEF/);
   });
 

@@ -38,7 +38,7 @@ docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d
 ```
 
 Les deux boutiques ont leurs propres `.env`, données, ports et cookies : rien ne passe de l'une à l'autre.
-Le catalogue de démonstration est encore celui de l'informatique (il sera remplacé en phase E1).
+`DEMO=1` charge le catalogue de démonstration d'électroménager ; le calculateur est sur http://localhost:8088/quelle-puissance-climatiseur.
 
 ---
 

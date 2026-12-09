@@ -12,8 +12,10 @@ import { ApiAdminService } from '../noyau/api-admin.service';
 import { EditeurRiche } from './editeur-riche';
 import { RetraitProduit } from './retrait-produit';
 import {
+  ClasseLivraison,
   DefinitionCaracteristique,
   EtatProduit,
+  LIBELLES_CLASSES_LIVRAISON,
   LIBELLES_ETATS,
   LONGUEURS_GOOGLE,
   ProduitDetail,
@@ -40,6 +42,7 @@ interface Formulaire {
   misEnAvant: boolean;
   metaTitre: string;
   metaDescription: string;
+  classeLivraison: ClasseLivraison | '';
 }
 
 /** Variante en cours d'édition : les nombres restent des textes tant que la personne tape. */
@@ -55,6 +58,9 @@ interface VarianteEdition {
   quantiteMax: string;
   gtin: string;
   mpn: string;
+  /** Valeurs propres à la variante, par identifiant de définition ; vide = comme le produit. */
+  valeurs: Record<number, string | undefined>;
+  classeLivraison: ClasseLivraison | '';
   origine: VarianteDetail;
 }
 
@@ -72,6 +78,7 @@ const VIDE: Formulaire = {
   misEnAvant: false,
   metaTitre: '',
   metaDescription: '',
+  classeLivraison: '',
 };
 
 function entierOuNull(texte: string): number | null {
@@ -105,6 +112,7 @@ function entierOuNull(texte: string): number | null {
     .variante { display: flex; flex-direction: column; gap: var(--espace-3); }
     .variante__grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); }
     .variante__grille .large { grid-column: 1 / -1; }
+    .propres summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 600; }
     .fige { color: var(--couleur-texte-secondaire); font-size: var(--taille-petite, 0.875rem); }
     .mono { font-family: var(--police-mono); }
     .barre-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--espace-2); padding: var(--espace-3); background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure); margin-inline: calc(var(--espace-3) * -1); }
@@ -184,6 +192,12 @@ function entierOuNull(texte: string): number | null {
                 @for (e of etats; track e[0]) { <option [value]="e[0]">{{ e[1] }}</option> }
               </select>
             </label>
+            <label class="adm-etiquette">Classe de livraison (exigée pour publier)
+              <select class="adm-saisie" name="classeLivraison" [ngModel]="f().classeLivraison" (ngModelChange)="maj('classeLivraison', $event)">
+                <option value="">À choisir</option>
+                @for (c of classes; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
+              </select>
+            </label>
             <label class="adm-etiquette">Garantie (mois)
               <input class="adm-saisie" name="garantie" inputmode="numeric" autocomplete="off" [ngModel]="f().garantieMois" (ngModelChange)="maj('garantieMois', $event)" />
             </label>
@@ -247,8 +261,8 @@ function entierOuNull(texte: string): number | null {
                         @case ('BOOLEEN') {
                           <select class="adm-saisie" [name]="'car' + d.id" [ngModel]="valeurs()[d.id] ?? ''" (ngModelChange)="majValeur(d.id, $event)">
                             <option value="">Non renseigné</option>
-                            <option value="oui">Oui</option>
-                            <option value="non">Non</option>
+                            <option value="true">Oui</option>
+                            <option value="false">Non</option>
                           </select>
                         }
                         @case ('LISTE') {
@@ -340,8 +354,40 @@ function entierOuNull(texte: string): number | null {
               <label class="adm-etiquette large">MPN de cette variante (facultatif)
                 <input class="adm-saisie mono" [name]="'mpn' + v.id" maxlength="70" autocomplete="off" [placeholder]="p.mpn ? 'Celui du produit : ' + p.mpn : 'Référence fabricant'" [(ngModel)]="v.mpn" />
               </label>
+              <label class="adm-etiquette large">Classe de livraison de cette variante
+                <select class="adm-saisie" [name]="'classe' + v.id" [(ngModel)]="v.classeLivraison">
+                  <option value="">Celle du produit</option>
+                  @for (c of classes; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
+                </select>
+              </label>
               <label class="case"><input type="checkbox" [name]="'actif' + v.id" [disabled]="!administration()" [(ngModel)]="v.actif" /> Variante en vente</label>
             </div>
+            @if (definitions().length) {
+              <details class="propres">
+                <summary>Caractéristiques propres à cette variante ({{ nombrePropres(v) }})</summary>
+                <p class="fige">Remplissez seulement ce qui change d'une variante à l'autre (puissance, capacité…). Le reste vient de la fiche du produit.</p>
+                <div class="grille grille--2">
+                  @for (d of definitions(); track d.id) {
+                    <label class="adm-etiquette">{{ d.libelle }}@if (d.unite) { ({{ d.unite }}) }
+                      @if (d.type === 'BOOLEEN') {
+                        <select class="adm-saisie" [name]="'var' + v.id + '-' + d.id" [(ngModel)]="v.valeurs[d.id]">
+                          <option [ngValue]="undefined">Comme le produit</option>
+                          <option value="true">Oui</option>
+                          <option value="false">Non</option>
+                        </select>
+                      } @else if (d.type === 'LISTE' && d.options?.length) {
+                        <select class="adm-saisie" [name]="'var' + v.id + '-' + d.id" [(ngModel)]="v.valeurs[d.id]">
+                          <option [ngValue]="undefined">Comme le produit</option>
+                          @for (o of d.options; track o) { <option [value]="o">{{ o }}</option> }
+                        </select>
+                      } @else {
+                        <input class="adm-saisie" [class.mono]="d.type === 'NOMBRE'" [name]="'var' + v.id + '-' + d.id" maxlength="255" autocomplete="off" [attr.inputmode]="d.type === 'NOMBRE' ? 'decimal' : null" placeholder="Comme le produit" [(ngModel)]="v.valeurs[d.id]" />
+                      }
+                    </label>
+                  }
+                </div>
+              </details>
+            }
             <div><button biBouton type="button" variante="secondaire" [chargement]="enregistrementVariante() === v.id" (click)="enregistrerVariante(v)">Enregistrer cette variante</button></div>
           </article>
         }
@@ -352,7 +398,7 @@ function entierOuNull(texte: string): number | null {
             <label class="adm-etiquette">SKU (ne pourra plus changer une fois commandé ou publié)
               <input class="adm-saisie mono" name="nouveauSku" maxlength="64" autocomplete="off" autocapitalize="characters" required [(ngModel)]="nouvelle.sku" />
             </label>
-            <label class="adm-etiquette">Libellé (par exemple « 16 Go / 512 Go SSD »)
+            <label class="adm-etiquette">Libellé (par exemple « 1,5 CV (12 000 BTU) »)
               <input class="adm-saisie" name="nouveauLibelle" maxlength="150" autocomplete="off" required [(ngModel)]="nouvelle.libelle" />
             </label>
             <label class="adm-etiquette">Prix (FCFA)
@@ -431,6 +477,10 @@ export class FicheProduitAdmin {
   protected readonly confirmation = signal<'retirer' | 'supprimer' | null>(null);
   protected readonly duplication = signal<{ nom: string; skus: { varianteId: number; libelle: string; sku: string }[] } | null>(null);
   protected nouvelle = { sku: '', libelle: '', prix: '' };
+  protected readonly classes = (Object.keys(LIBELLES_CLASSES_LIVRAISON) as ClasseLivraison[]).map((code) => ({
+    code,
+    libelle: LIBELLES_CLASSES_LIVRAISON[code],
+  }));
 
   protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
   protected readonly groupes = computed(() => grouper(this.definitions()));
@@ -493,6 +543,7 @@ export class FicheProduitAdmin {
       misEnAvant: p.misEnAvant,
       metaTitre: p.metaTitre ?? '',
       metaDescription: p.metaDescription ?? '',
+      classeLivraison: p.classeLivraison ?? '',
     });
     const valeurs: Record<number, string | undefined> = {};
     for (const v of p.caracteristiques) valeurs[v.definitionId] = v.valeur;
@@ -515,6 +566,8 @@ export class FicheProduitAdmin {
       quantiteMax: v.quantiteMax === null ? '' : String(v.quantiteMax),
       gtin: v.gtin ?? '',
       mpn: v.mpn ?? '',
+      valeurs: Object.fromEntries(v.caracteristiques.map((c) => [c.definitionId, c.valeur])),
+      classeLivraison: v.classeLivraison ?? '',
       origine: v,
     };
   }
@@ -577,6 +630,7 @@ export class FicheProduitAdmin {
       misEnAvant: f.misEnAvant,
       metaTitre: f.metaTitre.trim() || null,
       metaDescription: f.metaDescription.trim() || null,
+      classeLivraison: f.classeLivraison || null,
       caracteristiques: valeursPourEnvoi(this.valeurs(), this.definitions()),
       version: p ? p.version : null,
     };
@@ -672,6 +726,10 @@ export class FicheProduitAdmin {
 
   // ------------------------------------------------------------------------------------------ variantes
 
+  protected nombrePropres(v: VarianteEdition): number {
+    return Object.values(v.valeurs).filter((valeur) => (valeur ?? '').trim() !== '').length;
+  }
+
   protected async enregistrerVariante(v: VarianteEdition): Promise<void> {
     const p = this.produit();
     if (!p || this.enregistrementVariante() !== null) return;
@@ -682,7 +740,10 @@ export class FicheProduitAdmin {
       quantiteMax: entierOuNull(v.quantiteMax),
       gtin: v.gtin.trim() || null,
       mpn: v.mpn.trim() || null,
+      classeLivraison: v.classeLivraison || null,
     };
+    // Sans définitions chargées, ne rien envoyer : une liste vide effacerait les valeurs
+    if (this.definitions().length) corps['caracteristiques'] = valeursPourEnvoi(v.valeurs, this.definitions());
     if (!v.origine.skuFige && v.sku.trim() !== v.origine.sku) corps['sku'] = v.sku.trim();
     if (this.administration()) {
       corps['prix'] = entierOuNull(v.prix);

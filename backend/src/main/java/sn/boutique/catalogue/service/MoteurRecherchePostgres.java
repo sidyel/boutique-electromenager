@@ -51,8 +51,8 @@ public class MoteurRecherchePostgres implements MoteurRecherche {
              or sans_accents(lower(:texte)) <% sans_accents(lower(p.nom)))""";
     /**
      * Seuil des opérateurs {@code <%} (0,6 par défaut dans pg_trgm). Mesuré sur des fautes courantes :
-     * « lenvo » / Lenovo 0,50, « samsng » / Samsung 0,57, « lenvo ideapad » / IdeaPad 0,57, alors que des mots
-     * sans rapport restent sous 0,2 (« asus » / Acer). Fixé pour la seule transaction en cours, et pour la
+     * « whirlpol » / Whirlpool 0,50, « samsng » / Samsung 0,57, « whirlpol supreme » / Supreme 0,57, alors que des mots
+     * sans rapport restent sous 0,2 (« beko » / Bosch). Fixé pour la seule transaction en cours, et pour la
      * recherche approchante seulement (pas pour l'autocomplétion).
      */
     private static final String SEUIL_APPROCHANT = "0.45";
@@ -175,7 +175,7 @@ public class MoteurRecherchePostgres implements MoteurRecherche {
         }
     }
 
-    /** Un mot du nom commence par le texte saisi (« portab » → « PC portables »), sans accents ni casse. */
+    /** Un mot du nom commence par le texte saisi (« portab » → « Machines portables »), sans accents ni casse. */
     private static boolean commencePar(String nom, String recherche) {
         String normalise = sansAccents(nom);
         return normalise.startsWith(recherche) || normalise.contains(" " + recherche);

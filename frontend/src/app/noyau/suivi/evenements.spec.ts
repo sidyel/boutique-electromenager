@@ -11,11 +11,11 @@ import { ArticleSuivi, SuiviService } from './suivi.service';
 const fenetre = window as unknown as FenetreRegies;
 
 const ARTICLE: ArticleSuivi = {
-  sku: 'ASUS-A15-16-512',
-  nom: 'ASUS TUF A15',
-  marque: 'ASUS',
-  categorie: 'PC portables',
-  variante: '16 Go / 512 Go',
+  sku: 'HAIER-A15-16-512',
+  nom: 'HAIER KGN A15',
+  marque: 'HAIER',
+  categorie: 'Splits muraux',
+  variante: '16 L / 512 L',
   prix: 650_000,
   quantite: 2,
 };
@@ -81,7 +81,7 @@ describe('SuiviService : pixel Meta seulement avec le consentement publicitaire'
 
   it('sans choix : ni file fbq, ni script, ni événement pour Meta ; GTM chargé', async () => {
     const suivi = await demarrer();
-    suivi.rechercher('ssd');
+    suivi.rechercher('r32');
 
     expect(fenetre.fbq).toBeUndefined();
     expect(scriptPixel()).toBeNull();
@@ -93,7 +93,7 @@ describe('SuiviService : pixel Meta seulement avec le consentement publicitaire'
     const suivi = await demarrer();
     choisir((c) => c.toutRefuser());
     choisir((c) => c.enregistrer({ audience: true, publicite: false }));
-    suivi.rechercher('ssd');
+    suivi.rechercher('r32');
 
     expect(fenetre.fbq).toBeUndefined();
     expect(scriptPixel()).toBeNull();
@@ -150,7 +150,7 @@ describe('SuiviService : événements e-commerce', () => {
 
   it('add_to_cart : devise XOF, item_id = SKU, event_id, et ecommerce vidé avant', async () => {
     const suivi = await demarrer();
-    suivi.ajouterAuPanier(ARTICLE.sku, ARTICLE.prix, 2, { nom: ARTICLE.nom, marque: 'ASUS', categorie: 'PC portables' });
+    suivi.ajouterAuPanier(ARTICLE.sku, ARTICLE.prix, 2, { nom: ARTICLE.nom, marque: 'HAIER', categorie: 'Splits muraux' });
 
     const donnees = (fenetre.dataLayer ?? []) as Record<string, unknown>[];
     const position = donnees.findIndex((e) => e['event'] === 'add_to_cart');
@@ -160,7 +160,7 @@ describe('SuiviService : événements e-commerce', () => {
     expect(evenement['ecommerce']).toEqual({
       currency: 'XOF',
       value: 1_300_000,
-      items: [{ item_id: ARTICLE.sku, item_name: 'ASUS TUF A15', item_brand: 'ASUS', item_category: 'PC portables', price: 650_000, quantity: 2 }],
+      items: [{ item_id: ARTICLE.sku, item_name: 'HAIER KGN A15', item_brand: 'HAIER', item_category: 'Splits muraux', price: 650_000, quantity: 2 }],
     });
   });
 
@@ -176,7 +176,7 @@ describe('SuiviService : événements e-commerce', () => {
 
   it('init du pixel avant tout track', async () => {
     const suivi = await demarrer();
-    suivi.rechercher('ssd');
+    suivi.rechercher('r32');
     const ordres = fbq().map((c) => c[0]);
     expect(ordres.indexOf('init')).toBeLessThan(ordres.indexOf('track'));
     expect(fbq().find((c) => c[0] === 'init')![1]).toBe('1234567890123');
@@ -224,7 +224,7 @@ describe('SuiviService : événements e-commerce', () => {
 
   it('sans identifiant valide, rien n\'est préparé pour Meta et GTM', async () => {
     const suivi = await demarrer({ idGoogleTagManager: 'pas un id', idPixelMeta: 'x"><script>' });
-    suivi.rechercher('ssd');
+    suivi.rechercher('r32');
 
     expect(fbq().some((c) => c[0] === 'init' || c[0] === 'track')).toBe(false);
     expect(evenements().some((e) => e['event'] === 'gtm.js')).toBe(false);

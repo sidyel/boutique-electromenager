@@ -1,49 +1,49 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:g="http://base.google.com/ns/1.0" version="2.0"><channel><title>Boutique</title><link>http://localhost</link><description>Catalogue Boutique</description>
   <item>
-    <g:id>HP-250G10-I5-8-512</g:id>
-    <g:item_group_id>produit-3</g:item_group_id>
-    <title>HP 250 G10</title>
-    <description>Le portable professionnel le plus vendu de HP : Core i5, 8 Go, SSD 512 Go, robuste et facile à réparer.</description>
-    <link>http://localhost/produit/hp-250-g10?variante=4</link>
-    <g:image_link>https://res.cloudinary.com/exemple/image/upload/c_pad,b_white,w_1200,h_1200,f_jpg,q_auto/v1/demo/m3.jpg</g:image_link>
-    <g:availability>in_stock</g:availability>
-    <g:condition>new</g:condition>
-    <g:price>395000 XOF</g:price>
-    <g:sale_price>365000 XOF</g:sale_price>
-    <g:brand>HP</g:brand>
-    <g:identifier_exists>no</g:identifier_exists>
-    <g:google_product_category>328</g:google_product_category>
-    <g:product_type>Ordinateurs &gt; PC portables</g:product_type>
-  </item>
-  <item>
-    <g:id>ASUS-X1504VA-8-512</g:id>
+    <g:id>SAM-WF-15CV</g:id>
     <g:item_group_id>produit-1</g:item_group_id>
-    <title>Asus Vivobook 15 X1504VA - 8 Go / 512 Go</title>
-    <description>15,6 pouces Full HD, Intel Core i5 de 13e génération, SSD NVMe. Un portable polyvalent pour les études et le bureau.</description>
-    <link>http://localhost/produit/asus-vivobook-15-x1504va?variante=1</link>
+    <title>Samsung Split Inverter WindFree - 1,5 CV (12 000 BTU)</title>
+    <description>Climatiseur mural Inverter au gaz R32, conçu pour les fortes chaleurs.</description>
+    <link>http://localhost/produit/samsung-split-inverter-windfree?variante=1</link>
     <g:image_link>https://res.cloudinary.com/exemple/image/upload/c_pad,b_white,w_1200,h_1200,f_jpg,q_auto/v1/demo/m1.jpg</g:image_link>
     <g:availability>in_stock</g:availability>
     <g:condition>new</g:condition>
     <g:price>389000 XOF</g:price>
-    <g:brand>Asus</g:brand>
-    <g:mpn>X1504VA</g:mpn>
-    <g:google_product_category>328</g:google_product_category>
-    <g:product_type>Ordinateurs &gt; PC portables</g:product_type>
+    <g:sale_price>359000 XOF</g:sale_price>
+    <g:brand>Samsung</g:brand>
+    <g:identifier_exists>no</g:identifier_exists>
+    <g:google_product_category>605</g:google_product_category>
+    <g:product_type>Climatiseurs &gt; Split mural</g:product_type>
   </item>
   <item>
-    <g:id>LEN-LOQ15IRX9-16-512</g:id>
-    <g:item_group_id>produit-11</g:item_group_id>
-    <title>Lenovo LOQ 15IRX9</title>
-    <description>Core i5-13450HX et RTX 3050, refroidissement Legion : un premier PC gaming fiable.</description>
-    <link>http://localhost/produit/lenovo-loq-15irx9?variante=15</link>
-    <g:image_link>https://res.cloudinary.com/exemple/image/upload/c_pad,b_white,w_1200,h_1200,f_jpg,q_auto/v1/demo/m11.jpg</g:image_link>
-    <g:availability>out_of_stock</g:availability>
+    <g:id>LG-DI-15CV</g:id>
+    <g:item_group_id>produit-2</g:item_group_id>
+    <title>LG Split Dual Inverter - 1,5 CV (12 000 BTU)</title>
+    <description>Climatiseur mural Dual Inverter, silencieux et économe pour la chambre et le salon.</description>
+    <link>http://localhost/produit/lg-split-dual-inverter?variante=2</link>
+    <g:image_link>https://res.cloudinary.com/exemple/image/upload/c_pad,b_white,w_1200,h_1200,f_jpg,q_auto/v1/demo/m2.jpg</g:image_link>
+    <g:availability>in_stock</g:availability>
     <g:condition>new</g:condition>
-    <g:price>619000 XOF</g:price>
-    <g:brand>Lenovo</g:brand>
+    <g:price>339000 XOF</g:price>
+    <g:brand>LG</g:brand>
     <g:identifier_exists>no</g:identifier_exists>
-    <g:google_product_category>328</g:google_product_category>
-    <g:product_type>Ordinateurs &gt; PC portables gaming</g:product_type>
+    <g:google_product_category>605</g:google_product_category>
+    <g:product_type>Climatiseurs &gt; Split mural</g:product_type>
+  </item>
+  <item>
+    <g:id>MOU-BL-15</g:id>
+    <g:item_group_id>produit-39</g:item_group_id>
+    <title>Moulinex Blender avec moulin</title>
+    <description>Pour les jus de bouye et de bissap, les sauces et les épices.</description>
+    <link>http://localhost/produit/moulinex-blender-avec-moulin?variante=3</link>
+    <g:image_link>https://res.cloudinary.com/exemple/image/upload/c_pad,b_white,w_1200,h_1200,f_jpg,q_auto/v1/demo/m3.jpg</g:image_link>
+    <g:availability>in_stock</g:availability>
+    <g:condition>new</g:condition>
+    <g:price>34500 XOF</g:price>
+    <g:brand>Moulinex</g:brand>
+    <g:identifier_exists>no</g:identifier_exists>
+    <g:google_product_category>505666</g:google_product_category>
+    <g:product_type>Petit électroménager &gt; Mixeurs</g:product_type>
   </item>
 </channel></rss>

@@ -140,7 +140,7 @@ interface ImageChoisie {
               <label class="adm-etiquette">Texte du bouton (40 max.)
                 <input class="adm-saisie" name="bouton" maxlength="40" autocomplete="off" [(ngModel)]="f.texteBouton" />
               </label>
-              <label class="adm-etiquette">Lien (« /categorie/pc-portables » ou https://…)
+              <label class="adm-etiquette">Lien (« /categorie/climatiseurs » ou https://…)
                 <input class="adm-saisie" name="lien" maxlength="500" autocomplete="off" autocapitalize="none" inputmode="url" [(ngModel)]="f.lien" />
               </label>
               <label class="adm-etiquette">Début d'affichage (heure de Dakar)

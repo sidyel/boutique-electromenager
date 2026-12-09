@@ -10,7 +10,7 @@ public class RessourceIntrouvableException extends RuntimeException {
         super(message);
     }
 
-    /** Exemple : {@code new RessourceIntrouvableException("Produit", "asus-tuf-a15")}. */
+    /** Exemple : {@code new RessourceIntrouvableException("Produit", "lg-split-dual-inverter")}. */
     public RessourceIntrouvableException(String typeRessource, Object identifiant) {
         super("%s introuvable : %s".formatted(typeRessource, identifiant));
     }

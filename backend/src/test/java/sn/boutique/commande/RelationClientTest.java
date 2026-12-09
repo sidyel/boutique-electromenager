@@ -293,7 +293,7 @@ class RelationClientTest extends CommandeTestBase {
         long[] c = commandeAvecStatut("LIVREE");
 
         JsonNode creee = corps(appel(post("/api/admin/sav"), admin,
-                "{\"commandeId\":%d,\"ligneCommandeId\":%d,\"motif\":\"DEFECTUEUX\",\"description\":\"Écran qui clignote, client appelé\"}"
+                "{\"commandeId\":%d,\"ligneCommandeId\":%d,\"motif\":\"DEFECTUEUX\",\"description\":\"Appareil qui clignote, client appelé\"}"
                         .formatted(c[0], c[1])).andExpect(status().isCreated()));
         long id = creee.get("id").asLong();
         assertThat(creee.get("creeeParEquipe").asBoolean()).isTrue();

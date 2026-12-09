@@ -284,20 +284,20 @@ class PanierTest {
 
     @Test
     void pourcentageMinimumEtCategoriesCiblees() throws Exception {
-        Categorie ordinateurs = enTransaction(em -> FabriqueCatalogue.categorie(em));
-        Categorie portables = enTransaction(em -> {
+        Categorie climatiseurs = enTransaction(em -> FabriqueCatalogue.categorie(em));
+        Categorie splits = enTransaction(em -> {
             Categorie sousCategorie = FabriqueCatalogue.categorie(em);
-            sousCategorie.setParent(em.getReference(Categorie.class, ordinateurs.getId()));
+            sousCategorie.setParent(em.getReference(Categorie.class, climatiseurs.getId()));
             return sousCategorie;
         });
-        VarianteProduit portable = variante(portables, 400_000, 5, null);
+        VarianteProduit split = variante(splits, 400_000, 5, null);
         VarianteProduit souris = variante(15_000, 5, null);
         String code = code(TypeCodePromo.POURCENTAGE, 7, c -> {
             c.setMontantMinimum(500_000);
-            c.getCategoriesCiblees().add(em.getReference(Categorie.class, ordinateurs.getId()));
+            c.getCategoriesCiblees().add(em.getReference(Categorie.class, climatiseurs.getId()));
         });
 
-        String jeton = cookie(ajouter(null, portable, 1));
+        String jeton = cookie(ajouter(null, split, 1));
         // Minimum non atteint : code gardé, signalé, sans remise
         appliquer(jeton, code).andExpect(status().isOk())
                 .andExpect(jsonPath("$.codePromo.valide").value(false))
@@ -305,8 +305,8 @@ class PanierTest {
                 .andExpect(jsonPath("$.codePromo.message").value("Ce code s'applique à partir de 500 000 FCFA d'achat."))
                 .andExpect(jsonPath("$.remise").value(0));
 
-        // 2 portables (sous-catégorie ciblée) + 1 souris (hors cible) : 7 % de 800 000 seulement
-        ajouter(jeton, portable, 1);
+        // 2 splits (sous-catégorie ciblée) + 1 souris (hors cible) : 7 % de 800 000 seulement
+        ajouter(jeton, split, 1);
         ajouter(jeton, souris, 1)
                 .andExpect(jsonPath("$.sousTotal").value(815_000))
                 .andExpect(jsonPath("$.codePromo.valide").value(true))

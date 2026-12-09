@@ -118,7 +118,7 @@ class BanniereAdminTest extends CatalogueTestBase {
         Categorie categorie = transaction.execute(statut -> FabriqueCatalogue.categorie(em));
         appel(post(BASE), corps("ACCUEIL_CARROUSEL", categorie.getId(), "Catégorie en trop", null), "ADMIN")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("CATEGORIE_INTERDITE"));
-        JsonNode entete = corps(appel(post(BASE), corps("ENTETE_CATEGORIE", categorie.getId(), "PC portables", null), "ADMIN")
+        JsonNode entete = corps(appel(post(BASE), corps("ENTETE_CATEGORIE", categorie.getId(), "Splits muraux", null), "ADMIN")
                 .andExpect(status().isCreated()));
         assertThat(entete.get("categorieId").asLong()).isEqualTo(categorie.getId());
         assertThat(entete.get("categorieNom").asString()).isEqualTo(categorie.getNom());
@@ -128,7 +128,7 @@ class BanniereAdminTest extends CatalogueTestBase {
 
     @Test
     void lesLiensEtLesAdressesDImageSontControles() throws Exception {
-        appel(post(BASE), corps("ACCUEIL_CARROUSEL", null, "Lien interne", null, "\"lien\":\"/categorie/pc-portables\""), "ADMIN")
+        appel(post(BASE), corps("ACCUEIL_CARROUSEL", null, "Lien interne", null, "\"lien\":\"/categorie/splits-muraux\""), "ADMIN")
                 .andExpect(status().isCreated());
         appel(post(BASE), corps("ACCUEIL_CARROUSEL", null, "Lien externe", null, "\"lien\":\"https://exemple.sn/offre\""), "ADMIN")
                 .andExpect(status().isCreated());

@@ -21,12 +21,12 @@ class IdentifiantsEtStockageTest {
 
     @Test
     void lIdPublicVientDuSlugAvecUnSuffixeAleatoire() {
-        String idPublic = identifiants.nouvelIdPublic(UsageImage.PRODUIT, "asus-vivobook-15-x1504va");
+        String idPublic = identifiants.nouvelIdPublic(UsageImage.PRODUIT, "haier-frostline-15-x1504va");
 
-        assertThat(idPublic).matches("dev/electromenager/produits/asus-vivobook-15-x1504va-[a-z2-9]{8}");
+        assertThat(idPublic).matches("dev/electromenager/produits/haier-frostline-15-x1504va-[a-z2-9]{8}");
         Set<String> tires = new HashSet<>();
         for (int i = 0; i < 1_000; i++) {
-            tires.add(identifiants.nouvelIdPublic(UsageImage.PRODUIT, "asus-vivobook-15-x1504va"));
+            tires.add(identifiants.nouvelIdPublic(UsageImage.PRODUIT, "haier-frostline-15-x1504va"));
         }
         assertThat(tires).as("aucune collision sur 1 000 tirages").hasSize(1_000);
         assertThat(identifiants.nouvelIdPublic(UsageImage.LOGO, "logo")).startsWith("dev/electromenager/site/logo-");

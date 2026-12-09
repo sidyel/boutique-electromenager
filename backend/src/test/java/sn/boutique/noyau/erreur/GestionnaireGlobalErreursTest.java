@@ -56,14 +56,14 @@ class GestionnaireGlobalErreursTest {
 
     @Test
     void ressourceIntrouvableRenvoie404() throws Exception {
-        mockMvc.perform(get("/api/essai/produits/asus-inconnu"))
+        mockMvc.perform(get("/api/essai/produits/haier-inconnu"))
                 .andExpect(status().isNotFound())
                 .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_PROBLEM_JSON))
                 .andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.title").value("Ressource introuvable"))
-                .andExpect(jsonPath("$.detail").value("Produit introuvable : asus-inconnu"))
+                .andExpect(jsonPath("$.detail").value("Produit introuvable : haier-inconnu"))
                 .andExpect(jsonPath("$.code").value("RESSOURCE_INTROUVABLE"))
-                .andExpect(jsonPath("$.instance").value("/api/essai/produits/asus-inconnu"))
+                .andExpect(jsonPath("$.instance").value("/api/essai/produits/haier-inconnu"))
                 .andExpect(jsonPath("$.horodatage").exists());
     }
 
@@ -72,7 +72,7 @@ class GestionnaireGlobalErreursTest {
         mockMvc.perform(get("/api/essai/stock"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STOCK_INSUFFISANT"))
-                .andExpect(jsonPath("$.sku").value("ASUS-FA507-16-512"))
+                .andExpect(jsonPath("$.sku").value("HAIER-FA507-16-512"))
                 .andExpect(jsonPath("$.quantiteMax").value(1))
                 .andExpect(jsonPath("$.stockDisponible").doesNotExist());
     }
@@ -163,17 +163,17 @@ class GestionnaireGlobalErreursTest {
 
         @GetMapping("/api/essai/stock")
         void stock() {
-            throw new StockInsuffisantException("ASUS-FA507-16-512", 3, 1);
+            throw new StockInsuffisantException("HAIER-FA507-16-512", 3, 1);
         }
 
         @GetMapping("/api/essai/stock-important")
         void stockImportant() {
-            throw new StockInsuffisantException("ASUS-FA507-16-512", 9_999, 437);
+            throw new StockInsuffisantException("HAIER-FA507-16-512", 9_999, 437);
         }
 
         @GetMapping("/api/essai/stock-epuise")
         void stockEpuise() {
-            throw new StockInsuffisantException("ASUS-FA507-16-512", 1, -2);
+            throw new StockInsuffisantException("HAIER-FA507-16-512", 1, -2);
         }
 
         @GetMapping("/api/essai/code-promo")

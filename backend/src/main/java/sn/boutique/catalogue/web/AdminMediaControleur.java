@@ -98,7 +98,7 @@ public class AdminMediaControleur {
         return mediaAdminService.definirPrincipal(produitId, mediaId);
     }
 
-    /** Exemple : {@code {"texteAlternatif": "Vivobook 15 vu de face", "varianteId": null}}. */
+    /** Exemple : {@code {"texteAlternatif": "Réfrigérateur combiné vu de face", "varianteId": null}}. */
     @PatchMapping("/{mediaId}")
     public MediasProduitAdminReponse modifier(@PathVariable Long produitId, @PathVariable Long mediaId,
                                               @Valid @RequestBody ModificationMediaRequete requete) {

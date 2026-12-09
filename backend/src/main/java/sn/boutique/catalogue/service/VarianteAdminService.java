@@ -17,6 +17,7 @@ import sn.boutique.catalogue.depot.VarianteProduitDepot;
 import sn.boutique.catalogue.dto.ModificationVarianteRequete;
 import sn.boutique.catalogue.dto.ProduitAdminResumeReponse;
 import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
+import sn.boutique.catalogue.modele.ClasseLivraison;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.noyau.erreur.ConflitException;
@@ -40,7 +41,7 @@ public class VarianteAdminService {
     private static final long PRIX_MAX = 1_000_000_000L;
     private static final Set<String> CHAMPS_PRIX = Set.of("prix", "prixBarre", "actif");
     private static final Set<String> CHAMPS_LIBRES = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes",
-            "quantiteMax", "gtin", "mpn");
+            "quantiteMax", "gtin", "mpn", "caracteristiques", "classeLivraison");
     private static final Pattern FORME_GTIN = Pattern.compile("^[0-9]{8,14}$");
 
     private final VarianteProduitDepot varianteDepot;
@@ -48,6 +49,7 @@ public class VarianteAdminService {
     private final EntityManager entityManager;
     private final ApplicationEventPublisher evenements;
     private final JdbcClient jdbc;
+    private final CaracteristiquesAdmin caracteristiques;
 
     public ProduitAdminResumeReponse modifier(Long id, ModificationVarianteRequete requete) {
         VarianteProduit variante = varianteDepot.findById(id)
@@ -67,7 +69,7 @@ public class VarianteAdminService {
         Produit produit = produitDepot.findById(produitId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Produit", String.valueOf(produitId)));
         Set<String> permis = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes", "quantiteMax", "gtin",
-                "mpn", "prix", "prixBarre", "actif");
+                "mpn", "prix", "prixBarre", "actif", "caracteristiques", "classeLivraison");
         verifierChamps(corps, permis);
         String sku = texteObligatoire(corps, "sku", 64).strip();
         verifierFormeSku(sku);
@@ -81,6 +83,11 @@ public class VarianteAdminService {
         appliquerPrixEtEtat(variante, produit, null, corps.has("prixBarre") && !corps.get("prixBarre").isNull()
                         ? entier(corps, "prixBarre", false, 1, PRIX_MAX) : null,
                 corps.has("prixBarre"), corps.has("actif") ? corps.get("actif").asBoolean() : null);
+        if (corps.has("caracteristiques")) {
+            // Une valeur propre à une variante exige la variante déjà en base
+            varianteDepot.saveAndFlush(variante);
+            appliquerCaracteristiques(variante, produit, corps.get("caracteristiques"));
+        }
         return enregistrer(variante, produit);
     }
 
@@ -113,6 +120,9 @@ public class VarianteAdminService {
                     corps.has("prixBarre") && !corps.get("prixBarre").isNull()
                             ? entier(corps, "prixBarre", false, 1, PRIX_MAX) : null,
                     corps.has("prixBarre"), corps.has("actif") ? booleen(corps, "actif") : null);
+        }
+        if (corps.has("caracteristiques")) {
+            appliquerCaracteristiques(variante, produit, corps.get("caracteristiques"));
         }
         return enregistrer(variante, produit);
     }
@@ -219,9 +229,46 @@ public class VarianteAdminService {
         if (corps.has("mpn")) {
             variante.setMpn(texteFacultatif(corps, "mpn", 70));
         }
+        if (corps.has("classeLivraison")) {
+            String classe = texteFacultatif(corps, "classeLivraison", 20);
+            variante.setClasseLivraison(classe == null ? null : ClasseLivraison.depuis(classe).orElseThrow(
+                    () -> new RegleMetierException("CLASSE_LIVRAISON_INVALIDE", "Classe de livraison inconnue : « " + classe + " ».")));
+        }
+    }
+
+    /** Une variante en vente d'un produit publié garde toujours une classe de livraison. */
+    public static void exigerClasseLivraison(Produit produit, VarianteProduit variante) {
+        if (produit.isActif() && variante.isActif() && variante.classeLivraisonEffective() == null) {
+            throw new RegleMetierException("CLASSE_LIVRAISON_REQUISE", "La variante « " + variante.getLibelle()
+                    + " » est en vente sur un produit publié : indiquez sa classe de livraison, ou celle du produit.");
+        }
+    }
+
+    /** {@code [{"definitionId": 12, "valeur": "1,5"}]} : remplace toutes les valeurs propres à la variante. */
+    private void appliquerCaracteristiques(VarianteProduit variante, Produit produit, JsonNode noeud) {
+        if (noeud == null || !noeud.isArray() || noeud.size() > 100) {
+            throw new RegleMetierException("CARACTERISTIQUE_INVALIDE",
+                    "Les caractéristiques de la variante doivent être une liste de 100 valeurs au plus.");
+        }
+        java.util.List<CaracteristiquesAdmin.Saisie> saisies = new java.util.ArrayList<>();
+        for (JsonNode element : noeud) {
+            JsonNode definition = element.get("definitionId");
+            JsonNode valeur = element.get("valeur");
+            if (definition == null || !definition.isIntegralNumber()
+                    || valeur != null && !valeur.isNull() && !valeur.isString()) {
+                throw new RegleMetierException("CARACTERISTIQUE_INVALIDE",
+                        "Chaque caractéristique donne « definitionId » (nombre) et « valeur » (texte).");
+            }
+            saisies.add(new CaracteristiquesAdmin.Saisie(definition.asLong(),
+                    valeur == null || valeur.isNull() ? null : valeur.asString()));
+        }
+        caracteristiques.remplacer(produit, variante, saisies, caracteristiques.applicables(produit.getCategorie()));
+        // Écrit avant la relecture du produit (trigger des agrégats), qui effacerait un changement encore en mémoire
+        entityManager.flush();
     }
 
     private ProduitAdminResumeReponse enregistrer(VarianteProduit variante, Produit produit) {
+        exigerClasseLivraison(produit, variante);
         // prixMinimum et stockTotal sont recalculés par un trigger à l'écriture de la variante : le produit
         // chargé garde les anciennes valeurs tant qu'il n'est pas relu (ADR 0004 §2)
         varianteDepot.saveAndFlush(variante);

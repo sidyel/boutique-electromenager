@@ -144,13 +144,13 @@ describe('Mes avis', () => {
     fixture = TestBed.createComponent(ListeAvis);
     fixture.detectChanges();
     http.expectOne('/api/compte/avis').flush([
-      { id: 1, produit: 'MacBook Air 13', slugProduit: 'macbook-air-13', note: 5, titre: 'Très bien', commentaire: 'Rapide',
+      { id: 1, produit: 'FreshAir Air 13', slugProduit: 'freshair-air-13', note: 5, titre: 'Très bien', commentaire: 'Rapide',
         statut: 'EN_ATTENTE', achatVerifie: true, date: '2026-11-20T10:00:00Z', reponseBoutique: null },
     ]);
     await attendre();
     fixture.detectChanges();
     const texte = (fixture.nativeElement as HTMLElement).textContent ?? '';
-    expect(texte).toContain('MacBook Air 13');
+    expect(texte).toContain('FreshAir Air 13');
     expect(texte).toContain('En cours de modération');
     expect(texte).toContain('Achat vérifié');
   });

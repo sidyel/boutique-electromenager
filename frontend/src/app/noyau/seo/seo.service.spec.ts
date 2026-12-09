@@ -37,14 +37,14 @@ function configurer() {
 describe('SeoService', () => {
   it('compose le titre avec le nom du site reçu de l’API, et un nom par défaut en attendant', async () => {
     const { seo, http } = configurer();
-    seo.definirPage({ titre: 'PC portables', description: 'Les PC portables.' });
+    seo.definirPage({ titre: 'Splits muraux', description: 'Les Splits muraux.' });
     TestBed.tick();
-    expect(TestBed.inject(Title).getTitle()).toBe('PC portables | Boutique');
+    expect(TestBed.inject(Title).getTitle()).toBe('Splits muraux | Boutique');
 
     http.expectOne('/api/parametres').flush({ ...PARAMETRES, nomSite: 'Ordi Dakar' });
     await stabiliser();
-    expect(TestBed.inject(Title).getTitle()).toBe('PC portables | Ordi Dakar');
-    expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe('Les PC portables.');
+    expect(TestBed.inject(Title).getTitle()).toBe('Splits muraux | Ordi Dakar');
+    expect(TestBed.inject(Meta).getTag('name="description"')?.content).toBe('Les Splits muraux.');
     expect(TestBed.inject(Meta).getTag('name="robots"')?.content).toBe('index,follow');
   });
 
@@ -71,11 +71,11 @@ describe('SeoService', () => {
   it('canonique absolue, Open Graph et Twitter Card de la page', async () => {
     const { seo, http } = configurer();
     seo.definirPage({
-      titre: 'MacBook Air',
+      titre: 'FreshAir Air',
       description: 'Puce M2.',
-      canonique: '/produit/macbook-air',
+      canonique: '/produit/freshair-air',
       type: 'product',
-      image: '/demo/images/macbook.webp',
+      image: '/demo/images/freshair.webp',
       prix: 689000,
     });
     TestBed.tick();
@@ -84,10 +84,10 @@ describe('SeoService', () => {
 
     const head = TestBed.inject(DOCUMENT).head;
     const meta = TestBed.inject(Meta);
-    expect(head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://boutique.sn/produit/macbook-air');
-    expect(meta.getTag('property="og:url"')?.content).toBe('https://boutique.sn/produit/macbook-air');
+    expect(head.querySelector('link[rel="canonical"]')?.getAttribute('href')).toBe('https://boutique.sn/produit/freshair-air');
+    expect(meta.getTag('property="og:url"')?.content).toBe('https://boutique.sn/produit/freshair-air');
     expect(meta.getTag('property="og:type"')?.content).toBe('product');
-    expect(meta.getTag('property="og:image"')?.content).toBe('https://boutique.sn/demo/images/macbook.webp');
+    expect(meta.getTag('property="og:image"')?.content).toBe('https://boutique.sn/demo/images/freshair.webp');
     expect(meta.getTag('property="product:price:amount"')?.content).toBe('689000');
     expect(meta.getTag('property="product:price:currency"')?.content).toBe('XOF');
     expect(meta.getTag('name="twitter:card"')?.content).toBe('summary_large_image');

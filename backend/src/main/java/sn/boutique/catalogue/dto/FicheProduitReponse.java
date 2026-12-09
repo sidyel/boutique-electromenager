@@ -46,7 +46,7 @@ public record FicheProduitReponse(
     }
 
     /**
-     * @param caracteristiques valeurs propres à cette variante (la RAM, le stockage…), qui remplacent
+     * @param caracteristiques valeurs propres à cette variante (la puissance, la capacité…), qui remplacent
      *                         celles du tableau quand la variante est choisie
      */
     public record Variante(

@@ -26,15 +26,15 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lArbreCompteLesProduitsActifsDesSousCategoriesEtMasqueLesCategoriesInactives() throws Exception {
-        Categorie racine = categorie("Ordinateurs", null, 0, true);
-        Categorie portables = categorie("PC portables", racine, 1, true);
-        Categorie bureau = categorie("PC de bureau", racine, 0, true);
+        Categorie racine = categorie("Climatiseurs", null, 0, true);
+        Categorie splits = categorie("Splits muraux", racine, 1, true);
+        Categorie bureau = categorie("Climatiseur armoire", racine, 0, true);
         Categorie archivee = categorie("Netbooks", racine, 2, false);
         Categorie sousArchivee = categorie("Netbooks 10 pouces", archivee, 0, true);
-        Marque marque = marque("Asus");
-        produit("Vivobook 15", marque, portables, true);
-        produit("TUF A15", marque, portables, true);
-        produit("Ancien modèle", marque, portables, false);
+        Marque marque = marque("Haier");
+        produit("Frostline 15", marque, splits, true);
+        produit("KGN A15", marque, splits, true);
+        produit("Ancien modèle", marque, splits, false);
         produit("ExpertCenter", marque, bureau, true);
         produit("Eee PC", marque, sousArchivee, true);
 
@@ -46,30 +46,30 @@ class LecturesCatalogueTest extends CatalogueTestBase {
         assertThat(noeudRacine.get("nombreProduits").asLong()).isEqualTo(3);
         // Ordre d'affichage (position) et sous-catégorie inactive absente, avec sa propre sous-catégorie
         assertThat(noeudRacine.get("enfants").findValuesAsString("slug"))
-                .containsExactly(bureau.getSlug(), portables.getSlug());
-        assertThat(noeud(noeudRacine.get("enfants"), portables.getSlug()).get("nombreProduits").asLong()).isEqualTo(2);
+                .containsExactly(bureau.getSlug(), splits.getSlug());
+        assertThat(noeud(noeudRacine.get("enfants"), splits.getSlug()).get("nombreProduits").asLong()).isEqualTo(2);
         assertThat(noeud(corps(requete.resultat()), sousArchivee.getSlug())).isNull();
     }
 
     @Test
     void uneCategorieDonneSonFilArianeSesEnfantsEtSesTextes() throws Exception {
-        Categorie racine = categorie("Composants", null, 0, true);
-        Categorie memoire = categorie("Mémoire RAM", racine, 0, true);
+        Categorie racine = categorie("Accessoires pro", null, 0, true);
+        Categorie memoire = categorie("Mémoire Volume", racine, 0, true);
         Categorie ddr5 = categorie("DDR5", memoire, 0, true);
         enTransaction(em -> {
             Categorie c = em.find(Categorie.class, memoire.getId());
-            c.setDescription("Barrettes pour PC portables et de bureau.");
+            c.setDescription("Barrettes pour Splits muraux et de bureau.");
             c.setTexteSeo("<p>Bien choisir sa mémoire</p>");
-            c.setMetaTitre("Mémoire RAM DDR4 et DDR5");
+            c.setMetaTitre("Mémoire Volume DDR4 et DDR5");
             return c;
         });
-        produit("Kingston Fury 16 Go", marque("Kingston"), ddr5, true);
+        produit("Moulinex Fury 16 L", marque("Moulinex"), ddr5, true);
 
         RequeteComptee requete = lireEnComptant("/api/categories/{slug}", memoire.getSlug());
 
         requete.resultat().andExpect(status().isOk())
-                .andExpect(jsonPath("$.nom").value("Mémoire RAM"))
-                .andExpect(jsonPath("$.metaTitre").value("Mémoire RAM DDR4 et DDR5"))
+                .andExpect(jsonPath("$.nom").value("Mémoire Volume"))
+                .andExpect(jsonPath("$.metaTitre").value("Mémoire Volume DDR4 et DDR5"))
                 .andExpect(jsonPath("$.texteSeo").value("<p>Bien choisir sa mémoire</p>"))
                 .andExpect(jsonPath("$.nombreProduits").value(1))
                 .andExpect(jsonPath("$.filAriane.length()").value(1))
@@ -95,11 +95,11 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void seulesLesMarquesAyantUnProduitActifSontListees() throws Exception {
-        Categorie categorie = categorie("Écrans", null, 0, true);
+        Categorie categorie = categorie("Éviers", null, 0, true);
         Marque samsung = marque("Samsung");
         Marque sansProduitActif = marque("Marque retirée");
-        produit("Odyssey G5", samsung, categorie, true);
-        produit("Odyssey G7", samsung, categorie, true);
+        produit("Brisair G5", samsung, categorie, true);
+        produit("Brisair G7", samsung, categorie, true);
         produit("Modèle arrêté", sansProduitActif, categorie, false);
 
         RequeteComptee requete = lireEnComptant("/api/marques");
@@ -177,13 +177,13 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lEnteteDeCategorieFiltreParCategorieEtExigeLeParametre() throws Exception {
-        Categorie ecrans = categorie("Écrans", null, 0, true);
+        Categorie eviers = categorie("Éviers", null, 0, true);
         Categorie reseau = categorie("Réseau", null, 0, true);
-        Banniere banniereEcrans = banniere(EmplacementBanniere.ENTETE_CATEGORIE, ecrans, null, null, true, 0);
+        Banniere banniereEviers = banniere(EmplacementBanniere.ENTETE_CATEGORIE, eviers, null, null, true, 0);
         Banniere banniereReseau = banniere(EmplacementBanniere.ENTETE_CATEGORIE, reseau, null, null, true, 0);
 
-        assertThat(ids(corps(lire("/api/bannieres?emplacement=ENTETE_CATEGORIE&categorie={slug}", ecrans.getSlug()))))
-                .containsExactly(banniereEcrans.getId())
+        assertThat(ids(corps(lire("/api/bannieres?emplacement=ENTETE_CATEGORIE&categorie={slug}", eviers.getSlug()))))
+                .containsExactly(banniereEviers.getId())
                 .doesNotContain(banniereReseau.getId());
         lire("/api/bannieres?emplacement=ENTETE_CATEGORIE").andExpect(status().isBadRequest());
         lire("/api/bannieres?emplacement=EMPLACEMENT_INCONNU").andExpect(status().isBadRequest());
@@ -194,14 +194,14 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void unAncienSlugRedirigeEn301VersLeCheminActuel() throws Exception {
-        Categorie categorie = categorie("PC portables", null, 0, true);
-        Marque marque = marque("Lenovo");
-        Produit produit = produit("IdeaPad Slim 3", marque, categorie, true);
-        Produit desactive = produit("IdeaPad 1", marque, categorie, false);
-        String ancienProduit = unique("ideapad-slim-3-ancien");
-        String ancienDesactive = unique("ideapad-1-ancien");
-        String ancienneCategorie = unique("portables-ancien");
-        String ancienneMarque = unique("lenovo-ancien");
+        Categorie categorie = categorie("Splits muraux", null, 0, true);
+        Marque marque = marque("Whirlpool");
+        Produit produit = produit("CoolMax Slim 3", marque, categorie, true);
+        Produit desactive = produit("CoolMax 1", marque, categorie, false);
+        String ancienProduit = unique("coolmax-slim-3-ancien");
+        String ancienDesactive = unique("coolmax-1-ancien");
+        String ancienneCategorie = unique("splits-ancien");
+        String ancienneMarque = unique("whirlpool-ancien");
         enTransaction(em -> {
             em.persist(new HistoriqueSlug(TypeEntiteSlug.PRODUIT, ancienProduit, produit.getId()));
             em.persist(new HistoriqueSlug(TypeEntiteSlug.PRODUIT, ancienDesactive, desactive.getId()));
@@ -230,14 +230,14 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void unProduitRetireRedirigeVersSonSuccesseurPublieSinonRepond410() throws Exception {
-        Categorie parente = categorie("Ordinateurs", null, 0, true);
+        Categorie parente = categorie("Climatiseurs", null, 0, true);
         Categorie archivee = categorie("Netbooks", parente, 0, false);
-        Marque marque = marque("Asus");
-        Produit successeur = produit("Vivobook 15 2026", marque, parente, true);
-        Produit intermediaire = produit("Vivobook 15 2025", marque, parente, false);
-        Produit ancien = produit("Vivobook 15 2024", marque, parente, false);
+        Marque marque = marque("Haier");
+        Produit successeur = produit("Frostline 15 2026", marque, parente, true);
+        Produit intermediaire = produit("Frostline 15 2025", marque, parente, false);
+        Produit ancien = produit("Frostline 15 2024", marque, parente, false);
         Produit sansSuite = produit("Eee PC", marque, archivee, false);
-        Produit masque = produit("Vivobook Go", marque, parente, false);
+        Produit masque = produit("Frostline L", marque, parente, false);
         Instant retrait = Instant.parse("2026-11-20T10:00:00Z");
         enTransaction(em -> {
             // Chaîne : 2024 → 2025 (retiré à son tour) → 2026 (publié) : une seule 301, vers 2026
@@ -266,7 +266,7 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void uneCategorieDesactiveeRedirigeVersSaParenteActiveSinonRepond410() throws Exception {
-        Categorie racine = categorie("Ordinateurs", null, 0, true);
+        Categorie racine = categorie("Climatiseurs", null, 0, true);
         Categorie archivee = categorie("Netbooks", racine, 0, false);
         Categorie sousArchivee = categorie("Netbooks 10 pouces", archivee, 0, false);
         Categorie racineArchivee = categorie("Disquettes", null, 1, false);
@@ -288,7 +288,7 @@ class LecturesCatalogueTest extends CatalogueTestBase {
                               boolean actif, int position) {
         return enTransaction(em -> {
             Banniere banniere = new Banniere(emplacement, "https://exemple.sn/o.jpg", "https://exemple.sn/m.jpg",
-                    "Promotion sur les PC portables");
+                    "Promotion sur les Splits muraux");
             banniere.setCategorie(categorie == null ? null : em.getReference(Categorie.class, categorie.getId()));
             banniere.setDateDebut(debut);
             banniere.setDateFin(fin);

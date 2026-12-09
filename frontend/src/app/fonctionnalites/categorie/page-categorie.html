@@ -13,6 +13,12 @@
         }
       </header>
 
+      @if (aidePuissance()) {
+        <p class="aide-puissance">
+          <a routerLink="/quelle-puissance-climatiseur">Quelle puissance de climatiseur pour ma pièce ?</a>
+        </p>
+      }
+
       @if (sousRayons().length) {
         <nav class="rayons" aria-label="Sous-catégories">
           <ul role="list">

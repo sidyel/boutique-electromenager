@@ -7,8 +7,8 @@ import { RetourClient, resumeRetour } from './retour-client';
 
 describe('corpsRetour', () => {
   it('n’envoie que les lignes dont la quantité est positive et la remise en stock choisie', () => {
-    expect(corpsRetour('  Écran défectueux ', { 1: 2, 2: 0 }, true)).toEqual({
-      motif: 'Écran défectueux',
+    expect(corpsRetour('  Moteur défectueux ', { 1: 2, 2: 0 }, true)).toEqual({
+      motif: 'Moteur défectueux',
       lignes: [{ rang: 1, quantite: 2 }],
       remettreEnStock: true,
     });
@@ -126,7 +126,7 @@ describe('RetourClient', () => {
     f.detectChanges();
     plus.click(); // plafonné à la quantité restante (2)
     f.detectChanges();
-    await saisirMotif(f, 'Écran défectueux');
+    await saisirMotif(f, 'Moteur défectueux');
 
     let message = '';
     f.componentInstance.termine.subscribe((m) => (message = m));
@@ -134,7 +134,7 @@ describe('RetourClient', () => {
     await f.whenStable();
 
     expect(api.appels).toEqual([
-      { url: '/api/admin/commandes/CMD-1/retour-client', corps: { motif: 'Écran défectueux', lignes: [{ rang: 1, quantite: 2 }], remettreEnStock: true } },
+      { url: '/api/admin/commandes/CMD-1/retour-client', corps: { motif: 'Moteur défectueux', lignes: [{ rang: 1, quantite: 2 }], remettreEnStock: true } },
     ]);
     expect(message).toContain('AV-1');
   });

@@ -30,7 +30,7 @@ class RenduPdfTest {
     }
 
     private static PieceImprimable.Vendeur vendeur() {
-        return new PieceImprimable.Vendeur("Boutique Informatique SARL", "0012345 2G2", "SN-DKR-2026-B-1234",
+        return new PieceImprimable.Vendeur("Boutique Électroménager SARL", "0012345 2G2", "SN-DKR-2026-B-1234",
                 "Avenue Cheikh Anta Diop, Dakar");
     }
 
@@ -54,7 +54,7 @@ class RenduPdfTest {
     @Test
     void uneFactureSansTvaPorteLesMentionsLesLignesEtLeTotal() throws IOException {
         var lignes = List.of(
-                new PieceImprimable.Ligne("ASUS-A15", "PC portable ASUS TUF A15", 1, 450_000, 0, 450_000, 450_000, 0),
+                new PieceImprimable.Ligne("HAIER-A15", "Split mural HAIER KGN A15", 1, 450_000, 0, 450_000, 450_000, 0),
                 new PieceImprimable.Ligne(null, "Livraison à domicile", 1, 2_000, 0, 2_000, 2_000, 0));
 
         byte[] pdf = service().rendre(facture(RegimeTva.NON_APPLICABLE, lignes, 452_000, 452_000, 0));
@@ -62,8 +62,8 @@ class RenduPdfTest {
 
         assertThat(new String(pdf, 0, 5)).isEqualTo("%PDF-");
         assertThat(texte).contains("FACTURE", "FAC-2026-000042".replace("000042", "000001"), "27/11/2026",
-                "CMD-2026-000042", "Boutique Informatique SARL", "NINEA : 0012345 2G2", "RCCM : SN-DKR-2026-B-1234",
-                "Avenue Cheikh Anta Diop", "Awa Diop", "+221781234567", "ASUS-A15", "PC portable ASUS TUF A15",
+                "CMD-2026-000042", "Boutique Électroménager SARL", "NINEA : 0012345 2G2", "RCCM : SN-DKR-2026-B-1234",
+                "Avenue Cheikh Anta Diop", "Awa Diop", "+221781234567", "HAIER-A15", "Split mural HAIER KGN A15",
                 "Livraison à domicile", "450" + NBSP + "000" + NBSP + "FCFA", "452" + NBSP + "000" + NBSP + "FCFA",
                 "TVA non applicable", "Total à payer");
         assertThat(texte).doesNotContain("Total HT");
@@ -71,7 +71,7 @@ class RenduPdfTest {
 
     @Test
     void uneFactureAssujettieMontreLeHtEtLaTva() throws IOException {
-        var lignes = List.of(new PieceImprimable.Ligne("A", "Clavier", 2, 59_000, 0, 118_000, 100_000, 18_000));
+        var lignes = List.of(new PieceImprimable.Ligne("A", "Mixeur", 2, 59_000, 0, 118_000, 100_000, 18_000));
 
         String texte = texte(service().rendre(facture(RegimeTva.ASSUJETTI, lignes, 118_000, 100_000, 18_000)));
 
@@ -82,7 +82,7 @@ class RenduPdfTest {
 
     @Test
     void unAvoirReferenceLaFactureEtLeMotif() throws IOException {
-        var lignes = List.of(new PieceImprimable.Ligne("A", "Clavier", 1, 59_000, 0, 59_000, 59_000, 0));
+        var lignes = List.of(new PieceImprimable.Ligne("A", "Mixeur", 1, 59_000, 0, 59_000, 59_000, 0));
         var avoir = new PieceImprimable("Avoir", "AV-2026-000001", Instant.parse("2026-11-28T10:00:00Z"),
                 "CMD-2026-000042", "FAC-2026-000001", "Article défectueux", vendeur(), client(), "À la livraison",
                 RegimeTva.NON_APPLICABLE, 1800, "TVA non applicable", lignes, 59_000, 59_000, 0);
@@ -96,7 +96,7 @@ class RenduPdfTest {
     @Test
     void lesCaracteresQueLesPolicesStandardNeSaventPasEcrireNeFontPasEchouerLEmission() throws IOException {
         var client = new PieceImprimable.Client("محمد Ndiaye 😀", "+221781234567", null, null);
-        var lignes = List.of(new PieceImprimable.Ligne("A", "Souris « sans fil » – 2,4 GHz", 1, 9_000, 0, 9_000, 9_000, 0));
+        var lignes = List.of(new PieceImprimable.Ligne("A", "Fer « sans fil » – 2,4 GHz", 1, 9_000, 0, 9_000, 9_000, 0));
         var piece = new PieceImprimable("Facture", "FAC-2026-000002", Instant.parse("2026-11-27T10:00:00Z"), null, null,
                 null, vendeur(), client, "En ligne", RegimeTva.NON_APPLICABLE, 1800, "TVA non applicable", lignes,
                 9_000, 9_000, 0);
@@ -118,7 +118,7 @@ class RenduPdfTest {
     void lesAccentsLesApostrophesTypographiquesEtLesLettresWolofSontEcritsTelsQuels() throws IOException {
         byte[] pdf = pdfPourClient("Ibrahima Ndiaye-Sène, Mbaye Ŋgom",
                 "Rue 10 x 11, Médina – Dakar ; Fass, Mermoz ’Villa n°5’ ; Ñandé ë ç è Ɓ Ɗ Ŋ ŋ",
-                "Clavier « AZERTY » d’origine – l’Ñ de España, ç, ë");
+                "Mixeur « AZERTY » d’origine – l’Ñ de España, ç, ë");
 
         String texte = texte(pdf);
 
@@ -130,11 +130,11 @@ class RenduPdfTest {
 
     @Test
     void unNomEnArabeEstRemplacePropermentParUnPointDInterrogationSansFaireEchouerLEmission() throws IOException {
-        byte[] pdf = pdfPourClient("محمد الأمين", "شارع الحبيب بورقيبة, Dakar", "Routeur Wi-Fi 6");
+        byte[] pdf = pdfPourClient("محمد الأمين", "شارع الحبيب بورقيبة, Dakar", "Ventilateur 3 en 1");
 
         String texte = texte(pdf);
 
-        assertThat(texte).contains("???", "Dakar", "Routeur Wi-Fi 6");
+        assertThat(texte).contains("???", "Dakar", "Ventilateur 3 en 1");
         assertThat(texte).doesNotContain("محمد");
         assertThat(pdf.length).isLessThan(100 * 1024);
     }

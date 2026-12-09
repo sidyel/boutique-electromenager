@@ -319,7 +319,7 @@ export const TITRE_LONGUEUR_MAX = 60;
 /**
  * Titre d'une page catégorie ou marque (sans le nom du site, ajouté par le SeoService) :
  * le meta-titre de l'administrateur s'il existe, sinon la forme la plus riche qui tient en 60 caractères
- * avec « | {nom du site} » : « PC portables au Sénégal : prix en FCFA », puis « … au Sénégal », puis le nom.
+ * avec « | {nom du site} » : « Climatiseurs au Sénégal : prix en FCFA », puis « … au Sénégal », puis le nom.
  */
 export function titreListe(nom: string, nomSite: string, metaTitre: string | null | undefined): string {
   if (metaTitre?.trim()) return metaTitre.trim();

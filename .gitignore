@@ -33,6 +33,7 @@ infra/certificats/
 
 # Captures d'écran de recette (lourdes, régénérables)
 /docs/captures/
+/infra/scripts/captures/sorties*/
 
 # Sauvegardes : configuration, clés privées et fichiers de base
 sauvegarde.env

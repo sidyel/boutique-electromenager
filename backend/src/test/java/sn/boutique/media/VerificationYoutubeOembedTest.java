@@ -62,11 +62,11 @@ class VerificationYoutubeOembedTest {
 
     @Test
     void uneVideoPubliqueEtIntegrableEstAcceptee() {
-        corps.set("{\"title\":\"Test du Vivobook 15\",\"author_name\":\"Boutique\",\"type\":\"video\"}");
+        corps.set("{\"title\":\"Test du Frostline 15\",\"author_name\":\"Boutique\",\"type\":\"video\"}");
 
         VerificationYoutube.VideoYoutube video = verification.verifier("dQw4w9WgXcQ");
 
-        assertThat(video.titre()).isEqualTo("Test du Vivobook 15");
+        assertThat(video.titre()).isEqualTo("Test du Frostline 15");
         assertThat(video.auteur()).isEqualTo("Boutique");
         assertThat(requeteRecue.get()).contains("format=json")
                 .contains("url=https%3A%2F%2Fwww.youtube.com%2Fwatch%3Fv%3DdQw4w9WgXcQ");

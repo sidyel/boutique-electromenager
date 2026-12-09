@@ -1,0 +1,26 @@
+.chapeau { max-width: 60ch; margin-block: 0 var(--espace-4); color: var(--couleur-texte-secondaire); }
+.calculateur { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-4); }
+.formulaire { display: flex; flex-direction: column; gap: var(--espace-4); min-width: 0; }
+.paire { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); align-items: end; }
+.champ { display: flex; flex-direction: column; gap: var(--espace-1); font-weight: 600; }
+.champ input { width: 100%; min-height: 2.75rem; padding-inline: var(--espace-3); font: inherit; font-size: 1rem; color: inherit; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); }
+fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+legend { padding: 0; margin-block-end: var(--espace-2); font-weight: 600; }
+.choix { display: grid; grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr)); gap: var(--espace-2); }
+.choix label, .case { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; padding: var(--espace-2) var(--espace-3); background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); cursor: pointer; }
+.choix label:has(input:checked), .case:has(input:checked) { border-color: var(--couleur-accent); box-shadow: inset 0 0 0 1px var(--couleur-accent); }
+.choix input, .case input { width: 1.25rem; height: 1.25rem; flex: none; accent-color: var(--couleur-accent); }
+.choix small { display: block; color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
+.resultat { align-self: start; padding: var(--espace-4); background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-top: 4px solid var(--couleur-accent); border-radius: var(--rayon-sm); }
+.resultat h2 { margin: 0 0 var(--espace-2); font-family: var(--police-titre); font-size: 1.125rem; }
+.puissance { margin: 0; font-family: var(--police-titre); font-size: 2.5rem; font-weight: 700; line-height: 1.1; }
+.btu { margin: 0; font-family: var(--police-mono); color: var(--couleur-texte-secondaire); }
+.bouton { margin-block-start: var(--espace-3); display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 3rem; padding-inline: var(--espace-4); font-weight: 600; text-align: center; text-decoration: none; color: var(--couleur-surface); background: var(--couleur-accent); border-radius: var(--rayon-sm); }
+.note { margin-block: var(--espace-3) 0; color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
+.guide { margin-block-start: var(--espace-8); }
+.guide h2 { font-family: var(--police-titre); }
+
+@media (min-width: 52rem) {
+  .calculateur { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+  .resultat { position: sticky; top: var(--espace-4); }
+}

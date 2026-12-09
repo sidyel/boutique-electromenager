@@ -32,7 +32,8 @@ public class ExportCatalogueService {
     private static final List<String> FIXES = List.of("sku", "ancien_sku", "produit_slug", "nom", "marque", "categorie",
             "etat", "garantie_mois", "gtin", "mpn", "description_courte", "description_longue", "meta_titre",
             "meta_description", "libelle_variante", "attributs", "prix", "prix_barre", "poids_grammes", "quantite_max",
-            "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn");
+            "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn", "classe_livraison",
+            "variante_classe_livraison");
 
     private final VarianteProduitDepot varianteDepot;
     private final ProprietesImportCatalogue proprietes;
@@ -46,7 +47,16 @@ public class ExportCatalogueService {
         }
         Set<String> cles = new LinkedHashSet<>();
         Map<Long, Map<String, String>> parProduit = new LinkedHashMap<>();
+        Set<String> clesVariantes = new LinkedHashSet<>();
+        Map<Long, Map<String, String>> parVariante = new LinkedHashMap<>();
         for (VarianteProduit v : variantes) {
+            for (ValeurCaracteristique c : v.getProduit().getCaracteristiques()) {
+                if (CaracteristiquesAdmin.estPortee(c, v)) {
+                    parVariante.computeIfAbsent(v.getId(), id -> new LinkedHashMap<>())
+                            .put(c.getDefinition().getCle(), MiseEnFormeCatalogue.valeurBrute(c));
+                    clesVariantes.add(c.getDefinition().getCle());
+                }
+            }
             parProduit.computeIfAbsent(v.getProduit().getId(), id -> {
                 Map<String, String> valeurs = new LinkedHashMap<>();
                 for (ValeurCaracteristique c : v.getProduit().getCaracteristiques()) {
@@ -62,6 +72,7 @@ public class ExportCatalogueService {
         List<String> entetes = new java.util.ArrayList<>(FIXES);
         entetes.add("stock");
         cles.forEach(c -> entetes.add(ImportCatalogueService.PREFIXE_CARACTERISTIQUE + c));
+        clesVariantes.forEach(c -> entetes.add(ImportCatalogueService.PREFIXE_CARACTERISTIQUE_VARIANTE + c));
         csv.append(String.join(";", entetes)).append("\r\n");
         for (VarianteProduit v : variantes) {
             Produit p = v.getProduit();
@@ -92,8 +103,12 @@ public class ExportCatalogueService {
             ligne.put("variante_active", v.isActif() ? "oui" : "non");
             ligne.put("variante_gtin", v.getGtin());
             ligne.put("variante_mpn", v.getMpn());
+            ligne.put("classe_livraison", p.getClasseLivraison() == null ? "" : p.getClasseLivraison().name());
+            ligne.put("variante_classe_livraison", v.getClasseLivraison() == null ? "" : v.getClasseLivraison().name());
             ligne.put("stock", String.valueOf(v.getStock()));
             cles.forEach(c -> ligne.put(ImportCatalogueService.PREFIXE_CARACTERISTIQUE + c, car.get(c)));
+            Map<String, String> propres = parVariante.getOrDefault(v.getId(), Map.of());
+            clesVariantes.forEach(c -> ligne.put(ImportCatalogueService.PREFIXE_CARACTERISTIQUE_VARIANTE + c, propres.get(c)));
             csv.append(entetes.stream().map(e -> cellule(ligne.get(e))).collect(Collectors.joining(";"))).append("\r\n");
         }
         byte[] texte = csv.toString().getBytes(StandardCharsets.UTF_8);

@@ -51,7 +51,7 @@ import sn.boutique.noyau.texte.Slugs;
 public class CategorieAdminService {
 
     static final int LONGUEUR_SLUG = 140;
-    /** Profondeur maximale de l'arbre (racine = 1) : « Ordinateurs › PC portables › PC gamer ». */
+    /** Profondeur maximale de l'arbre (racine = 1) : « Froid › Congélateurs › Coffres ». */
     public static final int PROFONDEUR_MAX = 3;
 
     /** Résultat d'une modification : la fiche relue et les champs changés (journal avant/après). */

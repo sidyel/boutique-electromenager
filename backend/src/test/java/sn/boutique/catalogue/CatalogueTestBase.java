@@ -106,6 +106,7 @@ abstract class CatalogueTestBase {
             Produit produit = new Produit(nom, unique("produit"), em.getReference(Marque.class, marque.getId()),
                     em.getReference(Categorie.class, categorie.getId()));
             produit.setActif(actif);
+            produit.setClasseLivraison(sn.boutique.catalogue.modele.ClasseLivraison.MOYEN);
             em.persist(produit);
             return produit;
         });
@@ -121,6 +122,8 @@ abstract class CatalogueTestBase {
         Produit cree = enTransaction(em -> {
             Produit produit = new Produit(nom, unique("produit"), em.getReference(Marque.class, marque.getId()),
                     em.getReference(Categorie.class, categorie.getId()));
+            // Exigée pour qu'un produit reste publié (V43) ; la configuration peut la retirer
+            produit.setClasseLivraison(sn.boutique.catalogue.modele.ClasseLivraison.MOYEN);
             configuration.accept(produit);
             em.persist(produit);
             return produit;

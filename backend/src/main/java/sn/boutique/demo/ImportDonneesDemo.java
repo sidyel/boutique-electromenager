@@ -5,6 +5,9 @@ import java.io.InputStream;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.util.HashMap;
+import sn.boutique.demo.DonneesDemo.AvisDemo;
+import org.springframework.jdbc.core.simple.JdbcClient;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -108,6 +111,7 @@ public class ImportDonneesDemo {
     private final ApplicationEventPublisher evenements;
     private final ProprietesSecondFacteur secondFacteur;
     private final ChiffrementSecrets chiffrement;
+    private final JdbcClient jdbc;
 
     /** Résumé de ce qui a été créé lors d'un chargement. */
     public record Bilan(int marques, int categories, int produits, int variantes, int autres, boolean admin) {
@@ -183,6 +187,9 @@ public class ImportDonneesDemo {
             if (!existantes.containsKey(demo.cle())) {
                 var definition = new DefinitionCaracteristique(categorie, demo.cle(), demo.libelle(), demo.type(), demo.groupe());
                 definition.setUnite(demo.unite());
+                if (demo.options() != null) {
+                    definition.setOptions(new ArrayList<>(demo.options()));
+                }
                 definition.setFiltrable(demo.filtrable());
                 definition.setCleRecherche(demo.cleRecherche());
                 definition.setOrdre(ordre);
@@ -228,6 +235,7 @@ public class ImportDonneesDemo {
             produit.setGarantieMois(demo.garantieMois());
             produit.setMpn(demo.mpn());
             produit.setMisEnAvant(demo.misEnAvant());
+            produit.setClasseLivraison(demo.classeLivraison());
             produit.setDescriptionCourte(demo.descriptionCourte());
             produit.setDescriptionLongue(demo.descriptionLongue());
             produit.ajouterMedia(TypeMedia.IMAGE, image(demo.image()), demo.nom() + " (image de démonstration)");
@@ -238,6 +246,7 @@ public class ImportDonneesDemo {
                 variante.setAttributs(new LinkedHashMap<>(varianteDemo.attributs()));
                 variante.setPrixBarre(varianteDemo.prixBarre());
                 variante.setPoidsGrammes(varianteDemo.poidsGrammes());
+                variante.setClasseLivraison(varianteDemo.classeLivraison());
                 variantes.put(variante, varianteDemo);
                 compteurs.variantes++;
             }
@@ -391,6 +400,17 @@ public class ImportDonneesDemo {
                 collectionDepot.save(collection);
                 compteurs.autres++;
             }
+        }
+
+        // Sans compte ni achat vérifié : ces avis ne se font pas passer pour de vrais
+        for (AvisDemo demo : site.avis()) {
+            Long produitId = produit(demo.produit()).getId();
+            compteurs.autres += jdbc.sql("""
+                    insert into avis (produit_id, nom_auteur, note, titre, commentaire, achat_verifie, statut)
+                    select :p, :a, :n, :t, :c, false, 'APPROUVE'
+                     where not exists (select 1 from avis where produit_id = :p and titre = :t)""")
+                    .param("p", produitId).param("a", demo.auteur()).param("n", demo.note())
+                    .param("t", demo.titre()).param("c", demo.commentaire()).update();
         }
     }
 

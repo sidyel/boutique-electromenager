@@ -22,19 +22,19 @@ public final class FabriqueCatalogue {
     }
 
     public static Categorie categorie(EntityManager em) {
-        Categorie categorie = new Categorie("PC portables", unique("pc-portables"));
+        Categorie categorie = new Categorie("Splits muraux", unique("splits-muraux"));
         em.persist(categorie);
         return categorie;
     }
 
     public static Marque marque(EntityManager em) {
-        Marque marque = new Marque("Asus", unique("asus"));
+        Marque marque = new Marque("Haier", unique("haier"));
         em.persist(marque);
         return marque;
     }
 
     /** Produit avec sa marque et sa catégorie, non encore persisté. */
     public static Produit produit(EntityManager em) {
-        return new Produit("TUF Gaming A15", unique("tuf-gaming-a15"), marque(em), categorie(em));
+        return new Produit("KGN Inverter A15", unique("kgn-inverter-a15"), marque(em), categorie(em));
     }
 }

@@ -1,0 +1,77 @@
+<div class="conteneur contenu-page">
+  <bi-fil-ariane [etapes]="[{ nom: 'Puissance de climatiseur' }]" />
+  <h1 class="contenu-page__titre">{{ titre }}</h1>
+  <p class="chapeau">Indiquez votre pièce : la puissance conseillée s’affiche aussitôt, en CV et en BTU.</p>
+
+  <div class="calculateur">
+    <form class="formulaire" (submit)="$event.preventDefault()" aria-label="Votre pièce">
+      <div class="paire">
+        <label class="champ">Surface (m²)
+          <input name="surface" inputmode="decimal" autocomplete="off" placeholder="20" [ngModel]="surface()" (ngModelChange)="surface.set($event)" />
+        </label>
+        <label class="champ">Hauteur du plafond (m)
+          <input name="hauteur" inputmode="decimal" autocomplete="off" [ngModel]="hauteur()" (ngModelChange)="hauteur.set($event)" />
+        </label>
+      </div>
+      <fieldset>
+        <legend>Ensoleillement</legend>
+        <div class="choix">
+          @for (e of expositions; track e.valeur) {
+            <label>
+              <input type="radio" name="exposition" [value]="e.valeur" [ngModel]="exposition()" (ngModelChange)="exposition.set($event)" />
+              <span>{{ e.libelle }}<small>{{ e.aide }}</small></span>
+            </label>
+          }
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Usage de la pièce</legend>
+        <div class="choix">
+          @for (u of usages; track u.valeur) {
+            <label>
+              <input type="radio" name="usage" [value]="u.valeur" [ngModel]="usage()" (ngModelChange)="usage.set($event)" />
+              <span>{{ u.libelle }}</span>
+            </label>
+          }
+        </div>
+      </fieldset>
+      <label class="champ">Personnes présentes en général
+        <input name="personnes" inputmode="numeric" autocomplete="off" [ngModel]="personnes()" (ngModelChange)="personnes.set($event)" />
+      </label>
+      <label class="case">
+        <input type="checkbox" name="toiture" [ngModel]="sousToiture()" (ngModelChange)="sousToiture.set($event)" />
+        <span>Pièce sous la toiture ou au dernier étage (dalle en béton ou tôles)</span>
+      </label>
+    </form>
+
+    <section class="resultat" aria-live="polite" aria-labelledby="titre-resultat">
+      <h2 id="titre-resultat">Puissance conseillée</h2>
+      @if (conseil(); as c) {
+        @if (c.palier; as p) {
+          <p class="puissance">{{ p.cv }} CV</p>
+          <p class="btu">{{ milliers(p.btu) }} BTU</p>
+          <p>Votre pièce demande environ {{ milliers(c.besoinBtu) }} BTU par heure.</p>
+          <a class="bouton" routerLink="/categorie/climatiseurs" [queryParams]="{ 'f.puissance_cv': p.cv }">Voir les climatiseurs {{ p.cv }} CV</a>
+        } @else {
+          <p>Votre pièce demande environ {{ milliers(c.besoinBtu) }} BTU par heure, plus qu’un seul appareil courant.</p>
+          <p>Il faut plusieurs appareils ou une étude : contactez-nous.</p>
+          @if (site.lienWhatsApp(); as wa) {
+            <a class="bouton" [href]="wa" rel="noopener">Nous écrire sur WhatsApp</a>
+          }
+        }
+        <p class="note">Estimation indicative : un technicien confirme la puissance avant la pose.</p>
+      } @else {
+        <p>Saisissez la surface de la pièce (de 4 à 500 m²).</p>
+      }
+    </section>
+  </div>
+
+  @if (guide.valeur(); as a) {
+    <article class="guide">
+      <h2>{{ a.titre }}</h2>
+      @if (a.contenu) {
+        <div class="texte-riche" [innerHTML]="a.contenu"></div>
+      }
+    </article>
+  }
+</div>

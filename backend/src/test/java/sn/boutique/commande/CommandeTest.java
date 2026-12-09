@@ -493,7 +493,7 @@ class CommandeTest extends CommandeTestBase {
         String base = requete(telephone(), "A_LA_LIVRAISON", 102_000).strip();
         String corps = base.substring(0, base.length() - 1) + """
                 ,"attribution":{"utmSource":"facebook","utmMedium":"cpc","utmCampagne":"soldes\\u0000\\n-novembre",
-                 "pageArrivee":"/categorie/pc-portables?utm_source=facebook","referent":"https://l.facebook.com/",
+                 "pageArrivee":"/categorie/splits-muraux?utm_source=facebook","referent":"https://l.facebook.com/",
                  "premiereSource":"google","premierMedium":"organic","gclid":"abc123","fbclid":"def456",
                  "fbp":"fb.1.1","fbc":"fb.1.2"}}
                 """;
@@ -506,7 +506,7 @@ class CommandeTest extends CommandeTestBase {
                        gclid is null and fbclid is null and fbp is null and fbc is null, user_agent
                   from commande order by id desc limit 1
                 """).query((rs, i) -> List.of(rs.getString(1), rs.getBoolean(2))).single())
-                .containsExactly("facebook|cpc|soldes  -novembre|/categorie/pc-portables?utm_source=facebook"
+                .containsExactly("facebook|cpc|soldes  -novembre|/categorie/splits-muraux?utm_source=facebook"
                         + "|google|organic", true);
     }
 

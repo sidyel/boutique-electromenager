@@ -21,7 +21,7 @@ function decodeur(largeur: number, hauteur: number, sansWebp = false) {
 }
 
 describe('dimensionsReduites', () => {
-  it('ramène le plus grand côté à 2400 px en gardant les proportions', () => {
+  it('volumeène le plus grand côté à 2400 px en gardant les proportions', () => {
     expect(dimensionsReduites(12000, 9000)).toEqual({ largeur: 2400, hauteur: 1800 });
     expect(dimensionsReduites(6120, 8160)).toEqual({ largeur: 1800, hauteur: 2400 });
   });

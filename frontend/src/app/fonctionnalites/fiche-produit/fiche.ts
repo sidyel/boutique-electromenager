@@ -15,7 +15,7 @@ import { TITRE_LONGUEUR_MAX } from '../liste-produits/criteres';
 
 // --- Variantes ----------------------------------------------------------------------------------
 
-/** Axe de choix d'une variante : « Mémoire vive » → 8 Go, 16 Go. */
+/** Axe de choix d'une variante : « Puissance » → 1,5 CV, 2 CV. */
 export interface AxeVariante {
   cle: string;
   libelle: string;
@@ -37,13 +37,11 @@ export interface OptionVariante {
 }
 
 const LIBELLES_AXES: Record<string, string> = {
-  ram: 'Mémoire vive',
-  stockage: 'Stockage',
+  puissance: 'Puissance',
+  volume: 'Volume',
   capacite: 'Capacité',
+  largeur: 'Largeur',
   couleur: 'Couleur',
-  processeur: 'Processeur',
-  ecran: 'Écran',
-  carte_graphique: 'Carte graphique',
 };
 
 export function libelleAxe(cle: string): string {
@@ -190,15 +188,17 @@ export function caracteristiquesPour(
   return groupes.map((groupe) => ({
     groupe: groupe.groupe,
     elements: groupe.elements.map((element) => {
-      const propre = element.parVariante ? propres.get(element.cle) : undefined;
-      return propre ? { ...element, valeur: propre.valeur, unite: propre.unite } : element;
+      if (!element.parVariante || !variante) return element;
+      const propre = propres.get(element.cle);
+      // Le serveur donne la valeur effective de chaque variante : absente, la variante n'en a pas
+      return propre ? { ...element, valeur: propre.valeur, unite: propre.unite } : { ...element, valeur: '—', unite: null };
     }),
   }));
 }
 
 // --- Textes -------------------------------------------------------------------------------------
 
-/** « Asus Vivobook 15 » : la marque devant le nom, sauf si le nom la contient déjà. */
+/** « LG Dual Inverter » : la marque devant le nom, sauf si le nom la contient déjà. */
 export function nomComplet(fiche: Pick<FicheProduit, 'nom' | 'marque'>): string {
   const marque = fiche.marque.nom.trim();
   return fiche.nom.toLocaleLowerCase('fr').startsWith(marque.toLocaleLowerCase('fr'))

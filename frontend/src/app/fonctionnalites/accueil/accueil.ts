@@ -52,6 +52,7 @@ export class Accueil {
   );
   protected readonly bannieres = computed(() => (this.carrousel.hasValue() ? this.carrousel.value() : []));
   protected readonly bannierePromo = computed(() => (this.promo.hasValue() ? (this.promo.value()[0] ?? null) : null));
+  protected readonly climatisation = computed(() => this.catalogue.categories().some((c) => c.slug === 'climatiseurs'));
   protected readonly marques = computed(() => this.catalogue.marques().slice(0, MARQUES_AFFICHEES));
   protected readonly promesses = computed(() =>
     this.site.elementsConfiance().map((e) => ({
@@ -62,12 +63,12 @@ export class Accueil {
 
   constructor() {
     inject(SeoService).definirPage({
-      titre: 'Matériel informatique au Sénégal',
+      titre: 'Électroménager et climatisation au Sénégal',
       canonique: '/',
       donneesStructurees: (url) => [siteWeb(this.site.nomSite(), url)],
       // Aucun moyen de paiement nommé : la description est figée au rendu, avant le chargement des paramètres
       description:
-        'PC portables, PC de bureau, composants, écrans, périphériques et réseau au Sénégal. ' +
+        'Climatiseurs, réfrigérateurs, congélateurs, chambres froides, cuisson et lavage au Sénégal. ' +
         'Prix en FCFA, livraison à Dakar.',
     });
   }

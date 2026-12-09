@@ -121,7 +121,7 @@ const URL = '/api/admin/categories';
                 <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre" />
               </label>
               <label class="adm-etiquette">Catégorie Google Merchant
-                <input class="adm-saisie" name="categorieGoogle" maxlength="255" autocomplete="off" placeholder="Numéro Google, ex. 328 (PC portables)"
+                <input class="adm-saisie" name="categorieGoogle" maxlength="255" autocomplete="off" placeholder="Numéro Google, ex. 605 (climatiseurs)"
                        [(ngModel)]="f.categorieGoogle" />
               </label>
             </div>

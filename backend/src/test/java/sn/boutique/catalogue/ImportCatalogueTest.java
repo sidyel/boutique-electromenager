@@ -33,14 +33,14 @@ class ImportCatalogueTest extends CatalogueTestBase {
     @Autowired
     JdbcClient jdbc;
 
-    private Categorie portables;
+    private Categorie splits;
     private Marque marque;
 
     @BeforeEach
     void preparer() {
-        portables = categorie("Portables import", null, 0, true);
-        marque = marque("Asus import");
-        definition(portables, "ram_go", "Mémoire vive", TypeCaracteristique.NOMBRE, "Mémoire", 1, "Go", true);
+        splits = categorie("Splits import", null, 0, true);
+        marque = marque("Haier import");
+        definition(splits, "volume_l", "Volume utile", TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
     }
 
     // ------------------------------------------------------------------------------------------ aides
@@ -80,7 +80,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     private String nouveau(String slug, String sku) {
         return "sku;produit_slug;nom;marque;categorie;libelle_variante;prix;variante_active\n"
-                + sku + ";" + slug + ";Vivobook " + slug + ";" + marque.getSlug() + ";" + portables.getSlug() + ";8 Go;389000;oui\n";
+                + sku + ";" + slug + ";Frostline " + slug + ";" + marque.getSlug() + ";" + splits.getSlug() + ";8 L;389000;oui\n";
     }
 
     private long compter(String table) {
@@ -124,7 +124,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
     @Test
     void uneLigneEnErreurNEmpecchePasLesAutres() throws Exception {
         String bon = "import-" + jeton();
-        String csv = nouveau(bon, "IMP-" + jeton()) + "IMP-" + jeton() + ";import-" + jeton() + ";Sans marque;;;8 Go;1000;oui\n";
+        String csv = nouveau(bon, "IMP-" + jeton()) + "IMP-" + jeton() + ";import-" + jeton() + ";Sans marque;;;8 L;1000;oui\n";
         JsonNode rapport = appliquer(csv, "ADMIN");
         assertThat(rapport.get("creees").asInt()).isEqualTo(1);
         assertThat(rapport.get("erreurs").asInt()).isEqualTo(1);
@@ -135,8 +135,8 @@ class ImportCatalogueTest extends CatalogueTestBase {
     @Test
     void unPrixNegatifOuUnPrixBarreInferieurSontRefuses() throws Exception {
         String csv = "sku;produit_slug;nom;marque;categorie;libelle_variante;prix;prix_barre\n"
-                + "IMP-" + jeton() + ";import-" + jeton() + ";A;" + marque.getSlug() + ";" + portables.getSlug() + ";8 Go;-5;\n"
-                + "IMP-" + jeton() + ";import-" + jeton() + ";B;" + marque.getSlug() + ";" + portables.getSlug() + ";8 Go;1000;900\n";
+                + "IMP-" + jeton() + ";import-" + jeton() + ";A;" + marque.getSlug() + ";" + splits.getSlug() + ";8 L;-5;\n"
+                + "IMP-" + jeton() + ";import-" + jeton() + ";B;" + marque.getSlug() + ";" + splits.getSlug() + ";8 L;1000;900\n";
         JsonNode rapport = apercu(csv, "ADMIN");
         assertThat(rapport.get("erreurs").asInt()).isEqualTo(2);
         assertThat(rapport.get("details").get(0).get("code").asString()).isEqualTo("VALEUR_INVALIDE");
@@ -156,7 +156,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
         String slug = "import-" + jeton();
         String sku = "IMP-" + jeton();
         String csv = "sku;produit_slug;nom;marque;categorie;libelle_variante;prix;stock;publie\n" + sku + ";" + slug + ";Z;"
-                + marque.getSlug() + ";" + portables.getSlug() + ";8 Go;1000;999;oui\n";
+                + marque.getSlug() + ";" + splits.getSlug() + ";8 L;1000;999;oui\n";
         JsonNode rapport = appliquer(csv, "ADMIN");
         assertThat(rapport.get("avertissements").toString()).contains("stock");
         assertThat(jdbc.sql("select stock from variante_produit where sku = :s").param("s", sku).query(Integer.class).single()).isZero();
@@ -165,7 +165,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     @Test
     void laGestionDuStockNePeutNiCreerUneVarianteNiChangerUnPrix() throws Exception {
-        Produit existant = produit("Vivobook import", marque, portables, p -> p.ajouterVariante("IMP-" + jeton(), "8 Go", 389_000, 5));
+        Produit existant = produit("Frostline import", marque, splits, p -> p.ajouterVariante("IMP-" + jeton(), "8 L", 389_000, 5));
         String slug = jdbc.sql("select slug from produit where id = :i").param("i", existant.getId()).query(String.class).single();
         String sku = jdbc.sql("select sku from variante_produit where produit_id = :i").param("i", existant.getId())
                 .query(String.class).single();
@@ -174,7 +174,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
         JsonNode refus = apercu(prix, "GESTIONNAIRE_STOCK");
         assertThat(refus.get("details").get(0).get("code").asString()).isEqualTo("ACCES_REFUSE");
 
-        String creation = "sku;produit_slug;libelle_variante;prix\nIMP-" + jeton() + ";" + slug + ";16 Go;500000\n";
+        String creation = "sku;produit_slug;libelle_variante;prix\nIMP-" + jeton() + ";" + slug + ";16 L;500000\n";
         assertThat(apercu(creation, "GESTIONNAIRE_STOCK").get("details").get(0).get("code").asString()).isEqualTo("ACCES_REFUSE");
 
         String texte = "sku;produit_slug;description_courte\n" + sku + ";" + slug + ";Mise à jour du texte\n";
@@ -186,7 +186,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lePrixSeModifieParLAdministrationEtLaDescriptionLongueEstNettoyee() throws Exception {
-        Produit existant = produit("Vivobook import", marque, portables, p -> p.ajouterVariante("IMP-" + jeton(), "8 Go", 389_000, 5));
+        Produit existant = produit("Frostline import", marque, splits, p -> p.ajouterVariante("IMP-" + jeton(), "8 L", 389_000, 5));
         String slug = jdbc.sql("select slug from produit where id = :i").param("i", existant.getId()).query(String.class).single();
         String sku = jdbc.sql("select sku from variante_produit where produit_id = :i").param("i", existant.getId())
                 .query(String.class).single();
@@ -204,9 +204,9 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     private Produit produitExistant() {
         // Deux variantes actives : désactiver la première reste permis, donc c'est bien le code qui est en jeu
-        return produit("Vivobook import", marque, portables, p -> {
-            p.ajouterVariante("IMP-" + jeton(), "8 Go", 389_000, 5);
-            p.ajouterVariante("IMP-" + jeton(), "16 Go", 449_000, 5);
+        return produit("Frostline import", marque, splits, p -> {
+            p.ajouterVariante("IMP-" + jeton(), "8 L", 389_000, 5);
+            p.ajouterVariante("IMP-" + jeton(), "16 L", 449_000, 5);
         });
     }
 
@@ -253,7 +253,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
         Produit existant = produitExistant();
         String slug = slugDe(existant);
         String sku = skuDe(existant);
-        String csv = "sku;produit_slug;description_courte;gtin;mpn;car_ram_go\n" + sku + ";" + slug
+        String csv = "sku;produit_slug;description_courte;gtin;mpn;car_volume_l\n" + sku + ";" + slug
                 + ";Texte à jour;12345678;FA507;16\n";
         JsonNode reponse = corps(appliquerSansCode(csv, "ADMIN").andExpect(status().isOk()));
         assertThat(reponse.get("modifiees").asInt()).isEqualTo(1);
@@ -267,10 +267,10 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     @Test
     void unSkuJamaisCommandeNiPublieSeRenommeMaisPasUnSkuCommande() throws Exception {
-        Produit existant = produit("Vivobook import", marque, portables, p -> {
+        Produit existant = produit("Frostline import", marque, splits, p -> {
             p.setActif(false);
-            p.ajouterVariante("IMP-" + jeton(), "8 Go", 389_000, 5);
-            p.ajouterVariante("IMP-" + jeton(), "16 Go", 449_000, 5);
+            p.ajouterVariante("IMP-" + jeton(), "8 L", 389_000, 5);
+            p.ajouterVariante("IMP-" + jeton(), "16 L", 449_000, 5);
         });
         String slug = jdbc.sql("select slug from produit where id = :i").param("i", existant.getId()).query(String.class).single();
         var skus = jdbc.sql("select sku from variante_produit where produit_id = :i order by id").param("i", existant.getId())
@@ -306,15 +306,15 @@ class ImportCatalogueTest extends CatalogueTestBase {
         long varianteId = jdbc.sql("select id from variante_produit where sku = :s").param("s", sku).query(Long.class).single();
         jdbc.sql("delete from ligne_commande where commande_id = :c").param("c", commandeId).update();
         jdbc.sql("insert into ligne_commande (commande_id, variante_id, nom_produit, sku, libelle_variante, prix_unitaire,"
-                + " quantite, total_ligne) values (:c, :v, 'Vivobook', :s, '8 Go', 10000, 1, 10000)")
+                + " quantite, total_ligne) values (:c, :v, 'Frostline', :s, '8 L', 10000, 1, 10000)")
                 .param("c", commandeId).param("v", varianteId).param("s", sku).update();
         return commandeId;
     }
 
     @Test
     void unSkuQuiAppartientAUnAutreProduitEstRefuse() throws Exception {
-        Produit un = produit("Un import", marque, portables, p -> p.ajouterVariante("IMP-" + jeton(), "8 Go", 1000, 1));
-        Produit deux = produit("Deux import", marque, portables, p -> p.ajouterVariante("IMP-" + jeton(), "8 Go", 1000, 1));
+        Produit un = produit("Un import", marque, splits, p -> p.ajouterVariante("IMP-" + jeton(), "8 L", 1000, 1));
+        Produit deux = produit("Deux import", marque, splits, p -> p.ajouterVariante("IMP-" + jeton(), "8 L", 1000, 1));
         String slugDeux = jdbc.sql("select slug from produit where id = :i").param("i", deux.getId()).query(String.class).single();
         String skuUn = jdbc.sql("select sku from variante_produit where produit_id = :i").param("i", un.getId())
                 .query(String.class).single();
@@ -326,12 +326,12 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lesColonnesDeCaracteristiquesSontValideesSelonLeType() throws Exception {
-        String mauvais = nouveau("import-" + jeton(), "IMP-" + jeton()).replace("variante_active\n", "variante_active;car_ram_go\n")
+        String mauvais = nouveau("import-" + jeton(), "IMP-" + jeton()).replace("variante_active\n", "variante_active;car_volume_l\n")
                 .replace(";oui\n", ";oui;beaucoup\n");
         assertThat(apercu(mauvais, "ADMIN").get("details").get(0).get("code").asString()).isEqualTo("CARACTERISTIQUE_INVALIDE");
 
         String slug = "import-" + jeton();
-        String bon = nouveau(slug, "IMP-" + jeton()).replace("variante_active\n", "variante_active;car_ram_go\n")
+        String bon = nouveau(slug, "IMP-" + jeton()).replace("variante_active\n", "variante_active;car_volume_l\n")
                 .replace(";oui\n", ";oui;16\n");
         appliquer(bon, "ADMIN");
         assertThat(jdbc.sql("""
@@ -363,7 +363,7 @@ class ImportCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lExportNeutraliseLesFormulesEtSeRecharge() throws Exception {
-        Produit existant = produit("=HYPERLINK(\"http://x\")", marque, portables, p -> p.ajouterVariante("IMP-" + jeton(), "8 Go", 1000, 1));
+        Produit existant = produit("=HYPERLINK(\"http://x\")", marque, splits, p -> p.ajouterVariante("IMP-" + jeton(), "8 L", 1000, 1));
         String slug = jdbc.sql("select slug from produit where id = :i").param("i", existant.getId()).query(String.class).single();
         String sku = jdbc.sql("select sku from variante_produit where produit_id = :i").param("i", existant.getId())
                 .query(String.class).single();

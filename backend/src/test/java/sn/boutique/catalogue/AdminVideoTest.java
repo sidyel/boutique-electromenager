@@ -53,8 +53,8 @@ class AdminVideoTest extends CatalogueTestBase {
     void preparer() {
         stockage.reinitialiser();
         youtube.reinitialiser();
-        categorie = categorie("PC portables vidéos", null, 0, true);
-        marque = marque("Asus");
+        categorie = categorie("Splits muraux vidéos", null, 0, true);
+        marque = marque("Haier");
     }
 
     // --- Signature ----------------------------------------------------------------------------------
@@ -91,7 +91,7 @@ class AdminVideoTest extends CatalogueTestBase {
         String idPublic = signer(produit).get("idPublic").asString();
         stockage.simulerEnvoiVideo(idPublic, "mp4", 50_000_000L);
 
-        JsonNode reponse = corps(declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN")
+        JsonNode reponse = corps(declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isCreated()));
 
         JsonNode video = reponse.get("medias").get(1);
@@ -116,7 +116,7 @@ class AdminVideoTest extends CatalogueTestBase {
         String idAutre = signer(autre).get("idPublic").asString();
         stockage.simulerEnvoiVideo(idAutre, "mp4", 1_000_000L);
 
-        declarer(produit, idAutre, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, idAutre, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VIDEO_AUTRE_PRODUIT"));
         assertThat(stockage.contient(idAutre)).as("la vidéo de l'autre produit reste intacte").isTrue();
@@ -124,7 +124,7 @@ class AdminVideoTest extends CatalogueTestBase {
         // idPublic forgé dans le dossier du produit, sans signature émise
         String forge = "dev/electromenager/produits/" + produit.getId() + "/videos/" + produit.getSlug() + "-abcdefgh";
         stockage.simulerEnvoiVideo(forge, "mp4", 1_000_000L);
-        declarer(produit, forge, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, forge, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VIDEO_AUTRE_PRODUIT"));
         assertThat(nombreVideos(produit)).isZero();
@@ -135,9 +135,9 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
         String idPublic = signer(produit).get("idPublic").asString();
         stockage.simulerEnvoiVideo(idPublic, "webm", 1_000_000L);
-        declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN").andExpect(status().isCreated());
+        declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN").andExpect(status().isCreated());
 
-        declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VIDEO_DEJA_DECLAREE"));
         assertThat(stockage.contient(idPublic)).as("la vidéo déjà enregistrée n'est pas supprimée").isTrue();
@@ -149,7 +149,7 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
         String idPublic = signer(produit).get("idPublic").asString();
 
-        declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VIDEO_INTROUVABLE"));
     }
@@ -159,14 +159,14 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
         String mov = signer(produit).get("idPublic").asString();
         stockage.simulerEnvoiVideo(mov, "mov", 1_000_000L);
-        declarer(produit, mov, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, mov, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VIDEO_INVALIDE"));
         assertThat(stockage.contient(mov)).isFalse();
 
         String lourde = signer(produit).get("idPublic").asString();
         stockage.simulerEnvoiVideo(lourde, "mp4", 100L * 1024 * 1024 + 1);
-        declarer(produit, lourde, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, lourde, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("VIDEO_INVALIDE"));
         assertThat(stockage.contient(lourde)).isFalse();
@@ -185,7 +185,7 @@ class AdminVideoTest extends CatalogueTestBase {
         assertThat(autre).isNotEqualTo(idPublic);
 
         horloge.avancer(Duration.ofMinutes(2));
-        declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN")
+        declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("SIGNATURE_EXPIREE"));
     }
@@ -210,12 +210,12 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
         String idPublic = signer(produit).get("idPublic").asString();
         stockage.simulerEnvoiVideo(idPublic, "mp4", 1_000_000L);
-        declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN").andExpect(status().isCreated());
+        declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN").andExpect(status().isCreated());
 
         envoyer(post(medias(produit) + "/videos/signature"), "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("TROP_DE_VIDEOS"));
-        ajouterYoutube(produit, "https://youtu.be/" + ID_YOUTUBE, "Présentation du Vivobook 15")
+        ajouterYoutube(produit, "https://youtu.be/" + ID_YOUTUBE, "Présentation du Frostline 15")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("TROP_DE_VIDEOS"));
     }
@@ -225,7 +225,7 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
         String idPublic = signer(produit).get("idPublic").asString();
         stockage.simulerEnvoiVideo(idPublic, "mp4", 1_000_000L);
-        Long mediaId = corps(declarer(produit, idPublic, "Démonstration du Vivobook 15", "ADMIN"))
+        Long mediaId = corps(declarer(produit, idPublic, "Démonstration du Frostline 15", "ADMIN"))
                 .get("medias").get(1).get("id").asLong();
 
         envoyer(delete(medias(produit) + "/" + mediaId), "ADMIN").andExpect(status().isOk());
@@ -241,7 +241,7 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
 
         JsonNode reponse = corps(ajouterYoutube(produit, "https://www.youtube.com/shorts/" + ID_YOUTUBE,
-                "Présentation du Vivobook 15").andExpect(status().isCreated()));
+                "Présentation du Frostline 15").andExpect(status().isCreated()));
 
         JsonNode video = reponse.get("medias").get(1);
         assertThat(video.get("type").asString()).isEqualTo("VIDEO_YOUTUBE");
@@ -259,7 +259,7 @@ class AdminVideoTest extends CatalogueTestBase {
     void unLienQuiNEstPasYoutubeEstRefuse() throws Exception {
         Produit produit = produitAvecImage();
 
-        ajouterYoutube(produit, "https://evil.example/watch?v=" + ID_YOUTUBE, "Présentation du Vivobook 15")
+        ajouterYoutube(produit, "https://evil.example/watch?v=" + ID_YOUTUBE, "Présentation du Frostline 15")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("LIEN_YOUTUBE_INVALIDE"));
     }
@@ -270,7 +270,7 @@ class AdminVideoTest extends CatalogueTestBase {
         youtube.repondre(ID_YOUTUBE, new RegleMetierException("YOUTUBE_NON_INTEGRABLE",
                 "Cette vidéo YouTube est privée ou son auteur a désactivé l'intégration sur d'autres sites."));
 
-        ajouterYoutube(produit, "https://youtu.be/" + ID_YOUTUBE, "Présentation du Vivobook 15")
+        ajouterYoutube(produit, "https://youtu.be/" + ID_YOUTUBE, "Présentation du Frostline 15")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("YOUTUBE_NON_INTEGRABLE"))
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("privée")));
@@ -282,7 +282,7 @@ class AdminVideoTest extends CatalogueTestBase {
         Produit produit = produitAvecImage();
         youtube.repondre(ID_YOUTUBE, new YoutubeIndisponibleException("délai dépassé", null));
 
-        ajouterYoutube(produit, "https://youtu.be/" + ID_YOUTUBE, "Présentation du Vivobook 15")
+        ajouterYoutube(produit, "https://youtu.be/" + ID_YOUTUBE, "Présentation du Frostline 15")
                 .andExpect(status().isBadGateway())
                 .andExpect(jsonPath("$.code").value("YOUTUBE_INDISPONIBLE"))
                 .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("YouTube ne répond pas")));
@@ -311,9 +311,9 @@ class AdminVideoTest extends CatalogueTestBase {
     // ------------------------------------------------------------------------------------------------
 
     private Produit produitAvecImage() {
-        return produit("Vivobook 15 " + unique("v"), marque, categorie, p -> {
-            p.ajouterVariante(unique("SKU"), "8 Go", 389_000, 3);
-            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/pc.svg", "Vivobook 15 de face");
+        return produit("Frostline 15 " + unique("v"), marque, categorie, p -> {
+            p.ajouterVariante(unique("SKU"), "8 L", 389_000, 3);
+            p.ajouterMedia(TypeMedia.IMAGE, "/images/demo/pc.svg", "Frostline 15 de face");
         });
     }
 

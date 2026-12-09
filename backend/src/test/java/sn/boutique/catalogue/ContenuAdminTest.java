@@ -312,8 +312,8 @@ class ContenuAdminTest extends CatalogueTestBase {
     void lesProduitsEtLaCategorieLiesAlimententLeMaillageInterneEtLesRetiresSontMasques() throws Exception {
         Categorie categorie = categorie("Guides", null, 0, true);
         Marque marque = marque("MarqueGuide");
-        Produit visible = produit("Portable visible", marque, categorie, true);
-        Produit masque = produit("Portable masqué", marque, categorie, false);
+        Produit visible = produit("Split visible", marque, categorie, true);
+        Produit masque = produit("Split masqué", marque, categorie, false);
         String slug = nouveauSlug();
         JsonNode a = corps(appel(post(ARTICLES), article(slug, "Guide", "<p>Guide</p>", true, null,
                 "\"categorieId\":" + categorie.getId(), "\"produitIds\":[" + visible.getId() + "," + masque.getId() + "]"), "ADMIN")

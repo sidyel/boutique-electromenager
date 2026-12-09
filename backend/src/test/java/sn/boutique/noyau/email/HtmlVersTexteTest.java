@@ -31,11 +31,11 @@ class HtmlVersTexteTest {
     @Test
     void decodeLesEntitesEtMetEnFormeLesTableaux() {
         String texte = HtmlVersTexte.convertir("""
-                <table><tr><td>Clavier &amp; souris</td><td>12&nbsp;000 FCFA</td></tr>
+                <table><tr><td>Mixeur &amp; souris</td><td>12&nbsp;000 FCFA</td></tr>
                 <tr><td>Total</td><td>L&#39;ensemble&#233;</td></tr></table><!-- commentaire -->
                 """);
 
-        assertThat(texte).isEqualTo("Clavier & souris 12 000 FCFA\nTotal L'ensembleé\n");
+        assertThat(texte).isEqualTo("Mixeur & souris 12 000 FCFA\nTotal L'ensembleé\n");
     }
 
     @Test

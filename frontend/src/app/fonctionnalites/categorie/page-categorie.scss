@@ -1,2 +1,14 @@
 // Styles partagés par les pages catégorie, marque et recherche (importés par chacune)
 @use 'page-liste';
+
+.aide-puissance {
+  margin: 0 0 var(--espace-2);
+
+  a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.75rem;
+    color: var(--couleur-accent);
+    text-decoration: underline;
+  }
+}

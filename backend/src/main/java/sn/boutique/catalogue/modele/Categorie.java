@@ -18,7 +18,7 @@ import lombok.Setter;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
- * Catégorie du catalogue, organisée en arbre (« PC portables » → « PC portables gaming »).
+ * Catégorie du catalogue, organisée en arbre (« Froid » → « Congélateurs »).
  */
 @Entity
 @Getter

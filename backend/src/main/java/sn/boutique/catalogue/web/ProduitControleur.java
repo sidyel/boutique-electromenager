@@ -27,7 +27,7 @@ public class ProduitControleur {
 
     /**
      * Liste filtrée et paginée. Filtres à valeurs multiples en paramètres répétés :
-     * {@code ?categorie=pc-portables&marque=asus&marque=lenovo&prixMin=300000&disponible=true&f.ram_go=16&tri=prix-croissant&page=2}.
+     * {@code ?categorie=climatiseurs&marque=lg&marque=samsung&prixMin=300000&disponible=true&f.puissance_cv=1,5&tri=prix-croissant&page=2}.
      */
     @GetMapping
     public PageReponse<ProduitResumeReponse> lister(@RequestParam MultiValueMap<String, String> parametres) {

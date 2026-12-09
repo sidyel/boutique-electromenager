@@ -283,6 +283,10 @@ public class ParametresSite {
     @Column(nullable = false)
     private List<HoraireOuverture> horairesOuverture = new ArrayList<>();
 
+    /** Coefficients du calculateur de puissance (V44) ; {@code null} : valeurs par défaut du code. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    private ReglagesCalculateur calculateurClimatisation;
+
     @LastModifiedDate
     @Column(nullable = false)
     private Instant dateModification;

@@ -5,32 +5,32 @@ const avec = (changement: Partial<Criteres>): Criteres => ({ ...CRITERES_VIDES, 
 
 describe('referencementListe', () => {
   it('page sans filtre : indexable, canonique vers elle-même', () => {
-    expect(referencementListe('/categorie/pc-portables', CRITERES_VIDES)).toEqual({
-      canonique: '/categorie/pc-portables',
+    expect(referencementListe('/categorie/splits-muraux', CRITERES_VIDES)).toEqual({
+      canonique: '/categorie/splits-muraux',
       indexable: true,
     });
   });
 
   it('page 2 sans filtre : indexable, la pagination reste dans la canonique', () => {
-    expect(referencementListe('/categorie/pc-portables', avec({ page: 2 }))).toEqual({
-      canonique: '/categorie/pc-portables?page=2',
+    expect(referencementListe('/categorie/splits-muraux', avec({ page: 2 }))).toEqual({
+      canonique: '/categorie/splits-muraux?page=2',
       indexable: true,
     });
   });
 
   it('page filtrée : noindex, canonique vers elle-même avec des paramètres normalisés', () => {
-    const r = referencementListe('/categorie/pc-portables', avec({ marques: ['hp', 'asus'], page: 3 }));
+    const r = referencementListe('/categorie/splits-muraux', avec({ marques: ['sharp', 'haier'], page: 3 }));
     expect(r.indexable).toBe(false);
-    expect(r.canonique).toBe('/categorie/pc-portables?marque=asus&marque=hp&page=3');
+    expect(r.canonique).toBe('/categorie/splits-muraux?marque=haier&marque=sharp&page=3');
   });
 
   it('tri choisi : noindex ; le tri par défaut est retiré et reste indexable', () => {
-    expect(referencementListe('/marque/hp', avec({ tri: 'prix-croissant' }))).toEqual({
-      canonique: '/marque/hp?tri=prix-croissant',
+    expect(referencementListe('/marque/sharp', avec({ tri: 'prix-croissant' }))).toEqual({
+      canonique: '/marque/sharp?tri=prix-croissant',
       indexable: false,
     });
-    expect(referencementListe('/marque/hp', avec({ tri: 'recommande' }))).toEqual({
-      canonique: '/marque/hp',
+    expect(referencementListe('/marque/sharp', avec({ tri: 'recommande' }))).toEqual({
+      canonique: '/marque/sharp',
       indexable: true,
     });
   });
