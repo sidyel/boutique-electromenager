@@ -10,7 +10,7 @@
        <span th:if="${adresse != null}" th:text="${adresse}">Rue 10, Médina, Dakar</span></p>
     <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Voir ou modifier mon rendez-vous')}"></th:block>
     <p style="font-size:13px;color:#5B6573;">Modification possible en ligne jusqu'à 24 heures avant.
-        <span th:if="${telephone != null}">Ensuite, appelez-nous au <a th:href="'tel:' + ${telephone}" th:text="${telephone}">+221338000000</a>.</span></p>
+        <span th:if="${telephone != null}">Ensuite, appelez-nous au <a th:href="'tel:' + ${telephone}" th:text="${telephoneAffiche}">33 800 00 00</a>.</span></p>
 </div>
 </body>
 </html>

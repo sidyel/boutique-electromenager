@@ -45,6 +45,8 @@ import {
   erreursLivraison,
   erreursPaiement,
   lireBrouillon,
+  montantsCommande,
+  blocageInstallation,
 } from '../brouillon-commande';
 
 const ETAPES = ['Coordonnées', 'Livraison', 'Paiement', 'Récapitulatif'] as const;
@@ -107,15 +109,18 @@ export class PageCommande {
 
   protected readonly zone = computed(() => this.zones().find((z) => z.id === this.brouillon().zoneId) ?? null);
   protected readonly retrait = computed(() => this.brouillon().modeLivraison === 'RETRAIT_MAGASIN');
-  /** Frais de livraison : 0 en retrait ou si offerts, null tant qu'aucune zone n'est choisie. */
-  protected readonly frais = computed<number | null>(() => {
-    if (this.retrait() || this.panier.panier()?.livraisonOfferte) return 0;
-    return this.zone()?.tarif ?? null;
-  });
-  /** Total que le client voit, et que le serveur revérifie. */
-  protected readonly total = computed(() => {
+  private readonly montants = computed(() => {
     const p = this.panier.panier();
-    return p ? Math.max(0, p.sousTotal - p.remise + (this.frais() ?? 0)) : 0;
+    return p ? montantsCommande(p, this.zone(), this.retrait()) : null;
+  });
+  protected readonly frais = computed<number | null>(() => this.montants()?.frais ?? null);
+  protected readonly installation = computed(() => this.montants()?.installation ?? 0);
+  protected readonly deplacement = computed(() => this.montants()?.deplacement ?? 0);
+  /** Total que le client voit, et que le serveur revérifie. */
+  protected readonly total = computed(() => this.montants()?.total ?? 0);
+  protected readonly blocage = computed(() => {
+    const p = this.panier.panier();
+    return p ? blocageInstallation(p, this.zone(), this.retrait()) : null;
   });
   protected readonly livraisonPossible = computed(() => {
     const o = this.options();
@@ -233,6 +238,11 @@ export class PageCommande {
       : etape === 2 ? erreursPaiement(b, this.modesDisponibles())
       : {};
     this.erreurs.set(erreurs);
+    // Une installation qu'on ne peut pas faire bloque dès la livraison (le message est affiché à l'étape)
+    if (etape >= 1 && this.blocage()) {
+      this.etape.set(1);
+      return;
+    }
     if (aDesErreurs(erreurs)) {
       this.document.getElementById('erreur-etape')?.focus();
       return;

@@ -50,6 +50,8 @@ export function libelleDate(date: string): string {
   });
 }
 
+/** « samedi 12 décembre, après-midi (14 h – 18 h) » */
 export function libelleRendezVous(choix: ChoixCreneau, duree: number): string {
-  return `${libelleDate(choix.date)}, ${libelleCreneau(choix.creneau, duree).replace(' · ', ' de ')}`;
+  const [moment, heures] = libelleCreneau(choix.creneau, duree).split(' · ');
+  return `${libelleDate(choix.date)}, ${moment.toLowerCase()} (${heures})`;
 }

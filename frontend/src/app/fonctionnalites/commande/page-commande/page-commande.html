@@ -182,7 +182,12 @@
                     [ngModel]="brouillon().telephoneLivraison" (ngModelChange)="maj('telephoneLivraison', $event)" [ngModelOptions]="{ standalone: true }" />
                 }
 
-                @if (avecInstallation() && creneaux(); as c) {
+                @if (blocage(); as message) {
+                  <p class="champ-natif__erreur" role="alert">{{ message }}
+                    <a routerLink="/panier">Revoir mon panier</a></p>
+                }
+
+                @if (avecInstallation() && !blocage() && creneaux(); as c) {
                   <fieldset class="choix installation">
                     <legend class="installation__titre">Date d’installation</legend>
                     @if (creneauPerdu()) {
@@ -321,7 +326,8 @@
               @for (ligne of p.lignes; track ligne.id) {
                 <li class="recap__ligne">
                   <span>{{ ligne.marque }} {{ ligne.nomProduit }}
-                    <span class="recap__variante">{{ ligne.libelleVariante }} × {{ ligne.quantite }}</span></span>
+                    <span class="recap__variante">{{ ligne.libelleVariante }} × {{ ligne.quantite }}</span>
+                    @if (ligne.installation?.choisie) { <span class="recap__variante">Avec installation</span> }</span>
                   <span class="recap__prix">{{ ligne.totalLigne | prixFcfa }}</span>
                 </li>
               }
@@ -339,6 +345,12 @@
                   @else { {{ frais() | prixFcfa }} }
                 </dd>
               </div>
+              @if (installation() > 0) {
+                <div><dt>Installation par nos techniciens</dt><dd>{{ installation() | prixFcfa }}</dd></div>
+              }
+              @if (deplacement() > 0) {
+                <div><dt>Déplacement du technicien</dt><dd>{{ deplacement() | prixFcfa }}</dd></div>
+              }
               <div class="recap__total"><dt>Total</dt><dd>{{ total() | prixFcfa }}</dd></div>
             </dl>
             <a class="recap__lien" routerLink="/panier">Modifier le panier</a>

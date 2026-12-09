@@ -3,7 +3,7 @@
 // Variables : BASE, MAILPIT, CHROME, SORTIE, CLIENT_EMAIL, CLIENT_MOT_DE_PASSE, ADMIN_* (voir outils.mjs),
 // ETAPE=parcours (défaut) ou rappel (après avoir activé la tâche de rappel, voir lancer-rendez-vous.sh).
 import { chromium } from 'playwright-core';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { BASE, bilan, mesurer, ouvrirAdmin, fermerAdmin } from './outils.mjs';
 
 const MAILPIT = process.env.MAILPIT ?? 'http://localhost:8035';
@@ -43,7 +43,8 @@ async function commander(page, f, choisirUnCreneau) {
   await page.getByRole('button', { name: /Ajouter au panier/ }).first().click();
   await page.waitForTimeout(1200);
   await page.goto(`${BASE}/commande`, { waitUntil: 'networkidle' });
-  const continuer = () => page.locator('.etape--ouverte .etape__suite').click();
+  // sur mobile, l'action principale est dans la barre du bas
+  const continuer = () => page.locator('.etape--ouverte .etape__suite:visible, .barre-mobile button:visible').first().click();
   const remplir = async (libelle, valeur) => {
     const champ = page.getByLabel(libelle).first();
     await champ.fill(valeur);
@@ -66,7 +67,7 @@ async function commander(page, f, choisirUnCreneau) {
   await page.locator('input[value="A_LA_LIVRAISON"]').check();
   await continuer();
   await capturer(page, choisirUnCreneau ? 'tunnel-recap-creneau' : 'tunnel-recap-plus-tard', f);
-  await page.locator('.etape--ouverte .etape__suite').click();
+  await continuer();
   await page.waitForURL(/\/suivi\//, { timeout: 30000 });
   await page.locator('bi-bloc-rendez-vous .rdv').waitFor();
   const numero = (await page.locator('.suivi__numero').first().innerText()).trim();
@@ -129,9 +130,10 @@ if (ETAPE === 'parcours') {
   writeFileSync(COMMANDES, JSON.stringify(commandes));
 } else {
   // L'e-mail de rappel tel que reçu (Mailpit), et la liste « à appeler »
+  const attendue = JSON.parse(readFileSync(COMMANDES, 'utf8'))['360'].choisie;
   let message = null;
   for (let i = 0; i < 90 && !message; i++) {
-    const liste = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent('subject:"Rappel : installation demain"')}`)).json();
+    const liste = await (await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`subject:"installation demain : commande ${attendue}"`)}`)).json();
     message = liste.messages?.[0] ?? null;
     if (!message) await new Promise((r) => setTimeout(r, 2000));
   }

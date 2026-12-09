@@ -32,6 +32,8 @@ const URL = '/api/admin/rendez-vous';
   styleUrl: '../admin.scss',
   styles: `
     .onglets { display: flex; flex-wrap: wrap; gap: var(--espace-2); }
+    .depuis { max-width: 16rem; margin-block-start: var(--espace-3); }
+    .aide { margin: var(--espace-3) 0; color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
     .jour { margin: var(--espace-4) 0 0; font-size: var(--taille-lg); }
     .jour::first-letter { text-transform: uppercase; }
     .creneau { margin: var(--espace-3) 0 var(--espace-1); font-size: var(--taille-md); }
@@ -58,7 +60,7 @@ const URL = '/api/admin/rendez-vous';
       </div>
 
       @if (vue() === 'planning') {
-        <label class="adm-etiquette">À partir du
+        <label class="adm-etiquette depuis">À partir du
           <input class="adm-saisie" type="date" name="du" [ngModel]="du()" (ngModelChange)="changerDate($event)" />
         </label>
         @for (jour of jours(); track jour.date) {
@@ -94,7 +96,7 @@ const URL = '/api/admin/rendez-vous';
           <p class="adm-info">Aucun rendez-vous sur les deux semaines affichées.</p>
         }
       } @else {
-        <p class="adm-info">{{ vue() === 'a-fixer' ? 'Installations vendues sans date.' : 'Rappel non parti (pas d’e-mail ou échec) et commandes livrées sans rendez-vous.' }}</p>
+        <p class="aide">{{ vue() === 'a-fixer' ? 'Installations vendues sans date.' : 'Rappel non parti (pas d’e-mail ou échec) et commandes livrées sans rendez-vous.' }}</p>
         <ul class="liste">
           @for (r of liste(); track r.numero) {
             <li class="rdv">

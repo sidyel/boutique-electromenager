@@ -93,7 +93,10 @@ public class NotificationsRendezVous {
                     .of(adresse.getAdresseLigne(), adresse.getQuartier(), adresse.getVille(), adresse.getPointDeRepere())
                     .filter(v -> v != null && !v.isBlank()).toList()));
             variables.put("lien", liens.url(commandeId));
-            variables.put("telephone", parametresDepot.findById(ParametresSite.ID_UNIQUE).map(ParametresSite::getTelephone).orElse(null));
+            String telephone = parametresDepot.findById(ParametresSite.ID_UNIQUE).map(ParametresSite::getTelephone).orElse(null);
+            variables.put("telephone", telephone);
+            variables.put("telephoneAffiche", telephone == null ? null
+                    : telephone.replaceFirst("^\\+221(\\d{2})(\\d{3})(\\d{2})(\\d{2})$", "$1 $2 $3 $4"));
             return new Envoi(c.getEmailClient(), objet + " : commande " + c.getNumero(), variables);
         });
         if (envoi == null) {

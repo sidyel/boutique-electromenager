@@ -49,6 +49,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
     .case { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; }
     .case input { width: 1.5rem; height: 1.5rem; flex: none; }
     h2 { margin: 0; font-size: var(--taille-lg); }
+    .aide { margin: 0; color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
   `,
   template: `
     <main class="conteneur adm-page">
@@ -63,15 +64,15 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
         <ul class="liste">
           @for (z of zones(); track z.id) {
             <li class="ligne"><span>{{ z.nom }}</span>
-              <span>{{ z.installationDisponible ? z.capaciteCreneau + ' interventions par créneau' : 'pas d’installation' }}</span></li>
+              <span>{{ z.installationDisponible ? z.capaciteCreneau + (z.capaciteCreneau > 1 ? ' interventions par créneau' : ' intervention par créneau') : 'pas d’installation' }}</span></li>
           }
         </ul>
-        <p class="adm-info">La capacité habituelle se règle avec la zone, dans <a routerLink="/admin/parametres">les paramètres</a>.</p>
+        <p class="aide">La capacité habituelle se règle avec la zone, dans <a routerLink="/admin/parametres">les paramètres</a>.</p>
       </section>
 
       <form class="adm-carte adm-formulaire" (ngSubmit)="ajouterException()" aria-labelledby="titre-exceptions">
         <h2 id="titre-exceptions">Exceptions par date</h2>
-        <p class="adm-info">Absences, renfort, gros chantier : la valeur remplace la capacité habituelle (0 ferme le créneau). Les rendez-vous déjà pris sont gardés.</p>
+        <p class="aide">Absences, renfort, gros chantier : la valeur remplace la capacité habituelle (0 ferme le créneau). Les rendez-vous déjà pris sont gardés.</p>
         <div class="grille">
           <label class="adm-etiquette">Zone
             <select class="adm-saisie" name="zone" required [(ngModel)]="f.zoneId">
@@ -115,7 +116,7 @@ const JOURS = ['Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dim
 
       <form class="adm-carte adm-formulaire" (ngSubmit)="fermerJour()" aria-labelledby="titre-fermes">
         <h2 id="titre-fermes">Jours fermés de l’année</h2>
-        <p class="adm-info">Tabaski, Korité, Magal… : les dates changent chaque année, ajoutez-les ici.</p>
+        <p class="aide">Tabaski, Korité, Magal… : les dates changent chaque année, ajoutez-les ici.</p>
         <div class="grille">
           <label class="adm-etiquette">Date <input class="adm-saisie" type="date" name="dateFermee" required [(ngModel)]="ferme.date" /></label>
           <label class="adm-etiquette">Libellé <input class="adm-saisie" name="libelle" required maxlength="100" autocomplete="off" [(ngModel)]="ferme.libelle" /></label>

@@ -15,7 +15,7 @@
     </ul>
     <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Voir mon rendez-vous')}"></th:block>
     <p th:if="${telephone != null}" style="font-size:13px;color:#5B6573;">Un empêchement ? Appelez-nous au
-        <a th:href="'tel:' + ${telephone}" th:text="${telephone}">+221338000000</a>.</p>
+        <a th:href="'tel:' + ${telephone}" th:text="${telephoneAffiche}">33 800 00 00</a>.</p>
 </div>
 </body>
 </html>

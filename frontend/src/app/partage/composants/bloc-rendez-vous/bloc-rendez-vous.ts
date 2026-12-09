@@ -56,7 +56,7 @@ import { SelecteurCreneau } from '../selecteur-creneau/selecteur-creneau';
                 }
               }
             </div>
-            <p class="rdv__aide">Modification en ligne jusqu’à 24 h avant ({{ f.rendezVous.reportsRestants }} restante{{ f.rendezVous.reportsRestants > 1 ? 's' : '' }}).</p>
+            <p class="rdv__aide">Vous pouvez encore le modifier {{ f.rendezVous.reportsRestants }} fois en ligne, jusqu’à 24 h avant.</p>
           }
         } @else if (f.rendezVous.message) {
           <p class="rdv__blocage">{{ f.rendezVous.message }}</p>
