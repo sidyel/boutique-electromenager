@@ -52,6 +52,7 @@ export class Accueil {
   );
   protected readonly bannieres = computed(() => (this.carrousel.hasValue() ? this.carrousel.value() : []));
   protected readonly bannierePromo = computed(() => (this.promo.hasValue() ? (this.promo.value()[0] ?? null) : null));
+  protected readonly climatisation = computed(() => this.catalogue.categories().some((c) => c.slug === 'climatiseurs'));
   protected readonly marques = computed(() => this.catalogue.marques().slice(0, MARQUES_AFFICHEES));
   protected readonly promesses = computed(() =>
     this.site.elementsConfiance().map((e) => ({

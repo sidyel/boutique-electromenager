@@ -101,6 +101,11 @@ export class PageCategorie {
   protected readonly sousRayons = computed(() =>
     (this.courante()?.enfants ?? []).filter((e) => e.nombreProduits > 0),
   );
+  /** Rayon climatisation et ses sous-rayons : lien vers le calculateur. */
+  protected readonly aidePuissance = computed(() => {
+    const c = this.courante();
+    return !!c && (c.slug === 'climatiseurs' || c.filAriane.some((l) => l.slug === 'climatiseurs'));
+  });
   protected readonly texteSeo = computed(() => paragraphes(this.courante()?.texteSeo));
 
   protected readonly liste = computed(() => ({

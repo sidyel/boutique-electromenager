@@ -152,6 +152,11 @@ export const routes: Routes = [
           import('./fonctionnalites/commande/page-suivi/page-suivi').then((m) => m.PageSuivi),
       },
       {
+        path: 'quelle-puissance-climatiseur',
+        loadComponent: () =>
+          import('./fonctionnalites/calculateur/page-calculateur').then((m) => m.PageCalculateur),
+      },
+      {
         path: 'blog/:slug',
         loadComponent: () => import('./fonctionnalites/contenu/page-article').then((m) => m.PageArticle),
       },

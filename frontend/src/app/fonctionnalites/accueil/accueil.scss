@@ -170,3 +170,23 @@
   max-height: 2rem;
   object-fit: contain;
 }
+
+.aide-puissance {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--espace-1);
+  min-height: 2.75rem;
+  padding: var(--espace-3) var(--espace-4);
+  color: inherit;
+  text-decoration: none;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-left: 4px solid var(--couleur-accent);
+  border-radius: var(--rayon-sm);
+
+  span {
+    color: var(--couleur-accent);
+    text-decoration: underline;
+  }
+}

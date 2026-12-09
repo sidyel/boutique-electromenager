@@ -90,7 +90,7 @@ public class SitemapService {
     @Cacheable(cacheNames = CachesPublics.SITEMAP, key = "#nom", unless = "#result == null")
     public String fichier(String nom) {
         List<Url> urls = switch (nom) {
-            case "pages" -> List.of(new Url("/", null, null));
+            case "pages" -> List.of(new Url("/", null, null), new Url("/quelle-puissance-climatiseur", null, null));
             case "categories" -> categories();
             case "marques" -> marques();
             default -> produits(nom).orElse(null);
