@@ -12,6 +12,12 @@ name: Lighthouse
 # peut peser sur les performances, le lancer à la main.
 on:
   workflow_dispatch:
+    inputs:
+      pages:
+        description: "Pages mesurées : « principales » (accueil, catégorie, fiche : environ 15 min) ou « toutes »"
+        type: choice
+        default: toutes
+        options: [toutes, principales]
   push:
     branches: [main]
     paths:
@@ -119,7 +125,13 @@ jobs:
       - name: Lighthouse mobile
         env:
           LIGHTHOUSE_CMD: lighthouse
+          PAGES_MESUREES: ${{ inputs.pages || 'toutes' }}
         run: |
+          # Enquête sur le fil principal : trois pages seulement, pour ménager le quota de minutes partagé
+          if [ "${PAGES_MESUREES}" = "principales" ]; then
+            python3 infra/scripts/lighthouse_mediane.py               --base https://localhost               --certificat-autosigne               --passages "${PASSAGES}"               --sortie rapports-lighthouse               --page accueil=/               --page categorie=/categorie/climatiseurs               --page fiche=/produit/lg-split-dual-inverter
+            exit 0
+          fi
           PAGES_PRIVEES=(
             --compte-email client@exemple.sn
             --page-connectee compte=/compte

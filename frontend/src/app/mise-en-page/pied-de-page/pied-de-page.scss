@@ -1,5 +1,13 @@
 @use 'points-rupture' as pr;
 
+// Hors de l'écran au chargement : le navigateur saute sa mise en page jusqu'au défilement (le contenu reste dans le
+// HTML) ; la hauteur réservée garde la barre de défilement stable
+:host {
+  display: block;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 40rem;
+}
+
 .pied {
   margin-block-start: var(--espace-16);
   font-size: var(--taille-sm);

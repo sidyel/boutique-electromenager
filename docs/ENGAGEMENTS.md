@@ -37,6 +37,10 @@ dans ce dépôt.
   styles qui les citent ne s'appliquent pas (messages de l'admin sans fond de couleur, par exemple). Les définir ou les
   remplacer, en relisant les écrans. — **fait en E1** : définies dans `styles/_jetons.scss` (messages de réussite et
   d'erreur lisibles, rayons, tailles).
+- [ ] E2 — Retour arrière sur la **catégorie** : après un défilement profond et l'ouverture d'un produit, le retour
+  restitue une position 330 à 660 px plus haute selon la vitesse (accueil : exacte). Défaut préexistant (identique sans les
+  `content-visibility` ni les préchargements de polices), constaté avec `infra/scripts/captures/retour-arriere.mjs`.
+  À corriger : la grille n'a pas sa hauteur définitive quand le routeur restaure la position.
 - [ ] E0 — En mode `https` sur le poste, la redirection de HTTP vers HTTPS vise le port 443 et non 8448 (`$host` sans
   port) : sans effet en production ni en CI ; ouvrir directement `https://localhost:8448`.
 

@@ -139,6 +139,12 @@
     display: grid;
   }
 
+  // Au-delà de la première rangée visible, la mise en page des cartes attend le défilement (contenu déjà dans le HTML)
+  > li:nth-child(n + 7) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 26rem;
+  }
+
   @media (min-width: 48rem) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: var(--espace-4);
