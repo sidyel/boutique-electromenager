@@ -76,7 +76,8 @@ public class PrestationAdminService {
         p.setPrix(r.prix());
         appliquer(p, r);
         p = depot.saveAndFlush(p);
-        journal.enregistrer("PRESTATION_MODIFIEE", "Prestation", id, avant, valeurs(p));
+        journal.enregistrer(actionModification("PRESTATION", (boolean) avant.get("actif"), p.isActif(), "MODIFIEE"),
+                "Prestation", id, avant, valeurs(p));
         evenements.publishEvent(new DonneesPubliquesModifiees("prestation " + id));
         return Ligne.depuis(p, produits(id), commandes(id));
     }
@@ -130,11 +131,20 @@ public class PrestationAdminService {
                 .query(Long.class).single();
     }
 
+    /** Une désactivation ou une réactivation a sa propre action dans le journal, pour la retrouver d'un coup d'œil. */
+    static String actionModification(String entite, boolean avant, boolean apres, String ordinaire) {
+        if (avant && !apres) {
+            return entite + "_DESACTIVEE";
+        }
+        return !avant && apres ? entite + "_REACTIVEE" : entite + "_" + ordinaire;
+    }
+
     private static Map<String, Object> valeurs(Prestation p) {
         Map<String, Object> valeurs = new LinkedHashMap<>();
         valeurs.put("code", p.getCode());
         valeurs.put("intitule", p.getNom());
         valeurs.put("prix", p.getPrix());
+        valeurs.put("inclus", p.getInclus());
         valeurs.put("dureeCreneaux", p.getDureeCreneaux());
         valeurs.put("garantieMois", p.getGarantieMois());
         valeurs.put("actif", p.isActif());

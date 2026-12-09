@@ -95,6 +95,11 @@ export class BlocAchat {
     () => this.fiche().installation?.obligatoire === true || (this.installationCochee() && !!this.fiche().installation),
   );
 
+  /** Installation obligatoire : la case reste cochée (sans être grisée, pour garder son contraste). */
+  protected garderCochee(evenement: Event, obligatoire: boolean): void {
+    if (obligatoire) evenement.preventDefault();
+  }
+
   protected basculerInstallation(cochee: boolean): void {
     this.installationCochee.set(cochee);
   }

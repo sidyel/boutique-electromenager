@@ -72,14 +72,16 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
           <input
             type="checkbox"
             [checked]="inst.choisie"
-            [disabled]="panier.enCours() || inst.obligatoire"
+            [disabled]="panier.enCours()"
+            [attr.aria-disabled]="inst.obligatoire ? 'true' : null"
+            (click)="garderCochee($event, inst.obligatoire)"
             (change)="basculerInstallation($any($event.target).checked)"
           />
           <span>
             @if (inst.obligatoire) { Installation incluse } @else { Ajouter l'installation }
-            ({{ inst.prixUnitaire | prixFcfa }}{{ l.quantite > 1 ? ' × ' + l.quantite : '' }})
+            <span class="ligne__montant">({{ inst.prixUnitaire | prixFcfa }}{{ l.quantite > 1 ? ' × ' + l.quantite : '' }})</span>
             @if (inst.choisie && inst.garantieMois > 0) {
-              <span class="ligne__detail">· garantie d'installation {{ inst.garantieMois }} mois</span>
+              <span class="ligne__garantie">Garantie d'installation {{ inst.garantieMois }} mois</span>
             }
           </span>
         </label>
@@ -123,6 +125,11 @@ export class LignePanier {
 
   protected ajuster(): void {
     this.changer(this.ligne().quantiteMax);
+  }
+
+  /** Installation obligatoire : la case reste cochée (sans être grisée, pour garder son contraste). */
+  protected garderCochee(evenement: Event, obligatoire: boolean): void {
+    if (obligatoire) evenement.preventDefault();
   }
 
   protected basculerInstallation(avec: boolean): void {

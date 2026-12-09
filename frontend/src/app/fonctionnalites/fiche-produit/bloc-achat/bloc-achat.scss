@@ -125,6 +125,10 @@
   font-size: var(--taille-base);
 }
 
+.installation__prix {
+  white-space: nowrap;
+}
+
 .installation__detail {
   margin: 0;
   padding-inline-start: calc(1.5rem + var(--espace-3));

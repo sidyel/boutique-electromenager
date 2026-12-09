@@ -143,7 +143,11 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
       }
     }
     .prix-modifies__bouton {
+      display: flex;
+      align-items: center;
+      justify-content: center;
       width: 100%;
+      text-decoration: none;
       min-height: var(--cible-tactile);
       font: inherit;
       font-weight: var(--graisse-semi-gras);

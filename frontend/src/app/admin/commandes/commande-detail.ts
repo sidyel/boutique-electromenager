@@ -94,9 +94,9 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           <table class="adm-tableau adm-tableau--fiches">
             <thead><tr><th>Article</th><th>Quantité</th><th>Prix</th><th>Total</th></tr></thead>
             <tbody>
-              @for (l of c.lignes; track l.sku) {
+              @for (l of c.lignes; track $index) {
                 <tr>
-                  <td data-libelle="Article">{{ l.nom }}<br /><small>{{ l.variante }} · <span class="adm-mono">{{ l.sku }}</span></small></td>
+                  <td data-libelle="Article">{{ l.nom }}<br /><small>@if (l.variante) { {{ l.variante }} · }<span class="adm-mono">{{ l.sku }}</span></small></td>
                   <td data-libelle="Quantité">{{ l.quantite }}</td>
                   <td data-libelle="Prix">{{ l.prixUnitaire | prixFcfa }}</td>
                   <td data-libelle="Total">{{ l.total | prixFcfa }}</td>

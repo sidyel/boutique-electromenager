@@ -103,6 +103,15 @@
   }
 }
 
+.ligne__montant {
+  white-space: nowrap;
+}
+
+.ligne__garantie {
+  display: block;
+  color: var(--couleur-texte-secondaire);
+}
+
 .ligne__stock {
   margin-block-start: var(--espace-1) !important;
   font-size: var(--taille-sm);

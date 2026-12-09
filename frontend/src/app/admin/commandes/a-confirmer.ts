@@ -118,7 +118,7 @@ const INTERVALLE_MS = 30_000;
 
           <h2 style="font-size: var(--taille-lg); margin-block: var(--espace-4) var(--espace-2)">Articles</h2>
           <ul class="conf__liste">
-            @for (l of d.lignes; track l.sku) {
+            @for (l of d.lignes; track $index) {
               <li><span>{{ l.quantite }} × {{ l.nom }}<br /><small>{{ l.variante }}</small></span><span>{{ l.total | prixFcfa }}</span></li>
             }
           </ul>

@@ -144,6 +144,66 @@ class InstallationTest extends CommandeTestBase {
                 .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRESTATION_UTILISEE"));
     }
 
+    // ------------------------------------------------------------------ journal d'audit
+
+    private String journal(String action, Object entite) {
+        return jdbc.sql("select coalesce(avant::text, 'null') || ' => ' || coalesce(apres::text, 'null') from journal_administration "
+                + "where action = :a and entite_id = :e order by id desc limit 1").param("a", action)
+                .param("e", String.valueOf(entite)).query(String.class).single();
+    }
+
+    @Test
+    void lesPrestationsLesSupplementsEtLesReglagesDInstallationDesZonesSontTracesAvantApres() throws Exception {
+        String admin = acces(utilisateur(Role.ADMIN));
+        String code = "AUD-" + COMPTEUR.incrementAndGet();
+        String modele = """
+                {"code":"%s","nom":"Installation audit","inclus":"Liaison 3 m","prix":%d,"dureeCreneaux":1,
+                 "garantieMois":12,"actif":%s,"categorieIds":[]%s}
+                """;
+        JsonNode creee = corps(envoyer(post("/api/admin/prestations"), null, admin, modele.formatted(code, 45_000, true, ""))
+                .andExpect(status().isCreated()));
+        long id = creee.path("id").asLong();
+        assertThat(journal("PRESTATION_CREEE", id)).startsWith("null => ").contains("45000");
+
+        long version = creee.path("version").asLong();
+        JsonNode modifiee = corps(envoyer(put("/api/admin/prestations/" + id), null, admin,
+                modele.formatted(code, 50_000, true, ",\"version\":" + version)).andExpect(status().isOk()));
+        assertThat(journal("PRESTATION_MODIFIEE", id)).contains("45000").contains("50000");
+
+        envoyer(put("/api/admin/prestations/" + id), null, admin,
+                modele.formatted(code, 50_000, false, ",\"version\":" + modifiee.path("version").asLong()))
+                .andExpect(status().isOk());
+        assertThat(journal("PRESTATION_DESACTIVEE", id)).contains("\"actif\": true").contains("\"actif\": false");
+
+        String codeS = "SUP-" + COMPTEUR.incrementAndGet();
+        String modeleS = """
+                {"code":"%s","nom":"Mètre en plus","unite":"mètre","prix":%d,"actif":%s%s}
+                """;
+        JsonNode supplement = corps(envoyer(post("/api/admin/supplements"), null, admin, modeleS.formatted(codeS, 8_000, true, ""))
+                .andExpect(status().isCreated()));
+        long idS = supplement.path("id").asLong();
+        assertThat(journal("SUPPLEMENT_CREE", idS)).contains("8000");
+        JsonNode s2 = corps(envoyer(put("/api/admin/supplements/" + idS), null, admin,
+                modeleS.formatted(codeS, 9_000, true, ",\"version\":" + supplement.path("version").asLong())).andExpect(status().isOk()));
+        assertThat(journal("SUPPLEMENT_MODIFIE", idS)).contains("8000").contains("9000");
+        envoyer(put("/api/admin/supplements/" + idS), null, admin,
+                modeleS.formatted(codeS, 9_000, false, ",\"version\":" + s2.path("version").asLong())).andExpect(status().isOk());
+        assertThat(journal("SUPPLEMENT_DESACTIVEE", idS)).contains("\"actif\": false");
+
+        // Réglages d'installation d'une zone : avant et après
+        JsonNode zone = corps(envoyer(post("/api/admin/zones-livraison"), null, admin, """
+                {"nom":"%s","villesQuartiers":["Pikine"],"tarif":3000,"delaiJours":1,"actif":true,"installationDisponible":false,
+                 "delaiInstallationJours":2,"capaciteCreneau":2,"supplementDeplacement":0}
+                """.formatted("Zone audit " + COMPTEUR.incrementAndGet())).andExpect(status().isCreated()));
+        envoyer(put("/api/admin/zones-livraison/" + zone.path("id").asLong()), null, admin, """
+                {"nom":"%s","villesQuartiers":["Pikine"],"tarif":3000,"delaiJours":1,"actif":true,"installationDisponible":true,
+                 "delaiInstallationJours":4,"capaciteCreneau":3,"supplementDeplacement":7000,"version":%d}
+                """.formatted(zone.path("nom").asString(), zone.path("version").asLong())).andExpect(status().isOk());
+        String trace = journal("ZONE_LIVRAISON_MODIFIEE", zone.path("id").asLong());
+        assertThat(trace).contains("\"installationDisponible\": false").contains("\"installationDisponible\": true")
+                .contains("\"supplementDeplacement\": 0").contains("\"supplementDeplacement\": 7000");
+    }
+
     // ------------------------------------------------------------------ fiche et panier
 
     @Test

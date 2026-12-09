@@ -63,7 +63,8 @@ public class SupplementAdminService {
         s.setPrix(r.prix());
         appliquer(s, r);
         s = depot.saveAndFlush(s);
-        journal.enregistrer("SUPPLEMENT_MODIFIE", "Supplement", id, avant, valeurs(s));
+        journal.enregistrer(PrestationAdminService.actionModification("SUPPLEMENT", (boolean) avant.get("actif"), s.isActif(),
+                "MODIFIE"), "Supplement", id, avant, valeurs(s));
         evenements.publishEvent(new DonneesPubliquesModifiees("supplément " + id));
         return Ligne.depuis(s);
     }

@@ -91,7 +91,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
       <section class="bloc">
         <h2 class="bloc__titre">Articles</h2>
         <ul class="articles">
-          @for (ligne of c.lignes; track ligne.sku) {
+          @for (ligne of c.lignes; track $index) {
             <li class="article">
               <span>{{ ligne.nomProduit }}
                 <span class="article__variante">{{ ligne.libelleVariante }} × {{ ligne.quantite }}</span></span>

@@ -37,14 +37,15 @@
           type="checkbox"
           class="installation__saisie"
           [checked]="installationChoisie()"
-          [disabled]="inst.obligatoire"
+          [attr.aria-disabled]="inst.obligatoire ? 'true' : null"
+          (click)="garderCochee($event, inst.obligatoire)"
           (change)="basculerInstallation($any($event.target).checked)"
         />
         <span class="installation__texte">
           @if (inst.obligatoire) {
-            <strong>Installation par nos techniciens incluse</strong> (+ {{ inst.prix | prixFcfa }})
+            <strong>Installation par nos techniciens incluse</strong>&nbsp;<span class="installation__prix">(+ {{ inst.prix | prixFcfa }})</span>
           } @else {
-            <strong>Ajouter l'installation</strong> (+ {{ inst.prix | prixFcfa }})
+            <strong>Ajouter l'installation</strong>&nbsp;<span class="installation__prix">(+ {{ inst.prix | prixFcfa }})</span>
           }
         </span>
       </label>
