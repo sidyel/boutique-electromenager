@@ -190,8 +190,10 @@ export function caracteristiquesPour(
   return groupes.map((groupe) => ({
     groupe: groupe.groupe,
     elements: groupe.elements.map((element) => {
-      const propre = element.parVariante ? propres.get(element.cle) : undefined;
-      return propre ? { ...element, valeur: propre.valeur, unite: propre.unite } : element;
+      if (!element.parVariante || !variante) return element;
+      const propre = propres.get(element.cle);
+      // Le serveur donne la valeur effective de chaque variante : absente, la variante n'en a pas
+      return propre ? { ...element, valeur: propre.valeur, unite: propre.unite } : { ...element, valeur: '—', unite: null };
     }),
   }));
 }

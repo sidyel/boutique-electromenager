@@ -25,6 +25,8 @@ export interface VarianteDetail {
   actif: boolean;
   skuFige: boolean;
   raisonSkuFige: string | null;
+  /** Valeurs propres à la variante (puissance, capacité…) : elles remplacent celles du produit. */
+  caracteristiques: ValeurDetail[];
 }
 
 /** Produit publié proposé comme remplaçant lors d'un retrait. */

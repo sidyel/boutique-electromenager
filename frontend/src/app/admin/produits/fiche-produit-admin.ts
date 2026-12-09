@@ -55,6 +55,8 @@ interface VarianteEdition {
   quantiteMax: string;
   gtin: string;
   mpn: string;
+  /** Valeurs propres à la variante, par identifiant de définition ; vide = comme le produit. */
+  valeurs: Record<number, string | undefined>;
   origine: VarianteDetail;
 }
 
@@ -105,6 +107,7 @@ function entierOuNull(texte: string): number | null {
     .variante { display: flex; flex-direction: column; gap: var(--espace-3); }
     .variante__grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); }
     .variante__grille .large { grid-column: 1 / -1; }
+    .propres summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 600; }
     .fige { color: var(--couleur-texte-secondaire); font-size: var(--taille-petite, 0.875rem); }
     .mono { font-family: var(--police-mono); }
     .barre-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--espace-2); padding: var(--espace-3); background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure); margin-inline: calc(var(--espace-3) * -1); }
@@ -247,8 +250,8 @@ function entierOuNull(texte: string): number | null {
                         @case ('BOOLEEN') {
                           <select class="adm-saisie" [name]="'car' + d.id" [ngModel]="valeurs()[d.id] ?? ''" (ngModelChange)="majValeur(d.id, $event)">
                             <option value="">Non renseigné</option>
-                            <option value="oui">Oui</option>
-                            <option value="non">Non</option>
+                            <option value="true">Oui</option>
+                            <option value="false">Non</option>
                           </select>
                         }
                         @case ('LISTE') {
@@ -342,6 +345,32 @@ function entierOuNull(texte: string): number | null {
               </label>
               <label class="case"><input type="checkbox" [name]="'actif' + v.id" [disabled]="!administration()" [(ngModel)]="v.actif" /> Variante en vente</label>
             </div>
+            @if (definitions().length) {
+              <details class="propres">
+                <summary>Caractéristiques propres à cette variante ({{ nombrePropres(v) }})</summary>
+                <p class="fige">Remplissez seulement ce qui change d'une variante à l'autre (puissance, capacité…). Le reste vient de la fiche du produit.</p>
+                <div class="grille grille--2">
+                  @for (d of definitions(); track d.id) {
+                    <label class="adm-etiquette">{{ d.libelle }}@if (d.unite) { ({{ d.unite }}) }
+                      @if (d.type === 'BOOLEEN') {
+                        <select class="adm-saisie" [name]="'var' + v.id + '-' + d.id" [(ngModel)]="v.valeurs[d.id]">
+                          <option [ngValue]="undefined">Comme le produit</option>
+                          <option value="true">Oui</option>
+                          <option value="false">Non</option>
+                        </select>
+                      } @else if (d.type === 'LISTE' && d.options?.length) {
+                        <select class="adm-saisie" [name]="'var' + v.id + '-' + d.id" [(ngModel)]="v.valeurs[d.id]">
+                          <option [ngValue]="undefined">Comme le produit</option>
+                          @for (o of d.options; track o) { <option [value]="o">{{ o }}</option> }
+                        </select>
+                      } @else {
+                        <input class="adm-saisie" [class.mono]="d.type === 'NOMBRE'" [name]="'var' + v.id + '-' + d.id" maxlength="255" autocomplete="off" [attr.inputmode]="d.type === 'NOMBRE' ? 'decimal' : null" placeholder="Comme le produit" [(ngModel)]="v.valeurs[d.id]" />
+                      }
+                    </label>
+                  }
+                </div>
+              </details>
+            }
             <div><button biBouton type="button" variante="secondaire" [chargement]="enregistrementVariante() === v.id" (click)="enregistrerVariante(v)">Enregistrer cette variante</button></div>
           </article>
         }
@@ -515,6 +544,7 @@ export class FicheProduitAdmin {
       quantiteMax: v.quantiteMax === null ? '' : String(v.quantiteMax),
       gtin: v.gtin ?? '',
       mpn: v.mpn ?? '',
+      valeurs: Object.fromEntries(v.caracteristiques.map((c) => [c.definitionId, c.valeur])),
       origine: v,
     };
   }
@@ -672,6 +702,10 @@ export class FicheProduitAdmin {
 
   // ------------------------------------------------------------------------------------------ variantes
 
+  protected nombrePropres(v: VarianteEdition): number {
+    return Object.values(v.valeurs).filter((valeur) => (valeur ?? '').trim() !== '').length;
+  }
+
   protected async enregistrerVariante(v: VarianteEdition): Promise<void> {
     const p = this.produit();
     if (!p || this.enregistrementVariante() !== null) return;
@@ -683,6 +717,8 @@ export class FicheProduitAdmin {
       gtin: v.gtin.trim() || null,
       mpn: v.mpn.trim() || null,
     };
+    // Sans définitions chargées, ne rien envoyer : une liste vide effacerait les valeurs
+    if (this.definitions().length) corps['caracteristiques'] = valeursPourEnvoi(v.valeurs, this.definitions());
     if (!v.origine.skuFige && v.sku.trim() !== v.origine.sku) corps['sku'] = v.sku.trim();
     if (this.administration()) {
       corps['prix'] = entierOuNull(v.prix);

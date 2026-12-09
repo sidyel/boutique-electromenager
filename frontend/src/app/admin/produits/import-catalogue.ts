@@ -58,7 +58,9 @@ export function verifierFichierImport(fichier: Pick<File, 'name' | 'size'>): str
         <p class="colonnes">sku ; produit_slug ; nom ; marque ; categorie ; etat ; garantie_mois ; gtin ; mpn ;
           description_courte ; description_longue ; meta_titre ; meta_description ; libelle_variante ; attributs ; prix ;
           prix_barre ; poids_grammes ; quantite_max ; seuil_alerte ; variante_active ; variante_gtin ; variante_mpn ;
-          car_&lt;clé de caractéristique&gt;</p>
+          car_&lt;clé de caractéristique&gt; ; var_&lt;clé de caractéristique&gt;</p>
+        <p>Les colonnes <strong>car_</strong> valent pour le produit ; les colonnes <strong>var_</strong>, facultatives, les
+          remplacent pour la variante de la ligne (puissance, capacité…).</p>
         <p>Les colonnes <strong>gtin</strong> et <strong>mpn</strong> valent pour le produit ; <strong>variante_gtin</strong> et
           <strong>variante_mpn</strong>, facultatives, les remplacent pour la variante de la ligne.</p>
         <p>Taille maximale : 5 Mo, 2 000 lignes par fichier. L'aperçu est libre ; <strong>appliquer un import qui change un prix, un prix barré ou la mise en vente d'une variante demande votre code d'authentification</strong> (pas les textes, caractéristiques, GTIN ou MPN).</p>

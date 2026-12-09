@@ -134,6 +134,14 @@ describe('médias et caractéristiques de la fiche produit', () => {
     expect(tableau[0].elements.map((e) => e.valeur)).toEqual(['16', 'DDR5']);
     expect(groupes[0].elements[0].valeur).toBe('8');
   });
+
+  it('affiche un tiret quand la variante choisie n’a pas la valeur', () => {
+    const parVariante = [{ groupe: 'Puissance', elements: [{ cle: 'cv', libelle: 'Puissance', valeur: '1,5', unite: 'CV', parVariante: true }] }];
+
+    const tableau = caracteristiquesPour(parVariante, variante(3, { puissance: '2 CV' }, 1, { caracteristiques: [] }));
+
+    expect(tableau[0].elements[0]).toMatchObject({ valeur: '—', unite: null });
+  });
 });
 
 describe('textes de la fiche produit', () => {

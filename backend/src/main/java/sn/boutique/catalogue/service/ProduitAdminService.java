@@ -218,11 +218,10 @@ public class ProduitAdminService {
         List<DefinitionCaracteristique> applicables = caracteristiques.applicables(categorie);
         if (requete.caracteristiques() != null) {
             caracteristiques.remplacer(produit, saisies(requete.caracteristiques()), applicables);
-        } else if (categorieChangee) {
-            Set<Long> ids = applicables.stream().map(DefinitionCaracteristique::getId).collect(Collectors.toSet());
-            List<String> perimees = produit.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
-                    .map(ValeurCaracteristique::getDefinition).filter(d -> !ids.contains(d.getId()))
-                    .map(DefinitionCaracteristique::getLibelle).toList();
+        }
+        if (categorieChangee) {
+            // Y compris les valeurs propres aux variantes, que le formulaire du produit ne remplace pas
+            List<String> perimees = caracteristiques.libellesInapplicables(produit, applicables);
             if (!perimees.isEmpty()) {
                 throw new RegleMetierException("CARACTERISTIQUE_INAPPLICABLE",
                         "Ces caractéristiques ne s'appliquent pas à la nouvelle catégorie : " + String.join(", ", perimees)
@@ -625,7 +624,10 @@ public class ProduitAdminService {
                     String raison = v.isDejaPubliee() ? "déjà publiée" : commandee ? "déjà commandée" : null;
                     return new VarianteDetail(v.getId(), v.getSku(), v.getLibelle(), v.getAttributs(), v.getPrix(),
                             v.getPrixBarre(), v.getStock(), v.getSeuilAlerte(), v.getPoidsGrammes(), v.getQuantiteMax(),
-                            v.isActif(), raison != null, raison, v.getGtin(), v.getMpn());
+                            v.isActif(), raison != null, raison, v.getGtin(), v.getMpn(),
+                            p.getCaracteristiques().stream().filter(c -> CaracteristiquesAdmin.estPortee(c, v))
+                                    .map(c -> new ValeurDetail(c.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(c)))
+                                    .toList());
                 }).toList();
         List<ValeurDetail> valeurs = p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .map(v -> new ValeurDetail(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v))).toList();
