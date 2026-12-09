@@ -119,7 +119,7 @@ jobs:
 
       # Position de défilement au retour arrière (accueil et catégorie), à 360 px : doit être restituée à 40 px près.
       # playwright-core (pilote seul, sans navigateur téléchargé) sert à piloter le Chrome du poste de CI ; installé hors dépôt.
-      - name: Retour arrière : position de défilement
+      - name: Retour arrière, position de défilement
         working-directory: infra/scripts/captures
         env:
           BASE: https://localhost
