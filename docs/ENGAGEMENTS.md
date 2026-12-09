@@ -118,8 +118,16 @@ dans ce dépôt.
 - [ ] **Comptable** : valider la facture complémentaire pour les suppléments facturés sur place (E2c) et le régime de TVA
   des prestations.
 - [ ] E2c : la suppression d'un supplément devra vérifier qu'aucune intervention ne l'a utilisé.
-- [ ] E2b/E2d : le supplément de déplacement est aujourd'hui calculé par zone ; l'affiner par créneau (même client,
-  même adresse, même créneau) quand les rendez-vous existeront.
+- [x] **E2b** (V48) : rendez-vous par demi-journée (une visite par commande), capacité par zone et exceptions par date,
+  jours fermés, choix dans le tunnel ou plus tard (lien signé `/rendez-vous/{jeton}`, masqué dans les journaux), report
+  et annulation par le client (24 h, deux fois), rappel la veille, relance trois jours après la livraison, listes « à
+  fixer » et « à appeler », planning admin, journal d'audit. Le déplacement reste facturé une fois par commande, donc une
+  fois par visite.
+- [ ] E2d : affectation à un technicien ; deux commandes d'un même client, à la même adresse et au même créneau, comptent
+  encore deux interventions et deux déplacements.
+- [ ] Rendez-vous : pas de SMS ni de WhatsApp automatique (e-mail ou appel). À revoir si un prestataire est branché.
+- [ ] Le délai « jours » d'une zone est compté en jours calendaires (les jours fermés ne le rallongent pas).
+- [ ] **Juriste** : conditions de report et d'annulation d'un rendez-vous à écrire dans les CGV.
 - [ ] Liens du téléphone et de WhatsApp en haut de page à 1280 px : 32 px de haut (au-dessus du minimum de 24 px, souris
   seulement) ; à agrandir au prochain passage sur l'en-tête.
 - [x] Suppression d'une prestation ou d'un supplément déjà vendu : refusée avec proposition de désactivation (V47 :

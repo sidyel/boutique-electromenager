@@ -66,3 +66,12 @@ describe('validation des étapes', () => {
     expect(erreursPaiement(brouillonVide(), ['MOBILE_MONEY']).paiement).toBeDefined();
   });
 });
+
+describe('lireBrouillon : créneau d’installation', () => {
+  it('garde un choix bien formé et écarte le reste', () => {
+    const choix = { date: '2026-12-14', creneau: 'MATIN' };
+    expect(lireBrouillon(JSON.stringify({ rendezVous: choix })).rendezVous).toEqual(choix);
+    expect(lireBrouillon(JSON.stringify({ rendezVous: { date: 'demain', creneau: 'MATIN' } })).rendezVous).toBeNull();
+    expect(lireBrouillon(JSON.stringify({ rendezVous: { date: '2026-12-14', creneau: 'SOIR' } })).rendezVous).toBeNull();
+  });
+});

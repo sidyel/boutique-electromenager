@@ -39,7 +39,7 @@ public final class ZoneLivraisonAdmin {
             Long version,
             Boolean installationDisponible,
             @Min(0) @Max(60) Integer delaiInstallationJours,
-            @Min(0) @Max(50) Integer capaciteCreneau,
+            @Min(0) @Max(200) Integer capaciteCreneau,
             @Min(0) @Max(1_000_000) Long supplementDeplacement) {
     }
 }

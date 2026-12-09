@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SessionService } from '../../noyau/auth/session.service';
 import { SeoService } from '../../noyau/seo/seo.service';
+import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
@@ -24,7 +25,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
  */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -133,6 +134,8 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           }
           <button biBouton type="button" variante="fantome" [disabled]="envoi()" (click)="simple('renvoyer-lien-suivi', 'Nouveau lien de suivi envoyé au client.')">Renvoyer le lien de suivi</button>
         </div>
+
+        <bi-rdv-commande [numero]="c.numero" />
 
         @if (formulaire() === 'retour' || formulaire() === 'ecart') {
           <bi-retour-client [detail]="c" [mode]="formulaire() === 'ecart' ? 'ecart' : 'retour'"

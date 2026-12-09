@@ -11,6 +11,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.installation.service.RendezVousService;
+import sn.boutique.installation.dto.RendezVousDto.ChoixCreneau;
 import sn.boutique.authentification.securite.GenerateurJetons;
 import sn.boutique.catalogue.modele.MediaProduit;
 import sn.boutique.catalogue.modele.Produit;
@@ -83,6 +85,7 @@ public class CommandeService {
     private final CodePromoDepot codePromoDepot;
     private final PanierService panierService;
     private final StockService stockService;
+    private final RendezVousService rendezVous;
     private final ReservationCodePromo reservationCodePromo;
     private final CleIdempotenceService cles;
     private final PaiementService paiementService;
@@ -207,6 +210,7 @@ public class CommandeService {
         commandeDepot.saveAndFlush(commande);
 
         stockService.reserver(commande);
+        planifierInstallation(commande, zone, requete.rendezVous());
         panierService.vider(panier);
         cles.lier(portee, cle, commande.getId());
         evenements.publishEvent(new CommandeCreee(commande.getId(), jetonSuivi));
@@ -267,6 +271,24 @@ public class CommandeService {
     }
 
     /** L'installation se fait chez le client, dans une zone où nous intervenons. */
+    /**
+     * Une commande avec installation a un rendez-vous « à fixer » ; le créneau choisi dans le tunnel est réservé aussitôt
+     * (s'il vient d'être pris, toute la commande est refusée et le client en choisit un autre). Une visite par commande :
+     * sa durée est celle de la prestation la plus longue.
+     */
+    private void planifierInstallation(Commande commande, ZoneLivraison zone, ChoixCreneau choix) {
+        // type-ligne: tous — seules les lignes qui désignent une prestation comptent
+        int duree = commande.getLignes().stream().filter(l -> l.getPrestation() != null)
+                .mapToInt(l -> l.getPrestation().getDureeCreneaux()).max().orElse(0);
+        if (duree == 0) {
+            return;
+        }
+        rendezVous.creer(commande.getId(), zone.getId(), duree);
+        if (choix != null) {
+            rendezVous.choisirALaCommande(commande.getId(), choix.date(), choix.creneau());
+        }
+    }
+
     private void controlerInstallation(PanierReponse montants, ZoneLivraison zone) {
         boolean installation = montants.lignes().stream()
                 .anyMatch(l -> l.installation() != null && l.installation().choisie());

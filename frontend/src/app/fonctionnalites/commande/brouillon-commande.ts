@@ -1,4 +1,5 @@
 import { ModeLivraison, ModePaiement } from '../../noyau/api/modeles';
+import { ChoixCreneau } from '../../noyau/rendez-vous/modeles-rendez-vous';
 import { normaliserTelephone } from '../../noyau/telephone-senegal';
 
 /** Saisies du tunnel, conservées dans sessionStorage tant que la commande n'est pas passée. */
@@ -14,6 +15,8 @@ export interface BrouillonCommande {
   pointDeRepere: string;
   telephoneLivraison: string;
   modePaiement: ModePaiement | null;
+  /** Créneau d'installation choisi ; null = « je choisirai plus tard ». */
+  rendezVous: ChoixCreneau | null;
 }
 
 export const CLE_BROUILLON = 'commande_brouillon';
@@ -31,11 +34,19 @@ export function brouillonVide(): BrouillonCommande {
     pointDeRepere: '',
     telephoneLivraison: '',
     modePaiement: null,
+    rendezVous: null,
   };
 }
 
 const MODES_LIVRAISON = new Set<string>(['DOMICILE', 'RETRAIT_MAGASIN']);
 const MODES_PAIEMENT = new Set<string>(['MOBILE_MONEY', 'CARTE_BANCAIRE', 'A_LA_LIVRAISON']);
+
+function lireChoix(v: unknown): ChoixCreneau | null {
+  const c = v as Partial<ChoixCreneau> | null;
+  return c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) && (c.creneau === 'MATIN' || c.creneau === 'APRES_MIDI')
+    ? { date: c.date!, creneau: c.creneau }
+    : null;
+}
 
 /**
  * Relit un brouillon enregistré. Le stockage peut contenir n'importe quoi (ancienne version, valeur modifiée à la
@@ -61,6 +72,7 @@ export function lireBrouillon(brut: string | null): BrouillonCommande {
       pointDeRepere: texte('pointDeRepere', 255),
       telephoneLivraison: texte('telephoneLivraison', 30),
       modePaiement: MODES_PAIEMENT.has(String(v['modePaiement'])) ? (v['modePaiement'] as ModePaiement) : null,
+      rendezVous: lireChoix(v['rendezVous']),
     };
   } catch {
     return base;

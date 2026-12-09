@@ -56,7 +56,7 @@
       ],
       "installationDisponible": true,
       "delaiInstallationJours": 2,
-      "capaciteCreneau": 2,
+      "capaciteCreneau": 10,
       "supplementDeplacement": 0
     },
     {
@@ -78,7 +78,7 @@
       ],
       "installationDisponible": true,
       "delaiInstallationJours": 2,
-      "capaciteCreneau": 2,
+      "capaciteCreneau": 10,
       "supplementDeplacement": 0
     },
     {
@@ -96,7 +96,7 @@
       ],
       "installationDisponible": true,
       "delaiInstallationJours": 2,
-      "capaciteCreneau": 2,
+      "capaciteCreneau": 10,
       "supplementDeplacement": 3000
     },
     {
@@ -128,7 +128,7 @@
       ],
       "installationDisponible": false,
       "delaiInstallationJours": 2,
-      "capaciteCreneau": 2,
+      "capaciteCreneau": 10,
       "supplementDeplacement": 0
     },
     {
@@ -145,7 +145,7 @@
       ],
       "installationDisponible": false,
       "delaiInstallationJours": 2,
-      "capaciteCreneau": 2,
+      "capaciteCreneau": 10,
       "supplementDeplacement": 0
     },
     {
@@ -161,7 +161,7 @@
       ],
       "installationDisponible": false,
       "delaiInstallationJours": 2,
-      "capaciteCreneau": 2,
+      "capaciteCreneau": 10,
       "supplementDeplacement": 0
     }
   ],

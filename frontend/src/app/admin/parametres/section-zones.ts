@@ -98,7 +98,7 @@ interface Formulaire {
                 <input class="adm-saisie" name="delaiInstallation" type="number" inputmode="numeric" min="0" max="60" required [(ngModel)]="f.delaiInstallation" />
               </label>
               <label class="adm-etiquette">Installations par demi-journée
-                <input class="adm-saisie" name="capacite" type="number" inputmode="numeric" min="1" max="50" required [(ngModel)]="f.capacite" />
+                <input class="adm-saisie" name="capacite" type="number" inputmode="numeric" min="1" max="200" required [(ngModel)]="f.capacite" />
               </label>
               <label class="adm-etiquette">Supplément de déplacement (FCFA, une fois par visite)
                 <input class="adm-saisie" name="deplacement" type="number" inputmode="numeric" min="0" step="500" required [(ngModel)]="f.deplacement" />
@@ -213,5 +213,5 @@ export class SectionZones implements OnInit {
 }
 
 function vide(): Formulaire {
-  return { nom: '', villes: '', tarif: 0, delaiJours: 1, actif: true, installation: false, delaiInstallation: 2, capacite: 2, deplacement: 0 };
+  return { nom: '', villes: '', tarif: 0, delaiJours: 1, actif: true, installation: false, delaiInstallation: 2, capacite: 10, deplacement: 0 };
 }

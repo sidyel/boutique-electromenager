@@ -504,6 +504,8 @@ export interface CreationCommande {
   /** Total affiché au client : refusé (409) s'il a changé entre-temps. */
   totalAttendu: number;
   attribution: AttributionCommande | null;
+  /** Créneau d'installation choisi dans le tunnel ; absent = « je choisirai plus tard ». */
+  rendezVous?: { date: string; creneau: 'MATIN' | 'APRES_MIDI' } | null;
 }
 
 export interface AttributionCommande {

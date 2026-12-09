@@ -7,6 +7,7 @@ import { lireErreur } from '../../../noyau/auth/erreurs-api';
 import { CompteService } from '../../../noyau/compte/compte.service';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
+import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/bloc-rendez-vous';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
@@ -18,7 +19,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
  */
 @Component({
   selector: 'bi-detail-commande',
-  imports: [RouterLink, Bouton, Squelette, PrixFcfaPipe],
+  imports: [RouterLink, BlocRendezVous, Bouton, Squelette, PrixFcfaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../commande/page-suivi/page-suivi.scss', '../espace.scss'],
   template: `
@@ -78,6 +79,8 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
           }
         </ol>
       }
+
+      <bi-bloc-rendez-vous [base]="'/api/compte/commandes/' + c.numero + '/rendez-vous'" />
 
       <section class="bloc">
         <h2 class="bloc__titre">Historique</h2>

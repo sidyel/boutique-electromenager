@@ -26,6 +26,12 @@
     <p th:unless="${aLaLivraison}">Votre commande est réservée pendant le délai de paiement. Elle sera préparée dès la
        réception de votre paiement.</p>
 
+    <p th:if="${rendezVous != null}">Installation prévue : <strong th:text="${rendezVous}">lundi 14 décembre 2026, matin, de 8 h à 13 h</strong>.</p>
+    <th:block th:if="${lienRendezVous != null and rendezVous == null}">
+        <p><strong>Installation :</strong> il vous reste à choisir la date de passage de nos techniciens.</p>
+        <th:block th:replace="~{emails/bouton :: bouton(${lienRendezVous}, 'Choisir mon créneau')}"></th:block>
+    </th:block>
+
     <p>Suivez votre commande à tout moment avec ce lien personnel (ne le partagez pas) :</p>
     <th:block th:replace="~{emails/bouton :: bouton(${lienSuivi}, 'Suivre ma commande')}"></th:block>
     <p style="font-size:13px;color:#5B6573;">Conservez cet e-mail : le lien vous permet de retrouver votre commande même sans compte.</p>

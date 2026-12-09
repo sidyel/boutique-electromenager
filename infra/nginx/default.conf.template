@@ -83,12 +83,14 @@ map $uri $chemin_journal {
     ~^(?<debut>/suivi/)[^/]+(?<fin>.*)$                   "${debut}[jeton]${fin}";
     ~^(?<debut>/api/commandes/suivi/)[^/]+(?<fin>.*)$     "${debut}[jeton]${fin}";
     ~^(?<debut>/commande/retour/)[^/]+(?<fin>.*)$         "${debut}[jeton]${fin}";
+    ~^(?<debut>/rendez-vous/)[^/]+(?<fin>.*)$             "${debut}[jeton]${fin}";
+    ~^(?<debut>/api/rendez-vous/)[^/]+(?<fin>.*)$         "${debut}[jeton]${fin}";
     ~^(?<debut>/api/commandes/retour/)[^/]+(?<fin>.*)$    "${debut}[jeton]${fin}";
     default                                               $uri;
 }
 map "$uri?$args" $args_journal {
     "~^/compte/(?:verifier-email|nouveau-mot-de-passe|deverrouiller)\?"   "";
-    "~^/(?:suivi|api/commandes/suivi|commande/retour|api/commandes/retour)/"  "";
+    "~^/(?:suivi|api/commandes/suivi|commande/retour|api/commandes/retour|rendez-vous|api/rendez-vous)/"  "";
     "~*[?&;](?:jeton|token)(?:=|&|;|$)"                                    "?[parametres masques]";
     "~\?$"                                                                 "";
     "~\?(?<reste>.+)$"                                                     "?$reste";

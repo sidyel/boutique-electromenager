@@ -283,8 +283,7 @@ class AdminProduitTest extends CatalogueTestBase {
         long horsCategorie = jdbc.sql("insert into prestation (code, nom, prix) values (:c, 'Cassette', 1000) returning id")
                 .param("c", unique("CAS").toUpperCase()).query(Long.class).single();
         jdbc.sql("insert into prestation_categorie (prestation_id, categorie_id) values (:p, :c)")
-                .param("p", horsCategorie).param("c", jdbc.sql("select min(id) from categorie where id <> :s")
-                        .param("s", splits.getId()).query(Long.class).single()).update();
+                .param("p", horsCategorie).param("c", autre.getId()).update();
         JsonNode cree = creer(requete("Installable " + unique("i"), splits));
         long id = cree.get("id").asLong();
 

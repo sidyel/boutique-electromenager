@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p th:text="${message}">Votre appareil est livré : il reste à choisir la date de son installation.</p>
+    <p>Commande <strong th:text="${numero}">CMD-2026-000001</strong></p>
+    <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Choisir mon créneau')}"></th:block>
+    <p th:if="${telephone != null}" style="font-size:13px;color:#5B6573;">Vous préférez au téléphone ? Appelez-nous au
+        <a th:href="'tel:' + ${telephone}" th:text="${telephone}">+221338000000</a>.</p>
+</div>
+</body>
+</html>

@@ -181,6 +181,23 @@
                     [erreur]="erreurs().telephoneLivraison"
                     [ngModel]="brouillon().telephoneLivraison" (ngModelChange)="maj('telephoneLivraison', $event)" [ngModelOptions]="{ standalone: true }" />
                 }
+
+                @if (avecInstallation() && creneaux(); as c) {
+                  <fieldset class="choix installation">
+                    <legend class="installation__titre">Date d’installation</legend>
+                    @if (creneauPerdu()) {
+                      <p class="champ-natif__erreur" role="alert">Ce créneau vient d’être pris : choisissez-en un autre.</p>
+                    }
+                    <label class="choix__option" [class.choix__option--active]="!brouillon().rendezVous">
+                      <input type="radio" name="creneau-plus-tard" [checked]="!brouillon().rendezVous"
+                        (change)="choisirCreneau(null)" />
+                      <span class="choix__texte"><strong>Je choisirai plus tard</strong>
+                        <span>Un lien vous permettra de choisir la date, ou nous la fixerons au téléphone.</span></span>
+                    </label>
+                    <bi-selecteur-creneau [jours]="c.jours" [duree]="c.dureeCreneaux" [valeur]="brouillon().rendezVous"
+                      (choisir)="choisirCreneau($event)" />
+                  </fieldset>
+                }
                 <button biBouton class="etape__suite" variante="principal" type="button" (click)="continuer()">
                   Continuer
                 </button>
@@ -192,6 +209,9 @@
                 } @else {
                   {{ zone()?.nom }} · {{ brouillon().quartier }}, {{ brouillon().ville }} ·
                   {{ frais() === 0 ? 'Livraison offerte' : (frais() | prixFcfa) }}
+                }
+                @if (avecInstallation()) {
+                  <br />Installation : {{ libelleChoix() ?? 'date à choisir plus tard' }}
                 }
               </p>
             }

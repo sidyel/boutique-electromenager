@@ -8,6 +8,7 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
+import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.depot.PaiementDepot;
 import sn.boutique.commande.facture.EmissionFactureService;
@@ -49,6 +50,7 @@ public class ReceptionPaiementService {
     private final CommandeDepot commandeDepot;
     private final PaiementDepot paiementDepot;
     private final StockService stockService;
+    private final RendezVousService rendezVous;
     private final ReservationCodePromo reservationCodePromo;
     private final AlerteAdminService alertes;
     private final ApplicationEventPublisher evenements;
@@ -60,7 +62,9 @@ public class ReceptionPaiementService {
                                     StockService stockService, ReservationCodePromo reservationCodePromo,
                                     AlerteAdminService alertes, ApplicationEventPublisher evenements,
                                     PlatformTransactionManager gestionnaireTransactions,
-                                    EmissionFactureService emissionFacture, Clock horloge) {
+                                    EmissionFactureService emissionFacture, Clock horloge,
+                                    RendezVousService rendezVous) {
+        this.rendezVous = rendezVous;
         this.emissionFacture = emissionFacture;
         this.horloge = horloge;
         this.commandeDepot = commandeDepot;
@@ -139,6 +143,7 @@ public class ReceptionPaiementService {
         if (reactivationPossible && commande.getStatut() == StatutCommande.ANNULEE && annuleeParExpiration(commande)) {
             // Lève StockInsuffisantException si une ligne n'est plus disponible : tout est annulé, voir plus haut
             stockService.reserver(commande);
+            rendezVous.reprendre(commande.getId());
             if (commande.getCodePromo() != null && !reservationCodePromo.reserver(commande.getCodePromo())) {
                 log.warn("Code promo {} épuisé entre-temps : commande {} réactivée avec la remise déjà accordée",
                         commande.getCodePromo(), commande.getNumero());

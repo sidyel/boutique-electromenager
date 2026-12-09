@@ -235,6 +235,15 @@ public class PanierService {
         return panierDepot.findByIdPourMiseAJour(courant.panier().getId());
     }
 
+    /** Durée (en créneaux) de la visite d'installation que demande le panier ; 0 sans installation. */
+    @Transactional
+    public int dureeInstallation(Demandeur demandeur) {
+        Panier panier = resoudre(demandeur, false).panier();
+        return panier == null ? 0 : panier.getLignes().stream()
+                .filter(l -> l.isAvecInstallation() && prestationActive(l.getVariante().getProduit()) != null)
+                .mapToInt(l -> prestationActive(l.getVariante().getProduit()).getDureeCreneaux()).max().orElse(0);
+    }
+
     /** Vide le panier une fois la commande créée (lignes et code promo). */
     public void vider(Panier panier) {
         panier.getLignes().clear();

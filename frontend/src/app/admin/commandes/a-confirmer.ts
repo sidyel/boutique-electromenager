@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { PlateformeService } from '../../noyau/plateforme.service';
 import { SeoService } from '../../noyau/seo/seo.service';
+import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
@@ -28,7 +29,7 @@ const INTERVALLE_MS = 30_000;
  */
 @Component({
   selector: 'bi-a-confirmer',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RdvCommande],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -123,6 +124,7 @@ const INTERVALLE_MS = 30_000;
             }
           </ul>
           @if (d.adresse) { <p><strong>Livraison :</strong> {{ d.adresse }}</p> }
+          <bi-rdv-commande [numero]="d.numero" />
           <p>Total à encaisser à la livraison : <strong>{{ d.total | prixFcfa }}</strong>
             (dont livraison {{ d.fraisLivraison | prixFcfa }}).</p>
         } @else {

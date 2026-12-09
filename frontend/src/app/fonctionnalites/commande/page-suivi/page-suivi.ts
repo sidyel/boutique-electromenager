@@ -18,6 +18,7 @@ import { CommandeService, ErreurCommande } from '../../../noyau/commande/command
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
 import { SuiviService } from '../../../noyau/suivi/suivi.service';
+import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/bloc-rendez-vous';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
@@ -38,7 +39,7 @@ const VERIFICATIONS_MAX = 30;
  */
 @Component({
   selector: 'bi-page-suivi',
-  imports: [Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
+  imports: [BlocRendezVous, Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-suivi.html',
   styleUrl: './page-suivi.scss',
@@ -75,6 +76,7 @@ export class PageSuivi {
   protected readonly retrait = computed(() => this.commande()?.modeLivraison === 'RETRAIT_MAGASIN');
   /** Facture et avoirs : liens directs (une touche ouvre ou télécharge le PDF), sans script. */
   protected readonly urlFacture = computed(() => `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/facture`);
+  protected readonly urlRendezVous = computed(() => `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/rendez-vous`);
   protected urlAvoir(numero: string): string {
     return `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/avoirs/${encodeURIComponent(numero)}`;
   }

@@ -152,6 +152,10 @@ export const routes: Routes = [
           import('./fonctionnalites/commande/page-suivi/page-suivi').then((m) => m.PageSuivi),
       },
       {
+        path: 'rendez-vous/:jeton',
+        loadComponent: () => import('./fonctionnalites/rendez-vous/page-rendez-vous').then((m) => m.PageRendezVous),
+      },
+      {
         path: 'quelle-puissance-climatiseur',
         loadComponent: () =>
           import('./fonctionnalites/calculateur/page-calculateur').then((m) => m.PageCalculateur),

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
+import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.panier.dto.AjoutLigneRequete;
 import sn.boutique.panier.dto.CodePromoRequete;
 import sn.boutique.panier.dto.InstallationRequete;
@@ -46,6 +47,7 @@ import sn.boutique.panier.service.ProprietesPanier;
 public class PanierControleur {
 
     private final PanierService panierService;
+    private final RendezVousService rendezVous;
     private final ProprietesPanier proprietes;
     private final LimiteurDebit limiteur;
 
@@ -53,6 +55,14 @@ public class PanierControleur {
     public ResponseEntity<PanierReponse> lire(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
                                               @RequestParam(required = false) Long zone) {
         return repondre(panierService.lire(demandeur(jwt, http), zone));
+    }
+
+    /** Créneaux d'installation proposés pour ce panier dans une zone (« disponible » ou « complet », sans nombre). */
+    @GetMapping("/creneaux")
+    public ResponseEntity<RendezVousService.CreneauxPanier> creneaux(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                                    @RequestParam long zone) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(rendezVous.creneauxPanier(zone, panierService.dureeInstallation(demandeur(jwt, http))));
     }
 
     @PostMapping("/lignes")

@@ -55,7 +55,7 @@ public class ZoneLivraison extends EntiteAuditee {
 
     /** Nombre d'installations possibles par demi-journée dans la zone. */
     @Column(nullable = false)
-    private int capaciteCreneau = 2;
+    private int capaciteCreneau = 10;
 
     /** Supplément de déplacement (FCFA), facturé une fois par visite. */
     @Column(nullable = false)

@@ -147,6 +147,16 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./relation-client/sav-admin').then((m) => m.SavAdmin),
       },
       {
+        path: 'rendez-vous',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./rendez-vous/planning-rdv').then((m) => m.PlanningRdv),
+      },
+      {
+        path: 'disponibilites',
+        canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./rendez-vous/disponibilites-admin').then((m) => m.DisponibilitesAdmin),
+      },
+      {
         path: 'conversions',
         canActivate: [gardeRoles('ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./relation-client/conversions-admin').then((m) => m.ConversionsAdmin),

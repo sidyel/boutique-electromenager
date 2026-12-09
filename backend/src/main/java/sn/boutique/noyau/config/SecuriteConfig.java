@@ -34,7 +34,7 @@ public class SecuriteConfig {
 
     /** Routes qui reposent sur un cookie : Origin obligatoire sur toute requête qui modifie un état (CSRF). */
     public static final List<String> ROUTES_AVEC_COOKIE = List.of("/api/auth/rafraichir", "/api/auth/deconnexion",
-            "/api/auth/second-facteur/**", "/api/panier", "/api/panier/**", "/api/commandes", "/api/commandes/**");
+            "/api/auth/second-facteur/**", "/api/panier", "/api/panier/**", "/api/commandes", "/api/commandes/**", "/api/rendez-vous/**");
 
     private static final String[] ROUTES_DOCUMENTATION = {
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
@@ -80,12 +80,14 @@ public class SecuriteConfig {
                         .requestMatchers("/api/admin/variantes/**", "/api/admin/parametres/**",
                                 "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**",
                                 "/api/admin/prestations/**", "/api/admin/supplements/**",
+                                "/api/admin/disponibilites", "/api/admin/disponibilites/**",
                                 "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**",
                                 "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres")
                         .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers("/api/admin/clients/**", "/api/admin/clients", "/api/admin/avis/**", "/api/admin/avis",
                                 "/api/admin/sav/**", "/api/admin/sav", "/api/admin/blocages-telephone/**",
-                                "/api/admin/blocages-telephone").hasAnyRole(ROLES_RELATION_CLIENT)
+                                "/api/admin/blocages-telephone", "/api/admin/rendez-vous", "/api/admin/rendez-vous/**")
+                        .hasAnyRole(ROLES_RELATION_CLIENT)
                         // Comptes de l'équipe et journal des actions : super-administrateur seulement (ADR 0009 §6)
                         .requestMatchers("/api/admin/utilisateurs/**", "/api/admin/utilisateurs", "/api/admin/journal/**",
                                 "/api/admin/journal").hasRole(Role.SUPER_ADMIN.name())

@@ -8,6 +8,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.modele.Commande;
 import sn.boutique.commande.modele.MotifAnnulation;
@@ -40,6 +41,7 @@ public class GestionCommandeService {
 
     private final CommandeDepot commandeDepot;
     private final StockService stockService;
+    private final RendezVousService rendezVous;
     private final ReservationCodePromo reservationCodePromo;
     private final ApplicationEventPublisher evenements;
 
@@ -99,6 +101,7 @@ public class GestionCommandeService {
         commande.setPrecisionAnnulation(precision);
         commande.setExpireLe(null);
         stockService.liberer(commande, auteur, "Commande " + commande.getNumero() + " annulée : " + texte);
+        rendezVous.liberer(commande.getId());
         if (commande.getCodePromo() != null) {
             reservationCodePromo.liberer(commande.getCodePromo());
         }

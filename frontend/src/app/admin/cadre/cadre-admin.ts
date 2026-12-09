@@ -44,6 +44,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/stock" routerLinkActive="actif">Stock</a>
         }
         @if (relationClient()) {
+          <a class="cadre__lien" routerLink="/admin/rendez-vous" routerLinkActive="actif">Rendez-vous</a>
           <a class="cadre__lien" routerLink="/admin/clients" routerLinkActive="actif">Clients</a>
           <a class="cadre__lien" routerLink="/admin/avis" routerLinkActive="actif">Avis</a>
           <a class="cadre__lien" routerLink="/admin/sav" routerLinkActive="actif">Après-vente</a>
@@ -53,6 +54,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/marques" routerLinkActive="actif">Marques</a>
           <a class="cadre__lien" routerLink="/admin/caracteristiques" routerLinkActive="actif">Caractéristiques</a>
           <a class="cadre__lien" routerLink="/admin/installation" routerLinkActive="actif">Installation</a>
+          <a class="cadre__lien" routerLink="/admin/disponibilites" routerLinkActive="actif">Capacités</a>
           <a class="cadre__lien" routerLink="/admin/collections" routerLinkActive="actif">Collections</a>
           <a class="cadre__lien" routerLink="/admin/codes-promo" routerLinkActive="actif">Codes promo</a>
           <a class="cadre__lien" routerLink="/admin/bannieres" routerLinkActive="actif">Bannières</a>
