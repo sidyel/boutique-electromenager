@@ -138,6 +138,13 @@ const URL_SUPPLEMENTS = '/api/admin/supplements';
               <button biBouton type="button" variante="danger" [disabled]="s.commandes > 0 || s.produits > 0" (click)="supprimerPrestation()">Supprimer</button>
             }
           </div>
+          @if (prestation(); as s) {
+            @if (s.commandes > 0) {
+              <p class="adm-info">Suppression impossible : cette prestation a déjà été vendue ({{ s.commandes }} ligne(s) de commande). Décochez « Prestation active » pour ne plus la proposer ; les commandes et factures gardent leur libellé et leur prix.</p>
+            } @else if (s.produits > 0) {
+              <p class="adm-info">Suppression impossible : {{ s.produits }} produit(s) proposent cette prestation. Retirez-la de ces produits, ou décochez « Prestation active ».</p>
+            }
+          }
         </form>
       }
 

@@ -35,7 +35,11 @@ interface Formulaire {
     .zone { display: flex; flex-direction: column; gap: var(--espace-1); width: 100%; min-height: 2.75rem; padding: var(--espace-3); font: inherit; text-align: start; color: inherit; background: var(--couleur-surface); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); cursor: pointer; }
     .zone[aria-current='true'] { border-color: var(--couleur-accent); background: var(--couleur-accent-leger); }
     .zone--inactive { opacity: .7; }
-    .zone__tete { display: flex; justify-content: space-between; gap: var(--espace-3); flex-wrap: wrap; }
+    .zone__tete { display: flex; flex-direction: column; gap: var(--espace-1); }
+    .zone__prix { font-family: var(--police-prix); white-space: nowrap; }
+    @media (min-width: 40rem) { .zone__tete { flex-direction: row; justify-content: space-between; gap: var(--espace-3); } }
+    fieldset.installation { margin: 0; padding: var(--espace-3); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); min-width: 0; }
+    fieldset.installation legend { padding-inline: var(--espace-1); font-weight: 600; }
     .zone__nom { font-weight: 600; overflow-wrap: anywhere; }
     .zone__meta { color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); overflow-wrap: anywhere; }
     .case { display: flex; align-items: center; gap: var(--espace-2); min-height: 2.75rem; }
@@ -55,7 +59,7 @@ interface Formulaire {
             <button type="button" class="zone" [class.zone--inactive]="!z.actif" [attr.aria-current]="selection()?.id === z.id" (click)="ouvrir(z)">
               <span class="zone__tete">
                 <span class="zone__nom">{{ z.nom }}@if (!z.actif) { (désactivée) }</span>
-                <span>{{ z.tarif | prixFcfa }} · {{ z.delaiJours }} j</span>
+                <span class="zone__prix">{{ z.tarif | prixFcfa }} · {{ z.delaiJours }} j</span>
               </span>
               <span class="zone__meta">{{ z.villesQuartiers.join(', ') || 'Aucun quartier listé' }} — {{ z.commandes }} commande(s)</span>
             </button>
@@ -85,7 +89,7 @@ interface Formulaire {
           </label>
         </div>
         <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Zone active (proposée aux clients)</label>
-        <fieldset class="adm-formulaire">
+        <fieldset class="adm-formulaire installation">
           <legend>Installation par nos techniciens</legend>
           <label class="case"><input type="checkbox" name="installation" [(ngModel)]="f.installation" /> Installation proposée dans cette zone</label>
           @if (f.installation) {

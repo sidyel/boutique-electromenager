@@ -84,34 +84,31 @@ async function mesurer(page, nom, largeur) {
 
 const navigateur = await chromium.launch({ executablePath: CHROME, headless: true });
 
-// Une seule connexion admin pour tout le script (le limiteur de connexion est strict) : la session est enregistrée dans
-// un storageState réutilisé par chaque contexte, et par les exécutions suivantes tant qu'elle est valide (ETAT_ADMIN).
+// Une seule connexion admin pour tout le script (le limiteur de connexion est strict). La session est enregistrée dans un
+// storageState (ETAT_ADMIN) et reprise par chaque contexte. ATTENTION : le cookie de rafraîchissement tourne à chaque
+// rafraîchissement et la réutilisation d'un ancien cookie révoque la session (détection de vol) : l'état doit donc être
+// réenregistré à la fermeture de chaque contexte, et les contextes ne doivent jamais tourner en parallèle.
 const ETAT = process.env.ETAT_ADMIN ?? `${SORTIE}/etat-admin.json`;
-async function sessionValide(chemin) {
-  if (!existsSync(chemin)) return false;
-  const ctx = await navigateur.newContext({ storageState: chemin });
+let connexions = 0;
+async function ouvrirAdmin(options) {
+  const ctx = await navigateur.newContext({ ...options, ...(existsSync(ETAT) ? { storageState: ETAT } : {}) });
   const p = await ctx.newPage();
   await p.goto(`${BASE}/admin`, { waitUntil: 'networkidle' });
-  const valide = !p.url().includes('/admin/connexion');
-  await ctx.close();
-  return valide;
+  if (p.url().includes('/admin/connexion')) {
+    await p.getByLabel(/Adresse e-mail/).fill(EMAIL);
+    await p.getByLabel(/Mot de passe/).fill(MDP);
+    await p.getByRole('button', { name: /continuer/i }).click();
+    await p.getByLabel(/Code de votre application/).waitFor();
+    await p.getByLabel(/Code de votre application/).fill(await codeTotp());
+    await p.getByRole('button', { name: /se connecter/i }).click();
+    await p.waitForURL(`${BASE}/admin`);
+    connexions++;
+  }
+  return { ctx, page: p };
 }
-if (!(await sessionValide(ETAT))) {
-  const ctx = await navigateur.newContext();
-  const p = await ctx.newPage();
-  await p.goto(`${BASE}/admin/connexion`, { waitUntil: 'networkidle' });
-  await p.getByLabel(/Adresse e-mail/).fill(EMAIL);
-  await p.getByLabel(/Mot de passe/).fill(MDP);
-  await p.getByRole('button', { name: /continuer/i }).click();
-  await p.getByLabel(/Code de votre application/).waitFor();
-  await p.getByLabel(/Code de votre application/).fill(await codeTotp());
-  await p.getByRole('button', { name: /se connecter/i }).click();
-  await p.waitForURL(`${BASE}/admin`);
+async function fermerAdmin(ctx) {
   await ctx.storageState({ path: ETAT });
   await ctx.close();
-  console.log('Connexion admin effectuée (une seule pour tout le script).');
-} else {
-  console.log('Session admin réutilisée : aucune connexion consommée.');
 }
 const json = { 'Content-Type': 'application/json', Origin: BASE };
 let numeroCommande = null;
@@ -183,8 +180,7 @@ for (const v of [
   await contexte.close();
 
   // ---------------------------------------------------------------- administration
-  const ctxAdmin = await navigateur.newContext({ viewport: { width: v.largeur, height: v.hauteur }, isMobile: v.mobile, hasTouch: v.mobile, storageState: ETAT });
-  const admin = await ctxAdmin.newPage();
+  const { ctx: ctxAdmin, page: admin } = await ouvrirAdmin({ viewport: { width: v.largeur, height: v.hauteur }, isMobile: v.mobile, hasTouch: v.mobile });
   const capA = (nom) => admin.screenshot({ path: `${SORTIE}/admin-${nom}-${v.nom}.png`, fullPage: true });
   await admin.goto(`${BASE}/admin/commandes/${numeroCommande}`, { waitUntil: 'networkidle' });
   await capA('commande');
@@ -222,7 +218,7 @@ for (const v of [
   await admin.waitForTimeout(500);
   await capA('zones');
   await mesurer(admin, 'admin zones', v.nom);
-  await ctxAdmin.close();
+  await fermerAdmin(ctxAdmin);
 }
 await navigateur.close();
-console.log(`${constats} constat(s) à examiner.`);
+console.log(`${connexions} connexion(s) admin consommée(s) ; ${constats} constat(s) à examiner.`);
