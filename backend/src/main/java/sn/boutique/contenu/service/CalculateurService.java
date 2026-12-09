@@ -17,6 +17,9 @@ import sn.boutique.noyau.erreur.RegleMetierException;
 @RequiredArgsConstructor
 public class CalculateurService {
 
+    /** Adresse publique de la page du calculateur (aussi dans le sitemap). */
+    public static final String CHEMIN_PUBLIC = "/quelle-puissance-climatiseur";
+
     private final ParametresSiteDepot depot;
     private final JournalAdministration journal;
 

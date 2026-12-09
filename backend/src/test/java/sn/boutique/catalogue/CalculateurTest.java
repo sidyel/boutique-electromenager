@@ -6,11 +6,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.ResultActions;
+import sn.boutique.contenu.depot.ArticleDepot;
+import sn.boutique.contenu.modele.Article;
 import sn.boutique.support.JwtEquipe;
 
 /** Réglages du calculateur de puissance (ADR 0015). La ligne des paramètres est restaurée après chaque test. */
@@ -20,6 +23,9 @@ class CalculateurTest extends CatalogueTestBase {
 
     @Autowired
     JdbcClient jdbc;
+
+    @Autowired
+    ArticleDepot articles;
 
     private long version() {
         return jdbc.sql("select version from parametres_site where id = 1").query(Long.class).single();
@@ -75,5 +81,33 @@ class CalculateurTest extends CatalogueTestBase {
     void laPageDuCalculateurEstDansLeSitemap() throws Exception {
         assertThat(mockMvc.perform(get("/sitemap-pages.xml")).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString()).contains("/quelle-puissance-climatiseur</loc>");
+    }
+
+    @Test
+    void leGuideDuCalculateurPointeVersLaPageAIndexerEtSortDuSitemap() throws Exception {
+        Article guide = new Article("Guide de la puissance", unique("guide-puissance"), "La rédaction");
+        guide.publier(Instant.now());
+        Article autre = new Article("Un autre article", unique("autre-article"), "La rédaction");
+        autre.publier(Instant.now());
+        articles.saveAndFlush(guide);
+        articles.saveAndFlush(autre);
+        try {
+            String reglagesAvecGuide = reglages("1.25", PALIERS).replace("\"articleGuide\": \"\"",
+                    "\"articleGuide\": \"" + guide.getSlug() + "\"");
+            modifier(version(), reglagesAvecGuide, "ADMIN").andExpect(status().isOk());
+
+            // Le guide garde son adresse (200) mais sa canonique est le calculateur ; un autre article garde la sienne
+            mockMvc.perform(get("/api/articles/{slug}", guide.getSlug())).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.canonique").value("/quelle-puissance-climatiseur"));
+            mockMvc.perform(get("/api/articles/{slug}", autre.getSlug())).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.canonique").doesNotExist());
+
+            // Aucun article n'est dans le sitemap : le calculateur est la seule adresse à indexer
+            String pages = mockMvc.perform(get("/sitemap-pages.xml")).andReturn().getResponse().getContentAsString();
+            assertThat(pages).contains("/quelle-puissance-climatiseur</loc>").doesNotContain("/blog/");
+        } finally {
+            articles.delete(guide);
+            articles.delete(autre);
+        }
     }
 }

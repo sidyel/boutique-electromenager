@@ -151,7 +151,7 @@ describe('PagesAdmin', () => {
 // ------------------------------------------------------------------------------------------------ articles
 
 function ligneArticle(surcharge: Partial<LigneArticle> = {}): LigneArticle {
-  return { id: 4, slug: 'choisir-un-pc', titre: 'Choisir un PC', publie: false, datePublication: null, nomAuteur: 'La rédaction', categorieNom: null, etat: 'BROUILLON', dateModification: '2026-11-30T10:00:00Z', ...surcharge };
+  return { id: 4, slug: 'choisir-un-split', titre: 'Choisir un split', publie: false, datePublication: null, nomAuteur: 'La rédaction', categorieNom: null, etat: 'BROUILLON', dateModification: '2026-11-30T10:00:00Z', ...surcharge };
 }
 
 function detailArticle(surcharge: Partial<DetailArticle> = {}): DetailArticle {
@@ -183,7 +183,7 @@ async function monterArticles(repondreAuPut?: () => { corps: unknown; statut?: n
 describe('ArticlesAdmin', () => {
   it('ouvre un article avec ses produits liés et envoie la version lue à l\'enregistrement', async () => {
     const { fixture, http, vus, repondeur, el } = await monterArticles();
-    expect(el.querySelector('.ligne__meta')?.textContent).toContain('/blog/choisir-un-pc');
+    expect(el.querySelector('.ligne__meta')?.textContent).toContain('/blog/choisir-un-split');
     el.querySelector<HTMLButtonElement>('.ligne')!.click();
     await repos(fixture, http, repondeur, vus);
     expect(el.querySelector('.puce')?.textContent).toContain('KGN Inverter');
@@ -191,7 +191,7 @@ describe('ArticlesAdmin', () => {
     bouton(el, 'Enregistrer').click();
     await repos(fixture, http, repondeur, vus);
     const put = vus.find((r) => r.request.method === 'PUT')!;
-    expect(put.request.body).toMatchObject({ slug: 'choisir-un-pc', version: 5, produitIds: [11], publie: false, contenu: '<p>Bonjour</p>' });
+    expect(put.request.body).toMatchObject({ slug: 'choisir-un-split', version: 5, produitIds: [11], publie: false, contenu: '<p>Bonjour</p>' });
   });
 
   it('retirer un produit lié le retire de la requête', async () => {

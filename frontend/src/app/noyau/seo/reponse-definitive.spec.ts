@@ -57,10 +57,10 @@ describe('reponseDefinitive', () => {
 
   it('410 : pose le statut et expose le retrait', () => {
     const { hote, http } = creer();
-    chemin.set('/produit/eee-pc');
+    chemin.set('/produit/ancien-split');
     TestBed.tick();
-    const retrait = { nom: 'Eee PC', categorie: { nom: 'Climatiseurs', slug: 'climatiseurs' } };
-    http.expectOne('/api/redirections?chemin=%2Fproduit%2Feee-pc')
+    const retrait = { nom: 'Ancien split', categorie: { nom: 'Climatiseurs', slug: 'climatiseurs' } };
+    http.expectOne('/api/redirections?chemin=%2Fproduit%2Fancien-split')
       .flush({ destination: null, statut: 410, retrait });
     TestBed.tick();
 

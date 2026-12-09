@@ -47,6 +47,11 @@ dans ce dépôt.
   de démonstration les écrit), alors que les filtres et les cartes les utilisent. — *constat E1, point 1*
 - [ ] Caractéristiques de type liste : l'unité n'est pas ajoutée dans les filtres et les valeurs sont triées comme du
   texte (« 10 » avant « 2 »). — *constat E1, point 2*
+- [ ] Huit variables CSS sont utilisées sans être déclarées : `--couleur-succes-leger`, `--couleur-succes-fonce`,
+  `--couleur-danger-leger`, `--couleur-danger-fonce`, `--rayon-sm`, `--rayon-md`, `--taille-md`, `--taille-petite`. Les
+  messages de réussite et d'erreur (admin, connexion, espace client) n'ont donc pas de fond de couleur et les coins ne
+  sont pas arrondis. Corrigé ici dans `styles/_jetons.scss` (commit `1c09261`) : le fond des messages et la couleur du
+  texte doivent y rester lisibles (vert foncé `#166534`, rouge `--couleur-promo-fonce`). — *constat E1*
 - [ ] Une liste de caractéristiques de type booléen s'affichait comme un champ texte dans le formulaire de variante, et la
   valeur d'une variante n'écrasait pas celle du produit sur la fiche publique. Corrigé ici en E1 (commit `9a648e0`).
 

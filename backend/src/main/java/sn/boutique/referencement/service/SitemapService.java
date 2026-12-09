@@ -17,6 +17,7 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.contenu.service.CalculateurService;
 import sn.boutique.noyau.cache.CachesPublics;
 import sn.boutique.noyau.config.ProprietesBoutique;
 
@@ -90,7 +91,7 @@ public class SitemapService {
     @Cacheable(cacheNames = CachesPublics.SITEMAP, key = "#nom", unless = "#result == null")
     public String fichier(String nom) {
         List<Url> urls = switch (nom) {
-            case "pages" -> List.of(new Url("/", null, null), new Url("/quelle-puissance-climatiseur", null, null));
+            case "pages" -> List.of(new Url("/", null, null), new Url(CalculateurService.CHEMIN_PUBLIC, null, null));
             case "categories" -> categories();
             case "marques" -> marques();
             default -> produits(nom).orElse(null);

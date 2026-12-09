@@ -14,6 +14,7 @@ import sn.boutique.contenu.depot.ArticleDepot;
 import sn.boutique.contenu.depot.PageStatiqueDepot;
 import sn.boutique.contenu.modele.Article;
 import sn.boutique.contenu.modele.PageStatique;
+import sn.boutique.contenu.service.CalculateurService;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 
 /**
@@ -27,6 +28,7 @@ public class ContenuPublicControleur {
 
     private final PageStatiqueDepot pages;
     private final ArticleDepot articles;
+    private final CalculateurService calculateur;
 
     public record PageReponse(String slug, String titre, String contenu, String metaTitre, String metaDescription,
                               Instant dateModification) {
@@ -40,7 +42,8 @@ public class ContenuPublicControleur {
 
     public record ArticleReponse(String slug, String titre, String extrait, String contenu, String imageCouverture,
                                  String nomAuteur, CategorieLieeReponse categorie, List<ProduitLieReponse> produits,
-                                 Instant datePublication, Instant dateModification, String metaTitre, String metaDescription) {
+                                 Instant datePublication, Instant dateModification, String metaTitre, String metaDescription,
+                                 String canonique) {
     }
 
     @GetMapping("/api/pages/{slug}")
@@ -65,6 +68,14 @@ public class ContenuPublicControleur {
         return ResponseEntity.ok().cacheControl(CacheControl.noCache())
                 .body(new ArticleReponse(a.getSlug(), a.getTitre(), a.getExtrait(), a.getContenu(), a.getImageCouverture(),
                         a.getNomAuteur(), categorie, produits, a.getDatePublication(), a.getDateModification(),
-                        a.getMetaTitre(), a.getMetaDescription()));
+                        a.getMetaTitre(), a.getMetaDescription(), canonique(a)));
+    }
+
+    /**
+     * Le guide affiché sous le calculateur garde son adresse mais n'est pas la page à indexer : sa canonique pointe
+     * vers le calculateur (ADR 0015). Vide pour tout autre article : la canonique est alors sa propre adresse.
+     */
+    private String canonique(Article a) {
+        return a.getSlug().equals(calculateur.lire().articleGuide()) ? CalculateurService.CHEMIN_PUBLIC : null;
     }
 }

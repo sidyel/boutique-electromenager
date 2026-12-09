@@ -147,10 +147,10 @@ describe('données structurées', () => {
     });
   });
 
-  it('sans couleur différente, variesBy est absent (mémoire et stockage non reconnus par Google)', () => {
+  it('sans couleur différente, variesBy est absent (volume et puissance non reconnus par Google)', () => {
     const ld = produit(
       fiche([variante(1, { volume: '8 L' }), variante(2, { volume: '16 L' })]),
-      'PC',
+      'Split',
       images,
       undefined,
       URL,

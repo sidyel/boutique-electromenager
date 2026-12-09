@@ -22,4 +22,6 @@ export interface ArticlePublic {
   dateModification: string;
   metaTitre: string | null;
   metaDescription: string | null;
+  /** Chemin canonique si ce n'est pas l'adresse de l'article (guide du calculateur) ; sinon `null`. */
+  canonique: string | null;
 }
