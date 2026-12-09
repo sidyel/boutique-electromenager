@@ -4,7 +4,11 @@ on:
   push:
     # Les branches de phase sont testées à chaque push (Lighthouse, lui, reste réservé à main et au lancement à la main)
     branches: [main, 'phase-**']
+    # Un push de documentation seule ne lance rien (quota de minutes partagé) et n'annule pas le run en cours.
+    # Nécessaire ici : le filtre par chemins ci-dessous compare toute la branche à main, pas le dernier push.
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
+    paths-ignore: ['docs/**', '**.md']
 
 # Sur main, aucun run n'est annulé : avec le filtre par chemins, un push suivant qui ne touche pas le
 # backend sauterait ses tests, et une modification annulée ne serait jamais vérifiée. Ailleurs (pull requests
