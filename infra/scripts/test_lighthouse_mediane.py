@@ -17,6 +17,25 @@ def resultat(code, erreur=""):
     return subprocess.CompletedProcess([], code, stdout="", stderr=erreur)
 
 
+class SeoHorsIndexationTest(unittest.TestCase):
+    @staticmethod
+    def rapport(**notes):
+        ids = ["is-crawlable", "meta-description", "canonical", "hreflang"]
+        return {
+            "categories": {"seo": {"auditRefs": [{"id": i, "weight": 1} for i in ids]}},
+            "audits": {i: {"score": notes.get(i.replace("-", "_"), 1)} for i in ids},
+        }
+
+    def test_le_noindex_de_la_ci_n_abaisse_pas_le_score(self):
+        self.assertEqual(MODULE.seo_hors_indexation(self.rapport(is_crawlable=0)), 100)
+
+    def test_un_autre_defaut_est_vu(self):
+        self.assertEqual(MODULE.seo_hors_indexation(self.rapport(is_crawlable=0, meta_description=0)), 67)
+
+    def test_un_audit_non_applicable_est_ignore(self):
+        self.assertEqual(MODULE.seo_hors_indexation(self.rapport(hreflang=None)), 100)
+
+
 class RepriseTest(unittest.TestCase):
     def lancer(self, *resultats):
         with mock.patch.object(MODULE.subprocess, "run", side_effect=resultats) as execution,                 contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

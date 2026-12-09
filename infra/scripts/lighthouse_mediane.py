@@ -55,6 +55,9 @@ SEUIL_PERFORMANCE = 90
 SEUIL_TBT_MS = 300  # avertissement seulement : le TBT varie avec la machine de mesure
 
 CATEGORIES = "performance,accessibility,best-practices,seo"
+# Pages publiques destinées à être indexées : un défaut SEO autre que le noindex de la CI y est signalé.
+# Les pages privées (connexion, panier, compte, admin...) sont en noindex par conception.
+PAGES_PUBLIQUES_INDEXABLES = {"accueil", "categorie", "fiche", "calculateur"}
 
 # Plantages de l'OUTIL, sans rapport avec le site : Chrome qui ne démarre pas, trace non enregistrée. Un passage ainsi
 # perdu est relancé une seule fois. Rien d'autre ne l'est : ni une page qui n'affiche rien (NO_FCP), ni une erreur du
@@ -104,6 +107,19 @@ def lancer_lighthouse(url: str, destination: Path, certificat_autosigne: bool, e
         return json.load(fichier)
 
 
+def seo_hors_indexation(rapport: dict) -> float:
+    """Score SEO (0 à 100) sans l'audit « page bloquée à l'indexation » (`is-crawlable`).
+
+    La pile de la CI est toujours en `noindex` (INDEXATION_AUTORISEE=false, ADR 0007, et le backend refuse de démarrer
+    avec l'indexation autorisée si la limitation du débit est coupée) : l'audit échoue donc toujours et plafonne le
+    score à 69. Sans lui, le score dit si autre chose cloche (description, canonique, liens, balise robots...)."""
+    refs = [a for a in rapport["categories"]["seo"]["auditRefs"] if a.get("weight", 0) > 0 and a["id"] != "is-crawlable"]
+    notes = [(a["weight"], rapport["audits"][a["id"]].get("score")) for a in refs]
+    notes = [(poids, note) for poids, note in notes if note is not None]  # audits non applicables : ignorés
+    total = sum(poids for poids, _ in notes)
+    return round(100 * sum(poids * note for poids, note in notes) / total) if total else 100
+
+
 def metriques(rapport: dict) -> dict:
     audits = rapport["audits"]
     categories = rapport["categories"]
@@ -112,6 +128,7 @@ def metriques(rapport: dict) -> dict:
         "accessibilite": round(categories["accessibility"]["score"] * 100),
         "bonnes_pratiques": round(categories["best-practices"]["score"] * 100),
         "seo": round(categories["seo"]["score"] * 100),
+        "seo_hors_indexation": seo_hors_indexation(rapport),
         "fcp_ms": audits["first-contentful-paint"]["numericValue"],
         "lcp_ms": audits["largest-contentful-paint"]["numericValue"],
         "cls": audits["cumulative-layout-shift"]["numericValue"],
@@ -291,6 +308,9 @@ def verdicts(page: dict) -> tuple[list[str], list[str]]:
         echecs.append(f"{page['nom']} : poids {m['poids_octets'] / 1000:.0f} Ko > 1 Mo")
     if m["performance"] < SEUIL_PERFORMANCE:
         avertissements.append(f"{page['nom']} : performance {m['performance']:.0f} < {SEUIL_PERFORMANCE}")
+    if m.get("seo_hors_indexation", 100) < 100 and page["nom"] in PAGES_PUBLIQUES_INDEXABLES:
+        avertissements.append(f"{page['nom']} : SEO hors indexation {m['seo_hors_indexation']:.0f} < 100 "
+                              "(voir l'audit SEO du rapport)")
     if m["tbt_ms"] > SEUIL_TBT_MS:
         avertissements.append(f"{page['nom']} : TBT {m['tbt_ms']:.0f} ms > {SEUIL_TBT_MS} ms "
                               f"(indice de la machine : {m['machine']:.0f})")
@@ -310,13 +330,14 @@ def tableau(pages: list[dict], passages: int) -> str:
         lignes.append(
             f"| {page['nom']} (`{page['url']}`) | {m['performance']:.0f} | {m['lcp_ms'] / 1000:.2f} s "
             f"| {m['cls']:.3f} | {m['tbt_ms']:.0f} ms | {m['poids_octets'] / 1000:.0f} Ko "
-            f"| {m['accessibilite']:.0f} | {m['bonnes_pratiques']:.0f} | {m['seo']:.0f} | {detail} | {m['machine']:.0f} |"
+            f"| {m['accessibilite']:.0f} | {m['bonnes_pratiques']:.0f} | {m['seo']:.0f} ({m['seo_hors_indexation']:.0f} hors noindex) | {detail} | {m['machine']:.0f} |"
         )
     lignes += [
         "",
         f"Seuils : échec si LCP > {SEUIL_LCP_MS / 1000} s, CLS > {SEUIL_CLS} ou poids > 1 Mo ; "
         f"avertissement si performance < {SEUIL_PERFORMANCE} ou TBT > {SEUIL_TBT_MS} ms. "
-        "Machine : indice de vitesse (plus haut = plus rapide) ; le TBT baisse quand il monte.",
+        "Machine : indice de vitesse (plus haut = plus rapide) ; le TBT baisse quand il monte. "
+        "SEO : la CI est en noindex, d'où un plafond de 69 ; le second chiffre ignore ce seul audit.",
     ]
     return "\n".join(lignes)
 
