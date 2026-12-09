@@ -17,6 +17,7 @@ import sn.boutique.catalogue.depot.VarianteProduitDepot;
 import sn.boutique.catalogue.dto.ModificationVarianteRequete;
 import sn.boutique.catalogue.dto.ProduitAdminResumeReponse;
 import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
+import sn.boutique.catalogue.modele.ClasseLivraison;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.noyau.erreur.ConflitException;
@@ -40,7 +41,7 @@ public class VarianteAdminService {
     private static final long PRIX_MAX = 1_000_000_000L;
     private static final Set<String> CHAMPS_PRIX = Set.of("prix", "prixBarre", "actif");
     private static final Set<String> CHAMPS_LIBRES = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes",
-            "quantiteMax", "gtin", "mpn", "caracteristiques");
+            "quantiteMax", "gtin", "mpn", "caracteristiques", "classeLivraison");
     private static final Pattern FORME_GTIN = Pattern.compile("^[0-9]{8,14}$");
 
     private final VarianteProduitDepot varianteDepot;
@@ -68,7 +69,7 @@ public class VarianteAdminService {
         Produit produit = produitDepot.findById(produitId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Produit", String.valueOf(produitId)));
         Set<String> permis = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes", "quantiteMax", "gtin",
-                "mpn", "prix", "prixBarre", "actif", "caracteristiques");
+                "mpn", "prix", "prixBarre", "actif", "caracteristiques", "classeLivraison");
         verifierChamps(corps, permis);
         String sku = texteObligatoire(corps, "sku", 64).strip();
         verifierFormeSku(sku);
@@ -228,6 +229,19 @@ public class VarianteAdminService {
         if (corps.has("mpn")) {
             variante.setMpn(texteFacultatif(corps, "mpn", 70));
         }
+        if (corps.has("classeLivraison")) {
+            String classe = texteFacultatif(corps, "classeLivraison", 20);
+            variante.setClasseLivraison(classe == null ? null : ClasseLivraison.depuis(classe).orElseThrow(
+                    () -> new RegleMetierException("CLASSE_LIVRAISON_INVALIDE", "Classe de livraison inconnue : « " + classe + " ».")));
+        }
+    }
+
+    /** Une variante en vente d'un produit publié garde toujours une classe de livraison. */
+    public static void exigerClasseLivraison(Produit produit, VarianteProduit variante) {
+        if (produit.isActif() && variante.isActif() && variante.classeLivraisonEffective() == null) {
+            throw new RegleMetierException("CLASSE_LIVRAISON_REQUISE", "La variante « " + variante.getLibelle()
+                    + " » est en vente sur un produit publié : indiquez sa classe de livraison, ou celle du produit.");
+        }
     }
 
     /** {@code [{"definitionId": 12, "valeur": "1,5"}]} : remplace toutes les valeurs propres à la variante. */
@@ -254,6 +268,7 @@ public class VarianteAdminService {
     }
 
     private ProduitAdminResumeReponse enregistrer(VarianteProduit variante, Produit produit) {
+        exigerClasseLivraison(produit, variante);
         // prixMinimum et stockTotal sont recalculés par un trigger à l'écriture de la variante : le produit
         // chargé garde les anciennes valeurs tant qu'il n'est pas relu (ADR 0004 §2)
         varianteDepot.saveAndFlush(variante);

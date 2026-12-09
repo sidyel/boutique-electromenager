@@ -228,6 +228,7 @@ public class ImportDonneesDemo {
             produit.setGarantieMois(demo.garantieMois());
             produit.setMpn(demo.mpn());
             produit.setMisEnAvant(demo.misEnAvant());
+            produit.setClasseLivraison(demo.classeLivraison());
             produit.setDescriptionCourte(demo.descriptionCourte());
             produit.setDescriptionLongue(demo.descriptionLongue());
             produit.ajouterMedia(TypeMedia.IMAGE, image(demo.image()), demo.nom() + " (image de démonstration)");
@@ -238,6 +239,7 @@ public class ImportDonneesDemo {
                 variante.setAttributs(new LinkedHashMap<>(varianteDemo.attributs()));
                 variante.setPrixBarre(varianteDemo.prixBarre());
                 variante.setPoidsGrammes(varianteDemo.poidsGrammes());
+                variante.setClasseLivraison(varianteDemo.classeLivraison());
                 variantes.put(variante, varianteDemo);
                 compteurs.variantes++;
             }

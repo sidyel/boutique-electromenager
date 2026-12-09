@@ -14,7 +14,7 @@ const PUISSANCE: DefinitionCaracteristique = {
 const VARIANTE: VarianteDetail = {
   id: 5, sku: 'CLIM-15', libelle: '1,5 CV', attributs: {}, prix: 250000, prixBarre: null, stock: 2, seuilAlerte: 2,
   poidsGrammes: null, quantiteMax: null, gtin: null, mpn: null, actif: true, skuFige: false, raisonSkuFige: null,
-  caracteristiques: [{ definitionId: 11, valeur: '1,5' }],
+  caracteristiques: [{ definitionId: 11, valeur: '1,5' }], classeLivraison: null,
 };
 
 const PRODUIT: ProduitDetail = {
@@ -22,6 +22,7 @@ const PRODUIT: ProduitDetail = {
   marqueId: 1, categorieId: 2, descriptionCourte: null, descriptionLongue: null, etat: 'NEUF', garantieMois: 12,
   gtin: null, mpn: null, misEnAvant: false, metaTitre: null, metaDescription: null, prixMinimum: 250000, stockTotal: 2,
   variantes: [VARIANTE], caracteristiques: [], nombreImages: 0, manques: [], dejaCommande: false,
+  classeLivraison: 'VOLUMINEUX',
 };
 
 async function stabiliser(fixture: ComponentFixture<FicheProduitAdmin>): Promise<void> {

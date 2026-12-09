@@ -100,6 +100,7 @@ class AdminProduitTest extends CatalogueTestBase {
         m.put("marqueId", marque.getId());
         m.put("categorieId", categorie.getId());
         m.put("etat", "NEUF");
+        m.put("classeLivraison", "VOLUMINEUX");
         m.put("garantieMois", 12);
         return m;
     }

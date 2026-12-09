@@ -73,6 +73,11 @@ public class Produit extends EntiteAuditee {
     @Column(length = 70)
     private String mpn;
 
+    /** Encombrement à la livraison ; exigée pour publier (V43). Une variante peut la remplacer. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 20)
+    private ClasseLivraison classeLivraison;
+
     @Column(nullable = false)
     private boolean actif = true;
 

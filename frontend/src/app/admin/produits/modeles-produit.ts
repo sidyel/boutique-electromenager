@@ -3,6 +3,15 @@
 export type EtatProduit = 'NEUF' | 'RECONDITIONNE' | 'OCCASION';
 export type TypeCaracteristique = 'TEXTE' | 'NOMBRE' | 'BOOLEEN' | 'LISTE';
 
+export type ClasseLivraison = 'PETIT' | 'MOYEN' | 'VOLUMINEUX' | 'TRES_VOLUMINEUX';
+
+export const LIBELLES_CLASSES_LIVRAISON: Record<ClasseLivraison, string> = {
+  PETIT: 'Petit (mixeur, fer, ventilateur)',
+  MOYEN: 'Moyen (micro-ondes, hotte)',
+  VOLUMINEUX: 'Volumineux (split, cuisinière, lave-linge)',
+  TRES_VOLUMINEUX: 'Très volumineux (grand réfrigérateur, armoire, chambre froide)',
+};
+
 export const LIBELLES_ETATS: Record<EtatProduit, string> = {
   NEUF: 'Neuf',
   RECONDITIONNE: 'Reconditionné',
@@ -27,6 +36,7 @@ export interface VarianteDetail {
   raisonSkuFige: string | null;
   /** Valeurs propres à la variante (puissance, capacité…) : elles remplacent celles du produit. */
   caracteristiques: ValeurDetail[];
+  classeLivraison: ClasseLivraison | null;
 }
 
 /** Produit publié proposé comme remplaçant lors d'un retrait. */
@@ -82,6 +92,7 @@ export interface ProduitDetail {
   nombreImages: number;
   manques: string[];
   dejaCommande: boolean;
+  classeLivraison: ClasseLivraison | null;
 }
 
 export interface LigneProduit {

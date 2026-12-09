@@ -28,6 +28,7 @@ import sn.boutique.catalogue.depot.ProduitDepot;
 import sn.boutique.catalogue.depot.VarianteProduitDepot;
 import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
+import sn.boutique.catalogue.modele.ClasseLivraison;
 import sn.boutique.catalogue.modele.EtatProduit;
 import sn.boutique.catalogue.modele.Marque;
 import sn.boutique.catalogue.modele.Produit;
@@ -71,9 +72,10 @@ public class ImportCatalogueService {
     }
 
     static final Set<String> COLONNES_PRODUIT = Set.of("nom", "marque", "categorie", "etat", "garantie_mois", "gtin", "mpn",
-            "description_courte", "description_longue", "meta_titre", "meta_description");
+            "description_courte", "description_longue", "meta_titre", "meta_description", "classe_livraison");
     static final Set<String> COLONNES_VARIANTE = Set.of("libelle_variante", "attributs", "prix", "prix_barre",
-            "poids_grammes", "quantite_max", "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn");
+            "poids_grammes", "quantite_max", "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn",
+            "variante_classe_livraison");
     private static final Set<String> COLONNES_IGNOREES = Set.of("stock", "publie");
     static final String PREFIXE_CARACTERISTIQUE = "car_";
     /** Valeur propre à la variante de la ligne (puissance, capacité…) : elle remplace celle du produit. */
@@ -437,6 +439,7 @@ public class ImportCatalogueService {
             produit.setDescriptionLongue(voulu.get("description_longue"));
             produit.setMetaTitre(texteMax("meta_titre", voulu.get("meta_titre"), 70));
             produit.setMetaDescription(texteMax("meta_description", voulu.get("meta_description"), 170));
+            produit.setClasseLivraison(classeLivraison("classe_livraison", voulu.get("classe_livraison")));
             List<CaracteristiquesAdmin.ChangementValeur> valeurs = caracteristiques.fusionner(produit,
                     sansPrefixe(voulues), caracteristiques.applicables(categorie));
             changements.add(new Changement("nouveau produit", null, voulu.get("nom") + " (brouillon)"));
@@ -467,6 +470,8 @@ public class ImportCatalogueService {
                     : produit.getMetaTitre();
             String metaDescription = voulu.containsKey("meta_description")
                     ? texteMax("meta_description", voulu.get("meta_description"), 170) : produit.getMetaDescription();
+            ClasseLivraison classe = voulu.containsKey("classe_livraison")
+                    ? classeLivraison("classe_livraison", voulu.get("classe_livraison")) : produit.getClasseLivraison();
             if (!categorie.getId().equals(produit.getCategorie().getId())) {
                 // Les valeurs propres à l'ancienne catégorie (produit ou variantes) : à retirer à la main dans la fiche
                 List<String> perimees = caracteristiques.libellesInapplicables(produit, caracteristiques.applicables(categorie));
@@ -501,6 +506,8 @@ public class ImportCatalogueService {
                     () -> produit.setMetaTitre(metaTitre));
             comparer(changements, "meta_description", produit.getMetaDescription(), metaDescription,
                     !Objects.equals(metaDescription, produit.getMetaDescription()), () -> produit.setMetaDescription(metaDescription));
+            comparer(changements, "classe_livraison", nom(produit.getClasseLivraison()), nom(classe),
+                    classe != produit.getClasseLivraison(), () -> produit.setClasseLivraison(classe));
             valeurs.forEach(v -> changements.add(new Changement(v.libelle(), v.avant(), v.apres())));
         }
 
@@ -568,6 +575,10 @@ public class ImportCatalogueService {
             String gtinVariante = gtin(e.champs().get("variante_gtin"));
             RegleGtin.verifierLibre(jdbc, gtinVariante, produit.getId());
             String mpnVariante = texteMax("variante_mpn", e.champs().get("variante_mpn"), 70);
+            ClasseLivraison classe = classeLivraison("variante_classe_livraison", e.champs().get("variante_classe_livraison"));
+            if (actif && produit.isActif() && classe == null && produit.getClasseLivraison() == null) {
+                throw classeRequise();
+            }
 
             VarianteProduit variante = produit.ajouterVariante(e.sku(), texteMax("libelle_variante", libelle, 150), prix, 0);
             variante.setPrixBarre(prixBarre);
@@ -580,7 +591,11 @@ public class ImportCatalogueService {
             variante.setActif(actif);
             variante.setGtin(gtinVariante);
             variante.setMpn(mpnVariante);
+            variante.setClasseLivraison(classe);
             changements.add(new Changement("variante", null, "créée (stock 0)"));
+            if (classe != null) {
+                changements.add(new Changement("variante_classe_livraison", null, classe.name()));
+            }
             if (gtinVariante != null) {
                 changements.add(new Changement("variante_gtin", null, gtinVariante));
             }
@@ -615,6 +630,12 @@ public class ImportCatalogueService {
                 RegleGtin.verifierLibre(jdbc, gtin, produit.getId());
             }
 
+            ClasseLivraison classe = c.containsKey("variante_classe_livraison")
+                    ? classeLivraison("variante_classe_livraison", c.get("variante_classe_livraison")) : variante.getClasseLivraison();
+            if (actif && produit.isActif() && classe == null && produit.getClasseLivraison() == null) {
+                throw classeRequise();
+            }
+
             boolean touchePrix = prix != variante.getPrix() || !Objects.equals(prixBarre, variante.getPrixBarre())
                     || actif != variante.isActif();
             if (touchePrix && !administration) {
@@ -633,6 +654,8 @@ public class ImportCatalogueService {
 
             comparer(changements, "variante_gtin", variante.getGtin(), gtin, !Objects.equals(gtin, variante.getGtin()),
                     () -> variante.setGtin(gtin));
+            comparer(changements, "variante_classe_livraison", nom(variante.getClasseLivraison()), nom(classe),
+                    classe != variante.getClasseLivraison(), () -> variante.setClasseLivraison(classe));
             comparer(changements, "variante_mpn", variante.getMpn(), mpn, !Objects.equals(mpn, variante.getMpn()),
                     () -> variante.setMpn(mpn));
             comparer(changements, "libelle_variante", variante.getLibelle(), libelle, !libelle.equals(variante.getLibelle()),
@@ -731,6 +754,23 @@ public class ImportCatalogueService {
             throw new RegleMetierException("VALEUR_INVALIDE", "Le GTIN compte de 8 à 14 chiffres (valeur : « " + texte + " »).");
         }
         return texte;
+    }
+
+    private static ClasseLivraison classeLivraison(String colonne, String texte) {
+        if (texte == null) {
+            return null;
+        }
+        return ClasseLivraison.depuis(texte).orElseThrow(() -> new RegleMetierException("VALEUR_INVALIDE", "La colonne « "
+                + colonne + " » attend PETIT, MOYEN, VOLUMINEUX ou TRES_VOLUMINEUX (valeur : « " + texte + " »)."));
+    }
+
+    private static String nom(ClasseLivraison classe) {
+        return classe == null ? null : classe.name();
+    }
+
+    private static RegleMetierException classeRequise() {
+        return new RegleMetierException("CLASSE_LIVRAISON_REQUISE", "Cette variante serait en vente sur un produit publié "
+                + "sans classe de livraison : renseignez classe_livraison ou variante_classe_livraison.");
     }
 
     private static Map<String, String> attributs(String texte) {

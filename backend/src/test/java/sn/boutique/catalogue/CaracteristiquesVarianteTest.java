@@ -237,4 +237,45 @@ class CaracteristiquesVarianteTest extends CatalogueTestBase {
         JsonNode rapport = envoyer("/api/admin/produits/import/apercu", entete + "\n" + ligne + "\n", null);
         assertThat(rapport.get("inchangees").asInt()).isEqualTo(1);
     }
+
+    // ------------------------------------------------------------------------------------------ classe de livraison
+
+    private ResultActions action(String nom) throws Exception {
+        return mockMvc.perform(post("/api/admin/produits/{id}/" + nom, produit.getId()).with(JwtEquipe.pour(jdbc, "ADMIN")));
+    }
+
+    @Test
+    void sansClasseDeLivraisonUnProduitNeSePubliePasEtUneFoisPublieNeLaPerdPas() throws Exception {
+        action("masquer").andExpect(status().isOk());
+        jdbc.sql("update produit set classe_livraison = null where id = :i").param("i", produit.getId()).update();
+        action("publier").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PUBLICATION_INCOMPLETE"))
+                .andExpect(jsonPath("$.detail", org.hamcrest.Matchers.containsString("classe de livraison")));
+
+        // Une seule variante sur deux renseignée : toujours impossible
+        modifierVariante(skuPetit, "{\"classeLivraison\": \"VOLUMINEUX\"}", "ADMIN").andExpect(status().isOk());
+        action("publier").andExpect(status().isUnprocessableContent());
+        modifierVariante(skuGrand, "{\"classeLivraison\": \"Très volumineux\"}", "ADMIN").andExpect(status().isOk());
+        action("publier").andExpect(status().isOk())
+                .andExpect(jsonPath("$.variantes[1].classeLivraison").value("TRES_VOLUMINEUX"));
+
+        modifierVariante(skuGrand, "{\"classeLivraison\": null}", "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("CLASSE_LIVRAISON_REQUISE"));
+    }
+
+    @Test
+    void lImportPorteLaClasseDuProduitEtCelleDeLaVariante() throws Exception {
+        JsonNode rapport = importer("sku;produit_slug;classe_livraison;variante_classe_livraison\n"
+                + skuPetit + ";" + produit.getSlug() + ";moyen;\n"
+                + skuGrand + ";" + produit.getSlug() + ";moyen;VOLUMINEUX\n");
+
+        assertThat(rapport.get("erreurs").asInt()).isZero();
+        assertThat(jdbc.sql("select classe_livraison from produit where id = :i").param("i", produit.getId())
+                .query(String.class).single()).isEqualTo("MOYEN");
+        assertThat(jdbc.sql("select classe_livraison from variante_produit where sku = :s").param("s", skuGrand)
+                .query(String.class).single()).isEqualTo("VOLUMINEUX");
+
+        assertThat(importer("sku;produit_slug;classe_livraison\n" + skuPetit + ";" + produit.getSlug() + ";enorme\n")
+                .get("erreurs").asInt()).isEqualTo(1);
+    }
 }

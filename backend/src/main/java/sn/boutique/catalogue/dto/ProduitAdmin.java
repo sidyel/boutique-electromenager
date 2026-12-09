@@ -11,6 +11,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
+import sn.boutique.catalogue.modele.ClasseLivraison;
 import sn.boutique.catalogue.modele.EtatProduit;
 import sn.boutique.catalogue.modele.TypeCaracteristique;
 
@@ -47,7 +48,8 @@ public final class ProduitAdmin {
             @Size(max = 70, message = "Le titre SEO ne doit pas dépasser 70 caractères") String metaTitre,
             @Size(max = 170, message = "La méta-description ne doit pas dépasser 170 caractères") String metaDescription,
             @Valid List<ValeurRequete> caracteristiques,
-            Long version) {
+            Long version,
+            ClasseLivraison classeLivraison) {
     }
 
     /** Variante à dupliquer : son nouveau SKU (obligatoire, jamais repris de l'original). */
@@ -80,7 +82,7 @@ public final class ProduitAdmin {
     public record VarianteDetail(Long id, String sku, String libelle, Map<String, String> attributs, long prix,
                                  Long prixBarre, int stock, int seuilAlerte, Integer poidsGrammes, Integer quantiteMax,
                                  boolean actif, boolean skuFige, String raisonSkuFige, String gtin, String mpn,
-                                 List<ValeurDetail> caracteristiques) {
+                                 List<ValeurDetail> caracteristiques, ClasseLivraison classeLivraison) {
     }
 
     public record ValeurDetail(Long definitionId, String valeur) {
@@ -93,7 +95,7 @@ public final class ProduitAdmin {
                          String gtin, String mpn, boolean misEnAvant, String metaTitre, String metaDescription,
                          Long prixMinimum, Integer stockTotal, List<VarianteDetail> variantes,
                          List<ValeurDetail> caracteristiques, int nombreImages, List<String> manques,
-                         boolean dejaCommande) {
+                         boolean dejaCommande, ClasseLivraison classeLivraison) {
     }
 
     /** Ligne de la liste des produits. */

@@ -12,8 +12,10 @@ import { ApiAdminService } from '../noyau/api-admin.service';
 import { EditeurRiche } from './editeur-riche';
 import { RetraitProduit } from './retrait-produit';
 import {
+  ClasseLivraison,
   DefinitionCaracteristique,
   EtatProduit,
+  LIBELLES_CLASSES_LIVRAISON,
   LIBELLES_ETATS,
   LONGUEURS_GOOGLE,
   ProduitDetail,
@@ -40,6 +42,7 @@ interface Formulaire {
   misEnAvant: boolean;
   metaTitre: string;
   metaDescription: string;
+  classeLivraison: ClasseLivraison | '';
 }
 
 /** Variante en cours d'édition : les nombres restent des textes tant que la personne tape. */
@@ -57,6 +60,7 @@ interface VarianteEdition {
   mpn: string;
   /** Valeurs propres à la variante, par identifiant de définition ; vide = comme le produit. */
   valeurs: Record<number, string | undefined>;
+  classeLivraison: ClasseLivraison | '';
   origine: VarianteDetail;
 }
 
@@ -74,6 +78,7 @@ const VIDE: Formulaire = {
   misEnAvant: false,
   metaTitre: '',
   metaDescription: '',
+  classeLivraison: '',
 };
 
 function entierOuNull(texte: string): number | null {
@@ -185,6 +190,12 @@ function entierOuNull(texte: string): number | null {
             <label class="adm-etiquette">État
               <select class="adm-saisie" name="etat" [ngModel]="f().etat" (ngModelChange)="maj('etat', $event)">
                 @for (e of etats; track e[0]) { <option [value]="e[0]">{{ e[1] }}</option> }
+              </select>
+            </label>
+            <label class="adm-etiquette">Classe de livraison (exigée pour publier)
+              <select class="adm-saisie" name="classeLivraison" [ngModel]="f().classeLivraison" (ngModelChange)="maj('classeLivraison', $event)">
+                <option value="">À choisir</option>
+                @for (c of classes; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
               </select>
             </label>
             <label class="adm-etiquette">Garantie (mois)
@@ -343,6 +354,12 @@ function entierOuNull(texte: string): number | null {
               <label class="adm-etiquette large">MPN de cette variante (facultatif)
                 <input class="adm-saisie mono" [name]="'mpn' + v.id" maxlength="70" autocomplete="off" [placeholder]="p.mpn ? 'Celui du produit : ' + p.mpn : 'Référence fabricant'" [(ngModel)]="v.mpn" />
               </label>
+              <label class="adm-etiquette large">Classe de livraison de cette variante
+                <select class="adm-saisie" [name]="'classe' + v.id" [(ngModel)]="v.classeLivraison">
+                  <option value="">Celle du produit</option>
+                  @for (c of classes; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
+                </select>
+              </label>
               <label class="case"><input type="checkbox" [name]="'actif' + v.id" [disabled]="!administration()" [(ngModel)]="v.actif" /> Variante en vente</label>
             </div>
             @if (definitions().length) {
@@ -460,6 +477,10 @@ export class FicheProduitAdmin {
   protected readonly confirmation = signal<'retirer' | 'supprimer' | null>(null);
   protected readonly duplication = signal<{ nom: string; skus: { varianteId: number; libelle: string; sku: string }[] } | null>(null);
   protected nouvelle = { sku: '', libelle: '', prix: '' };
+  protected readonly classes = (Object.keys(LIBELLES_CLASSES_LIVRAISON) as ClasseLivraison[]).map((code) => ({
+    code,
+    libelle: LIBELLES_CLASSES_LIVRAISON[code],
+  }));
 
   protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
   protected readonly groupes = computed(() => grouper(this.definitions()));
@@ -522,6 +543,7 @@ export class FicheProduitAdmin {
       misEnAvant: p.misEnAvant,
       metaTitre: p.metaTitre ?? '',
       metaDescription: p.metaDescription ?? '',
+      classeLivraison: p.classeLivraison ?? '',
     });
     const valeurs: Record<number, string | undefined> = {};
     for (const v of p.caracteristiques) valeurs[v.definitionId] = v.valeur;
@@ -545,6 +567,7 @@ export class FicheProduitAdmin {
       gtin: v.gtin ?? '',
       mpn: v.mpn ?? '',
       valeurs: Object.fromEntries(v.caracteristiques.map((c) => [c.definitionId, c.valeur])),
+      classeLivraison: v.classeLivraison ?? '',
       origine: v,
     };
   }
@@ -607,6 +630,7 @@ export class FicheProduitAdmin {
       misEnAvant: f.misEnAvant,
       metaTitre: f.metaTitre.trim() || null,
       metaDescription: f.metaDescription.trim() || null,
+      classeLivraison: f.classeLivraison || null,
       caracteristiques: valeursPourEnvoi(this.valeurs(), this.definitions()),
       version: p ? p.version : null,
     };
@@ -716,6 +740,7 @@ export class FicheProduitAdmin {
       quantiteMax: entierOuNull(v.quantiteMax),
       gtin: v.gtin.trim() || null,
       mpn: v.mpn.trim() || null,
+      classeLivraison: v.classeLivraison || null,
     };
     // Sans définitions chargées, ne rien envoyer : une liste vide effacerait les valeurs
     if (this.definitions().length) corps['caracteristiques'] = valeursPourEnvoi(v.valeurs, this.definitions());
