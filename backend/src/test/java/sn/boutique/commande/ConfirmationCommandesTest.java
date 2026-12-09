@@ -20,7 +20,7 @@ import sn.boutique.support.FauxNotificationClient;
 import tools.jackson.databind.JsonNode;
 
 /**
- * Écran de confirmation des commandes à la livraison (6b) : historique du numéro de téléphone, motifs d'annulation,
+ * Évier de confirmation des commandes à la livraison (6b) : historique du numéro de téléphone, motifs d'annulation,
  * liens d'appel et WhatsApp, file d'attente actualisée par ETag, informations au client, e-mail à l'équipe.
  */
 class ConfirmationCommandesTest extends CommandeTestBase {

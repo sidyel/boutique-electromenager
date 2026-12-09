@@ -15,7 +15,7 @@ legend { padding: 0; margin-block-end: var(--espace-2); font-weight: 600; }
 .resultat h2 { margin: 0 0 var(--espace-2); font-family: var(--police-titre); font-size: 1.125rem; }
 .puissance { margin: 0; font-family: var(--police-titre); font-size: 2.5rem; font-weight: 700; line-height: 1.1; }
 .btu { margin: 0; font-family: var(--police-mono); color: var(--couleur-texte-secondaire); }
-.bouton { display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 3rem; padding-inline: var(--espace-4); font-weight: 600; text-align: center; text-decoration: none; color: var(--couleur-surface); background: var(--couleur-accent); border-radius: var(--rayon-sm); }
+.bouton { margin-block-start: var(--espace-3); display: inline-flex; align-items: center; justify-content: center; width: 100%; min-height: 3rem; padding-inline: var(--espace-4); font-weight: 600; text-align: center; text-decoration: none; color: var(--couleur-surface); background: var(--couleur-accent); border-radius: var(--rayon-sm); }
 .note { margin-block: var(--espace-3) 0; color: var(--couleur-texte-secondaire); font-size: var(--taille-sm); }
 .guide { margin-block-start: var(--espace-8); }
 .guide h2 { font-family: var(--police-titre); }

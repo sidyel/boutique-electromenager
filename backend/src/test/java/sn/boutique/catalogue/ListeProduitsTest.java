@@ -24,7 +24,7 @@ import tools.jackson.databind.JsonNode;
  * Listes filtrées et facettes. Jeu de données propre à la classe :
  * <pre>
  * Climatiseurs
- * ├── Splits muraux  (volume_l*, ecran_pouces, systeme, type_stockage)
+ * ├── Splits muraux  (volume_l*, evier_pouces, systeme, type_stockage)
  * │   ├── Frostline (Haier, neuf)        8 L 389 000 (stock 7) | 16 L 449 000 (stock 2)   Volume par variante
  * │   ├── CoolMax (Whirlpool, neuf)       8 L 350 000 (stock 5) | 16 L 420 000 (rupture)   Volume par variante
  * │   ├── Serie (Bosch, reconditionné)  32 L 300 000 (stock 3)   Volume au niveau du produit
@@ -59,8 +59,8 @@ class ListeProduitsTest extends CatalogueTestBase {
         Categorie bureau = categorie("Climatiseur armoire", climatiseurs, 2, true);
         DefinitionCaracteristique volumeSplits = definition(splits, "volume_l", "Volume utile",
                 TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
-        DefinitionCaracteristique ecran = definition(splits, "ecran_pouces", "Écran",
-                TypeCaracteristique.NOMBRE, "Écran", 2, "pouces", true);
+        DefinitionCaracteristique evier = definition(splits, "evier_pouces", "Évier",
+                TypeCaracteristique.NOMBRE, "Évier", 2, "pouces", true);
         DefinitionCaracteristique systemeSplits = definition(splits, "systeme", "Système",
                 TypeCaracteristique.LISTE, "Logiciel", 3, null, true);
         DefinitionCaracteristique stockage = definition(splits, "type_stockage", "Type de stockage",
@@ -69,7 +69,7 @@ class ListeProduitsTest extends CatalogueTestBase {
                 TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
         DefinitionCaracteristique systemeInverter = definition(inverter, "systeme", "Système",
                 TypeCaracteristique.LISTE, "Logiciel", 2, null, true);
-        definition(inverter, "frequence_hz", "Fréquence", TypeCaracteristique.NOMBRE, "Écran", 3, "Hz", true);
+        definition(inverter, "frequence_hz", "Fréquence", TypeCaracteristique.NOMBRE, "Évier", 3, "Hz", true);
         DefinitionCaracteristique volumeBureau = definition(bureau, "volume_l", "Volume utile",
                 TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
         DefinitionCaracteristique systemeBureau = definition(bureau, "systeme", "Système",
@@ -94,7 +94,7 @@ class ListeProduitsTest extends CatalogueTestBase {
         caracteristiques(frostline, (em, p) -> {
             valeur(em, p, volumeSplits, frostline8, 8);
             valeur(em, p, volumeSplits, frostline16, 16);
-            valeur(em, p, ecran, null, 15.6);
+            valeur(em, p, evier, null, 15.6);
             valeur(em, p, systemeSplits, null, "Windows 11 Famille");
             valeur(em, p, stockage, null, "R32 Eco");
         });
@@ -106,7 +106,7 @@ class ListeProduitsTest extends CatalogueTestBase {
         caracteristiques(coolmax, (em, p) -> {
             valeur(em, p, volumeSplits, coolmax8, 8);
             valeur(em, p, volumeSplits, coolmax16, 16);
-            valeur(em, p, ecran, null, 14);
+            valeur(em, p, evier, null, 14);
             valeur(em, p, systemeSplits, null, "Windows 11 Famille");
             valeur(em, p, stockage, null, "R32 Eco");
         });
@@ -117,7 +117,7 @@ class ListeProduitsTest extends CatalogueTestBase {
         });
         caracteristiques(latitude, (em, p) -> {
             valeur(em, p, volumeSplits, null, 32);
-            valeur(em, p, ecran, null, 14);
+            valeur(em, p, evier, null, 14);
             valeur(em, p, systemeSplits, null, "Windows 11 Pro");
             // Valeur avec une virgule : un filtre ne doit jamais être découpé sur les virgules
             valeur(em, p, stockage, null, "R32 Eco, PCIe 4.0");
@@ -297,7 +297,7 @@ class ListeProduitsTest extends CatalogueTestBase {
         // Le prix, calculé sans son propre filtre, couvre toutes les variantes actives
         assertThat(filtres.get("prix").get("min").asLong()).isEqualTo(300_000);
         assertThat(filtres.get("prix").get("max").asLong()).isEqualTo(449_000);
-        assertThat(options(filtres, "ecran_pouces")).containsExactly("14:1:false:14 pouces", "15.6:1:false:15,6 pouces");
+        assertThat(options(filtres, "evier_pouces")).containsExactly("14:1:false:14 pouces", "15.6:1:false:15,6 pouces");
     }
 
     @Test

@@ -17,7 +17,7 @@ import sn.boutique.noyau.erreur.ParametreInvalideException;
  * Caractéristiques filtrables d'une catégorie (filtres {@code f.<cle>}).
  * <p>
  * Les définitions sont portées par les catégories qui les déclarent (en général les feuilles). Pour une
- * catégorie parente (« Ordinateurs »), on propose les clés <strong>communes à toutes</strong> les catégories de
+ * catégorie parente (« Climatiseurs »), on propose les clés <strong>communes à toutes</strong> les catégories de
  * sa sous-arborescence qui déclarent des caractéristiques filtrables, et de même type partout.
  */
 @Component

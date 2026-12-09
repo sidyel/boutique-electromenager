@@ -38,9 +38,9 @@ class LecteurCsvTest {
 
     @Test
     void relitUnFichierWindows1252AvecAvertissement() {
-        byte[] octets = "nom;prix\nÉcran;1\n".getBytes(Charset.forName("windows-1252"));
+        byte[] octets = "nom;prix\nÉvier;1\n".getBytes(Charset.forName("windows-1252"));
         LecteurCsv.Table table = LecteurCsv.lire(octets, 10);
-        assertThat(table.lignes().get(0).cellules().get(0)).isEqualTo("Écran");
+        assertThat(table.lignes().get(0).cellules().get(0)).isEqualTo("Évier");
         assertThat(table.avertissements()).isNotEmpty();
     }
 

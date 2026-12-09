@@ -147,15 +147,15 @@ class DefinitionAdminTest extends CatalogueTestBase {
         // ... et sur la catégorie parente d'une définition déjà posée plus bas
         String cleBas = "gpu_" + unique("d").replace("-", "_");
         creer(requete(splits, cleBas, "Groupe frigorifique", TypeCaracteristique.TEXTE));
-        appel(post(URL), requete(racine, cleBas, "GPU", TypeCaracteristique.TEXTE), "ADMIN").andExpect(status().isConflict());
+        appel(post(URL), requete(racine, cleBas, "Moteur", TypeCaracteristique.TEXTE), "ADMIN").andExpect(status().isConflict());
         // Une autre branche de l'arbre peut réutiliser la clé
-        creer(requete(categorie("Imprimantes def", null, 1, true), cleBas, "GPU imprimante", TypeCaracteristique.TEXTE));
+        creer(requete(categorie("Aspirateurs def", null, 1, true), cleBas, "Moteur aspirateur", TypeCaracteristique.TEXTE));
     }
 
     @Test
     void laListeDUneCategorieMontreLesDefinitionsHeriteesEtLeNombreDeValeurs() throws Exception {
         JsonNode parente = creer(requete(racine, "poids_" + unique("e").replace("-", "_"), "Poids", TypeCaracteristique.NOMBRE));
-        JsonNode propre = creer(requete(splits, "ecran_" + unique("f").replace("-", "_"), "Écran", TypeCaracteristique.TEXTE));
+        JsonNode propre = creer(requete(splits, "evier_" + unique("f").replace("-", "_"), "Évier", TypeCaracteristique.TEXTE));
         valeurSur(entite(propre.get("id").asLong()), splits, "15,6 pouces");
 
         JsonNode liste = corps(appel(get(URL).param("categorieId", String.valueOf(splits.getId())), null, "ADMIN").andExpect(status().isOk()));

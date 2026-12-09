@@ -130,11 +130,11 @@ class RenduPdfTest {
 
     @Test
     void unNomEnArabeEstRemplacePropermentParUnPointDInterrogationSansFaireEchouerLEmission() throws IOException {
-        byte[] pdf = pdfPourClient("محمد الأمين", "شارع الحبيب بورقيبة, Dakar", "Routeur Wi-Fi 6");
+        byte[] pdf = pdfPourClient("محمد الأمين", "شارع الحبيب بورقيبة, Dakar", "Ventilateur 3 en 1");
 
         String texte = texte(pdf);
 
-        assertThat(texte).contains("???", "Dakar", "Routeur Wi-Fi 6");
+        assertThat(texte).contains("???", "Dakar", "Ventilateur 3 en 1");
         assertThat(texte).doesNotContain("محمد");
         assertThat(pdf.length).isLessThan(100 * 1024);
     }

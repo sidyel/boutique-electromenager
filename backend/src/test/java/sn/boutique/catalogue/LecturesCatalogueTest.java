@@ -53,7 +53,7 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void uneCategorieDonneSonFilArianeSesEnfantsEtSesTextes() throws Exception {
-        Categorie racine = categorie("Composants", null, 0, true);
+        Categorie racine = categorie("Accessoires pro", null, 0, true);
         Categorie memoire = categorie("Mémoire Volume", racine, 0, true);
         Categorie ddr5 = categorie("DDR5", memoire, 0, true);
         enTransaction(em -> {
@@ -95,11 +95,11 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void seulesLesMarquesAyantUnProduitActifSontListees() throws Exception {
-        Categorie categorie = categorie("Écrans", null, 0, true);
+        Categorie categorie = categorie("Éviers", null, 0, true);
         Marque samsung = marque("Samsung");
         Marque sansProduitActif = marque("Marque retirée");
-        produit("Odyssey G5", samsung, categorie, true);
-        produit("Odyssey G7", samsung, categorie, true);
+        produit("Brisair G5", samsung, categorie, true);
+        produit("Brisair G7", samsung, categorie, true);
         produit("Modèle arrêté", sansProduitActif, categorie, false);
 
         RequeteComptee requete = lireEnComptant("/api/marques");
@@ -177,13 +177,13 @@ class LecturesCatalogueTest extends CatalogueTestBase {
 
     @Test
     void lEnteteDeCategorieFiltreParCategorieEtExigeLeParametre() throws Exception {
-        Categorie ecrans = categorie("Écrans", null, 0, true);
+        Categorie eviers = categorie("Éviers", null, 0, true);
         Categorie reseau = categorie("Réseau", null, 0, true);
-        Banniere banniereEcrans = banniere(EmplacementBanniere.ENTETE_CATEGORIE, ecrans, null, null, true, 0);
+        Banniere banniereEviers = banniere(EmplacementBanniere.ENTETE_CATEGORIE, eviers, null, null, true, 0);
         Banniere banniereReseau = banniere(EmplacementBanniere.ENTETE_CATEGORIE, reseau, null, null, true, 0);
 
-        assertThat(ids(corps(lire("/api/bannieres?emplacement=ENTETE_CATEGORIE&categorie={slug}", ecrans.getSlug()))))
-                .containsExactly(banniereEcrans.getId())
+        assertThat(ids(corps(lire("/api/bannieres?emplacement=ENTETE_CATEGORIE&categorie={slug}", eviers.getSlug()))))
+                .containsExactly(banniereEviers.getId())
                 .doesNotContain(banniereReseau.getId());
         lire("/api/bannieres?emplacement=ENTETE_CATEGORIE").andExpect(status().isBadRequest());
         lire("/api/bannieres?emplacement=EMPLACEMENT_INCONNU").andExpect(status().isBadRequest());

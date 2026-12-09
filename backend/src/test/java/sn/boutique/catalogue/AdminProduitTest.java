@@ -55,14 +55,14 @@ class AdminProduitTest extends CatalogueTestBase {
     private DefinitionCaracteristique volume;
     private DefinitionCaracteristique systeme;
     private DefinitionCaracteristique couleur;
-    private DefinitionCaracteristique ecranTactile;
+    private DefinitionCaracteristique evierTactile;
     private DefinitionCaracteristique socket;
 
     @BeforeEach
     void preparer() {
         racine = categorie("Électroménager admin", null, 0, true);
         splits = categorie("Splits admin", racine, 0, true);
-        autre = categorie("Composants admin", null, 1, true);
+        autre = categorie("Accessoires pro admin", null, 1, true);
         marque = marque("Haier admin");
         volume = definition(splits, "volume_l", "Volume utile", TypeCaracteristique.NOMBRE, "Mémoire", 1, "L", true);
         systeme = enTransaction(em -> {
@@ -73,7 +73,7 @@ class AdminProduitTest extends CatalogueTestBase {
             return d;
         });
         couleur = definition(racine, "couleur", "Couleur", TypeCaracteristique.TEXTE, "Général", 2, null, false);
-        ecranTactile = definition(splits, "tactile", "Écran tactile", TypeCaracteristique.BOOLEEN, "Écran", 3, null, false);
+        evierTactile = definition(splits, "tactile", "Commande tactile", TypeCaracteristique.BOOLEEN, "Évier", 3, null, false);
         socket = definition(autre, "socket", "Socket", TypeCaracteristique.TEXTE, "Général", 1, null, false);
     }
 
@@ -162,11 +162,11 @@ class AdminProduitTest extends CatalogueTestBase {
 
     @Test
     void unProduitCreeNaitEnBrouillonSansSlugSaisiEtResteInvisibleDuPublic() throws Exception {
-        String nom = "Écran Gamer " + unique("x");
+        String nom = "Évier Premium " + unique("x");
         JsonNode cree = creer(requete(nom, splits));
         assertThat(cree.get("actif").asBoolean()).isFalse();
         assertThat(cree.get("version").asLong()).isZero();
-        assertThat(cree.get("slug").asString()).startsWith("ecran-gamer-");
+        assertThat(cree.get("slug").asString()).startsWith("evier-premium-");
 
         lire("/api/produits/" + cree.get("slug").asString()).andExpect(status().isNotFound());
         appel(get("/api/admin/produits/{id}", cree.get("id").asLong()), null, "GESTIONNAIRE_STOCK")
@@ -387,7 +387,7 @@ class AdminProduitTest extends CatalogueTestBase {
         appel(put(url, id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("CARACTERISTIQUE_INVALIDE"))
                 .andExpect(jsonPath("$.detail").value(containsString("n'est pas un nombre")));
-        corps.put("caracteristiques", List.of(Map.of("definitionId", ecranTactile.getId(), "valeur", "peut-être")));
+        corps.put("caracteristiques", List.of(Map.of("definitionId", evierTactile.getId(), "valeur", "peut-être")));
         appel(put(url, id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.detail").value(containsString("oui")));
         corps.put("caracteristiques", List.of(Map.of("definitionId", systeme.getId(), "valeur", "Linux")));
@@ -398,13 +398,13 @@ class AdminProduitTest extends CatalogueTestBase {
                 .andExpect(jsonPath("$.code").value("CARACTERISTIQUE_INAPPLICABLE"));
 
         corps.put("caracteristiques", List.of(Map.of("definitionId", volume.getId(), "valeur", "16,5"),
-                Map.of("definitionId", ecranTactile.getId(), "valeur", "Oui"),
+                Map.of("definitionId", evierTactile.getId(), "valeur", "Oui"),
                 Map.of("definitionId", systeme.getId(), "valeur", "windows 11"),
                 Map.of("definitionId", couleur.getId(), "valeur", "Gris")));
         JsonNode apres = corps(appel(put(url, id), corps, "ADMIN").andExpect(status().isOk()));
         Map<Long, String> valeurs = new LinkedHashMap<>();
         apres.get("caracteristiques").forEach(v -> valeurs.put(v.get("definitionId").asLong(), v.get("valeur").asString()));
-        assertThat(valeurs).containsEntry(volume.getId(), "16.5").containsEntry(ecranTactile.getId(), "true")
+        assertThat(valeurs).containsEntry(volume.getId(), "16.5").containsEntry(evierTactile.getId(), "true")
                 .containsEntry(systeme.getId(), "Windows 11").containsEntry(couleur.getId(), "Gris");
 
         // Une valeur vide retire la caractéristique

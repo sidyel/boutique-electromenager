@@ -149,7 +149,7 @@ describe('ClientsAdmin', () => {
 
 function avis(surcharge: Partial<AvisAdmin> = {}): AvisAdmin {
   return {
-    id: 11, version: 0, produitId: 1, produitNom: 'Écran 27 pouces', produitSlug: 'ecran-27', clientId: 7, signature: 'Awa N.', note: 4,
+    id: 11, version: 0, produitId: 1, produitNom: 'Évier 27 pouces', produitSlug: 'evier-27', clientId: 7, signature: 'Awa N.', note: 4,
     titre: 'Très bien', commentaire: 'Livraison rapide', photos: [], achatVerifie: true, statut: 'EN_ATTENTE', motifRejet: null,
     reponseBoutique: null, dateReponse: null, dateCreation: '2026-11-20T10:00:00Z', dateModeration: null, ...surcharge,
   };
@@ -211,7 +211,7 @@ const LIGNE_SAV: LigneSav = {
 function detail(surcharge: Partial<DetailSav> = {}): DetailSav {
   return {
     id: 5, version: 1, commandeId: 9, commandeNumero: 'CMD-9', commandeStatut: 'LIVREE', clientId: 7, clientNom: 'Awa Ndiaye',
-    clientEmail: 'awa@exemple.sn', clientTelephone: '+221771234567', ligne: null, motif: 'DEFECTUEUX', description: 'Écran qui clignote',
+    clientEmail: 'awa@exemple.sn', clientTelephone: '+221771234567', ligne: null, motif: 'DEFECTUEUX', description: 'Appareil qui clignote',
     photos: [], statut: 'OUVERTE', creeeParEquipe: true,
     messages: [{ id: 1, nomAuteur: 'Service client', deLaBoutique: true, noteInterne: true, contenu: 'Saisie par téléphone', date: '2026-11-25T10:00:00Z' }],
     dateCreation: '2026-11-25T10:00:00Z', dateModification: '2026-11-25T10:00:00Z', ...surcharge,
@@ -236,7 +236,7 @@ describe('SavAdmin', () => {
         return {
           corps: [
             { id: 9, numero: 'CMD-9', statut: 'LIVREE', nomClient: 'Awa Ndiaye', telephone: '+221771234567', dateCreation: '2026-11-20T10:00:00Z', eligible: true,
-              lignes: [{ id: 31, nomProduit: 'Écran 27 pouces', sku: 'ECR-27', quantite: 1 }] },
+              lignes: [{ id: 31, nomProduit: 'Évier 27 pouces', sku: 'ECR-27', quantite: 1 }] },
             { id: 10, numero: 'CMD-10', statut: 'EN_ATTENTE_CONFIRMATION', nomClient: 'Awa Ndiaye', telephone: '+221771234567', dateCreation: '2026-11-21T10:00:00Z', eligible: false, lignes: [] },
           ],
         };
@@ -291,12 +291,12 @@ describe('SavAdmin', () => {
     propositions[0].click();
     await fixture.whenStable();
     fixture.detectChanges();
-    saisir(el, '[name=description]', 'Écran qui clignote');
+    saisir(el, '[name=description]', 'Appareil qui clignote');
     fixture.detectChanges();
     bouton(el, 'Créer la demande').click();
     await repos(fixture, http, repondeur, vus);
     const envoi = vus.find((r) => r.request.method === 'POST' && r.request.url === '/api/admin/sav')!;
-    expect(envoi.request.body).toMatchObject({ commandeId: 9, ligneCommandeId: null, motif: 'DEFECTUEUX', description: 'Écran qui clignote' });
+    expect(envoi.request.body).toMatchObject({ commandeId: 9, ligneCommandeId: null, motif: 'DEFECTUEUX', description: 'Appareil qui clignote' });
   });
 
   it('refuse une recherche de commande trop courte sans appeler le serveur', async () => {

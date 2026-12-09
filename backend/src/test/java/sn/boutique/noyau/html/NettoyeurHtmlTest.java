@@ -13,11 +13,11 @@ class NettoyeurHtmlTest {
     @Test
     void laMiseEnFormeUtileEstConservee() {
         String html = "<p>Split <strong>léger</strong> et <em>rapide</em></p>"
-                + "<ul><li>R32 Eco</li><li>Wi-Fi 6</li></ul><ol><li>Un</li></ol><br>";
+                + "<ul><li>R32 Eco</li><li>Mode nuit</li></ul><ol><li>Un</li></ol><br>";
 
         assertThat(NettoyeurHtml.descriptionProduit(html)).isEqualTo(
                 "<p>Split <strong>léger</strong> et <em>rapide</em></p>"
-                        + "<ul><li>R32 Eco</li><li>Wi-Fi 6</li></ul><ol><li>Un</li></ol><br />");
+                        + "<ul><li>R32 Eco</li><li>Mode nuit</li></ul><ol><li>Un</li></ol><br />");
     }
 
     @Test
@@ -33,8 +33,8 @@ class NettoyeurHtmlTest {
 
     @Test
     void lesTitresDescendentSousLeNomDuProduitEtLesLiensSontEnNofollow() {
-        assertThat(NettoyeurHtml.descriptionProduit("<h1>Points forts</h1><h2>Écran</h2><h4>Détail</h4>"))
-                .isEqualTo("<h3>Points forts</h3><h3>Écran</h3><h4>Détail</h4>");
+        assertThat(NettoyeurHtml.descriptionProduit("<h1>Points forts</h1><h2>Évier</h2><h4>Détail</h4>"))
+                .isEqualTo("<h3>Points forts</h3><h3>Évier</h3><h4>Détail</h4>");
         assertThat(NettoyeurHtml.descriptionProduit("<a href=\"https://www.haier.com/fr\" target=\"_blank\">Haier</a>"))
                 .isEqualTo("<a href=\"https://www.haier.com/fr\" rel=\"nofollow\">Haier</a>");
     }

@@ -68,13 +68,13 @@ class RechercheProduitTest {
 
     @Test
     void haierSplitTrouveUnSplitHaierDontLeNomNeContientPasHaier() {
-        Produit airplus = produit("AirPlus 14 OLED UX3405", marque("Haier"), categorie("Splits muraux", null));
-        Produit ecranHaier = produit("ProArt PA278QV", marque("Haier"), categorie("Écrans", null));
+        Produit airplus = produit("AirPlus 14 Inox UX3405", marque("Haier"), categorie("Splits muraux", null));
+        Produit evierHaier = produit("Bricel PA278QV", marque("Haier"), categorie("Éviers", null));
         Produit splitWhirlpool = produit("CoolMax Slim 3", marque("Whirlpool"), categorie("Splits muraux", null));
 
         assertThat(rechercher("haier split"))
                 .contains(airplus.getId())
-                .doesNotContain(ecranHaier.getId(), splitWhirlpool.getId());
+                .doesNotContain(evierHaier.getId(), splitWhirlpool.getId());
         // Casse, pluriel et accents sans importance
         assertThat(rechercher("HAIER Splits")).contains(airplus.getId());
         assertThat(rechercher("haier splít")).contains(airplus.getId());
@@ -82,19 +82,19 @@ class RechercheProduitTest {
 
     @Test
     void laRechercheEstInsensibleAuxAccents() {
-        Produit moniteur = produit("Moniteur 27 pouces", marque("Samsung"), categorie("Écrans", null));
+        Produit mixeur = produit("Mixeur 27 pouces", marque("Samsung"), categorie("Réfrigérateurs", null));
 
-        assertThat(rechercher("ecran")).contains(moniteur.getId());
-        assertThat(rechercher("écrans")).contains(moniteur.getId());
-        assertThat(rechercher("ÉCRAN")).contains(moniteur.getId());
+        assertThat(rechercher("refrigerateur")).contains(mixeur.getId());
+        assertThat(rechercher("réfrigérateurs")).contains(mixeur.getId());
+        assertThat(rechercher("RÉFRIGÉRATEUR")).contains(mixeur.getId());
     }
 
     @Test
     void laCategorieParenteEstCherchable() {
         Categorie climatiseurs = categorie("Climatiseurs", null);
-        Produit nitro = produit("Nitro V 15", marque("Gree"), categorie("Splits muraux Inverter", climatiseurs));
+        Produit brise = produit("Brise V 15", marque("Gree"), categorie("Splits muraux Inverter", climatiseurs));
 
-        assertThat(rechercher("climatiseur inverter gree")).contains(nitro.getId());
+        assertThat(rechercher("climatiseur inverter gree")).contains(brise.getId());
     }
 
     @Test
@@ -121,7 +121,7 @@ class RechercheProduitTest {
         em.persist(ports);
         Produit produit = new Produit("Frostline 16", unique("frostline"), marque("Haier"), splits);
         produit.ajouterCaracteristique(cpu).setValeurTexte("Rotary 7 " + compresseur);
-        produit.ajouterCaracteristique(ports).setValeurTexte("USB-C " + connectique);
+        produit.ajouterCaracteristique(ports).setValeurTexte("Inox " + connectique);
         em.persist(produit);
 
         assertThat(rechercher(compresseur)).containsExactly(produit.getId());
@@ -201,7 +201,7 @@ class RechercheProduitTest {
     @Test
     void unProduitInactifNEstPasTrouve() {
         String nom = motInvente();
-        Produit produit = produit(nom, marque("MSI"), categorie("Splits muraux", null));
+        Produit produit = produit(nom, marque("Nasco"), categorie("Splits muraux", null));
         assertThat(rechercher(nom)).containsExactly(produit.getId());
 
         produit.setActif(false);

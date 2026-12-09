@@ -60,16 +60,16 @@ describe('caractéristiques selon la catégorie', () => {
 
   it('groupe en gardant l\'ordre', () => {
     const d = (id: number, groupe: string) => ({ id, groupe }) as DefinitionCaracteristique;
-    expect(grouper([d(1, 'Mémoire'), d(2, 'Écran'), d(3, 'Mémoire')]).map((g) => [g.groupe, g.definitions.length])).toEqual([
+    expect(grouper([d(1, 'Mémoire'), d(2, 'Évier'), d(3, 'Mémoire')]).map((g) => [g.groupe, g.definitions.length])).toEqual([
       ['Mémoire', 2],
-      ['Écran', 1],
+      ['Évier', 1],
     ]);
   });
 });
 
 describe('slugDepuis', () => {
   it('retire les accents et les caractères spéciaux', () => {
-    expect(slugDepuis('  Écran 27" Gamer – 144 Hz !')).toBe('ecran-27-gamer-144-hz');
+    expect(slugDepuis('  Évier 27" Premium – 144 W !')).toBe('evier-27-premium-144-w');
   });
 });
 

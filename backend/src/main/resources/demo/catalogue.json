@@ -1097,8 +1097,8 @@
           "groupe": "Encombrement",
           "filtrable": false,
           "cleRecherche": false,
-          "ordreCarte": 3,
-          "libelleCourt": "Intérieur",
+          "ordreCarte": null,
+          "libelleCourt": null,
           "options": null
         },
         {
@@ -1464,7 +1464,7 @@
           "options": [
             "Hublot",
             "Dessus",
-            "Semi-automatique"
+            "Semi-auto"
           ]
         },
         {
@@ -1830,7 +1830,7 @@
           "options": [
             "Vapeur",
             "À sec",
-            "Centrale vapeur"
+            "Centrale"
           ]
         },
         {
@@ -1841,8 +1841,8 @@
           "groupe": "Repassage",
           "filtrable": true,
           "cleRecherche": false,
-          "ordreCarte": 3,
-          "libelleCourt": "Semelle",
+          "ordreCarte": null,
+          "libelleCourt": null,
           "options": [
             "Céramique",
             "Inox",
@@ -1855,7 +1855,7 @@
   "produits": [
     {
       "slug": "samsung-split-inverter-windfree",
-      "nom": "Samsung Split Inverter WindFree",
+      "nom": "Split Inverter WindFree",
       "marque": "samsung",
       "categorie": "split-mural",
       "etat": "NEUF",
@@ -1930,7 +1930,7 @@
     },
     {
       "slug": "lg-split-dual-inverter",
-      "nom": "LG Split Dual Inverter",
+      "nom": "Split Dual Inverter",
       "marque": "lg",
       "categorie": "split-mural",
       "etat": "NEUF",
@@ -2005,7 +2005,7 @@
     },
     {
       "slug": "hisense-split-classique",
-      "nom": "Hisense Split Classique",
+      "nom": "Split Classique",
       "marque": "hisense",
       "categorie": "split-mural",
       "etat": "NEUF",
@@ -2080,7 +2080,7 @@
     },
     {
       "slug": "midea-split-inverter-xtreme",
-      "nom": "Midea Split Inverter Xtreme",
+      "nom": "Split Inverter Xtreme",
       "marque": "midea",
       "categorie": "split-mural",
       "etat": "NEUF",
@@ -2138,7 +2138,7 @@
     },
     {
       "slug": "gree-split-fairy-inverter",
-      "nom": "Gree Split Fairy Inverter",
+      "nom": "Split Fairy Inverter",
       "marque": "gree",
       "categorie": "split-mural",
       "etat": "NEUF",
@@ -2213,7 +2213,7 @@
     },
     {
       "slug": "haier-split-reconditionne",
-      "nom": "Haier Split reconditionné",
+      "nom": "Split reconditionné",
       "marque": "haier",
       "categorie": "split-mural",
       "etat": "RECONDITIONNE",
@@ -2254,7 +2254,7 @@
     },
     {
       "slug": "lg-multi-split-inverter",
-      "nom": "LG Multi-split Inverter",
+      "nom": "Multi-split Inverter",
       "marque": "lg",
       "categorie": "multi-split",
       "etat": "NEUF",
@@ -2312,7 +2312,7 @@
     },
     {
       "slug": "midea-cassette-4-voies",
-      "nom": "Midea Cassette 4 voies",
+      "nom": "Cassette 4 voies",
       "marque": "midea",
       "categorie": "cassette",
       "etat": "NEUF",
@@ -2370,7 +2370,7 @@
     },
     {
       "slug": "gree-gainable-inverter",
-      "nom": "Gree Gainable Inverter",
+      "nom": "Gainable Inverter",
       "marque": "gree",
       "categorie": "gainable",
       "etat": "NEUF",
@@ -2428,7 +2428,7 @@
     },
     {
       "slug": "hisense-climatiseur-armoire",
-      "nom": "Hisense Climatiseur armoire",
+      "nom": "Climatiseur armoire",
       "marque": "hisense",
       "categorie": "armoire",
       "etat": "NEUF",
@@ -2486,7 +2486,7 @@
     },
     {
       "slug": "samsung-refrigerateur-combine-no-frost",
-      "nom": "Samsung Réfrigérateur combiné No Frost",
+      "nom": "Réfrigérateur combiné No Frost",
       "marque": "samsung",
       "categorie": "refrigerateurs",
       "etat": "NEUF",
@@ -2541,7 +2541,7 @@
     },
     {
       "slug": "lg-refrigerateur-deux-portes-smart-inverter",
-      "nom": "LG Réfrigérateur deux portes Smart Inverter",
+      "nom": "Réfrigérateur deux portes Smart Inverter",
       "marque": "lg",
       "categorie": "refrigerateurs",
       "etat": "NEUF",
@@ -2594,7 +2594,7 @@
     },
     {
       "slug": "hisense-refrigerateur-une-porte",
-      "nom": "Hisense Réfrigérateur une porte",
+      "nom": "Réfrigérateur une porte",
       "marque": "hisense",
       "categorie": "refrigerateurs",
       "etat": "NEUF",
@@ -2647,7 +2647,7 @@
     },
     {
       "slug": "beko-refrigerateur-combine-trois-tiroirs",
-      "nom": "Beko Réfrigérateur combiné trois tiroirs",
+      "nom": "Réfrigérateur combiné trois tiroirs",
       "marque": "beko",
       "categorie": "refrigerateurs",
       "etat": "NEUF",
@@ -2685,7 +2685,7 @@
     },
     {
       "slug": "haier-refrigerateur-americain",
-      "nom": "Haier Réfrigérateur américain",
+      "nom": "Réfrigérateur américain",
       "marque": "haier",
       "categorie": "refrigerateurs",
       "etat": "NEUF",
@@ -2723,7 +2723,7 @@
     },
     {
       "slug": "sharp-refrigerateur-deux-portes-compact",
-      "nom": "Sharp Réfrigérateur deux portes compact",
+      "nom": "Réfrigérateur deux portes compact",
       "marque": "sharp",
       "categorie": "refrigerateurs",
       "etat": "NEUF",
@@ -2761,7 +2761,7 @@
     },
     {
       "slug": "hisense-congelateur-coffre",
-      "nom": "Hisense Congélateur coffre",
+      "nom": "Congélateur coffre",
       "marque": "hisense",
       "categorie": "congelateurs",
       "etat": "NEUF",
@@ -2829,7 +2829,7 @@
     },
     {
       "slug": "beko-congelateur-armoire",
-      "nom": "Beko Congélateur armoire",
+      "nom": "Congélateur armoire",
       "marque": "beko",
       "categorie": "congelateurs",
       "etat": "NEUF",
@@ -2867,7 +2867,7 @@
     },
     {
       "slug": "midea-congelateur-coffre-double-porte",
-      "nom": "Midea Congélateur coffre double porte",
+      "nom": "Congélateur coffre double porte",
       "marque": "midea",
       "categorie": "congelateurs",
       "etat": "NEUF",
@@ -2905,7 +2905,7 @@
     },
     {
       "slug": "haier-vitrine-a-boissons",
-      "nom": "Haier Vitrine à boissons",
+      "nom": "Vitrine à boissons",
       "marque": "haier",
       "categorie": "vitrines-refrigerees",
       "etat": "NEUF",
@@ -2957,7 +2957,7 @@
     },
     {
       "slug": "hisense-vitrine-double-porte",
-      "nom": "Hisense Vitrine double porte",
+      "nom": "Vitrine double porte",
       "marque": "hisense",
       "categorie": "vitrines-refrigerees",
       "etat": "NEUF",
@@ -2994,7 +2994,7 @@
     },
     {
       "slug": "froid-pro-chambre-froide-positive",
-      "nom": "Froid Pro Chambre froide positive",
+      "nom": "Chambre froide positive",
       "marque": "froid-pro",
       "categorie": "chambres-froides",
       "etat": "NEUF",
@@ -3051,7 +3051,7 @@
     },
     {
       "slug": "froid-pro-chambre-froide-negative",
-      "nom": "Froid Pro Chambre froide négative",
+      "nom": "Chambre froide négative",
       "marque": "froid-pro",
       "categorie": "chambres-froides",
       "etat": "NEUF",
@@ -3108,7 +3108,7 @@
     },
     {
       "slug": "beko-cuisiniere-4-feux-avec-four",
-      "nom": "Beko Cuisinière 4 feux avec four",
+      "nom": "Cuisinière 4 feux avec four",
       "marque": "beko",
       "categorie": "cuisinieres",
       "etat": "NEUF",
@@ -3157,7 +3157,7 @@
     },
     {
       "slug": "midea-cuisiniere-5-feux-mixte",
-      "nom": "Midea Cuisinière 5 feux mixte",
+      "nom": "Cuisinière 5 feux mixte",
       "marque": "midea",
       "categorie": "cuisinieres",
       "etat": "NEUF",
@@ -3193,7 +3193,7 @@
     },
     {
       "slug": "hisense-cuisiniere-3-feux-et-1-plaque",
-      "nom": "Hisense Cuisinière 3 feux et 1 plaque",
+      "nom": "Cuisinière 3 feux et 1 plaque",
       "marque": "hisense",
       "categorie": "cuisinieres",
       "etat": "NEUF",
@@ -3229,7 +3229,7 @@
     },
     {
       "slug": "bosch-four-encastrable-multifonction",
-      "nom": "Bosch Four encastrable multifonction",
+      "nom": "Four encastrable multifonction",
       "marque": "bosch",
       "categorie": "fours",
       "etat": "NEUF",
@@ -3264,7 +3264,7 @@
     },
     {
       "slug": "electrolux-plaque-4-feux-gaz",
-      "nom": "Electrolux Plaque 4 feux gaz",
+      "nom": "Plaque 4 feux gaz",
       "marque": "electrolux",
       "categorie": "plaques-de-cuisson",
       "etat": "NEUF",
@@ -3298,7 +3298,7 @@
     },
     {
       "slug": "whirlpool-hotte-decorative",
-      "nom": "Whirlpool Hotte décorative",
+      "nom": "Hotte décorative",
       "marque": "whirlpool",
       "categorie": "hottes",
       "etat": "NEUF",
@@ -3349,7 +3349,7 @@
     },
     {
       "slug": "lg-machine-a-laver-frontale-inverter",
-      "nom": "LG Machine à laver frontale Inverter",
+      "nom": "Machine à laver frontale Inverter",
       "marque": "lg",
       "categorie": "machines-a-laver",
       "etat": "NEUF",
@@ -3402,7 +3402,7 @@
     },
     {
       "slug": "samsung-machine-a-laver-a-chargement-par-le-dessus",
-      "nom": "Samsung Machine à laver à chargement par le dessus",
+      "nom": "Machine à laver à chargement par le dessus",
       "marque": "samsung",
       "categorie": "machines-a-laver",
       "etat": "NEUF",
@@ -3455,7 +3455,7 @@
     },
     {
       "slug": "hisense-machine-a-laver-semi-automatique",
-      "nom": "Hisense Machine à laver semi-automatique",
+      "nom": "Machine à laver semi-automatique",
       "marque": "hisense",
       "categorie": "machines-a-laver",
       "etat": "NEUF",
@@ -3466,7 +3466,7 @@
       "descriptionLongue": "<p>Deux bacs et faible consommation d’eau.</p><p>Fonctionne aussi sans arrivée d’eau : remplissage à la main.</p>",
       "image": "lave-linge",
       "caracteristiques": {
-        "chargement": "Semi-automatique",
+        "chargement": "Semi-auto",
         "classe_energie": "B",
         "inverter": false
       },
@@ -3508,7 +3508,7 @@
     },
     {
       "slug": "beko-seche-linge-a-condensation",
-      "nom": "Beko Sèche-linge à condensation",
+      "nom": "Sèche-linge à condensation",
       "marque": "beko",
       "categorie": "seche-linge",
       "etat": "NEUF",
@@ -3543,7 +3543,7 @@
     },
     {
       "slug": "bosch-lave-vaisselle-13-couverts",
-      "nom": "Bosch Lave-vaisselle 13 couverts",
+      "nom": "Lave-vaisselle 13 couverts",
       "marque": "bosch",
       "categorie": "lave-vaisselle",
       "etat": "NEUF",
@@ -3578,11 +3578,11 @@
     },
     {
       "slug": "binatone-ventilateur-sur-pied",
-      "nom": "Binatone Ventilateur sur pied",
+      "nom": "Ventilateur sur pied",
       "marque": "binatone",
       "categorie": "ventilateurs",
       "etat": "NEUF",
-      "garantieMois": 6,
+      "garantieMois": 12,
       "mpn": null,
       "misEnAvant": false,
       "descriptionCourte": "Hauteur réglable, trois vitesses et oscillation.",
@@ -3626,7 +3626,7 @@
     },
     {
       "slug": "midea-ventilateur-de-plafond",
-      "nom": "Midea Ventilateur de plafond",
+      "nom": "Ventilateur de plafond",
       "marque": "midea",
       "categorie": "ventilateurs",
       "etat": "NEUF",
@@ -3661,7 +3661,7 @@
     },
     {
       "slug": "samsung-micro-ondes-avec-gril",
-      "nom": "Samsung Micro-ondes avec gril",
+      "nom": "Micro-ondes avec gril",
       "marque": "samsung",
       "categorie": "micro-ondes",
       "etat": "NEUF",
@@ -3695,7 +3695,7 @@
     },
     {
       "slug": "sharp-micro-ondes-simple",
-      "nom": "Sharp Micro-ondes simple",
+      "nom": "Micro-ondes simple",
       "marque": "sharp",
       "categorie": "micro-ondes",
       "etat": "NEUF",
@@ -3729,7 +3729,7 @@
     },
     {
       "slug": "moulinex-blender-avec-moulin",
-      "nom": "Moulinex Blender avec moulin",
+      "nom": "Blender avec moulin",
       "marque": "moulinex",
       "categorie": "mixeurs",
       "etat": "NEUF",
@@ -3763,7 +3763,7 @@
     },
     {
       "slug": "philips-blender-bol-en-verre",
-      "nom": "Philips Blender bol en verre",
+      "nom": "Blender bol en verre",
       "marque": "philips",
       "categorie": "mixeurs",
       "etat": "NEUF",
@@ -3797,7 +3797,7 @@
     },
     {
       "slug": "tefal-fer-a-vapeur",
-      "nom": "Tefal Fer à vapeur",
+      "nom": "Fer à vapeur",
       "marque": "tefal",
       "categorie": "fers-a-repasser",
       "etat": "NEUF",
@@ -3831,7 +3831,7 @@
     },
     {
       "slug": "philips-centrale-vapeur",
-      "nom": "Philips Centrale vapeur",
+      "nom": "Centrale vapeur",
       "marque": "philips",
       "categorie": "fers-a-repasser",
       "etat": "NEUF",
@@ -3843,7 +3843,7 @@
       "image": "fer",
       "caracteristiques": {
         "puissance_w": 2600,
-        "type_fer": "Centrale vapeur",
+        "type_fer": "Centrale",
         "semelle": "Céramique"
       },
       "variantes": [

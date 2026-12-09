@@ -70,8 +70,8 @@ describe('CarteProduit', () => {
           { libelle: 'CPU', valeur: 'Rotary 7 7735HS' },
           { libelle: 'Volume', valeur: '16 L' },
           { libelle: 'R32', valeur: '512 L' },
-          { libelle: 'GPU', valeur: 'KGX 4060' },
-          { libelle: 'Écran', valeur: '15,6 pouces' },
+          { libelle: 'Moteur', valeur: 'KGX 4060' },
+          { libelle: 'Évier', valeur: '15,6 pouces' },
         ],
       }),
     );

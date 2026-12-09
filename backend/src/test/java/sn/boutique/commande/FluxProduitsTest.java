@@ -195,18 +195,18 @@ class FluxProduitsTest extends CommandeTestBase {
 
     @Test
     void textesEchappesBrutsEtBornesEtIdentifiantsAbsentsSignales() throws Exception {
-        Produit p = produit("Écran 27\" <HDR> & \u0007câble " + "très long ".repeat(16), x -> {
+        Produit p = produit("Évier 27\" <A++> & \u0007câble " + "très long ".repeat(16), x -> {
             x.setEtat(EtatProduit.RECONDITIONNE);
             x.setGtin("1234567890123");
-            x.setDescriptionLongue("<p>Dalle <strong>IPS</strong> &amp; USB-C.</p><ul><li>165 Hz</li></ul>"
+            x.setDescriptionLongue("<p>Cuve <strong>inox</strong> &amp; Inox.</p><ul><li>165 W</li></ul>"
                     + "<p>Voir <a href=\"https://exemple.sn/x\">la fiche</a> : https://exemple.sn/y</p>"
                     + "<p>" + "mot ".repeat(2000) + "</p>");
         });
 
         Map<String, List<String>> a = articles("google-merchant.xml").get(p.getVariantes().get(0).getSku());
 
-        assertThat(un(a, "title")).contains("Écran 27\" <HDR> & câble").hasSizeLessThanOrEqualTo(150);
-        assertThat(un(a, "description")).contains("Dalle IPS & USB-C.", "165 Hz", "la fiche")
+        assertThat(un(a, "title")).contains("Évier 27\" <A++> & câble").hasSizeLessThanOrEqualTo(150);
+        assertThat(un(a, "description")).contains("Cuve inox & Inox.", "165 W", "la fiche")
                 .doesNotContain("<p>", "<strong>", "http").hasSizeLessThanOrEqualTo(5000);
         assertThat(un(a, "g:condition")).isEqualTo("refurbished");
         assertThat(a).as("clé de contrôle fausse : GTIN écarté").doesNotContainKeys("g:gtin", "g:mpn");

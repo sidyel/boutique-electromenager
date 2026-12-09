@@ -44,8 +44,8 @@ class CartesEtAccueilTest extends CatalogueTestBase {
                 "Compresseur", 0, null, false), 1, "CPU");
         DefinitionCaracteristique volume = carte(definition(categorie, "volume_l", "Volume utile", TypeCaracteristique.NOMBRE,
                 "Mémoire", 1, "L", true), 2, "Volume");
-        DefinitionCaracteristique ecran = carte(definition(categorie, "ecran_pouces", "Taille d'écran",
-                TypeCaracteristique.NOMBRE, "Écran", 2, "pouces", false), 3, null);
+        DefinitionCaracteristique evier = carte(definition(categorie, "evier_pouces", "Taille d'évier",
+                TypeCaracteristique.NOMBRE, "Évier", 2, "pouces", false), 3, null);
         DefinitionCaracteristique azerty = carte(definition(categorie, "azerty", "Mixeur AZERTY",
                 TypeCaracteristique.BOOLEEN, "Mixeur", 3, null, false), 4, "AZERTY");
         DefinitionCaracteristique poids = definition(categorie, "poids_kg", "Poids", TypeCaracteristique.NOMBRE,
@@ -60,7 +60,7 @@ class CartesEtAccueilTest extends CatalogueTestBase {
             valeur(em, p, cpu, null, "Rotary 5 7530U");
             valeur(em, p, volume, sku8, 8);
             valeur(em, p, volume, sku16, 16);
-            valeur(em, p, ecran, null, 15.6);
+            valeur(em, p, evier, null, 15.6);
             valeur(em, p, azerty, null, true);
             valeur(em, p, poids, null, 1.7);
         });
@@ -69,7 +69,7 @@ class CartesEtAccueilTest extends CatalogueTestBase {
                 .get("elements").get(0);
         assertThat(carte.get("skuParDefaut").asString()).isEqualTo(sku8);
         assertThat(lignes(carte)).containsExactly("CPU=Rotary 5 7530U", "Volume=8" + INSECABLE + "L",
-                "Taille d'écran=15,6" + INSECABLE + "pouces", "AZERTY=Oui");
+                "Taille d'évier=15,6" + INSECABLE + "pouces", "AZERTY=Oui");
 
         // Filtre sur la Volume : la variante retenue est celle de 16 L, sa carte montre sa propre valeur
         JsonNode filtree = corps(lire("/api/produits?categorie={c}&f.volume_l=16", categorie.getSlug()))
@@ -80,11 +80,11 @@ class CartesEtAccueilTest extends CatalogueTestBase {
 
     @Test
     void laBaseRefuseUnCinquiemeEmplacementOuDeuxCaracteristiquesAuMemeRang() {
-        Categorie categorie = categorie("Écrans", null, 0, true);
+        Categorie categorie = categorie("Éviers", null, 0, true);
         DefinitionCaracteristique taille = definition(categorie, "taille", "Taille", TypeCaracteristique.NOMBRE,
-                "Écran", 0, "pouces", true);
+                "Évier", 0, "pouces", true);
         DefinitionCaracteristique dalle = definition(categorie, "dalle", "Dalle", TypeCaracteristique.TEXTE,
-                "Écran", 1, null, true);
+                "Évier", 1, null, true);
         carte(taille, 1, "Taille");
 
         assertThatThrownBy(() -> carte(dalle, 5, "Dalle")).rootCause().hasMessageContaining("ck_definition_ordre_carte");
@@ -120,7 +120,7 @@ class CartesEtAccueilTest extends CatalogueTestBase {
     @Test
     void lAccueilNAnnonceDesMeilleuresVentesQueSIlYAAssezDeProduitsVendus() throws Exception {
         Categorie categorie = categorie("Réseau", null, 0, true);
-        Marque marque = marque("TP-Link");
+        Marque marque = marque("Astech");
         // Plus récent que tous les produits des autres tests
         horloge.avancer(Duration.ofDays(1));
         Produit ancien = produit("Routeur ancien", marque, categorie, p -> p.ajouterVariante(unique("ANC"), "", 20_000, 5));

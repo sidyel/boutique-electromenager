@@ -65,7 +65,7 @@ for (const largeur of [360, 390, 768, 1440]) {
   await aller('/categorie/climatiseurs?f.puissance_cv=1,5');
   await capturer('categorie-filtree', false);
   if (largeur < 1024) {
-    await page.getByRole('button', { name: /filtr/i }).first().click();
+    await page.getByRole('button', { name: /filtrer et trier/i }).click();
     await page.waitForTimeout(500);
     await page.screenshot({ path: `${SORTIE}/categorie-filtres-${largeur}.png` });
   }
@@ -74,7 +74,8 @@ for (const largeur of [360, 390, 768, 1440]) {
   await aller('/quelle-puissance-climatiseur');
   await page.getByLabel(/Surface/).fill('20');
   await page.getByLabel(/sous la toiture/i).check();
-  ok((await page.locator('.puissance').textContent())?.includes('2 CV'), `${largeur} px — résultat du calculateur`);
+  const resultat = page.locator('.puissance', { hasText: '2 CV' });
+  ok(await resultat.waitFor({ timeout: 5000 }).then(() => true, () => false), `${largeur} px — résultat du calculateur`);
   await capturer('calculateur');
 
   await aller('/produit/lg-split-dual-inverter');
@@ -102,7 +103,7 @@ for (const largeur of [360, 390, 768, 1440]) {
   ]) {
     await ecran.goto(`${BASE}${chemin}`, { waitUntil: 'networkidle' });
     if (preparer) {
-      const choix = ecran.getByLabel('Section');
+      const choix = ecran.locator('select[name="section"]');
       if (await choix.isVisible()) await choix.selectOption(preparer);
       else await ecran.getByRole('button', { name: 'Calculateur de puissance' }).click();
       await ecran.waitForLoadState('networkidle');

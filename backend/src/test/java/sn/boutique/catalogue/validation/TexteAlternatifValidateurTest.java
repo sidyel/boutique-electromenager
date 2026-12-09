@@ -24,18 +24,18 @@ class TexteAlternatifValidateurTest {
 
     @ParameterizedTest
     @ValueSource(strings = {
-            "Haier Frostline 15 vu de face", "Photo 15 pouces du Frostline", "Écran 27 pouces, vue arrière",
-            "Mixeur AZERTY rétroéclairé", "Sharp 250 G9 – 8 L / 256 L", "Image du port USB-C 3.2",
-            "Capture d'écran de Windows 11 sur le Frostline", "  Fer sans fil Tefal M185  ", "PC i5"})
+            "Haier Frostline 15 vu de face", "Photo 15 pouces du Frostline", "Évier 27 pouces, vue arrière",
+            "Mixeur AZERTY rétroéclairé", "Sharp 250 G9 – 8 L / 256 L", "Image du port Inox 3.2",
+            "Capture d'écran de Haier sur le Frostline", "  Fer sans fil Tefal M185  ", "Split 1 CV"})
     void accepteLesDescriptions(String texte) {
         assertThat(TexteAlternatifValidateur.estValide(texte)).as(texte).isTrue();
     }
 
     @Test
     void lesLimitesDeLongueurPortentSurLeTexteSansEspacesDeBord() {
-        assertThat(TexteAlternatifValidateur.estValide("Écran" + " ".repeat(10))).isTrue();
-        assertThat(TexteAlternatifValidateur.estValide("Écran de PC " + "x".repeat(138))).as("150").isTrue();
-        assertThat(TexteAlternatifValidateur.estValide("Écran de PC " + "x".repeat(139))).as("151").isFalse();
+        assertThat(TexteAlternatifValidateur.estValide("Évier" + " ".repeat(10))).isTrue();
+        assertThat(TexteAlternatifValidateur.estValide("Évier de la " + "x".repeat(138))).as("150").isTrue();
+        assertThat(TexteAlternatifValidateur.estValide("Évier de la " + "x".repeat(139))).as("151").isFalse();
         assertThat(TexteAlternatifValidateur.estValide(null)).isFalse();
     }
 
@@ -46,7 +46,7 @@ class TexteAlternatifValidateurTest {
         assertThat(TexteAlternatifValidateur.suggestion(" Haier Frostline 15 ", null)).isEqualTo("Haier Frostline 15");
         assertThat(TexteAlternatifValidateur.suggestion("Haier Frostline 15", " ")).isEqualTo("Haier Frostline 15");
 
-        String longue = TexteAlternatifValidateur.suggestion("Ordinateur split ".repeat(6), "Variante ".repeat(6));
+        String longue = TexteAlternatifValidateur.suggestion("Climatiseur split ".repeat(6), "Variante ".repeat(6));
         assertThat(longue).hasSizeLessThanOrEqualTo(150).doesNotEndWith(" ");
         assertThat(TexteAlternatifValidateur.estValide(longue)).isTrue();
     }

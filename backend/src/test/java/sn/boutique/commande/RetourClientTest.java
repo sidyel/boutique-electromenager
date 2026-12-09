@@ -99,7 +99,7 @@ class RetourClientTest extends CommandeTestBase {
         assertThat(stock(variante)).isEqualTo(8);
         String admin = acces(utilisateur(Role.ADMIN));
 
-        action(numero, "retour-client", admin, "{\"motif\":\"Écran défectueux\",\"total\":true}")
+        action(numero, "retour-client", admin, "{\"motif\":\"Moteur défectueux\",\"total\":true}")
                 .andExpect(status().isCreated())
                 .andExpect(header().string(HttpHeaders.CACHE_CONTROL, containsString("no-store")))
                 .andExpect(jsonPath("$.avoir.numero").value(org.hamcrest.Matchers.startsWith("AV-")))

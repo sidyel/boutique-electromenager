@@ -25,19 +25,19 @@ import tools.jackson.databind.JsonNode;
 class RechercheTest extends CatalogueTestBase {
 
     private Categorie ultraplats;
-    private Categorie moniteurs;
+    private Categorie mixeurs;
     private Marque zorvex;
     private Marque kaltron;
     private Produit zorvexAir;
     private Produit zorvexPro;
     private Produit kaltronBook;
-    private Produit ecran;
+    private Produit evier;
 
     @BeforeAll
     void creerLeCatalogue() {
         Categorie racine = categorie("Électroménager nomade", null, 0, true);
         ultraplats = categorie("Ultraplats", racine, 0, true);
-        moniteurs = categorie("Moniteurs", null, 1, true);
+        mixeurs = categorie("Mixeurs", null, 1, true);
         zorvex = marque("Zorvex");
         kaltron = marque("Kaltron");
         zorvexAir = produit("Zorvex Quillbook Air", zorvex, ultraplats, p -> {
@@ -52,7 +52,7 @@ class RechercheTest extends CatalogueTestBase {
             p.ajouterVariante(unique("KQ14"), "8 L", 380_000, 0);
             image(p);
         });
-        ecran = produit("Écran Quillvue Incurvé 27", zorvex, moniteurs, p -> {
+        evier = produit("Évier Quillvue Incurvé 27", zorvex, mixeurs, p -> {
             p.ajouterVariante(unique("EQV"), "Standard", 210_000, 5);
             image(p);
         });
@@ -82,10 +82,10 @@ class RechercheTest extends CatalogueTestBase {
 
     @Test
     void laRechercheIgnoreLesAccentsEtLaCasse() throws Exception {
-        assertThat(slugs(corps(lire("/api/recherche?q={q}", "ECRAN incurve")))).containsExactly(ecran.getSlug());
-        // La marque fait partie du vecteur : « zorvex » trouve aussi l'écran
+        assertThat(slugs(corps(lire("/api/recherche?q={q}", "ECRAN incurve")))).containsExactly(evier.getSlug());
+        // La marque fait partie du vecteur : « zorvex » trouve aussi l'évier
         assertThat(slugs(corps(lire("/api/recherche?q={q}", "zorvex")))).containsExactlyInAnyOrder(
-                zorvexAir.getSlug(), zorvexPro.getSlug(), ecran.getSlug());
+                zorvexAir.getSlug(), zorvexPro.getSlug(), evier.getSlug());
     }
 
     @Test
@@ -101,10 +101,10 @@ class RechercheTest extends CatalogueTestBase {
                 ultraplats.getSlug()));
         assertThat(slugs(disponibles)).containsExactlyInAnyOrder(zorvexAir.getSlug(), zorvexPro.getSlug());
         // La facette des catégories ignore le filtre de catégorie
-        JsonNode categorieFiltree = corps(lire("/api/recherche?q={q}&categorie={c}", "zorvex", moniteurs.getSlug()));
-        assertThat(slugs(categorieFiltree)).containsExactly(ecran.getSlug());
+        JsonNode categorieFiltree = corps(lire("/api/recherche?q={q}&categorie={c}", "zorvex", mixeurs.getSlug()));
+        assertThat(slugs(categorieFiltree)).containsExactly(evier.getSlug());
         assertThat(options(categorieFiltree, "categories")).containsExactlyInAnyOrder(
-                ultraplats.getSlug() + ":2:false", moniteurs.getSlug() + ":1:false");
+                ultraplats.getSlug() + ":2:false", mixeurs.getSlug() + ":1:false");
     }
 
     @Test
@@ -129,7 +129,7 @@ class RechercheTest extends CatalogueTestBase {
         assertThat(resultat.get("approximatif").asBoolean()).isFalse();
         JsonNode suggestions = resultat.get("suggestions");
         assertThat(suggestions.get("categories").valueStream().map(c -> c.get("slug").asString()).toList())
-                .contains(moniteurs.getSlug());
+                .contains(mixeurs.getSlug());
         assertThat(suggestions.get("produits").size()).isBetween(1, 8);
         // Uniquement des produits en stock
         assertThat(suggestions.get("produits").valueStream().map(p -> p.get("disponibilite").asString()))
@@ -142,7 +142,7 @@ class RechercheTest extends CatalogueTestBase {
 
         JsonNode suggestions = corps(requete.resultat());
         assertThat(suggestions.get("produits").valueStream().map(p -> p.get("slug").asString()).toList())
-                .containsExactlyInAnyOrder(zorvexAir.getSlug(), zorvexPro.getSlug(), ecran.getSlug());
+                .containsExactlyInAnyOrder(zorvexAir.getSlug(), zorvexPro.getSlug(), evier.getSlug());
         assertThat(suggestions.get("marques").valueStream().map(m -> m.get("slug").asString()).toList())
                 .containsExactly(zorvex.getSlug());
         assertThat(requete.requetesSql()).as("requêtes SQL de l'autocomplétion").isLessThanOrEqualTo(5);
@@ -152,7 +152,7 @@ class RechercheTest extends CatalogueTestBase {
                 .containsExactly(ultraplats.getSlug());
         // Début de mot à l'intérieur du nom, insensible aux accents
         assertThat(corps(lire("/api/recherche/suggestions?q={q}", "quillvué")).get("produits").valueStream()
-                .map(p -> p.get("slug").asString()).toList()).containsExactly(ecran.getSlug());
+                .map(p -> p.get("slug").asString()).toList()).containsExactly(evier.getSlug());
     }
 
     @ParameterizedTest

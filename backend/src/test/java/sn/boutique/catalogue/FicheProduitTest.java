@@ -28,8 +28,8 @@ class FicheProduitTest extends CatalogueTestBase {
                 TypeCaracteristique.TEXTE, "Compresseur", 1, null, false);
         DefinitionCaracteristique volume = definition(splits, "volume_l", "Volume utile",
                 TypeCaracteristique.NOMBRE, "Mémoire", 2, "L", true);
-        DefinitionCaracteristique ecran = definition(splits, "ecran_pouces", "Taille d'écran",
-                TypeCaracteristique.NOMBRE, "Écran", 3, "pouces", true);
+        DefinitionCaracteristique evier = definition(splits, "evier_pouces", "Taille d'évier",
+                TypeCaracteristique.NOMBRE, "Évier", 3, "pouces", true);
         DefinitionCaracteristique azerty = definition(splits, "porte_reversible", "Mixeur AZERTY",
                 TypeCaracteristique.BOOLEEN, "Mixeur", 4, null, true);
         String sku8 = unique("VIVO-8"), sku16 = unique("VIVO-16"), skuArrete = unique("VIVO-32");
@@ -49,7 +49,7 @@ class FicheProduitTest extends CatalogueTestBase {
         });
         caracteristiques(produit, (em, p) -> {
             valeur(em, p, compresseur, null, "Danfoss Core i5-1335U");
-            valeur(em, p, ecran, null, 15.6);
+            valeur(em, p, evier, null, 15.6);
             valeur(em, p, azerty, null, true);
             valeur(em, p, volume, sku8, 8);
             valeur(em, p, volume, sku16, 16);
@@ -86,7 +86,7 @@ class FicheProduitTest extends CatalogueTestBase {
         assertThat(fiche.get("medias").get(2).get("idYoutube").asString()).isEqualTo("dQw4w9WgXcQ");
         // Groupes dans l'ordre des définitions, valeurs en français, unité à part
         assertThat(fiche.get("caracteristiques").findValuesAsString("groupe"))
-                .containsExactly("Compresseur", "Mémoire", "Écran", "Mixeur");
+                .containsExactly("Compresseur", "Mémoire", "Évier", "Mixeur");
         JsonNode memoire = fiche.get("caracteristiques").get(1).get("elements").get(0);
         assertThat(memoire.get("valeur").asString()).isEqualTo("8");
         assertThat(memoire.get("parVariante").asBoolean()).isTrue();
@@ -115,7 +115,7 @@ class FicheProduitTest extends CatalogueTestBase {
     void unProduitDontToutesLesVariantesSontEnRuptureEstEnRupture() throws Exception {
         Produit produit = produit("Clé USB 64 L", marque("SanDisk"), categorie("Stockage", null, 0, true), p -> {
             p.ajouterVariante(unique("USB-A"), "USB-A", 6_500, 0);
-            p.ajouterVariante(unique("USB-C"), "USB-C", 7_500, 0);
+            p.ajouterVariante(unique("Inox"), "Inox", 7_500, 0);
             p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/cle.jpg", "Clé USB");
         });
 
@@ -126,24 +126,24 @@ class FicheProduitTest extends CatalogueTestBase {
 
     @Test
     void lesSimilairesSontDeLaMemeCategorieEnStockDAbordPuisAuPrixLePlusProche() throws Exception {
-        Categorie ecrans = categorie("Écrans", null, 0, true);
+        Categorie eviers = categorie("Éviers", null, 0, true);
         Categorie autre = categorie("Fer", null, 0, true);
         Marque marque = marque("Samsung");
-        Produit reference = produitSimple("Odyssey G5 27", marque, ecrans, 200_000, 5);
-        Produit proche = produitSimple("Odyssey G4 27", marque, ecrans, 190_000, 5);
-        Produit loin = produitSimple("Odyssey G9 49", marque, ecrans, 900_000, 5);
-        Produit rupture = produitSimple("Odyssey G5 32", marque, ecrans, 201_000, 0);
+        Produit reference = produitSimple("Brisair G5 27", marque, eviers, 200_000, 5);
+        Produit proche = produitSimple("Brisair G4 27", marque, eviers, 190_000, 5);
+        Produit loin = produitSimple("Brisair G9 49", marque, eviers, 900_000, 5);
+        Produit rupture = produitSimple("Brisair G5 32", marque, eviers, 201_000, 0);
         Produit inactif = enTransaction(em -> {
-            Produit p = em.find(Produit.class, produitSimple("Ancien écran", marque, ecrans, 199_000, 5).getId());
+            Produit p = em.find(Produit.class, produitSimple("Ancien évier", marque, eviers, 199_000, 5).getId());
             p.setActif(false);
             return p;
         });
         Produit autreCategorie = produitSimple("Fer sans fil", marque, autre, 200_000, 5);
         // Deux variantes : la carte montre la moins chère
-        Produit deuxVariantes = produit("ViewFinity S6", marque, ecrans, p -> {
+        Produit deuxVariantes = produit("Aerialis S6", marque, eviers, p -> {
             p.ajouterVariante(unique("S6-27"), "27 pouces", 250_000, 4);
             p.ajouterVariante(unique("S6-32"), "32 pouces", 320_000, 4);
-            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/s6.jpg", "ViewFinity S6");
+            p.ajouterMedia(TypeMedia.IMAGE, "https://exemple.sn/s6.jpg", "Aerialis S6");
         });
 
         RequeteComptee requete = lireEnComptant("/api/produits/{slug}/similaires", reference.getSlug());

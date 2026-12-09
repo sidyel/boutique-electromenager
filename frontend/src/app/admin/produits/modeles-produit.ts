@@ -235,7 +235,7 @@ export function valeursPourEnvoi(
     .map((d) => ({ definitionId: d.id, valeur: (valeurs[d.id] ?? '').trim() }));
 }
 
-/** Regroupe les définitions par groupe (« Mémoire », « Écran »…) en gardant l'ordre reçu. */
+/** Regroupe les définitions par groupe (« Puissance », « Confort »…) en gardant l'ordre reçu. */
 export function grouper(definitions: DefinitionCaracteristique[]): { groupe: string; definitions: DefinitionCaracteristique[] }[] {
   const groupes = new Map<string, DefinitionCaracteristique[]>();
   for (const d of definitions) groupes.set(d.groupe, [...(groupes.get(d.groupe) ?? []), d]);
