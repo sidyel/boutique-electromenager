@@ -53,9 +53,13 @@ public record SuiviCommandeReponse(
         List<String> numerosAvoirs,
         ConversionAmelioree conversionAmelioree) {
 
-    /** {@code marque} et {@code categorie} : pour les événements de suivi (item_brand, item_category), jamais null. */
+    /**
+     * {@code marque} et {@code categorie} : pour les événements de suivi (item_brand, item_category), jamais null.
+     * {@code type} : seules les lignes {@code PRODUIT} sont des articles des flux (item_id = SKU) ; les prestations
+     * comptent dans la valeur de l'achat mais ne sont pas envoyées comme articles.
+     */
     public record Ligne(String sku, String nomProduit, String libelleVariante, String imageUrl, long prixUnitaire,
-                        int quantite, long totalLigne, String marque, String categorie) {
+                        int quantite, long totalLigne, String marque, String categorie, String type) {
     }
 
     /** Données hachées (SHA-256 hexadécimal) : aucune donnée en clair. Chaque champ peut être null. */

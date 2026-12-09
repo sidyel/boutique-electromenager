@@ -508,8 +508,9 @@ public class ProduitAdminService {
 
     private boolean dejaCommande(Long produitId) {
         return Boolean.TRUE.equals(jdbc.sql("""
+                        -- type-ligne: produit
                         select exists (select 1 from ligne_commande lc join variante_produit v on v.id = lc.variante_id
-                                        where v.produit_id = :id)
+                                        where lc.type = 'PRODUIT' and v.produit_id = :id)
                         """).param("id", produitId).query(Boolean.class).single());
     }
 
@@ -626,7 +627,8 @@ public class ProduitAdminService {
     Detail detail(Produit p) {
         Set<Long> ids = p.getVariantes().stream().map(VarianteProduit::getId).collect(Collectors.toSet());
         Set<Long> commandees = ids.isEmpty() ? Set.of() : new HashSet<>(jdbc
-                .sql("select distinct variante_id from ligne_commande where variante_id in (:ids)").param("ids", ids)
+                // type-ligne: produit
+                .sql("select distinct variante_id from ligne_commande where type = 'PRODUIT' and variante_id in (:ids)").param("ids", ids)
                 .query(Long.class).list());
         List<VarianteDetail> variantes = p.getVariantes().stream().sorted(Comparator.comparing(VarianteProduit::getId))
                 .map(v -> {

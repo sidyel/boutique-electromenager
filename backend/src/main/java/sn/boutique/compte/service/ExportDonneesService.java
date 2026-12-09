@@ -107,6 +107,7 @@ public class ExportDonneesService {
 
     private List<Ligne> lignes(long commandeId) {
         return jdbc.sql("""
+                -- type-ligne: tous — l'export des données personnelles contient tout ce qui a été commandé
                 select nom_produit, libelle_variante, sku, quantite, prix_unitaire, total_ligne
                   from ligne_commande where commande_id = :c order by id""").param("c", commandeId)
                 .query((rs, n) -> new Ligne(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),

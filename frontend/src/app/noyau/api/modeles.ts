@@ -518,6 +518,8 @@ export interface SuiviCommande {
     totalLigne: number;
     marque: string;
     categorie: string;
+    /** Seules les lignes PRODUIT sont des articles des événements de suivi (identifiants des flux). */
+    type: 'PRODUIT' | 'PRESTATION' | 'SUPPLEMENT' | 'FRAIS' | 'LIBRE';
   }[];
   sousTotal: number;
   fraisLivraison: number;

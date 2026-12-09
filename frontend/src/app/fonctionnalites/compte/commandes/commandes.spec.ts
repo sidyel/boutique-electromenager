@@ -23,7 +23,7 @@ const SUIVI: SuiviCommande = {
   zoneLivraison: 'Dakar',
   adresseMasquee: 'Mermoz, Dakar',
   modePaiement: 'MOBILE_MONEY',
-  lignes: [{ sku: 'MBA-13', nomProduit: 'FreshAir Air 13', libelleVariante: '8 L', imageUrl: null, prixUnitaire: 900000, quantite: 1, totalLigne: 900000, marque: 'Electrolux', categorie: 'Splits muraux' }],
+  lignes: [{ sku: 'MBA-13', nomProduit: 'FreshAir Air 13', libelleVariante: '8 L', imageUrl: null, prixUnitaire: 900000, quantite: 1, totalLigne: 900000, marque: 'Electrolux', categorie: 'Splits muraux', type: 'PRODUIT' as const }],
   sousTotal: 900000,
   fraisLivraison: 2000,
   remise: 0,

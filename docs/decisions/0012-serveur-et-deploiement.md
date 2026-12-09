@@ -97,6 +97,11 @@ La CI vérifie seulement la syntaxe (minutes limitées).
 - **Interruption** : le backend est recréé à chaque déploiement, le site est indisponible quelques dizaines de secondes.
   Pas de bascule sans coupure sur un seul VPS pour l'instant.
 
+### 9. Ordre de déploiement des migrations de lignes de commande (E2)
+La version qui porte V45 (lignes de commande de plusieurs natures, ADR 0016) se déploie **avant** toute version qui crée des
+lignes non `PRODUIT`, ou au moins devient la version de repli : le retour arrière ne restaure pas la base, et une version
+antérieure à V45 ne sait pas lire une ligne sans variante.
+
 ## Limites
 
 - Non répété en local : réseau de l'hôte, pare-feu et fail2ban actifs, IPv6 public, Let's Encrypt réel.

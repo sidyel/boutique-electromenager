@@ -265,9 +265,10 @@ public class TableauDeBordService {
 
     private List<VenteProduit> meilleuresVentes(Instant de, Instant jusqua) {
         return jdbc.sql("""
+                -- type-ligne: produit (le classement porte sur les produits, pas sur les prestations)
                 select l.sku, max(l.nom_produit) as nom, sum(l.quantite) as quantite, sum(l.total_ligne) as ca
                   from ligne_commande l join commande c on c.id = l.commande_id
-                 where %s and c.date_creation >= :de and c.date_creation < :jusqua
+                 where l.type = 'PRODUIT' and %s and c.date_creation >= :de and c.date_creation < :jusqua
                  group by l.sku order by ca desc, quantite desc, l.sku limit %d
                 """.formatted(RETENUE, MEILLEURES_VENTES)).param("de", java.sql.Timestamp.from(de)).param("jusqua", java.sql.Timestamp.from(jusqua))
                 .query((rs, i) -> new VenteProduit(rs.getString("sku"), rs.getString("nom"), rs.getLong("quantite"), rs.getLong("ca"))).list();

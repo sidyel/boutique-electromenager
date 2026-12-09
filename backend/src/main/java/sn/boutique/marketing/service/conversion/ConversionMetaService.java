@@ -268,7 +268,8 @@ public class ConversionMetaService {
 
         List<String> skus = new ArrayList<>();
         List<Map<String, Object>> contenus = new ArrayList<>();
-        for (LigneCommande ligne : commande.getLignes()) {
+        // type-ligne: produit — content_ids ne contient que des SKU de produits (ceux des flux) ; la valeur couvre tout
+        for (LigneCommande ligne : commande.lignesProduit()) {
             skus.add(ligne.getSku());
             contenus.add(Map.of("id", ligne.getSku(), "quantity", ligne.getQuantite(),
                     "item_price", devise.convertir(ligne.getPrixUnitaire())));

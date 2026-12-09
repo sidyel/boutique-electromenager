@@ -1,5 +1,6 @@
 package sn.boutique.commande.service;
 
+import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -50,8 +51,10 @@ public class CommandeCompteService {
     }
 
     private CommandeResumeReponse resume(Commande c) {
-        LigneCommande premiere = c.getLignes().isEmpty() ? null : c.getLignes().get(0);
-        int articles = c.getLignes().stream().mapToInt(LigneCommande::getQuantite).sum();
+        // type-ligne: produit — « n articles » et l'image de la liste ne parlent que des produits
+        List<LigneCommande> produits = c.lignesProduit();
+        LigneCommande premiere = produits.isEmpty() ? null : produits.get(0);
+        int articles = produits.stream().mapToInt(LigneCommande::getQuantite).sum();
         return new CommandeResumeReponse(c.getNumero(), c.getStatut(), c.getDateCreation(), c.getTotal(), articles,
                 premiere == null ? null : premiere.getNomProduit(), premiere == null ? null : premiere.getImageUrl());
     }

@@ -69,7 +69,10 @@ public class EmissionFactureService {
         }
         ParametresSite site = parametresDepot.lire();
         RegimeTva regime = site.getFactureRegimeTva();
-        int tauxBp = regime == RegimeTva.ASSUJETTI ? site.getFactureTauxTvaBp() : 0;
+        // Taux figé sur les lignes à la commande (un changement de taux ne touche pas une commande déjà passée) ;
+        // les commandes antérieures, sans taux sur leurs lignes, prennent le réglage du jour. Un vendeur qui n'est plus
+        // assujetti au moment de la facture n'en facture pas : la facture ne porte alors aucune TVA.
+        int tauxBp = regime != RegimeTva.ASSUJETTI ? 0 : tauxFige(commande).orElse(site.getFactureTauxTvaBp());
 
         List<Montants> montants = montants(commande, tauxBp);
         long totalTtc = montants.stream().mapToLong(Montants::ttc).sum();
@@ -112,16 +115,17 @@ public class EmissionFactureService {
     }
 
     private static List<Montants> montants(Commande commande, int tauxBp) {
+        // type-ligne: tous — toutes les lignes sont facturées ; seule la remise est réservée aux produits
         List<LigneCommande> articles = commande.getLignes();
-        long sousTotal = articles.stream().mapToLong(LigneCommande::getTotalLigne).sum();
+        long totalProduits = articles.stream().filter(LigneCommande::estProduit).mapToLong(LigneCommande::getTotalLigne).sum();
         long frais = commande.getFraisLivraison();
-        // La remise (code promo) s'impute d'abord sur les articles, au prorata ; l'excédent éventuel sur la livraison
-        long remiseTotale = Math.min(commande.getRemise(), sousTotal + frais);
-        long remiseArticles = Math.min(remiseTotale, sousTotal);
+        // La remise (code promo) ne porte que sur les lignes de produit, au prorata ; l'excédent éventuel sur la livraison
+        long remiseTotale = Math.min(commande.getRemise(), totalProduits + frais);
+        long remiseArticles = Math.min(remiseTotale, totalProduits);
         long remiseLivraison = remiseTotale - remiseArticles;
 
         long[] remises = CalculFacture.repartir(remiseArticles,
-                articles.stream().map(LigneCommande::getTotalLigne).toList());
+                articles.stream().map(l -> l.estProduit() ? l.getTotalLigne() : 0L).toList());
         List<Long> bruts = new ArrayList<>();
         List<Long> remisesLignes = new ArrayList<>();
         List<Long> ttc = new ArrayList<>();
@@ -146,6 +150,7 @@ public class EmissionFactureService {
 
     private static List<NouvelleLigne> lignes(Commande commande, List<Montants> montants) {
         List<NouvelleLigne> lignes = new ArrayList<>();
+        // type-ligne: tous
         List<LigneCommande> articles = commande.getLignes();
         for (int i = 0; i < montants.size(); i++) {
             Montants m = montants.get(i);
@@ -153,7 +158,7 @@ public class EmissionFactureService {
                 LigneCommande a = articles.get(i);
                 String designation = a.getLibelleVariante() == null || a.getLibelleVariante().isBlank()
                         ? a.getNomProduit() : a.getNomProduit() + " – " + a.getLibelleVariante();
-                lignes.add(new NouvelleLigne(TypeLigne.ARTICLE, a.getId(), a.getSku(), designation, a.getQuantite(),
+                lignes.add(new NouvelleLigne(typeFacture(a), a.getId(), a.getSku(), designation, a.getQuantite(),
                         a.getPrixUnitaire(), m.brut(), m.remise(), m.ttc(), m.ttc() - m.tva(), m.tva()));
             } else {
                 String zone = commande.getZoneLivraison() == null ? "" : " – " + commande.getZoneLivraison().getNom();
@@ -162,6 +167,24 @@ public class EmissionFactureService {
             }
         }
         return lignes;
+    }
+
+    /** Taux commun à toutes les lignes, s'il est figé partout. */
+    static java.util.OptionalInt tauxFige(Commande commande) {
+        // type-ligne: tous
+        var taux = commande.getLignes().stream().map(LigneCommande::getTauxTvaBp).distinct().toList();
+        return taux.size() == 1 && taux.get(0) != null ? java.util.OptionalInt.of(taux.get(0)) : java.util.OptionalInt.empty();
+    }
+
+    /** PRODUIT devient ARTICLE (les factures déjà émises gardent ce nom) ; les autres types portent le leur. */
+    static TypeLigne typeFacture(LigneCommande ligne) {
+        return switch (ligne.getType()) {
+            case PRODUIT -> TypeLigne.ARTICLE;
+            case PRESTATION -> TypeLigne.PRESTATION;
+            case SUPPLEMENT -> TypeLigne.SUPPLEMENT;
+            case FRAIS -> TypeLigne.FRAIS;
+            case LIBRE -> TypeLigne.LIBRE;
+        };
     }
 
     private static PieceImprimable.Ligne versLigneImprimee(NouvelleLigne l) {

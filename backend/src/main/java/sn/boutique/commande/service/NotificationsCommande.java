@@ -241,6 +241,7 @@ public class NotificationsCommande {
     private Message composer(Commande commande, String jetonSuivi) {
         String lien = jetonSuivi == null ? null : proprietesBoutique.urlSiteSansBarre() + "/suivi/" + jetonSuivi;
         boolean aLaLivraison = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
+        // type-ligne: tous — l'e-mail détaille produits et prestations, comme le total
         List<Map<String, Object>> lignes = commande.getLignes().stream()
                 .map(l -> Map.<String, Object>of("nom", l.getNomProduit(), "variante", l.getLibelleVariante(),
                         "quantite", l.getQuantite(), "total", FormatFcfa.formater(l.getTotalLigne())))

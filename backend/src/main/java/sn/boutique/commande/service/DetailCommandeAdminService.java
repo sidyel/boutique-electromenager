@@ -97,6 +97,7 @@ public class DetailCommandeAdminService {
                 c.getEmailClient(), c.getModeLivraison().name(), c.getModePaiement().name(), adresse(c), c.getSousTotal(),
                 c.getFraisLivraison(), c.getRemise(), c.getTotal(), c.getCodePromo(), c.getMotifAnnulation(),
                 c.getPrecisionAnnulation(),
+                // type-ligne: tous
                 c.getLignes().stream().map(l -> new Ligne(l.getNomProduit(), l.getLibelleVariante(), l.getSku(),
                         l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne())).toList(),
                 c.getHistorique().stream().map(h -> new EtapeHistorique(h.getDateCreation(), h.getAncienStatut(),

@@ -37,6 +37,12 @@ dans ce dépôt.
   styles qui les citent ne s'appliquent pas (messages de l'admin sans fond de couleur, par exemple). Les définir ou les
   remplacer, en relisant les écrans. — **fait en E1** : définies dans `styles/_jetons.scss` (messages de réussite et
   d'erreur lisibles, rayons, tailles).
+- [x] E2 (base) — Lignes de commande de plusieurs natures (V45, ADR 0016) : type, ligne liée de la même commande, TVA
+  figée, factures et avoirs de tous les types, garde `CouvertureTypeLigneTest`. **À faire en E2a** : test du plafond du
+  paiement à la livraison sur un total mixte (impossible avant que le panier contienne des services), `prestation_id`.
+  **À reporter dans la boutique informatique** : la garde de couverture « chaque lecture déclare son type » vaut pour
+  tout futur type de ligne ; le contrôle d'ordre de déploiement (version V45 avant toute version qui crée des lignes
+  non produit) aussi.
 - [x] E2 — Retour arrière : la position de défilement est contrôlée à chaque passage de la CI Lighthouse
   (`infra/scripts/captures/retour-arriere.mjs`, accueil et catégorie, 360 px, CPU ×1 et ×4, écart ≤ 40 px). Le
   « défaut » de la catégorie signalé plus tôt était une erreur de mesure : Playwright refait défiler pour rendre le lien

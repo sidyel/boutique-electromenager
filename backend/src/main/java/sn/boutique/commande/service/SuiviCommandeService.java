@@ -66,9 +66,10 @@ public class SuiviCommandeService {
                 && commande.getModePaiement().enLigne()
                 && commande.getExpireLe() != null && commande.getExpireLe().isAfter(horloge.instant())
                 && paiementService.enLigneDisponible();
+        // type-ligne: tous
         List<Ligne> lignes = commande.getLignes().stream()
                 .map(l -> new Ligne(l.getSku(), l.getNomProduit(), l.getLibelleVariante(), l.getImageUrl(),
-                        l.getPrixUnitaire(), l.getQuantite(), l.getTotalLigne(), marque(l), categorie(l)))
+                        l.getPrixUnitaire(), l.getQuantite(), l.getTotalLigne(), marque(l), categorie(l), l.getType().name()))
                 .toList();
         var pieces = documents.piecesDe(commande);
         List<Etape> etapes = commande.getHistorique().stream()

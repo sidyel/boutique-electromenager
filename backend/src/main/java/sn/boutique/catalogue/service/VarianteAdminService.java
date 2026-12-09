@@ -133,7 +133,8 @@ public class VarianteAdminService {
             return "déjà publiée";
         }
         boolean commandee = Boolean.TRUE.equals(jdbc
-                .sql("select exists (select 1 from ligne_commande where variante_id = :id)").param("id", variante.getId())
+                // type-ligne: produit
+                .sql("select exists (select 1 from ligne_commande where type = 'PRODUIT' and variante_id = :id)").param("id", variante.getId())
                 .query(Boolean.class).single());
         return commandee ? "déjà commandée" : null;
     }

@@ -23,6 +23,7 @@ import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
 import { EtapeSuivi, LIBELLES_STATUT, parcours } from './suivi-statuts';
+import { articlesDeSuivi } from './articles-achat';
 
 /** Après le retour de la page de paiement : on relit l'état toutes les 3 s, pendant 90 s au plus. */
 const INTERVALLE_VERIFICATION = 3_000;
@@ -129,15 +130,7 @@ export class PageSuivi {
    */
   private async suivreAchat(commande: SuiviCommande): Promise<void> {
     if (!(await this.commandes.revendiquerAchat(this.jeton()))) return;
-    const lignes = commande.lignes.map((l) => ({
-      sku: l.sku,
-      nom: l.nomProduit,
-      marque: l.marque,
-      categorie: l.categorie,
-      variante: l.libelleVariante,
-      prix: l.prixUnitaire,
-      quantite: l.quantite,
-    }));
+    const lignes = articlesDeSuivi(commande.lignes);
     const options = { frais: commande.fraisLivraison, codePromo: commande.codePromo, utilisateur: commande.conversionAmelioree };
     if (commande.modePaiement === 'A_LA_LIVRAISON') {
       this.suivi.commandeLivraison(commande.numero, lignes, commande.total, options);

@@ -3,6 +3,8 @@ package sn.boutique.commande.modele;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.FetchType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.EnumType;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import lombok.AccessLevel;
@@ -26,9 +28,23 @@ public class LigneCommande extends EntiteAuditee {
     @JoinColumn(name = "commande_id", nullable = false)
     private Commande commande;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "variante_id", nullable = false)
+    /** Nature de la ligne ; la variante n'existe que pour un PRODUIT (contrainte en base). */
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private TypeLigneCommande type = TypeLigneCommande.PRODUIT;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "variante_id")
     private VarianteProduit variante;
+
+    /** Ligne de produit concernée par une prestation ou un supplément (même commande, imposé en base). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "ligne_liee_id")
+    private LigneCommande ligneLiee;
+
+    /** Taux de TVA (points de base) figé à la commande ; absent des lignes antérieures. */
+    @Column
+    private Integer tauxTvaBp;
 
     @Column(nullable = false, length = 200)
     private String nomProduit;
@@ -53,6 +69,7 @@ public class LigneCommande extends EntiteAuditee {
 
     LigneCommande(Commande commande, VarianteProduit variante, String imageUrl, int quantite) {
         this.commande = commande;
+        this.type = TypeLigneCommande.PRODUIT;
         this.variante = variante;
         this.nomProduit = variante.getProduit().getNom();
         this.sku = variante.getSku();
@@ -61,5 +78,43 @@ public class LigneCommande extends EntiteAuditee {
         this.prixUnitaire = variante.getPrix();
         this.quantite = quantite;
         this.totalLigne = Math.multiplyExact(prixUnitaire, (long) quantite);
+    }
+
+    /**
+     * Ligne de service : libellé, code, prix et quantité figés ici, quelle que soit l'évolution du catalogue de prestations.
+     * Le code est conservé dans {@code sku} ; le libellé de variante reste vide.
+     */
+    LigneCommande(Commande commande, TypeLigneCommande type, LigneCommande ligneLiee, String code, String designation,
+                  long prixUnitaire, int quantite) {
+        if (type.estProduit()) {
+            throw new IllegalArgumentException("Une ligne de produit se crée avec sa variante");
+        }
+        if (quantite < 1) {
+            throw new IllegalArgumentException("La quantité d'une ligne est d'au moins 1");
+        }
+        if (prixUnitaire < 0) {
+            throw new IllegalArgumentException("Le prix d'une ligne n'est jamais négatif");
+        }
+        if (ligneLiee != null && (ligneLiee.getCommande() != commande || !ligneLiee.getType().estProduit())) {
+            throw new IllegalArgumentException("La ligne liée doit être une ligne de produit de la même commande");
+        }
+        this.commande = commande;
+        this.type = type;
+        this.ligneLiee = ligneLiee;
+        this.nomProduit = designation;
+        this.sku = code;
+        this.libelleVariante = "";
+        this.prixUnitaire = prixUnitaire;
+        this.quantite = quantite;
+        this.totalLigne = Math.multiplyExact(prixUnitaire, (long) quantite);
+    }
+
+    public boolean estProduit() {
+        return type.estProduit();
+    }
+
+    /** Fige le taux de TVA appliqué à cette ligne au moment de la commande. */
+    public void figerTauxTva(int tauxBp) {
+        this.tauxTvaBp = tauxBp;
     }
 }

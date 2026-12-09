@@ -22,7 +22,7 @@ public class FactureDepot {
 
     private final JdbcClient jdbc;
 
-    public enum TypeLigne { ARTICLE, LIVRAISON }
+    public enum TypeLigne { ARTICLE, LIVRAISON, PRESTATION, SUPPLEMENT, FRAIS, LIBRE }
 
     /** Une facture sans son PDF. */
     public record FactureArchivee(long id, String numero, long commandeId, Instant dateEmission,

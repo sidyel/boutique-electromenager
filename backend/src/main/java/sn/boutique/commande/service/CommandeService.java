@@ -33,6 +33,7 @@ import sn.boutique.commande.paiement.PaiementService;
 import sn.boutique.compte.depot.UtilisateurDepot;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
+import sn.boutique.contenu.modele.RegimeTva;
 import sn.boutique.contenu.modele.ParametresSite;
 import sn.boutique.marketing.depot.CodePromoDepot;
 import sn.boutique.marketing.modele.CodePromo;
@@ -158,9 +159,11 @@ public class CommandeService {
         commande.setCodePromo(montants.codePromo() == null ? null : montants.codePromo().code());
         commande.setAttribution(attribution(requete.attribution(), contexte));
         String jetonSuivi = commande.renouvelerJetonSuivi();
+        // Taux de TVA figé sur chaque ligne : le réglage du site peut changer sans toucher cette commande
+        int tauxTvaBp = parametres.getFactureRegimeTva() == RegimeTva.ASSUJETTI ? parametres.getFactureTauxTvaBp() : 0;
         for (LignePanier ligne : panier.getLignes()) {
             commande.ajouterLigne(ligne.getVariante(), imagePrincipale(ligne.getVariante().getProduit()),
-                    ligne.getQuantite());
+                    ligne.getQuantite()).figerTauxTva(tauxTvaBp);
         }
         commande.recalculerTotaux();
         if (commande.getTotal() != montants.total()) {
