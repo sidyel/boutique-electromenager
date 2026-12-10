@@ -100,7 +100,8 @@ La CI vérifie seulement la syntaxe (minutes limitées).
 ### 9. Ordre de déploiement des migrations de lignes de commande (E2)
 La version qui porte V45 (lignes de commande de plusieurs natures, ADR 0016) se déploie **avant** toute version qui crée des
 lignes non `PRODUIT`, ou au moins devient la version de repli : le retour arrière ne restaure pas la base, et une version
-antérieure à V45 ne sait pas lire une ligne sans variante.
+antérieure à V45 ne sait pas lire une ligne sans variante. Depuis E2c, `garde-repli.sh` l'impose, pour V45 comme pour
+V50 (techniciens, ADR 0017).
 
 ## Limites
 

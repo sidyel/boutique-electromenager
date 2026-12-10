@@ -41,6 +41,8 @@ services:
       # Dossier Cloudinary propre à l'environnement : la préproduction ne touche jamais aux médias de production
       BOUTIQUE_MEDIAS_DOSSIERRACINE: ${DOSSIER_MEDIAS:?}
       SMTP_NOM_EHLO: ${NOM_HOTE:?}
+      # Dernière migration de la version de repli, écrite par deployer.sh (ADR 0017)
+      REPLI_MIGRATION: "${REPLI_MIGRATION:-}"
     mem_limit: 1536m
 
   frontend:

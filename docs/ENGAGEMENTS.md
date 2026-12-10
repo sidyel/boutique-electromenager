@@ -92,6 +92,10 @@ dans ce dépôt.
   (`session.service.ts`). Corrigé ici en E2c. — *constat E2c*
 - [ ] `TableauDeBordTest` : la fenêtre de dates tirée au hasard peut tomber sur le jour courant et compter les données des
   autres tests (échec aléatoire en CI). Corrigé ici en partant de 1901. — *constat E2c*
+- [ ] **CI** : sur push, tests backend et frontend seulement, comparés au dernier push vert ; parcours, images, contrôles
+  d'infra et Lighthouse sur pull request vers `main` et à la demande. Les deux dépôts partagent le quota : ses Lighthouse
+  sur `main` en sont le premier poste (489 min sur 961 en décembre 2026). — *retour E2c*
+- [ ] Vérifier le dossier Cloudinary de production dans son `boutique.sh` : le nôtre y avait hérité de `boutique`.
 
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 
@@ -132,15 +136,25 @@ dans ce dépôt.
   « Terminé », photos privées (`…/electromenager/interventions`), suppléments au prix du catalogue avec facture
   complémentaire, attestation du client et récapitulatif, file d'attente IndexedDB avec clés d'idempotence, caisse des
   techniciens (écart, TOTP, journal, compteur « argent non remis »). Captures : `infra/scripts/captures/lancer-technicien.sh`.
-- [ ] **Retour arrière** : dès qu'un compte technicien ou une facture complémentaire existe, ne plus revenir à une version
-  antérieure à V50.
-- [ ] Facture complémentaire : envoyée par e-mail et visible dans « Factures », pas encore téléchargeable depuis le compte
-  client ni depuis la fiche commande. Un avoir sur elle passe par l'API (aucun bouton), et un supplément non encaissé ne
-  crée pas de ligne dans « Écarts » (alerte à l'administrateur seulement).
+- [x] **Retour arrière** (ADR 0017) : la version portant V50 est la version de repli avant le premier technicien
+  (`REPLI_MIGRATION`, `garde-repli.sh`, aussi pour V45). Au premier serveur : deux déploiements avant d'inviter un
+  technicien.
+- [x] **Retours E2c** (V51) : « Terminé » sur une commande déjà livrée ne refait ni facture ni Purchase ; seules les
+  espèces vont dans la caisse ; Wave et Orange Money sur le numéro marchand de la boutique seulement, « à vérifier »
+  jusqu'au rapprochement ; photos supprimées après 24 mois (réglable).
+- [ ] **Avocat** : confirmer la durée de conservation des photos d'intervention (24 mois par défaut).
+- [ ] **Avant l'ouverture** : saisir les numéros marchands (Paramètres, Interventions) ; sans eux, espèces seulement.
+- [ ] Un paiement mobile introuvable sur le compte marchand reste « à vérifier » : pas de rejet ni d'écart automatique.
+- [ ] **E2d** : facture complémentaire visible dans le compte client et jointe ou liée dans l'e-mail ; avoir sur elle
+  depuis l'admin comme sur une facture normale.
+- [ ] Serveur : le dossier `/srv/boutique`, les projets `boutique-preprod` / `boutique-prod` et la base `boutique` sont
+  hérités de l'autre boutique : à renommer avant toute installation sur un serveur partagé avec elle. Le dossier
+  Cloudinary de production, lui, est corrigé (`electromenager`).
+- [ ] Supplément non encaissé : alerte à l'administrateur seulement, aucune ligne dans « Écarts ».
 - [ ] Hors réseau : la page doit avoir été ouverte avec du réseau (pas de service worker) ; la liste des interventions
   n'est pas conservée sur le téléphone (aucune coordonnée de client enregistrée).
-- [ ] Photos d'intervention : durée de conservation à décider (**juriste**) et purge à écrire ; elles partent directement
-  vers Cloudinary, qui contrôle le format (le serveur ne relit pas le contenu avec Tika).
+- [ ] Photos d'intervention : elles partent directement vers Cloudinary, qui contrôle le format (le serveur ne relit pas le
+  contenu avec Tika).
 - [ ] Liste de contrôle de l'intervention (cahier §4.4) : non faite, à décider.
 - [ ] E2d : planning des techniciens et charge ; deux commandes d'un même client, à la même adresse et au même créneau, comptent
   encore deux interventions et deux déplacements.
