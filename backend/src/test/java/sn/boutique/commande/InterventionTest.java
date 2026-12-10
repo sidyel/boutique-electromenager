@@ -505,15 +505,22 @@ class InterventionTest extends CommandeTestBase {
         String idPublic = jdbc.sql("select id_public from photo_intervention where cle = :c").param("c", ancienne)
                 .query(String.class).single();
 
+        // une photo d'un autre environnement (base recopiée) n'est jamais touchée
+        UUID ailleurs = UUID.randomUUID();
+        jdbc.sql("""
+                        insert into photo_intervention (cle, rendez_vous_id, technicien_id, moment, id_public, date_creation)
+                        select :c, rendez_vous_id, technicien_id, moment, :p, date_creation from photo_intervention where cle = :a
+                        """).param("c", ailleurs).param("p", "electromenager/interventions/" + ailleurs).param("a", ancienne).update();
+
         // le stockage refuse : la ligne reste, pour un nouvel essai
         stockage.provoquerEchecs(1);
         assertThat(purge.purger()).isZero();
-        assertThat(compter("select count(*) from photo_intervention where rendez_vous_id = ?", c.rdv())).isEqualTo(2);
+        assertThat(compter("select count(*) from photo_intervention where rendez_vous_id = ?", c.rdv())).isEqualTo(3);
 
         assertThat(purge.purger()).isEqualTo(1);
         assertThat(stockage.suppressions()).contains(idPublic);
         assertThat(jdbc.sql("select cle from photo_intervention where rendez_vous_id = :r").param("r", c.rdv())
-                .query(UUID.class).list()).containsExactly(recente);
+                .query(UUID.class).list()).containsExactlyInAnyOrder(recente, ailleurs);
         assertThat(jdbc.sql("select count(*) from journal_administration where action = 'PHOTO_INTERVENTION_SUPPRIMEE' "
                 + "and entite_id = :e").param("e", ancienne.toString()).query(Long.class).single()).isEqualTo(1);
     }

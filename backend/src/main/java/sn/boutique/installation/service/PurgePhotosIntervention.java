@@ -16,6 +16,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
+import sn.boutique.media.ProprietesMedias;
 import sn.boutique.media.StockageMedia;
 
 /**
@@ -31,6 +32,7 @@ public class PurgePhotosIntervention {
 
     private final JdbcClient jdbc;
     private final StockageMedia stockage;
+    private final ProprietesMedias medias;
     private final ParametresSiteDepot parametres;
     private final JournalAdministration journal;
     private final PlatformTransactionManager transactions;
@@ -45,9 +47,10 @@ public class PurgePhotosIntervention {
         }
         List<Photo> expirees = jdbc.sql("""
                         select cle, rendez_vous_id, id_public from photo_intervention
-                         where date_creation < :limite order by date_creation limit :lot
+                         where date_creation < :limite and id_public like :dossier order by date_creation limit :lot
                         """)
-                .param("limite", limite).param("lot", LOT)
+                // Une base recopiée d'un autre environnement ne fait jamais supprimer ses photos
+                .param("limite", limite).param("lot", LOT).param("dossier", medias.dossierRacine() + "/%")
                 .query((rs, i) -> new Photo(rs.getObject(1, UUID.class), rs.getLong(2), rs.getString(3)))
                 .list();
         int supprimees = 0;

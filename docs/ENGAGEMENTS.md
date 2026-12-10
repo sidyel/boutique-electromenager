@@ -95,7 +95,9 @@ dans ce dépôt.
 - [ ] **CI** : sur push, tests backend et frontend seulement, comparés au dernier push vert ; parcours, images, contrôles
   d'infra et Lighthouse sur pull request vers `main` et à la demande. Les deux dépôts partagent le quota : ses Lighthouse
   sur `main` en sont le premier poste (489 min sur 961 en décembre 2026). — *retour E2c*
-- [ ] Vérifier le dossier Cloudinary de production dans son `boutique.sh` : le nôtre y avait hérité de `boutique`.
+- [x] Dossier Cloudinary : le sien est bien `boutique` et son nettoyage reste sous son préfixe (lu le 2026-12-10, rien
+  modifié). Ici, un autre dossier que `…electromenager` empêche le démarrage (`PerimetreNettoyageTest`).
+- [ ] **Fusion d'E2 dans `main` : seulement avec l'accord du propriétaire**, après relevé du quota restant.
 
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 

@@ -27,7 +27,8 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "boutique.medias")
 public record ProprietesMedias(
         String cloudinaryUrl,
-        @NotBlank @Pattern(regexp = "[a-z0-9_-]+(/[a-z0-9_-]+)*") String dossierRacine,
+        // Compte Cloudinary partagé avec la boutique informatique : jamais un autre dossier que ceux d'ici
+        @NotBlank @Pattern(regexp = "((dev|preprod)/)?electromenager") String dossierRacine,
         @NotNull Duration delai,
         @Valid @NotNull Images images,
         @Valid @NotNull Svg svg,

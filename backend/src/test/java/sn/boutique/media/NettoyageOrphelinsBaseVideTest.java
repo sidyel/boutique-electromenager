@@ -25,13 +25,13 @@ class NettoyageOrphelinsBaseVideTest {
     @Test
     void aucuneSuppressionQuandLaBaseNeCiteRien() {
         StockageMedia stockage = mock(StockageMedia.class);
-        when(stockage.lister("boutique/", TypeRessource.IMAGE))
-                .thenReturn(List.of(new FichierDistant("boutique/produits/a", TypeRessource.IMAGE, 10)));
+        when(stockage.lister("electromenager/", TypeRessource.IMAGE))
+                .thenReturn(List.of(new FichierDistant("electromenager/produits/a", TypeRessource.IMAGE, 10)));
         ProprietesMedias proprietes = mock(ProprietesMedias.class, Mockito.RETURNS_DEEP_STUBS);
-        when(proprietes.dossierRacine()).thenReturn("boutique");
+        when(proprietes.dossierRacine()).thenReturn("electromenager");
         when(proprietes.videos().delaiDeclaration()).thenReturn(Duration.ofHours(1));
         MediaOrphelin ancien = mock(MediaOrphelin.class);
-        when(ancien.getIdPublic()).thenReturn("boutique/produits/a");
+        when(ancien.getIdPublic()).thenReturn("electromenager/produits/a");
         when(ancien.getDateCreation()).thenReturn(Instant.parse("2026-01-01T00:00:00Z"));
         MediaOrphelinDepot orphelins = mock(MediaOrphelinDepot.class);
         when(orphelins.findAll()).thenReturn(List.of(ancien));
