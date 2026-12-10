@@ -88,6 +88,10 @@ dans ce dépôt.
   texte doivent y rester lisibles (vert foncé `#166534`, rouge `--couleur-promo-fonce`). — *constat E1*
 - [ ] Une liste de caractéristiques de type booléen s'affichait comme un champ texte dans le formulaire de variante, et la
   valeur d'une variante n'écrasait pas celle du produit sur la fiche publique. Corrigé ici en E1 (commit `9a648e0`).
+- [ ] Un renouvellement de session qui échoue faute de réseau (ou sur une erreur 5xx ou 429) déconnecte l'utilisateur
+  (`session.service.ts`). Corrigé ici en E2c. — *constat E2c*
+- [ ] `TableauDeBordTest` : la fenêtre de dates tirée au hasard peut tomber sur le jour courant et compter les données des
+  autres tests (échec aléatoire en CI). Corrigé ici en partant de 1901. — *constat E2c*
 
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 
@@ -115,15 +119,30 @@ dans ce dépôt.
   (quantité identique), déplacement facturé une fois par visite (ligne FRAIS), zones avec installation / délai / capacité /
   supplément, blocage clair avec lien WhatsApp, écran admin « Installation ». Test du plafond du paiement à la livraison
   sur total mixte fait (`InstallationTest`).
-- [ ] **Comptable** : valider la facture complémentaire pour les suppléments facturés sur place (E2c) et le régime de TVA
-  des prestations.
-- [ ] E2c : la suppression d'un supplément devra vérifier qu'aucune intervention ne l'a utilisé.
+- [ ] **Comptable** : valider la facture complémentaire pour les suppléments facturés sur place (E2c : pièce distincte,
+  même numérotation, facture principale intacte) et le régime de TVA des prestations.
+- [x] E2c : la suppression d'un supplément utilisé en intervention est refusée (la ligne de commande le référence, V47).
 - [x] **E2b** (V48) : rendez-vous par demi-journée (une visite par commande), capacité par zone et exceptions par date,
   jours fermés, choix dans le tunnel ou plus tard (lien signé `/rendez-vous/{jeton}`, masqué dans les journaux), report
   et annulation par le client (24 h, deux fois), rappel la veille, relance trois jours après la livraison, listes « à
   fixer » et « à appeler », planning admin, journal d'audit. Le déplacement reste facturé une fois par commande, donc une
   fois par visite.
-- [ ] E2d : affectation à un technicien ; deux commandes d'un même client, à la même adresse et au même créneau, comptent
+- [x] **E2c** (V50) : rôle `TECHNICIEN` (second facteur obligatoire, matrice des droits), espace `/technicien` (veille à
+  J+7, compte désactivé coupé immédiatement), affectation minimale sans double créneau, « En route » / « Arrivé » /
+  « Terminé », photos privées (`…/electromenager/interventions`), suppléments au prix du catalogue avec facture
+  complémentaire, attestation du client et récapitulatif, file d'attente IndexedDB avec clés d'idempotence, caisse des
+  techniciens (écart, TOTP, journal, compteur « argent non remis »). Captures : `infra/scripts/captures/lancer-technicien.sh`.
+- [ ] **Retour arrière** : dès qu'un compte technicien ou une facture complémentaire existe, ne plus revenir à une version
+  antérieure à V50.
+- [ ] Facture complémentaire : envoyée par e-mail et visible dans « Factures », pas encore téléchargeable depuis le compte
+  client ni depuis la fiche commande. Un avoir sur elle passe par l'API (aucun bouton), et un supplément non encaissé ne
+  crée pas de ligne dans « Écarts » (alerte à l'administrateur seulement).
+- [ ] Hors réseau : la page doit avoir été ouverte avec du réseau (pas de service worker) ; la liste des interventions
+  n'est pas conservée sur le téléphone (aucune coordonnée de client enregistrée).
+- [ ] Photos d'intervention : durée de conservation à décider (**juriste**) et purge à écrire ; elles partent directement
+  vers Cloudinary, qui contrôle le format (le serveur ne relit pas le contenu avec Tika).
+- [ ] Liste de contrôle de l'intervention (cahier §4.4) : non faite, à décider.
+- [ ] E2d : planning des techniciens et charge ; deux commandes d'un même client, à la même adresse et au même créneau, comptent
   encore deux interventions et deux déplacements.
 - [ ] Rendez-vous : pas de SMS ni de WhatsApp automatique (e-mail ou appel). À revoir si un prestataire est branché.
 - [x] **Retours E2b** (V49) : livraison estimée en jours ouvrés (ni jours fermés de la semaine ni jours de l'admin) ;
@@ -144,10 +163,8 @@ dans ce dépôt.
 - [ ] Catégories d'une prestation : réglées à la création des données ; pas encore modifiables depuis l'écran admin.
 - [ ] Import et export CSV du catalogue : colonnes de prestation et d'installation obligatoire pas encore prévues.
 - **À reporter dans la boutique informatique** : sans objet (installation propre à l'électroménager).
-- [ ] Prestations à prix fixe et suppléments ; créneaux par demi-journée ; rôle `TECHNICIEN` avec double
-  authentification obligatoire (ajouter à la matrice des droits) ; écran technicien à 360 px ; planning ; garantie
-  d'installation. — *cahier §4*
-- [ ] Photos d'intervention : réutiliser `reduirePhoto` et les contrôles de fichiers existants. — *§4.4*
+- [ ] Planning complet des techniciens (**E2d**) ; le reste du cahier §4 est fait (E2a à E2c).
+- [x] Photos d'intervention réduites dans le navigateur (`reduirePhoto`). — *§4.4*
 
 ### E3 — packs
 - [ ] Prix du pack ventilé entre les lignes selon une règle documentée, composition figée à la commande, stock calculé,

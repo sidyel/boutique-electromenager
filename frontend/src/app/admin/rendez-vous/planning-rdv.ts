@@ -84,7 +84,7 @@ const URL = '/api/admin/rendez-vous';
                       @if (r.livraisonMemeJour) { <p class="meme-jour">Livraison prévue le même jour : une seule visite.</p> }
                       <div class="actions">
                         @if (r.telephone) { <a [href]="'tel:' + r.telephone">Appeler {{ r.telephone }}</a> }
-                        <button biBouton type="button" variante="contour" [attr.aria-expanded]="ouverte() === r.numero" (click)="basculer(r.numero)">Déplacer ou annuler</button>
+                        <button biBouton type="button" variante="contour" [attr.aria-expanded]="ouverte() === r.numero" (click)="basculer(r.numero)">{{ r.etape === 'TERMINEE' ? 'Détail' : 'Déplacer ou annuler' }}</button>
                       </div>
                       @if (ouverte() === r.numero) { <bi-rdv-commande [numero]="r.numero" (modifie)="charger()" /> }
                     </li>

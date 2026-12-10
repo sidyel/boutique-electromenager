@@ -23,7 +23,7 @@ function base32(texte) {
   return Buffer.from(octets);
 }
 let dernierPas = 0;
-async function codeTotp() {
+export async function codeTotp(secret = SECRET) {
   let pas = Math.floor(Date.now() / 30000);
   if (pas <= dernierPas) {
     await new Promise((r) => setTimeout(r, (dernierPas + 1) * 30000 - Date.now() + 500));
@@ -32,7 +32,7 @@ async function codeTotp() {
   dernierPas = pas;
   const compteur = Buffer.alloc(8);
   compteur.writeBigUInt64BE(BigInt(pas));
-  const h = createHmac('sha1', base32(SECRET)).update(compteur).digest();
+  const h = createHmac('sha1', base32(secret)).update(compteur).digest();
   const o = h[h.length - 1] & 0x0f;
   return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0');
 }

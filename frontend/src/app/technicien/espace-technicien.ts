@@ -106,7 +106,7 @@ import { TourneeService } from './tournee.service';
               }
               <label class="tec-ajout">
                 Ajouter
-                <input class="visuellement-cache" type="file" accept="image/*" (change)="ajouterPhoto(i, m.code, $event)" />
+                <input class="visuellement-masque" type="file" accept="image/*" (change)="ajouterPhoto(i, m.code, $event)" />
               </label>
             </div>
             @if (photosEnAttente(i, m.code); as n) {

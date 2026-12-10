@@ -8,16 +8,20 @@ import { ElementFile, STOCKAGE_FILE } from './stockage-file';
 
 interface PreparationPhoto {
   dejaRecue: boolean;
-  envoi: { url: string; parametres: Record<string, string> } | null;
+  envoi: { urlEnvoi: string; parametres: Record<string, string> } | null;
 }
 
 const BASE = '/api/technicien/interventions';
 const RELANCE_MS = 30_000;
 
-/** Le serveur n'a pas jugé la demande (réseau, panne, limite, session) : on la garde pour plus tard. */
+/**
+ * La demande n'a pas été jugée (réseau, panne, limite, notre session) : on la garde pour plus tard. Tout le reste,
+ * y compris un refus du stockage des photos, s'affiche : rien ne doit attendre en silence sans pouvoir partir.
+ */
 function aGarder(erreur: unknown): boolean {
-  if (!(erreur instanceof HttpErrorResponse)) return true;
-  return erreur.status === 0 || erreur.status >= 500 || [401, 403, 408, 429].includes(erreur.status);
+  if (!(erreur instanceof HttpErrorResponse)) return false;
+  if (erreur.status === 401 || erreur.status === 403) return !!erreur.url?.includes('/api/');
+  return erreur.status === 0 || erreur.status >= 500 || erreur.status === 408 || erreur.status === 429;
 }
 
 /**
@@ -37,7 +41,7 @@ export class TourneeService {
   readonly durable = signal(true);
 
   private technicienId = 0;
-  private envoiEnCours: Promise<void> | null = null;
+  private envois: Promise<void> = Promise.resolve();
   private ordre = 0;
 
   constructor() {
@@ -119,10 +123,10 @@ export class TourneeService {
     await this.synchroniser();
   }
 
-  /** Un seul envoi à la fois ; un geste ajouté pendant l'envoi part dans la même passe. */
+  /** Un seul envoi à la fois : les passes se suivent, un geste ajouté pendant l'une part au plus tard à la suivante. */
   envoyer(): Promise<void> {
-    this.envoiEnCours ??= this.vider().finally(() => (this.envoiEnCours = null));
-    return this.envoiEnCours;
+    this.envois = this.envois.then(() => this.vider()).catch(() => this.erreur.set('Envoi impossible : réessayez.'));
+    return this.envois;
   }
 
   private async vider(): Promise<void> {
@@ -160,7 +164,7 @@ export class TourneeService {
     const formulaire = new FormData();
     for (const [nom, valeur] of Object.entries(preparation.envoi.parametres)) formulaire.append(nom, valeur);
     formulaire.append('file', element.fichier, element.nom);
-    await firstValueFrom(this.http.post(preparation.envoi.url, formulaire));
+    await firstValueFrom(this.http.post(preparation.envoi.urlEnvoi, formulaire));
     await firstValueFrom(this.http.post(`${base}/photos/${element.cle}/confirmation`, {}));
   }
 

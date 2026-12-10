@@ -81,7 +81,7 @@ describe('TourneeService : file d’attente hors réseau', () => {
     const geste = service.ajouterPhoto(12, 'AVANT', new Blob(['x']), 'avant.jpg');
     const preparation = await attendre('/api/technicien/interventions/12/photos');
     const cle = preparation.request.body.cle;
-    preparation.flush({ dejaRecue: false, envoi: { url: 'https://stockage.test/upload', parametres: { type: 'authenticated' } } });
+    preparation.flush({ dejaRecue: false, envoi: { urlEnvoi: 'https://stockage.test/upload', parametres: { type: 'authenticated' } } });
     const envoi = await attendre('https://stockage.test/upload');
     expect((envoi.request.body as FormData).get('type')).toBe('authenticated');
     envoi.flush({});
@@ -89,6 +89,16 @@ describe('TourneeService : file d’attente hors réseau', () => {
     (await attendre('/api/technicien/interventions')).flush(TOURNEE);
     await geste;
     expect(service.enAttente()).toBe(0);
+  });
+
+  it('un refus du stockage des photos s’affiche au lieu d’attendre en silence', async () => {
+    const geste = service.ajouterPhoto(12, 'AVANT', new Blob(['x']), 'avant.jpg');
+    (await attendre('/api/technicien/interventions/12/photos')).flush(
+      { dejaRecue: false, envoi: { urlEnvoi: 'https://stockage.test/upload', parametres: {} } });
+    (await attendre('https://stockage.test/upload')).flush({}, { status: 401, statusText: 'Unauthorized' });
+    (await attendre('/api/technicien/interventions')).flush(TOURNEE);
+    await geste;
+    expect(service.file()[0].echec).toBeTruthy();
   });
 
   it('chaque technicien n’envoie que ses propres actions', async () => {
