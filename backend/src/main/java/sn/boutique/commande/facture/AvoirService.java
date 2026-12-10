@@ -153,7 +153,9 @@ public class AvoirService {
 
         ventes.retirerAvoir(id);
         long creditTotal = totalTtc + credites.values().stream().mapToLong(Credite::totalTtc).sum();
-        if (creditTotal == facture.totalTtc() && commande.getStatut() != StatutCommande.REMBOURSEE) {
+        // Créditer en entier une facture complémentaire (suppléments) ne rembourse pas la commande
+        if (creditTotal == facture.totalTtc() && commande.getStatut() != StatutCommande.REMBOURSEE
+                && factureDepot.trouverParCommande(commande.getId()).map(f -> f.id() == facture.id()).orElse(false)) {
             commande.changerStatut(StatutCommande.REMBOURSEE, auteur,
                     "Facture %s entièrement créditée (avoir %s)".formatted(numeroFacture, numero));
         }

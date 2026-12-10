@@ -131,7 +131,8 @@ public class SavAdminService {
         }
         LigneCommande ligne = null;
         if (ligneId != null) {
-            ligne = commande.getLignes().stream().filter(l -> l.getId().equals(ligneId)).findFirst()
+            // type-ligne: produit — une demande d'après-vente de produit ne vise pas une prestation
+            ligne = commande.lignesProduit().stream().filter(l -> l.getId().equals(ligneId)).findFirst()
                     .orElseThrow(() -> new RegleMetierException("LIGNE_HORS_COMMANDE", "Cette ligne n'appartient pas à la commande."));
         }
         DemandeSav demande = new DemandeSav(commande, motif, description.strip());
@@ -253,7 +254,8 @@ public class SavAdminService {
         for (Long id : ids) {
             commandeDepot.findById(id).ifPresent(c -> resultat.add(new CommandeSav(c.getId(), c.getNumero(), c.getStatut().name(),
                     c.getNomClient(), c.getTelephoneClient(), c.getDateCreation(), COMMANDES_ADMISES.contains(c.getStatut()),
-                    c.getLignes().stream().map(l -> new LigneSav(l.getId(), l.getNomProduit(), l.getSku(), l.getQuantite())).toList())));
+                    // type-ligne: produit
+                    c.lignesProduit().stream().map(l -> new LigneSav(l.getId(), l.getNomProduit(), l.getSku(), l.getQuantite())).toList())));
         }
         return resultat;
     }

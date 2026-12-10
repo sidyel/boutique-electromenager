@@ -1,4 +1,5 @@
-import { ModeLivraison, ModePaiement } from '../../noyau/api/modeles';
+import { ModeLivraison, ModePaiement, Panier, ZoneLivraison } from '../../noyau/api/modeles';
+import { ChoixCreneau } from '../../noyau/rendez-vous/modeles-rendez-vous';
 import { normaliserTelephone } from '../../noyau/telephone-senegal';
 
 /** Saisies du tunnel, conservées dans sessionStorage tant que la commande n'est pas passée. */
@@ -14,6 +15,8 @@ export interface BrouillonCommande {
   pointDeRepere: string;
   telephoneLivraison: string;
   modePaiement: ModePaiement | null;
+  /** Créneau d'installation choisi ; null = « je choisirai plus tard ». */
+  rendezVous: ChoixCreneau | null;
 }
 
 export const CLE_BROUILLON = 'commande_brouillon';
@@ -31,11 +34,19 @@ export function brouillonVide(): BrouillonCommande {
     pointDeRepere: '',
     telephoneLivraison: '',
     modePaiement: null,
+    rendezVous: null,
   };
 }
 
 const MODES_LIVRAISON = new Set<string>(['DOMICILE', 'RETRAIT_MAGASIN']);
 const MODES_PAIEMENT = new Set<string>(['MOBILE_MONEY', 'CARTE_BANCAIRE', 'A_LA_LIVRAISON']);
+
+function lireChoix(v: unknown): ChoixCreneau | null {
+  const c = v as Partial<ChoixCreneau> | null;
+  return c && /^\d{4}-\d{2}-\d{2}$/.test(String(c.date)) && (c.creneau === 'MATIN' || c.creneau === 'APRES_MIDI')
+    ? { date: c.date!, creneau: c.creneau }
+    : null;
+}
 
 /**
  * Relit un brouillon enregistré. Le stockage peut contenir n'importe quoi (ancienne version, valeur modifiée à la
@@ -61,6 +72,7 @@ export function lireBrouillon(brut: string | null): BrouillonCommande {
       pointDeRepere: texte('pointDeRepere', 255),
       telephoneLivraison: texte('telephoneLivraison', 30),
       modePaiement: MODES_PAIEMENT.has(String(v['modePaiement'])) ? (v['modePaiement'] as ModePaiement) : null,
+      rendezVous: lireChoix(v['rendezVous']),
     };
   } catch {
     return base;
@@ -104,6 +116,33 @@ export function erreursPaiement(b: BrouillonCommande, disponibles: readonly Mode
     return { paiement: 'Choisissez un mode de paiement.' };
   }
   return {};
+}
+
+export interface MontantsCommande {
+  /** Frais de livraison : 0 en retrait ou si offerts, null tant qu'aucune zone n'est choisie. */
+  frais: number | null;
+  installation: number;
+  /** Déplacement du technicien : une fois, à domicile, avec une installation. */
+  deplacement: number;
+  total: number;
+}
+
+/** Même calcul que le serveur, qui refuse la commande si le total affiché diffère du sien. */
+export function montantsCommande(p: Panier, zone: ZoneLivraison | null, retrait: boolean): MontantsCommande {
+  const frais = retrait || p.livraisonOfferte ? 0 : (zone?.tarif ?? null);
+  const installation = p.installation;
+  const deplacement = !retrait && zone && installation > 0 ? zone.supplementDeplacement : 0;
+  return { frais, installation, deplacement, total: Math.max(0, p.sousTotal - p.remise + installation + deplacement + (frais ?? 0)) };
+}
+
+/** Pourquoi l'installation choisie au panier ne peut pas être faite avec cette livraison, ou null. */
+export function blocageInstallation(p: Panier, zone: ZoneLivraison | null, retrait: boolean): string | null {
+  if (!p.lignes.some((l) => l.installation?.choisie)) return null;
+  if (retrait) return 'L’installation se fait chez vous : choisissez la livraison à domicile, ou retirez l’installation de votre panier.';
+  if (zone && !zone.installationDisponible) {
+    return 'L’installation n’est pas encore proposée dans cette zone : retirez-la de votre panier, ou contactez-nous.';
+  }
+  return null;
 }
 
 export function aDesErreurs(erreurs: Erreurs): boolean {

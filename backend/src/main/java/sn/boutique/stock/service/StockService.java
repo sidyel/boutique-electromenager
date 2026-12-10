@@ -149,7 +149,8 @@ public class StockService {
     }
 
     private static List<LigneCommande> lignesParVariante(Commande commande) {
-        return commande.getLignes().stream()
+        // type-ligne: produit — le stock ne connaît que les lignes de produit
+        return commande.lignesProduit().stream()
                 .sorted(Comparator.comparing(ligne -> ligne.getVariante().getId()))
                 .toList();
     }
@@ -167,7 +168,8 @@ public class StockService {
     private void relire(Commande commande) {
         entityManager.flush();
         Set<Produit> produits = new LinkedHashSet<>();
-        for (LigneCommande ligne : commande.getLignes()) {
+        // type-ligne: produit
+        for (LigneCommande ligne : commande.lignesProduit()) {
             VarianteProduit variante = ligne.getVariante();
             entityManager.refresh(variante);
             produits.add(variante.getProduit());

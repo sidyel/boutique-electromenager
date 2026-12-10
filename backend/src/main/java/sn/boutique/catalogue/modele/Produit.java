@@ -20,6 +20,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.noyau.audit.EntiteAuditee;
 import sn.boutique.noyau.html.NettoyeurHtml;
 
@@ -77,6 +78,15 @@ public class Produit extends EntiteAuditee {
     @Enumerated(EnumType.STRING)
     @Column(length = 20)
     private ClasseLivraison classeLivraison;
+
+    /** Prestation d'installation proposée avec ce produit (prix fixe par type d'appareil) ; null = aucune. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prestation_id")
+    private Prestation prestation;
+
+    /** Installation obligatoire : la case est cochée d'office et ne se décoche pas (cassette, chambre froide…). */
+    @Column(nullable = false)
+    private boolean installationObligatoire;
 
     @Column(nullable = false)
     private boolean actif = true;

@@ -59,7 +59,10 @@ export class SeoService {
       const { titre, description, indexable = true, canonique, image, type = 'website', prix } = this.page();
       const nom = this.site.nomSite();
       this.title.setTitle(titre ? `${titre} | ${nom}` : nom);
-      this.metaFacultative({ name: 'description' }, description);
+      // Une page privée (panier, compte, connexion, admin) n'a pas de description propre : une phrase neutre évite
+      // une balise absente (audit SEO « meta-description »), sans effet sur l'indexation puisqu'elle est en noindex.
+      const resume = description ?? (indexable ? undefined : `${nom} : électroménager, climatisation et froid au Sénégal.`);
+      this.metaFacultative({ name: 'description' }, resume);
       const indexer = indexable && this.indexationAutorisee();
       this.meta.updateTag({ name: 'robots', content: indexer ? 'index,follow' : 'noindex,follow' });
 
@@ -67,7 +70,7 @@ export class SeoService {
       this.lienCanonique(url);
       this.metaFacultative({ property: 'og:url' }, url);
       this.meta.updateTag({ property: 'og:title', content: titre || nom });
-      this.metaFacultative({ property: 'og:description' }, description);
+      this.metaFacultative({ property: 'og:description' }, resume);
       this.meta.updateTag({ property: 'og:type', content: type });
       this.metaFacultative(
         { property: 'og:image' },

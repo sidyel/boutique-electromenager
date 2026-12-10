@@ -7,12 +7,19 @@ name: Lighthouse
 # avec un certificat autosigné généré pendant le job, jamais commité (ADR 0006).
 # Échec si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ; avertissement si performance < 90 ou
 # TBT > 300 ms (seuils et calcul : infra/scripts/lighthouse_mediane.py).
-# Lancements : à chaque push sur main qui modifie le frontend, et à la main. Pas de passage hebdomadaire pour l'instant :
+# Lancements : pull request vers main qui modifie le frontend, et à la main. Aucun passage sur push (le contrôle du
+# retour arrière du navigateur en fait partie). Pas de passage hebdomadaire pour l'instant :
 # le quota de minutes est partagé avec la boutique informatique. Après une modification du backend ou de l'infra qui
 # peut peser sur les performances, le lancer à la main.
 on:
   workflow_dispatch:
-  push:
+    inputs:
+      pages:
+        description: "Pages mesurées : « principales » (accueil, catégorie, fiche : environ 15 min) ou « toutes »"
+        type: choice
+        default: toutes
+        options: [toutes, principales]
+  pull_request:
     branches: [main]
     paths:
       - 'frontend/**'
@@ -111,6 +118,17 @@ jobs:
           done
           echo "::error::Le catalogue de démonstration n'est pas disponible"; exit 1
 
+      # Position de défilement au retour arrière (accueil et catégorie), à 360 px : doit être restituée à 40 px près.
+      # playwright-core (pilote seul, sans navigateur téléchargé) sert à piloter le Chrome du poste de CI ; installé hors dépôt.
+      - name: Retour arrière, position de défilement
+        working-directory: infra/scripts/captures
+        env:
+          BASE: https://localhost
+          CHROME: /usr/bin/google-chrome
+        run: |
+          npm install --no-save --no-package-lock playwright-core
+          node retour-arriere.mjs
+
       # Pages connectées (5b) : compte de test dédié (DEMO_CLIENT_*), une session neuve par passage, limitation du débit
       # coupée par docker-compose.ci-sans-limitation-debit.yml (sinon 7 connexions par page dépasseraient la limite horaire e-mail + IP).
       # Pages ajoutées au fil des parties : fiche produit en 3c, panier et commande en 4b (mesurés avec un panier
@@ -119,7 +137,13 @@ jobs:
       - name: Lighthouse mobile
         env:
           LIGHTHOUSE_CMD: lighthouse
+          PAGES_MESUREES: ${{ inputs.pages || 'toutes' }}
         run: |
+          # Enquête sur le fil principal : trois pages seulement, pour ménager le quota de minutes partagé
+          if [ "${PAGES_MESUREES}" = "principales" ]; then
+            python3 infra/scripts/lighthouse_mediane.py               --base https://localhost               --certificat-autosigne               --passages "${PASSAGES}"               --sortie rapports-lighthouse               --page accueil=/               --page categorie=/categorie/climatiseurs               --page fiche=/produit/lg-split-dual-inverter
+            exit 0
+          fi
           PAGES_PRIVEES=(
             --compte-email client@exemple.sn
             --page-connectee compte=/compte

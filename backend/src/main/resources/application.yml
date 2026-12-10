@@ -188,11 +188,15 @@ boutique:
       chemin: /api/auth
       secure: true
   # Second facteur des comptes internes (ADR 0009). ADMIN_CLE_CHIFFREMENT est obligatoire : openssl rand -base64 32
+  # Écrit par le déploiement (deployer.sh) : dernière migration de la version de repli. Vide ailleurs.
+  deploiement:
+    repli-migration: ${REPLI_MIGRATION:}
   second-facteur:
     cle-chiffrement: ${ADMIN_CLE_CHIFFREMENT:}
     cle-chiffrement-precedente: ${ADMIN_CLE_CHIFFREMENT_PRECEDENTE:}
     emetteur: ${NOM_SITE:Boutique}
     secret-fixe-demo: ${DEMO_ADMIN_TOTP_SECRET:}
+    secret-fixe-demo-technicien: ${DEMO_TECHNICIEN_TOTP_SECRET:}
     duree-etape: 5m
     duree-etape-maximale: 30m
     essais-par-etape: 5

@@ -5,7 +5,10 @@ import {
   erreursLivraison,
   erreursPaiement,
   lireBrouillon,
+  blocageInstallation,
+  montantsCommande,
 } from './brouillon-commande';
+import { Panier, ZoneLivraison } from '../../noyau/api/modeles';
 
 describe('lireBrouillon', () => {
   it('relit un brouillon enregistré', () => {
@@ -64,5 +67,33 @@ describe('validation des étapes', () => {
     expect(aDesErreurs(erreursPaiement(b, ['A_LA_LIVRAISON']))).toBe(false);
     expect(erreursPaiement(b, ['MOBILE_MONEY']).paiement).toBeDefined();
     expect(erreursPaiement(brouillonVide(), ['MOBILE_MONEY']).paiement).toBeDefined();
+  });
+});
+
+describe('lireBrouillon : créneau d’installation', () => {
+  it('garde un choix bien formé et écarte le reste', () => {
+    const choix = { date: '2026-12-14', creneau: 'MATIN' };
+    expect(lireBrouillon(JSON.stringify({ rendezVous: choix })).rendezVous).toEqual(choix);
+    expect(lireBrouillon(JSON.stringify({ rendezVous: { date: 'demain', creneau: 'MATIN' } })).rendezVous).toBeNull();
+    expect(lireBrouillon(JSON.stringify({ rendezVous: { date: '2026-12-14', creneau: 'SOIR' } })).rendezVous).toBeNull();
+  });
+});
+
+describe('montantsCommande : installation', () => {
+  const panier = {
+    sousTotal: 359_000, remise: 0, livraisonOfferte: false, installation: 45_000,
+    lignes: [{ installation: { choisie: true } }],
+  } as unknown as Panier;
+  const zone = { tarif: 3_500, installationDisponible: true, supplementDeplacement: 3_000 } as ZoneLivraison;
+
+  it('ajoute l’installation et le déplacement au total, comme le serveur', () => {
+    expect(montantsCommande(panier, zone, false)).toEqual({ frais: 3_500, installation: 45_000, deplacement: 3_000, total: 410_500 });
+    expect(montantsCommande({ ...panier, installation: 0 }, zone, false).total).toBe(362_500);
+  });
+
+  it('bloque le retrait en boutique et une zone sans installation', () => {
+    expect(blocageInstallation(panier, zone, false)).toBeNull();
+    expect(blocageInstallation(panier, zone, true)).toContain('livraison à domicile');
+    expect(blocageInstallation(panier, { ...zone, installationDisponible: false }, false)).toContain('cette zone');
   });
 });

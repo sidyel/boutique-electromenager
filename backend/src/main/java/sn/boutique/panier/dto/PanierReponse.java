@@ -9,7 +9,10 @@ import java.util.List;
  * @param sousTotal      somme des lignes commandables
  * @param remise         remise du code promo (0 si aucun code ou code invalide)
  * @param fraisLivraison frais de la zone demandée ; null si aucune zone n'est choisie
- * @param total          sous-total − remise + frais de livraison connus
+ * @param installation   total des installations choisies (jamais remisé : les codes promo ne portent que sur les produits)
+ * @param deplacement    supplément de déplacement du technicien, une fois par visite ; null si aucune zone n'est choisie
+ * @param installationIndisponible une installation est choisie mais la zone demandée ne la propose pas
+ * @param total          sous-total − remise + installation + déplacement + frais de livraison connus
  * @param prixModifies   au moins une ligne a changé de prix depuis que le client l'a vue : à accepter avant de payer
  * @param commandable    aucune ligne indisponible, en quantité excessive ou au prix non accepté
  * @param avertissements messages ponctuels de la dernière action (quantité plafonnée, lignes fusionnées…)
@@ -22,6 +25,9 @@ public record PanierReponse(
         long remise,
         Long fraisLivraison,
         boolean livraisonOfferte,
+        long installation,
+        Long deplacement,
+        boolean installationIndisponible,
         long total,
         boolean prixModifies,
         boolean commandable,
@@ -35,11 +41,12 @@ public record PanierReponse(
     }
 
     public static PanierReponse vide() {
-        return new PanierReponse(List.of(), 0, 0, null, 0, null, false, 0, false, false, List.of());
+        return new PanierReponse(List.of(), 0, 0, null, 0, null, false, 0, null, false, 0, false, false, List.of());
     }
 
     public PanierReponse avecAvertissements(List<String> messages) {
         return new PanierReponse(lignes, nombreArticles, sousTotal, codePromo, remise, fraisLivraison,
-                livraisonOfferte, total, prixModifies, commandable, List.copyOf(messages));
+                livraisonOfferte, installation, deplacement, installationIndisponible, total, prixModifies, commandable,
+                List.copyOf(messages));
     }
 }

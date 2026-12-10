@@ -28,7 +28,19 @@ public record LignePanierReponse(
         int quantiteMax,
         Disponibilite disponibilite,
         long totalLigne,
-        Probleme probleme) {
+        Probleme probleme,
+        Installation installation) {
+
+    /**
+     * Installation proposée avec ce produit (null si le produit n'en a pas). Le prix unitaire est celui de la
+     * prestation aujourd'hui ; la quantité suit celle du produit.
+     *
+     * @param choisie     comptée dans le total
+     * @param obligatoire cochée d'office, impossible à retirer
+     */
+    public record Installation(long prestationId, String nom, String inclus, int garantieMois, long prixUnitaire,
+                               long total, boolean choisie, boolean obligatoire) {
+    }
 
     public enum Probleme {
         /** Produit retiré, masqué ou en rupture : la ligne ne compte pas dans le total. */

@@ -22,8 +22,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
+import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.panier.dto.AjoutLigneRequete;
 import sn.boutique.panier.dto.CodePromoRequete;
+import sn.boutique.panier.dto.InstallationRequete;
 import sn.boutique.panier.dto.PanierReponse;
 import sn.boutique.panier.dto.QuantiteRequete;
 import sn.boutique.panier.service.PanierService;
@@ -45,6 +47,7 @@ import sn.boutique.panier.service.ProprietesPanier;
 public class PanierControleur {
 
     private final PanierService panierService;
+    private final RendezVousService rendezVous;
     private final ProprietesPanier proprietes;
     private final LimiteurDebit limiteur;
 
@@ -54,11 +57,20 @@ public class PanierControleur {
         return repondre(panierService.lire(demandeur(jwt, http), zone));
     }
 
+    /** Créneaux d'installation proposés pour ce panier dans une zone (« disponible » ou « complet », sans nombre). */
+    @GetMapping("/creneaux")
+    public ResponseEntity<RendezVousService.CreneauxPanier> creneaux(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                                    @RequestParam long zone) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore())
+                .body(rendezVous.creneauxPanier(zone, panierService.dureeInstallation(demandeur(jwt, http))));
+    }
+
     @PostMapping("/lignes")
     public ResponseEntity<PanierReponse> ajouter(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
                                                  @RequestParam(required = false) Long zone,
                                                  @Valid @RequestBody AjoutLigneRequete requete) {
-        return repondre(panierService.ajouter(demandeur(jwt, http), requete.varianteId(), requete.quantite(), zone));
+        return repondre(panierService.ajouter(demandeur(jwt, http), requete.varianteId(), requete.quantite(), zone,
+                Boolean.TRUE.equals(requete.avecInstallation())));
     }
 
     @PatchMapping("/lignes/{ligneId}")
@@ -67,6 +79,15 @@ public class PanierControleur {
                                                           @RequestParam(required = false) Long zone,
                                                           @Valid @RequestBody QuantiteRequete requete) {
         return repondre(panierService.modifierQuantite(demandeur(jwt, http), ligneId, requete.quantite(), zone));
+    }
+
+    /** « Ajouter l'installation » sur une ligne : refusé si le produit n'en propose pas, ou si elle est obligatoire. */
+    @PutMapping("/lignes/{ligneId}/installation")
+    public ResponseEntity<PanierReponse> definirInstallation(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                             @PathVariable long ligneId,
+                                                             @RequestParam(required = false) Long zone,
+                                                             @Valid @RequestBody InstallationRequete requete) {
+        return repondre(panierService.definirInstallation(demandeur(jwt, http), ligneId, requete.avec(), zone));
     }
 
     @DeleteMapping("/lignes/{ligneId}")

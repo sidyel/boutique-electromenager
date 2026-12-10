@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p>L'installation de votre commande <strong th:text="${numero}">CMD-2026-000001</strong> a été faite par
+       <span th:text="${technicien}">Moussa</span>.</p>
+    <ul>
+        <li th:each="ligne : ${prestations}" th:text="${ligne}">1 × Installation split mural</li>
+    </ul>
+    <th:block th:if="${!#lists.isEmpty(supplements)}">
+        <p><strong>Suppléments constatés sur place :</strong></p>
+        <ul>
+            <li th:each="ligne : ${supplements}" th:text="${ligne}">2 × Mètre de liaison supplémentaire : 10 000 FCFA</li>
+        </ul>
+        <p>La facture complémentaire <strong th:text="${factureComplementaire}">FAC-2026-000002</strong> vous est envoyée à
+           part ; elle reste disponible dans le suivi de votre commande et dans votre compte.</p>
+    </th:block>
+    <p th:if="${encaisse != null}">Montant réglé sur place : <strong th:text="${encaisse}">10 000 FCFA</strong></p>
+    <p><strong th:text="${signataire}">Awa Diop</strong> a attesté que l'installation a été faite et fonctionne.</p>
+    <p style="font-size:13px;color:#5B6573;">Si ce n'est pas le cas, répondez-nous sans tarder par téléphone ou WhatsApp.</p>
+</div>
+</body>
+</html>

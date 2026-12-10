@@ -92,7 +92,7 @@ interface CompteEquipe {
 })
 export class Utilisateurs implements OnInit {
   private readonly api = inject(ApiAdminService);
-  protected readonly roles: RoleEquipe[] = ['SERVICE_CLIENT', 'GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN'];
+  protected readonly roles: RoleEquipe[] = ['SERVICE_CLIENT', 'GESTIONNAIRE_STOCK', 'ADMIN', 'SUPER_ADMIN', 'TECHNICIEN'];
   protected readonly comptes = signal<CompteEquipe[]>([]);
   protected readonly erreur = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);

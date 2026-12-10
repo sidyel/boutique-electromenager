@@ -273,6 +273,38 @@ class AdminProduitTest extends CatalogueTestBase {
     // ------------------------------------------------------------------------------------------ verrou optimiste
 
     @Test
+    void laPrestationDInstallationSeChoisitSurLaFicheEtLObligationExigeUnePrestationDeLaBonneCategorie() throws Exception {
+        long prestation = jdbc.sql("""
+                insert into prestation (code, nom, prix) values (:c, 'Installation split test', 45000) returning id
+                """).param("c", unique("PRESTA").toUpperCase()).query(Long.class).single();
+        long autreCategorie = jdbc.sql("""
+                insert into prestation (code, nom, prix, actif) values (:c, 'Désactivée', 1000, false) returning id
+                """).param("c", unique("OFF").toUpperCase()).query(Long.class).single();
+        long horsCategorie = jdbc.sql("insert into prestation (code, nom, prix) values (:c, 'Cassette', 1000) returning id")
+                .param("c", unique("CAS").toUpperCase()).query(Long.class).single();
+        jdbc.sql("insert into prestation_categorie (prestation_id, categorie_id) values (:p, :c)")
+                .param("p", horsCategorie).param("c", autre.getId()).update();
+        JsonNode cree = creer(requete("Installable " + unique("i"), splits));
+        long id = cree.get("id").asLong();
+
+        Map<String, Object> corps = pourModifier(cree);
+        corps.put("installationObligatoire", true);
+        appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION"));
+        corps.put("prestationId", autreCategorie);
+        appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRESTATION_INACTIVE"));
+        corps.put("prestationId", horsCategorie);
+        appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRESTATION_HORS_CATEGORIE"));
+
+        corps.put("prestationId", prestation);
+        JsonNode modifie = corps(appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isOk()));
+        assertThat(modifie.get("prestationId").asLong()).isEqualTo(prestation);
+        assertThat(modifie.get("installationObligatoire").asBoolean()).isTrue();
+    }
+
+    @Test
     void uneModificationPerimeeEstRefuseeAvecUn409EtRienNEstEcrase() throws Exception {
         JsonNode cree = creer(requete("Verrou " + unique("v"), splits));
         long id = cree.get("id").asLong();

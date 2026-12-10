@@ -31,7 +31,8 @@ public record MesDonneesReponse(
                            String livraisonNomComplet, String livraisonTelephone, String livraisonVille,
                            String livraisonQuartier, String livraisonAdresse, String livraisonPointDeRepere,
                            long sousTotal, long fraisLivraison, long remise, long total, String codePromo,
-                           String numeroFacture, List<String> numerosAvoirs, List<Ligne> lignes,
+                           String numeroFacture, List<String> numerosAvoirs,
+                           List<String> numerosFacturesComplementaires, List<Ligne> lignes,
                            List<Etape> historique, List<Paiement> paiements) {
     }
 

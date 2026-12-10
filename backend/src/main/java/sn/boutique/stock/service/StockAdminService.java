@@ -50,8 +50,9 @@ public class StockAdminService {
     private static final String SELECT_LIGNE = """
             select v.id as variante_id, p.id as produit_id, p.nom as produit, p.slug, v.libelle, v.sku, coalesce(v.gtin, p.gtin) as gtin,
                    v.stock, v.seuil_alerte, v.actif,
+                   -- type-ligne: produit
                    coalesce((select sum(l.quantite) from ligne_commande l join commande c on c.id = l.commande_id
-                              where l.variante_id = v.id and c.statut in (""" + STATUTS_RESERVANTS + """
+                              where l.variante_id = v.id and l.type = 'PRODUIT' and c.statut in (""" + STATUTS_RESERVANTS + """
             )), 0) as reserve
               from variante_produit v join produit p on p.id = v.produit_id
             """;
@@ -223,8 +224,9 @@ public class StockAdminService {
     }
 
     private int reserve(long varianteId) {
+        // type-ligne: produit
         return jdbc.sql("select coalesce(sum(l.quantite), 0) from ligne_commande l join commande c on c.id = l.commande_id"
-                        + " where l.variante_id = :id and c.statut in (" + STATUTS_RESERVANTS + ")")
+                        + " where l.variante_id = :id and l.type = 'PRODUIT' and c.statut in (" + STATUTS_RESERVANTS + ")")
                 .param("id", varianteId).query(Integer.class).single();
     }
 

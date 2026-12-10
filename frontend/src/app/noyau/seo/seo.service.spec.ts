@@ -100,6 +100,19 @@ describe('SeoService', () => {
     expect(meta.getTag('name="robots"')?.content).toBe('noindex,follow');
   });
 
+  it('une page privée sans description reçoit une phrase neutre, une page publique garde la sienne', async () => {
+    const { seo, http } = configurer();
+    const meta = TestBed.inject(Meta);
+    seo.definirPage({ titre: 'Mon panier', indexable: false });
+    TestBed.tick();
+    http.expectOne('/api/parametres').flush(PARAMETRES);
+    await stabiliser();
+    expect(meta.getTag('name="description"')?.content).toBe('Boutique : électroménager, climatisation et froid au Sénégal.');
+    seo.definirPage({ titre: 'Climatiseurs', description: 'Split et cassettes', canonique: '/categorie/climatiseurs' });
+    await stabiliser();
+    expect(meta.getTag('name="description"')?.content).toBe('Split et cassettes');
+  });
+
   it('noindex sur toutes les pages tant que le serveur n’autorise pas l’indexation', async () => {
     const { seo, http } = configurer();
     seo.definirPage({ titre: 'Accueil', canonique: '/' });

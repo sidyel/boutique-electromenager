@@ -31,6 +31,8 @@ import sn.boutique.catalogue.dto.ProduitResumeReponse;
 import sn.boutique.catalogue.modele.DefinitionCaracteristique;
 import sn.boutique.catalogue.modele.MediaProduit;
 import sn.boutique.catalogue.modele.Produit;
+import sn.boutique.installation.modele.Prestation;
+import sn.boutique.panier.service.PanierService;
 import sn.boutique.catalogue.modele.TypeMedia;
 import sn.boutique.catalogue.modele.ValeurCaracteristique;
 import sn.boutique.catalogue.modele.VarianteProduit;
@@ -98,7 +100,13 @@ public class FicheProduitService {
                         produit.getMarque().getLogoUrl()),
                 categorie, filAriane, produit.getPrixMinimum(), disponibilite, produit.getNoteMoyenne(),
                 produit.getNombreAvis(), reponsesVariantes, medias(produit.getId(), variantesActives),
-                tableau(valeurs, variantes), produit.getDateModification());
+                tableau(valeurs, variantes), produit.getDateModification(), installation(produit));
+    }
+
+    private static FicheProduitReponse.Installation installation(Produit produit) {
+        Prestation p = PanierService.prestationActive(produit);
+        return p == null ? null : new FicheProduitReponse.Installation(p.getId(), p.getNom(), p.getDescription(),
+                p.getInclus(), p.getPrix(), p.getGarantieMois(), p.getDureeCreneaux(), produit.isInstallationObligatoire());
     }
 
     /**

@@ -70,6 +70,10 @@ public class DetailCommandeAdminService {
     public record AvoirFiche(String numero, Instant date, String motif, long totalTtc) {
     }
 
+    /** Facture complémentaire (suppléments sur place) avec ses propres avoirs. */
+    public record ComplementaireFiche(FactureFiche facture, List<AvoirFiche> avoirs) {
+    }
+
     /** Écart d'encaissement : {@code montant} restant à régulariser (0 : rien), {@code regulariseLe} si soldé. */
     public record EcartFiche(long montant, Instant regulariseLe, Long perteMontant, String perteMotif, Instant perteLe) {
     }
@@ -86,7 +90,8 @@ public class DetailCommandeAdminService {
                          long fraisLivraison, long remise, long total, String codePromo, MotifAnnulation motifAnnulation,
                          String precisionAnnulation, List<Ligne> lignes, List<EtapeHistorique> historique,
                          HistoriqueClient client, Contact contact, FactureFiche facture, List<AvoirFiche> avoirs,
-                         EcartFiche ecart, List<PaiementFiche> paiements, List<RemiseFiche> remises) {
+                         EcartFiche ecart, List<PaiementFiche> paiements, List<RemiseFiche> remises,
+                         List<ComplementaireFiche> complementaires) {
     }
 
     @Transactional(readOnly = true)
@@ -97,6 +102,7 @@ public class DetailCommandeAdminService {
                 c.getEmailClient(), c.getModeLivraison().name(), c.getModePaiement().name(), adresse(c), c.getSousTotal(),
                 c.getFraisLivraison(), c.getRemise(), c.getTotal(), c.getCodePromo(), c.getMotifAnnulation(),
                 c.getPrecisionAnnulation(),
+                // type-ligne: tous
                 c.getLignes().stream().map(l -> new Ligne(l.getNomProduit(), l.getLibelleVariante(), l.getSku(),
                         l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne())).toList(),
                 c.getHistorique().stream().map(h -> new EtapeHistorique(h.getDateCreation(), h.getAncienStatut(),
@@ -106,20 +112,23 @@ public class DetailCommandeAdminService {
                         c.getEcartPerteMontant(), c.getEcartPerteMotif(), c.getEcartPerteLe()),
                 c.getPaiements().stream().map(p -> new PaiementFiche(p.getId(), p.getFournisseur().name(),
                         p.getStatut().name(), p.getMontant(), p.getMontantARembourser())).toList(),
-                remises(c));
+                remises(c), factureDepot.complementaires(c.getId()).stream()
+                        .map(f -> new ComplementaireFiche(fiche(f), avoirsDe(f.id()))).toList());
     }
 
     private FactureFiche factureFiche(Commande c) {
-        return factureDepot.trouverParCommande(c.getId()).map(f -> {
-            var credites = avoirDepot.creditesParLigne(f.id());
-            List<LigneFacture> lignes = factureDepot.lignes(f.id()).stream().map(l -> {
-                var credit = credites.get(l.id());
-                int deja = credit == null ? 0 : credit.quantite();
-                return new LigneFacture(l.rang(), l.type().name(), l.designation(), l.sku(), l.quantite(), deja,
-                        l.quantite() - deja, l.prixUnitaireTtc(), l.totalTtc());
-            }).toList();
-            return new FactureFiche(f.numero(), f.totalTtc(), lignes);
-        }).orElse(null);
+        return factureDepot.trouverParCommande(c.getId()).map(this::fiche).orElse(null);
+    }
+
+    private FactureFiche fiche(FactureDepot.FactureArchivee f) {
+        var credites = avoirDepot.creditesParLigne(f.id());
+        List<LigneFacture> lignes = factureDepot.lignes(f.id()).stream().map(l -> {
+            var credit = credites.get(l.id());
+            int deja = credit == null ? 0 : credit.quantite();
+            return new LigneFacture(l.rang(), l.type().name(), l.designation(), l.sku(), l.quantite(), deja,
+                    l.quantite() - deja, l.prixUnitaireTtc(), l.totalTtc());
+        }).toList();
+        return new FactureFiche(f.numero(), f.totalTtc(), lignes);
     }
 
     private List<RemiseFiche> remises(Commande c) {
@@ -130,10 +139,12 @@ public class DetailCommandeAdminService {
     }
 
     private List<AvoirFiche> avoirs(Commande c) {
-        return factureDepot.trouverParCommande(c.getId())
-                .map(f -> avoirDepot.parFacture(f.id()).stream()
-                        .map(a -> new AvoirFiche(a.numero(), a.dateEmission(), a.motif(), a.totalTtc())).toList())
-                .orElse(List.of());
+        return factureDepot.trouverParCommande(c.getId()).map(f -> avoirsDe(f.id())).orElse(List.of());
+    }
+
+    private List<AvoirFiche> avoirsDe(long factureId) {
+        return avoirDepot.parFacture(factureId).stream()
+                .map(a -> new AvoirFiche(a.numero(), a.dateEmission(), a.motif(), a.totalTtc())).toList();
     }
 
     private HistoriqueClient historiqueClient(Commande c) {

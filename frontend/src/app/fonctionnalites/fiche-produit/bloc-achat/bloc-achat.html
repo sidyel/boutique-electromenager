@@ -30,6 +30,38 @@
     Livraison partout au Sénégal : voir les zones et tarifs
   </button>
 
+  @if (fiche().installation; as inst) {
+    <div class="installation">
+      <label class="installation__case">
+        <input
+          type="checkbox"
+          class="installation__saisie"
+          [checked]="installationChoisie()"
+          [attr.aria-disabled]="inst.obligatoire ? 'true' : null"
+          (click)="garderCochee($event, inst.obligatoire)"
+          (change)="basculerInstallation($any($event.target).checked)"
+        />
+        <span class="installation__texte">
+          @if (inst.obligatoire) {
+            <strong>Installation par nos techniciens incluse</strong>&nbsp;<span class="installation__prix">(+ {{ inst.prix | prixFcfa }})</span>
+          } @else {
+            <strong>Ajouter l'installation</strong>&nbsp;<span class="installation__prix">(+ {{ inst.prix | prixFcfa }})</span>
+          }
+        </span>
+      </label>
+      <p class="installation__detail">{{ inst.nom }}</p>
+      @if (inst.inclus) {
+        <p class="installation__detail"><strong>Inclus :</strong> {{ inst.inclus }}.</p>
+      }
+      @if (inst.garantieMois > 0) {
+        <p class="installation__detail">Garantie d'installation : {{ inst.garantieMois }} mois.</p>
+      }
+      @if (inst.obligatoire) {
+        <p class="installation__detail">Pour ce produit, l'installation par nos techniciens est obligatoire.</p>
+      }
+    </div>
+  }
+
   <div class="achat__actions" #actions [class.achat__actions--whatsapp]="whatsappPrincipal()">
     <button
       biBouton

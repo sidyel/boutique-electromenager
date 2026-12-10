@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p>Nos techniciens viennent <strong>demain</strong> installer votre commande <strong th:text="${numero}">CMD-2026-000001</strong>.</p>
+    <p><strong th:text="${rendezVous}">mardi 15 décembre 2026, matin, de 8 h à 13 h</strong><br>
+       <span th:if="${adresse != null}" th:text="${adresse}">Rue 10, Médina, Dakar</span></p>
+    <p><strong>À préparer :</strong></p>
+    <ul>
+        <li>une prise électrique en état près de l'emplacement de l'appareil ;</li>
+        <li>un accès dégagé au mur (ou à l'emplacement) où l'appareil sera posé ;</li>
+        <li>une personne majeure présente pendant l'intervention.</li>
+    </ul>
+    <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Voir mon rendez-vous')}"></th:block>
+    <p th:if="${telephone != null}" style="font-size:13px;color:#5B6573;">Un empêchement ? Appelez-nous au
+        <a th:href="'tel:' + ${telephone}" th:text="${telephoneAffiche}">33 800 00 00</a>.</p>
+</div>
+</body>
+</html>

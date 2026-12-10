@@ -51,7 +51,7 @@ describe('caractéristiques selon la catégorie', () => {
   const definitions = [{ id: 1 }, { id: 2 }];
 
   it('signale les valeurs dont la définition ne s\'applique plus', () => {
-    expect(valeursInapplicables({ 1: '16', 3: 'Windows', 4: '  ' }, definitions)).toEqual([3]);
+    expect(valeursInapplicables({ 1: '16', 3: 'Monophasé', 4: '  ' }, definitions)).toEqual([3]);
   });
 
   it('n\'envoie que les valeurs applicables et non vides', () => {

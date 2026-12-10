@@ -31,7 +31,9 @@ import sn.boutique.contenu.depot.ParametresSiteDepot;
  * le résultat, l'idempotence et la cohérence des données.
  */
 @SpringBootTest(properties = {"boutique.demo.admin-email=admin@exemple.sn", "boutique.demo.admin-mot-de-passe=MotDePasseDemo-2026",
-        "boutique.demo.client-mot-de-passe=MotDePasseClient-2026"})
+        "boutique.demo.client-mot-de-passe=MotDePasseClient-2026",
+        "boutique.demo.technicien-mot-de-passe=MotDePasseTechnicien-2026",
+        "boutique.second-facteur.secret-fixe-demo-technicien=JBSWY3DPEHPK3PXP"})
 @ActiveProfiles({"dev", "demo"})
 @Import(TestcontainersConfiguration.class)
 class ImportDonneesDemoTest {
@@ -140,6 +142,20 @@ class ImportDonneesDemoTest {
         assertThat(admin.isEmailVerifie()).isTrue();
         assertThat(admin.getMotDePasseHash()).startsWith("$2a$12$").doesNotContain("MotDePasseDemo");
         assertThat(encodeur.matches("MotDePasseDemo-2026", admin.getMotDePasseHash())).isTrue();
+    }
+
+    @Test
+    void leTechnicienDeDemonstrationPeutEtrePropose() {
+        Utilisateur technicien = utilisateurDepot.trouverParEmail("demo.technicien@exemple.sn").orElseThrow();
+
+        assertThat(technicien.getRole()).isEqualTo(Role.TECHNICIEN);
+        assertThat(technicien.secondFacteurActif()).isTrue();
+        assertThat(encodeur.matches("MotDePasseTechnicien-2026", technicien.getMotDePasseHash())).isTrue();
+        assertThat(jdbc.sql("select count(*) from technicien_competence where technicien_id = :t")
+                .param("t", technicien.getId()).query(Long.class).single())
+                .isPositive().isEqualTo(jdbc.sql("select count(*) from prestation").query(Long.class).single());
+        assertThat(jdbc.sql("select count(*) from technicien_zone where technicien_id = :t")
+                .param("t", technicien.getId()).query(Long.class).single()).isPositive();
     }
 
     @Test

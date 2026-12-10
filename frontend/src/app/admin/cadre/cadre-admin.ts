@@ -32,6 +32,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
     .cadre__alertes .adm-alerte { margin-block: var(--espace-2); }
     .cadre__fenetre { position: fixed; inset: 0; z-index: var(--z-modale, 100); display: grid; place-items: center; padding: var(--espace-4); background: rgb(0 0 0 / 0.5); }
     .cadre__boite { width: min(24rem, 100%); }
+    @media print { .cadre__barre, .cadre__alertes { display: none; } }
   `,
   template: `
     <header class="cadre__barre">
@@ -44,6 +45,8 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/stock" routerLinkActive="actif">Stock</a>
         }
         @if (relationClient()) {
+          <a class="cadre__lien" routerLink="/admin/rendez-vous" routerLinkActive="actif">Rendez-vous</a>
+          <a class="cadre__lien" routerLink="/admin/planning" routerLinkActive="actif">Planning</a>
           <a class="cadre__lien" routerLink="/admin/clients" routerLinkActive="actif">Clients</a>
           <a class="cadre__lien" routerLink="/admin/avis" routerLinkActive="actif">Avis</a>
           <a class="cadre__lien" routerLink="/admin/sav" routerLinkActive="actif">Après-vente</a>
@@ -52,6 +55,8 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/categories" routerLinkActive="actif">Catégories</a>
           <a class="cadre__lien" routerLink="/admin/marques" routerLinkActive="actif">Marques</a>
           <a class="cadre__lien" routerLink="/admin/caracteristiques" routerLinkActive="actif">Caractéristiques</a>
+          <a class="cadre__lien" routerLink="/admin/installation" routerLinkActive="actif">Installation</a>
+          <a class="cadre__lien" routerLink="/admin/disponibilites" routerLinkActive="actif">Capacités</a>
           <a class="cadre__lien" routerLink="/admin/collections" routerLinkActive="actif">Collections</a>
           <a class="cadre__lien" routerLink="/admin/codes-promo" routerLinkActive="actif">Codes promo</a>
           <a class="cadre__lien" routerLink="/admin/bannieres" routerLinkActive="actif">Bannières</a>
@@ -59,6 +64,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/articles" routerLinkActive="actif">Articles</a>
           <a class="cadre__lien" routerLink="/admin/conversions" routerLinkActive="actif">Conversions</a>
           <a class="cadre__lien" routerLink="/admin/paiements" routerLinkActive="actif">Remboursements</a>
+          <a class="cadre__lien" routerLink="/admin/caisse" routerLinkActive="actif">Caisse techniciens</a>
           <a class="cadre__lien" routerLink="/admin/ecarts" routerLinkActive="actif">Écarts</a>
           <a class="cadre__lien" routerLink="/admin/remises" routerLinkActive="actif">À remettre</a>
           <a class="cadre__lien" routerLink="/admin/factures" routerLinkActive="actif">Factures</a>

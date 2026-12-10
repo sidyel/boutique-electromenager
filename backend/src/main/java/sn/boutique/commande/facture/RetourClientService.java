@@ -12,6 +12,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.commande.depot.CommandeDepot;
@@ -61,7 +62,9 @@ public class RetourClientService {
             @Size(max = 500, message = "Le motif ne doit pas dépasser 500 caractères") String motif,
             Boolean total,
             List<@Valid LigneCreditee> lignes,
-            Boolean remettreEnStock) {
+            Boolean remettreEnStock,
+            // facture complémentaire à créditer ; absente : la facture principale
+            @Size(max = 40) String facture) {
 
         boolean remettre() {
             return remettreEnStock == null || remettreEnStock;
@@ -79,6 +82,7 @@ public class RetourClientService {
     private final StockService stock;
     private final EcartEncaissementService ecarts;
     private final RemiseClientService remises;
+    private final JdbcClient jdbc;
     private final Clock horloge;
 
     @Transactional
@@ -89,8 +93,15 @@ public class RetourClientService {
             throw new ConflitException("STATUT_INVALIDE",
                     "Un retour ne se fait que sur une commande livrée (statut : %s).".formatted(commande.getStatut()));
         }
-        FactureArchivee facture = factureDepot.trouverParCommande(commande.getId()).orElseThrow(
-                () -> new ConflitException("FACTURE_ABSENTE", "Cette commande n'a pas de facture : retour impossible."));
+        boolean complementaire = requete.facture() != null && !requete.facture().isBlank();
+        FactureArchivee facture = (complementaire
+                ? factureDepot.complementaires(commande.getId()).stream()
+                        .filter(f -> f.numero().equals(requete.facture())).findFirst()
+                : factureDepot.trouverParCommande(commande.getId())).orElseThrow(
+                () -> new ConflitException("FACTURE_ABSENTE", "Cette commande n'a pas cette facture : retour impossible."));
+        // ce qui n'avait pas été encaissé sur la facture complémentaire, après les avoirs déjà émis
+        long nonEncaisse = complementaire ? Math.max(0, facture.totalTtc() - encaisseSupplements(commande.getId())
+                - avoirDepot.parFacture(facture.id()).stream().mapToLong(AvoirArchive::totalTtc).sum()) : 0;
         List<LigneArchivee> lignesFacture = factureDepot.lignes(facture.id());
 
         AvoirArchive avoir = avoirService.emettre(facture.numero(), auteur,
@@ -105,13 +116,15 @@ public class RetourClientService {
             }
         }
 
-        long absorbe = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
-                ? ecarts.absorber(commande, avoir.totalTtc(), horloge.instant()) : 0;
+        long absorbe = complementaire ? Math.min(nonEncaisse, avoir.totalTtc())
+                : commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
+                        ? ecarts.absorber(commande, avoir.totalTtc(), horloge.instant()) : 0;
         long aRendre = avoir.totalTtc() - absorbe;
         ModeRemboursement mode = ModeRemboursement.AUCUN;
         Long paiementId = null;
         if (aRendre > 0) {
-            if (commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON) {
+            // les suppléments sont toujours réglés au technicien : jamais sur le paiement en ligne de la commande
+            if (complementaire || commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON) {
                 mode = ModeRemboursement.A_REMETTRE_AU_CLIENT;
                 remises.creer(commande.getId(), avoir.numero(), aRendre);
             } else {
@@ -129,6 +142,11 @@ public class RetourClientService {
         log.info("Retour client sur {} : avoir {} ({} FCFA), stock remis : {}, à rendre : {} FCFA", numeroCommande,
                 avoir.numero(), avoir.totalTtc(), remis, aRendre);
         return new RetourResultat(avoir, remis, aRendre, mode, paiementId, commande.getEcartEncaissement());
+    }
+
+    private long encaisseSupplements(long commandeId) {
+        return jdbc.sql("select coalesce(sum(montant), 0) from encaissement_technicien where commande_id = :c and nature = 'SUPPLEMENTS'")
+                .param("c", commandeId).query(Long.class).single();
     }
 
     /** Quantité créditée par ligne de commande (la ligne de livraison n'en a pas : ignorée). */

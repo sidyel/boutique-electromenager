@@ -34,7 +34,7 @@ public class SecuriteConfig {
 
     /** Routes qui reposent sur un cookie : Origin obligatoire sur toute requête qui modifie un état (CSRF). */
     public static final List<String> ROUTES_AVEC_COOKIE = List.of("/api/auth/rafraichir", "/api/auth/deconnexion",
-            "/api/auth/second-facteur/**", "/api/panier", "/api/panier/**", "/api/commandes", "/api/commandes/**");
+            "/api/auth/second-facteur/**", "/api/panier", "/api/panier/**", "/api/commandes", "/api/commandes/**", "/api/rendez-vous/**");
 
     private static final String[] ROUTES_DOCUMENTATION = {
             "/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html"
@@ -79,12 +79,16 @@ public class SecuriteConfig {
                         // ni le service client ni la gestion du stock
                         .requestMatchers("/api/admin/variantes/**", "/api/admin/parametres/**",
                                 "/api/admin/bannieres/**", "/api/admin/codes-promo/**", "/api/admin/zones-livraison/**",
+                                "/api/admin/prestations/**", "/api/admin/supplements/**",
+                                "/api/admin/disponibilites", "/api/admin/disponibilites/**",
                                 "/api/admin/pages/**", "/api/admin/articles/**", "/api/admin/contenu/**",
-                                "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres")
+                                "/api/admin/clients/export.csv", "/api/admin/conversions/**", "/api/admin/tableau-de-bord/chiffres",
+                                "/api/admin/caisse", "/api/admin/caisse/**")
                         .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers("/api/admin/clients/**", "/api/admin/clients", "/api/admin/avis/**", "/api/admin/avis",
                                 "/api/admin/sav/**", "/api/admin/sav", "/api/admin/blocages-telephone/**",
-                                "/api/admin/blocages-telephone").hasAnyRole(ROLES_RELATION_CLIENT)
+                                "/api/admin/blocages-telephone", "/api/admin/rendez-vous", "/api/admin/rendez-vous/**")
+                        .hasAnyRole(ROLES_RELATION_CLIENT)
                         // Comptes de l'équipe et journal des actions : super-administrateur seulement (ADR 0009 §6)
                         .requestMatchers("/api/admin/utilisateurs/**", "/api/admin/utilisateurs", "/api/admin/journal/**",
                                 "/api/admin/journal").hasRole(Role.SUPER_ADMIN.name())
@@ -95,6 +99,12 @@ public class SecuriteConfig {
                         .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/retour-client",
                                 "/api/admin/commandes/*/ecart/*", "/api/admin/remises-client/*/marquer-remis")
                         .hasAnyRole(ROLES_ADMINISTRATION)
+                        // Compétences, zones et absences des techniciens : lecture par la relation client, écriture par
+                        // l'administration
+                        .requestMatchers(HttpMethod.GET, "/api/admin/techniciens").hasAnyRole(ROLES_RELATION_CLIENT)
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/techniciens/**").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/techniciens/**").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.DELETE, "/api/admin/techniciens/**").hasAnyRole(ROLES_ADMINISTRATION)
                         // Un avoir est une pièce comptable : réservé à l'administration
                         .requestMatchers(HttpMethod.POST, "/api/admin/factures/*/avoirs")
                         .hasAnyRole(ROLES_ADMINISTRATION)
@@ -115,6 +125,7 @@ public class SecuriteConfig {
                         .requestMatchers("/api/admin/produits", "/api/admin/produits/**", "/api/admin/medias/**")
                         .hasAnyRole(ROLES_MEDIAS)
                         .requestMatchers("/api/admin/**").hasAnyRole(ROLES_INTERNES)
+                        .requestMatchers("/api/technicien/**").hasRole(Role.TECHNICIEN.name())
                         .requestMatchers("/api/compte/**").authenticated()
                         .requestMatchers("/api/**", "/error").permitAll()
                         // Référencement (ADR 0007) : lus par les moteurs de recherche

@@ -28,6 +28,7 @@ class ReferencementControleurTest {
                 Disallow: /suivi
                 Disallow: /api/
                 Disallow: /recherche
+                Disallow: /technicien
 
                 Sitemap: https://boutique.sn/sitemap.xml
                 """);

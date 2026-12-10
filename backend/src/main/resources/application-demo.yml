@@ -6,6 +6,9 @@ boutique:
     admin-email: ${DEMO_ADMIN_EMAIL:admin@exemple.sn}
     # Aucun mot de passe par défaut : sans DEMO_ADMIN_MOT_DE_PASSE, le compte admin n'est pas créé.
     admin-mot-de-passe: ${DEMO_ADMIN_MOT_DE_PASSE:}
+    # Technicien de démonstration (planning, espace /technicien) : sans mot de passe, pas de compte.
+    technicien-email: ${DEMO_TECHNICIEN_EMAIL:demo.technicien@exemple.sn}
+    technicien-mot-de-passe: ${DEMO_TECHNICIEN_MOT_DE_PASSE:}
     # Compte client dédié aux mesures Lighthouse connectées : même règle, aucun mot de passe par défaut.
     client-email: ${DEMO_CLIENT_EMAIL:client@exemple.sn}
     client-mot-de-passe: ${DEMO_CLIENT_MOT_DE_PASSE:}

@@ -65,7 +65,7 @@ map $uri $politique_ouvreur {
 map $uri $politique_contenu {
     ~^/(?:api|flux)/   "";
     ~*\.(?:js|mjs|css|map|woff2?|ttf|png|jpe?g|webp|avif|gif|svg|ico|webmanifest|txt|xml)$  "";
-    default  "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://www.googletagmanager.com https://connect.facebook.net https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://i.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com https://www.googletagmanager.com https://www.facebook.com https://www.google.com https://www.google.sn https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self'; connect-src 'self' https://api.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.facebook.com https://connect.facebook.net; media-src 'self' blob: https://res.cloudinary.com; frame-src https://www.youtube-nocookie.com https://www.googletagmanager.com https://td.doubleclick.net https://www.facebook.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com; report-uri /api/rapports-csp";
+    default  "default-src 'self'; script-src 'self' 'unsafe-inline' https://*.googletagmanager.com https://www.googletagmanager.com https://connect.facebook.net https://www.googleadservices.com https://googleads.g.doubleclick.net https://www.google.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://res.cloudinary.com https://api.cloudinary.com https://i.ytimg.com https://*.google-analytics.com https://*.googletagmanager.com https://www.googletagmanager.com https://www.facebook.com https://www.google.com https://www.google.sn https://googleads.g.doubleclick.net https://www.googleadservices.com; font-src 'self'; connect-src 'self' https://api.cloudinary.com https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com https://www.googletagmanager.com https://www.google.com https://stats.g.doubleclick.net https://googleads.g.doubleclick.net https://ad.doubleclick.net https://www.googleadservices.com https://pagead2.googlesyndication.com https://www.facebook.com https://connect.facebook.net; media-src 'self' blob: https://res.cloudinary.com; frame-src https://www.youtube-nocookie.com https://www.googletagmanager.com https://td.doubleclick.net https://www.facebook.com; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self' https://www.facebook.com; report-uri /api/rapports-csp";
 }
 
 # Rapports de la CSP : envoyés par les navigateurs, sans authentification
@@ -83,12 +83,14 @@ map $uri $chemin_journal {
     ~^(?<debut>/suivi/)[^/]+(?<fin>.*)$                   "${debut}[jeton]${fin}";
     ~^(?<debut>/api/commandes/suivi/)[^/]+(?<fin>.*)$     "${debut}[jeton]${fin}";
     ~^(?<debut>/commande/retour/)[^/]+(?<fin>.*)$         "${debut}[jeton]${fin}";
+    ~^(?<debut>/rendez-vous/)[^/]+(?<fin>.*)$             "${debut}[jeton]${fin}";
+    ~^(?<debut>/api/rendez-vous/)[^/]+(?<fin>.*)$         "${debut}[jeton]${fin}";
     ~^(?<debut>/api/commandes/retour/)[^/]+(?<fin>.*)$    "${debut}[jeton]${fin}";
     default                                               $uri;
 }
 map "$uri?$args" $args_journal {
     "~^/compte/(?:verifier-email|nouveau-mot-de-passe|deverrouiller)\?"   "";
-    "~^/(?:suivi|api/commandes/suivi|commande/retour|api/commandes/retour)/"  "";
+    "~^/(?:suivi|api/commandes/suivi|commande/retour|api/commandes/retour|rendez-vous|api/rendez-vous)/"  "";
     "~*[?&;](?:jeton|token)(?:=|&|;|$)"                                    "?[parametres masques]";
     "~\?$"                                                                 "";
     "~\?(?<reste>.+)$"                                                     "?$reste";

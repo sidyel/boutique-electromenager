@@ -15,7 +15,7 @@ class ChiffrementSecretsTest {
     private static final String CLE_B = Base64.getEncoder().encodeToString("b".repeat(40).getBytes());
 
     private static ChiffrementSecrets avec(String courante, String precedente) {
-        return new ChiffrementSecrets(new ProprietesSecondFacteur(courante, precedente, "Boutique", null,
+        return new ChiffrementSecrets(new ProprietesSecondFacteur(courante, precedente, "Boutique", null, null,
                 Duration.ofMinutes(5), Duration.ofMinutes(30), 5, Duration.ofMinutes(10), Duration.ofHours(48),
                 Duration.ofDays(1095), 10, Duration.ofMinutes(10), 30, Duration.ofMinutes(15)));
     }

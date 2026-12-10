@@ -43,6 +43,8 @@ interface Formulaire {
   metaTitre: string;
   metaDescription: string;
   classeLivraison: ClasseLivraison | '';
+  prestationId: number | null;
+  installationObligatoire: boolean;
 }
 
 /** Variante en cours d'édition : les nombres restent des textes tant que la personne tape. */
@@ -79,6 +81,8 @@ const VIDE: Formulaire = {
   metaTitre: '',
   metaDescription: '',
   classeLivraison: '',
+  prestationId: null,
+  installationObligatoire: false,
 };
 
 function entierOuNull(texte: string): number | null {
@@ -198,6 +202,17 @@ function entierOuNull(texte: string): number | null {
                 @for (c of classes; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
               </select>
             </label>
+            <label class="adm-etiquette">Installation proposée
+              <select class="adm-saisie" name="prestationId" [ngModel]="f().prestationId" (ngModelChange)="maj('prestationId', $event)">
+                <option [ngValue]="null">Aucune installation</option>
+                @for (pr of prestations(); track pr.id) { <option [ngValue]="pr.id">{{ pr.nom }} ({{ pr.prix }} F)</option> }
+              </select>
+            </label>
+            @if (f().prestationId !== null) {
+              <label class="adm-etiquette">
+                <span><input type="checkbox" name="installationObligatoire" [ngModel]="f().installationObligatoire" (ngModelChange)="maj('installationObligatoire', $event)" /> Installation obligatoire pour ce produit</span>
+              </label>
+            }
             <label class="adm-etiquette">Garantie (mois)
               <input class="adm-saisie" name="garantie" inputmode="numeric" autocomplete="off" [ngModel]="f().garantieMois" (ngModelChange)="maj('garantieMois', $event)" />
             </label>
@@ -466,6 +481,8 @@ export class FicheProduitAdmin {
   protected readonly valeurs = signal<Record<number, string | undefined>>({});
   protected readonly produit = signal<ProduitDetail | null>(null);
   protected readonly referentiel = signal<Referentiel | null>(null);
+  /** Prestations actives proposables ; vide pour qui n'administre pas le catalogue (la valeur actuelle est conservée). */
+  protected readonly prestations = signal<{ id: number; nom: string; prix: number; actif: boolean }[]>([]);
   protected readonly definitions = signal<DefinitionCaracteristique[]>([]);
   protected readonly variantes = signal<VarianteEdition[]>([]);
   protected readonly perimees = signal<string[]>([]);
@@ -501,10 +518,21 @@ export class FicheProduitAdmin {
     });
   }
 
+  /** Hors du chemin critique : la fiche s'ouvre sans attendre la liste des prestations. */
+  private async chargerPrestations(): Promise<void> {
+    try {
+      const toutes = await this.api.get<{ id: number; nom: string; prix: number; actif: boolean }[]>('/api/admin/prestations');
+      this.prestations.set(toutes.filter((x) => x.actif));
+    } catch {
+      this.prestations.set([]);
+    }
+  }
+
   private async initialiser(id: number | null): Promise<void> {
     this.erreur.set(null);
     try {
       this.referentiel.set(await this.api.get<Referentiel>('/api/admin/produits/referentiel'));
+      void this.chargerPrestations();
       if (id === null) {
         this.produit.set(null);
         this.f.set({ ...VIDE });
@@ -544,6 +572,8 @@ export class FicheProduitAdmin {
       metaTitre: p.metaTitre ?? '',
       metaDescription: p.metaDescription ?? '',
       classeLivraison: p.classeLivraison ?? '',
+      prestationId: p.prestationId ?? null,
+      installationObligatoire: p.installationObligatoire ?? false,
     });
     const valeurs: Record<number, string | undefined> = {};
     for (const v of p.caracteristiques) valeurs[v.definitionId] = v.valeur;
@@ -631,6 +661,8 @@ export class FicheProduitAdmin {
       metaTitre: f.metaTitre.trim() || null,
       metaDescription: f.metaDescription.trim() || null,
       classeLivraison: f.classeLivraison || null,
+      prestationId: f.prestationId,
+      installationObligatoire: f.prestationId !== null && f.installationObligatoire,
       caracteristiques: valeursPourEnvoi(this.valeurs(), this.definitions()),
       version: p ? p.version : null,
     };

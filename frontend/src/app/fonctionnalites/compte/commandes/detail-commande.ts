@@ -7,6 +7,7 @@ import { lireErreur } from '../../../noyau/auth/erreurs-api';
 import { CompteService } from '../../../noyau/compte/compte.service';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
+import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/bloc-rendez-vous';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
@@ -18,7 +19,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
  */
 @Component({
   selector: 'bi-detail-commande',
-  imports: [RouterLink, Bouton, Squelette, PrixFcfaPipe],
+  imports: [RouterLink, BlocRendezVous, Bouton, Squelette, PrixFcfaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../commande/page-suivi/page-suivi.scss', '../espace.scss'],
   template: `
@@ -79,6 +80,8 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
         </ol>
       }
 
+      <bi-bloc-rendez-vous [base]="'/api/compte/commandes/' + c.numero + '/rendez-vous'" />
+
       <section class="bloc">
         <h2 class="bloc__titre">Historique</h2>
         <ul class="historique">
@@ -91,7 +94,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
       <section class="bloc">
         <h2 class="bloc__titre">Articles</h2>
         <ul class="articles">
-          @for (ligne of c.lignes; track ligne.sku) {
+          @for (ligne of c.lignes; track $index) {
             <li class="article">
               <span>{{ ligne.nomProduit }}
                 <span class="article__variante">{{ ligne.libelleVariante }} × {{ ligne.quantite }}</span></span>
@@ -121,6 +124,13 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
                 Facture {{ c.numeroFacture }} (PDF)
               </button>
             </li>
+            @for (f of c.numerosFacturesComplementaires; track f) {
+              <li>
+                <button biBouton variante="contour" type="button" (click)="telecharger(c.numero, undefined, f, f)">
+                  Facture complémentaire {{ f }} (PDF)
+                </button>
+              </li>
+            }
             @for (avoir of c.numerosAvoirs; track avoir) {
               <li>
                 <button biBouton variante="contour" type="button" (click)="telecharger(c.numero, avoir, avoir)">
@@ -229,10 +239,10 @@ export class DetailCommande implements OnInit {
     }
   }
 
-  protected async telecharger(numeroCommande: string, avoir: string | undefined, nomFichier: string): Promise<void> {
+  protected async telecharger(numeroCommande: string, avoir: string | undefined, nomFichier: string, complementaire?: string): Promise<void> {
     this.erreurDocument.set(null);
     try {
-      const pdf = await this.compte.documentPdf(numeroCommande, avoir);
+      const pdf = await this.compte.documentPdf(numeroCommande, avoir, complementaire);
       const url = URL.createObjectURL(pdf);
       const lien = this.document.createElement('a');
       lien.href = url;

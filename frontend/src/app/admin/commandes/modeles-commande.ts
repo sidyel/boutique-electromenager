@@ -100,6 +100,8 @@ export interface DetailCommande {
   ecart: { montant: number; regulariseLe: string | null; perteMontant: number | null; perteMotif: string | null; perteLe: string | null };
   paiements: { id: number; fournisseur: string; statut: string; montant: number; montantARembourser: number | null }[];
   remises: { id: number; avoir: string; montant: number; statut: string }[];
+  /** Factures complémentaires (suppléments sur place), chacune avec ses avoirs. */
+  complementaires?: { facture: FactureFiche; avoirs: { numero: string; date: string; motif: string; totalTtc: number }[] }[];
 }
 
 /** Écart clôturé en perte : consultable, repris dans l'export comptable. */
@@ -140,7 +142,7 @@ export const LIBELLES_MOYENS_REMISE: Record<string, string> = {
 /** Ligne de facture avec ce qui a déjà été crédité (la livraison est une ligne de type `LIVRAISON`, sans stock). */
 export interface LigneFacture {
   rang: number;
-  type: 'ARTICLE' | 'LIVRAISON';
+  type: 'ARTICLE' | 'LIVRAISON' | 'PRESTATION' | 'SUPPLEMENT' | 'FRAIS' | 'LIBRE';
   designation: string;
   sku: string | null;
   quantite: number;

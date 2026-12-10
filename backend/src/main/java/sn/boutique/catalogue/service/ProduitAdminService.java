@@ -54,6 +54,8 @@ import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.media.MediaRetire;
 import sn.boutique.media.StockageMedia.TypeRessource;
 import sn.boutique.noyau.erreur.ConflitException;
+import sn.boutique.installation.depot.PrestationDepot;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.noyau.texte.Slugs;
@@ -85,6 +87,7 @@ public class ProduitAdminService {
     private final ProduitDepot produitDepot;
     private final MarqueDepot marqueDepot;
     private final CategorieDepot categorieDepot;
+    private final PrestationDepot prestationDepot;
     private final HistoriqueSlugDepot historiqueDepot;
     private final CaracteristiquesAdmin caracteristiques;
     private final EntityManager entityManager;
@@ -447,6 +450,8 @@ public class ProduitAdminService {
         copie.setMetaTitre(source.getMetaTitre());
         copie.setMetaDescription(source.getMetaDescription());
         copie.setClasseLivraison(source.getClasseLivraison());
+        copie.setPrestation(source.getPrestation());
+        copie.setInstallationObligatoire(source.isInstallationObligatoire());
         // GTIN : un code-barres identifie un produit réel, il ne se duplique pas
         Map<Long, VarianteProduit> nouvelles = new HashMap<>();
         for (VarianteProduit v : source.getVariantes()) {
@@ -508,8 +513,9 @@ public class ProduitAdminService {
 
     private boolean dejaCommande(Long produitId) {
         return Boolean.TRUE.equals(jdbc.sql("""
+                        -- type-ligne: produit
                         select exists (select 1 from ligne_commande lc join variante_produit v on v.id = lc.variante_id
-                                        where v.produit_id = :id)
+                                        where lc.type = 'PRODUIT' and v.produit_id = :id)
                         """).param("id", produitId).query(Boolean.class).single());
     }
 
@@ -533,6 +539,41 @@ public class ProduitAdminService {
         if (requete.classeLivraison() != null) {
             produit.setClasseLivraison(requete.classeLivraison());
         }
+        appliquerInstallation(produit, requete);
+    }
+
+    /** La prestation d'installation du produit et son caractère obligatoire (remplacement complet, comme la fiche). */
+    private void appliquerInstallation(Produit produit, Requete requete) {
+        Prestation prestation = null;
+        if (requete.prestationId() != null) {
+            prestation = prestationDepot.findById(requete.prestationId())
+                    .orElseThrow(() -> new RessourceIntrouvableException("Prestation", requete.prestationId()));
+            if (!prestation.isActif() && !prestation.equals(produit.getPrestation())) {
+                throw new RegleMetierException("PRESTATION_INACTIVE",
+                        "La prestation « %s » est désactivée : choisissez-en une autre.".formatted(prestation.getNom()));
+            }
+            if (!prestation.getCategorieIds().isEmpty() && !categorieConcernee(produit.getCategorie(), prestation)) {
+                throw new RegleMetierException("PRESTATION_HORS_CATEGORIE",
+                        "La prestation « %s » ne concerne pas la catégorie de ce produit.".formatted(prestation.getNom()));
+            }
+        }
+        boolean obligatoire = Boolean.TRUE.equals(requete.installationObligatoire());
+        if (obligatoire && prestation == null) {
+            throw new RegleMetierException("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION",
+                    "Pour rendre l'installation obligatoire, choisissez d'abord la prestation d'installation.");
+        }
+        produit.setPrestation(prestation);
+        produit.setInstallationObligatoire(obligatoire);
+    }
+
+    /** La catégorie du produit, ou l'une de ses parentes, figure parmi celles de la prestation. */
+    private static boolean categorieConcernee(Categorie categorie, Prestation prestation) {
+        for (Categorie c = categorie; c != null; c = c.getParent()) {
+            if (prestation.getCategorieIds().contains(c.getId())) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Enregistre, fait monter la version si rien n'a changé dans la ligne du produit, relit et signale. */
@@ -626,7 +667,8 @@ public class ProduitAdminService {
     Detail detail(Produit p) {
         Set<Long> ids = p.getVariantes().stream().map(VarianteProduit::getId).collect(Collectors.toSet());
         Set<Long> commandees = ids.isEmpty() ? Set.of() : new HashSet<>(jdbc
-                .sql("select distinct variante_id from ligne_commande where variante_id in (:ids)").param("ids", ids)
+                // type-ligne: produit
+                .sql("select distinct variante_id from ligne_commande where type = 'PRODUIT' and variante_id in (:ids)").param("ids", ids)
                 .query(Long.class).list());
         List<VarianteDetail> variantes = p.getVariantes().stream().sorted(Comparator.comparing(VarianteProduit::getId))
                 .map(v -> {
@@ -647,7 +689,8 @@ public class ProduitAdminService {
                 p.getMarque().getId(), p.getCategorie().getId(), p.getDescriptionCourte(), p.getDescriptionLongue(),
                 p.getEtat(), p.getGarantieMois(), p.getGtin(), p.getMpn(), p.isMisEnAvant(), p.getMetaTitre(),
                 p.getMetaDescription(), p.getPrixMinimum(), p.getStockTotal(), variantes, valeurs, images, manques(p),
-                dejaCommande(p.getId()), p.getClasseLivraison());
+                dejaCommande(p.getId()), p.getClasseLivraison(),
+                p.getPrestation() == null ? null : p.getPrestation().getId(), p.isInstallationObligatoire());
     }
 
     /** Champs de la fiche pour le journal : « intitule » et non « nom », que le journal masque comme donnée personnelle. */
@@ -667,6 +710,8 @@ public class ProduitAdminService {
         m.put("metaTitre", p.getMetaTitre());
         m.put("metaDescription", p.getMetaDescription());
         m.put("classeLivraison", p.getClasseLivraison() == null ? null : p.getClasseLivraison().name());
+        m.put("prestationId", p.getPrestation() == null ? null : p.getPrestation().getId());
+        m.put("installationObligatoire", p.isInstallationObligatoire());
         Map<Long, String> valeurs = new TreeMap<>();
         p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .forEach(v -> valeurs.put(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v)));

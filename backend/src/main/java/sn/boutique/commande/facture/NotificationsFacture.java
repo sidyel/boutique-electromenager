@@ -39,10 +39,13 @@ public class NotificationsFacture {
             if (facture == null || vide(facture.clientEmail())) {
                 return;
             }
+            boolean complementaire = factureDepot.complementaires(evenement.commandeId()).stream()
+                    .anyMatch(f -> f.numero().equals(facture.numero()));
             Map<String, Object> variables = Map.of("prenom", prenom(facture.clientNom()),
                     "numero", facture.numero(), "numeroCommande", numeroCommande(evenement.commandeId()),
-                    "total", FormatFcfa.formater(facture.totalTtc()));
-            emailService.envoyer(facture.clientEmail(), "Votre facture " + facture.numero(), "facture-emise",
+                    "total", FormatFcfa.formater(facture.totalTtc()), "complementaire", complementaire);
+            emailService.envoyer(facture.clientEmail(),
+                    (complementaire ? "Votre facture complémentaire " : "Votre facture ") + facture.numero(), "facture-emise",
                     variables, pieces(facture.numero(), factureDepot.pdf(facture.numero()).orElse(null)));
         } catch (RuntimeException e) {
             log.error("E-mail de la facture {} non envoyé : {}", evenement.numero(), e.getMessage());
@@ -54,7 +57,7 @@ public class NotificationsFacture {
     void surAvoirEmis(AvoirEmis evenement) {
         try {
             var avoir = avoirDepot.trouverParNumero(evenement.numero()).orElse(null);
-            var facture = factureDepot.trouverParCommande(evenement.commandeId()).orElse(null);
+            var facture = factureDepot.trouverParAvoir(evenement.numero()).orElse(null);
             if (avoir == null || facture == null || vide(facture.clientEmail())) {
                 return;
             }

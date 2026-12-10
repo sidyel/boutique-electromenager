@@ -37,6 +37,11 @@ public class LignePanier extends EntiteAuditee {
     @Column(nullable = false)
     private long prixVu;
 
+    /** Le client veut l'installation de ce produit (prestation du produit, en même quantité). */
+    @Setter
+    @Column(nullable = false)
+    private boolean avecInstallation;
+
     LignePanier(Panier panier, VarianteProduit variante, int quantite) {
         this.panier = panier;
         this.variante = variante;

@@ -29,6 +29,12 @@ public final class DocumentsControleurs {
             return ReponsePdf.de(documents.factureDuCompte(numero, Long.parseLong(jwt.getSubject())));
         }
 
+        @GetMapping("/factures/{numeroFacture}")
+        public ResponseEntity<byte[]> complementaire(@AuthenticationPrincipal Jwt jwt, @PathVariable String numero,
+                                                     @PathVariable String numeroFacture) {
+            return ReponsePdf.de(documents.complementaireDuCompte(numero, Long.parseLong(jwt.getSubject()), numeroFacture));
+        }
+
         @GetMapping("/avoirs/{numeroAvoir}")
         public ResponseEntity<byte[]> avoir(@AuthenticationPrincipal Jwt jwt, @PathVariable String numero,
                                             @PathVariable String numeroAvoir) {

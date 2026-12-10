@@ -20,10 +20,12 @@ public final class ZoneLivraisonAdmin {
      * @param version   verrou optimiste
      */
     public record Ligne(long id, String nom, List<String> villesQuartiers, long tarif, int delaiJours, boolean actif,
-                        long commandes, long version) {
+                        long commandes, long version, boolean installationDisponible, int delaiInstallationJours,
+                        int capaciteCreneau, long supplementDeplacement) {
         public static Ligne depuis(ZoneLivraison z, long commandes) {
             return new Ligne(z.getId(), z.getNom(), List.copyOf(z.getVillesQuartiers()), z.getTarif(), z.getDelaiJours(),
-                    z.isActif(), commandes, z.getVersion());
+                    z.isActif(), commandes, z.getVersion(), z.isInstallationDisponible(), z.getDelaiInstallationJours(),
+                    z.getCapaciteCreneau(), z.getSupplementDeplacement());
         }
     }
 
@@ -34,6 +36,10 @@ public final class ZoneLivraisonAdmin {
             @Min(0) @Max(10_000_000) long tarif,
             @Min(0) @Max(60) int delaiJours,
             boolean actif,
-            Long version) {
+            Long version,
+            Boolean installationDisponible,
+            @Min(0) @Max(60) Integer delaiInstallationJours,
+            @Min(0) @Max(200) Integer capaciteCreneau,
+            @Min(0) @Max(1_000_000) Long supplementDeplacement) {
     }
 }

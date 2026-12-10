@@ -180,6 +180,22 @@ public class Commande extends EntiteAuditee {
         return ligne;
     }
 
+    /**
+     * Ajoute une ligne de service (prestation, supplément, déplacement, ligne libre). La ligne de produit concernée,
+     * si elle est donnée, doit appartenir à cette commande (vérifié ici et par une clé étrangère composite en base).
+     */
+    public LigneCommande ajouterLigneService(TypeLigneCommande type, LigneCommande ligneLiee, String code,
+                                             String designation, long prixUnitaire, int quantite) {
+        LigneCommande ligne = new LigneCommande(this, type, ligneLiee, code, designation, prixUnitaire, quantite);
+        lignes.add(ligne);
+        return ligne;
+    }
+
+    /** Les lignes de produit seulement : stock, flux, retours et statistiques par produit ne voient que celles-là. */
+    public List<LigneCommande> lignesProduit() {
+        return lignes.stream().filter(LigneCommande::estProduit).toList();
+    }
+
     /** Recalcule sous-total et total à partir des lignes, des frais et de la remise. */
     public void recalculerTotaux() {
         this.sousTotal = lignes.stream().mapToLong(LigneCommande::getTotalLigne).sum();

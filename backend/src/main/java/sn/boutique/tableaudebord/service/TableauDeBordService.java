@@ -20,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.installation.modele.Creneau;
+import sn.boutique.installation.service.PlanningTechniciensService;
 import sn.boutique.commande.modele.MotifAnnulation;
 import sn.boutique.noyau.alerte.SuiviQuotaEmail;
 import sn.boutique.noyau.config.ProprietesBoutique;
@@ -85,6 +87,7 @@ public class TableauDeBordService {
     private final Clock horloge;
     private final ProprietesBoutique proprietesBoutique;
     private final SuiviQuotaEmail quotaEmails;
+    private final PlanningTechniciensService planning;
 
     // ------------------------------------------------------------------------------------------------ actions
 
@@ -99,10 +102,13 @@ public class TableauDeBordService {
             actions.add(ecarts());
             actions.add(remboursementsEnLigne(maintenant));
             actions.add(remboursementsEnMainPropre(maintenant));
+            actions.add(argentTechniciens(maintenant));
+            actions.add(paiementsAVerifier(maintenant));
             actions.add(conversionsEnEchec(maintenant));
             quotaEmails().ifPresent(actions::add);
         }
         if (RELATION_CLIENT.contains(role)) {
+            planningTechniciens(maintenant).forEach(actions::add);
             actions.add(sav(maintenant));
             actions.add(avis(maintenant));
         }
@@ -117,6 +123,43 @@ public class TableauDeBordService {
                 .query((rs, i) -> new long[] {rs.getLong("n"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("COMMANDES_A_CONFIRMER", "Commandes à confirmer", l[0], null, ancienneteOuNull(l), null, null,
                 "/admin/commandes/a-confirmer");
+    }
+
+    /** Affichées seulement quand il y a quelque chose à faire dans le planning des techniciens. */
+    private List<Action> planningTechniciens(Instant maintenant) {
+        LocalDate aujourdhui = LocalDate.ofInstant(maintenant, Creneau.DAKAR);
+        List<Action> actions = new ArrayList<>();
+        long aReaffecter = planning.aReaffecter().size();
+        if (aReaffecter > 0) {
+            actions.add(new Action("INTERVENTIONS_A_REAFFECTER", "Interventions à réaffecter", aReaffecter, null, null, null,
+                    null, "/admin/planning"));
+        }
+        long surcharges = planning.surcharges(aujourdhui, aujourdhui.plusDays(PlanningTechniciensService.HORIZON_ALERTES)).size();
+        if (surcharges > 0) {
+            actions.add(new Action("CRENEAUX_SURCHARGES", "Créneaux sans assez de techniciens", surcharges, null, null, null,
+                    null, "/admin/planning"));
+        }
+        return actions;
+    }
+
+    /** Espèces encaissées sur place par les techniciens et pas encore remises. */
+    private Action argentTechniciens(Instant maintenant) {
+        long[] l = jdbc.sql("select count(*) as n, coalesce(sum(montant), 0) as montant, min(date_encaissement) as plus_ancien "
+                        + "from encaissement_technicien where remise_id is null and moyen = 'ESPECES'")
+                .query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("montant"),
+                        jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
+        return new Action("ARGENT_NON_REMIS", "Argent des techniciens non remis", l[0], l[1], l[0] == 0 ? null : l[2], null, null,
+                "/admin/caisse");
+    }
+
+    /** Paiements mobiles déclarés par les techniciens, pas encore retrouvés sur le compte marchand. */
+    private Action paiementsAVerifier(Instant maintenant) {
+        long[] l = jdbc.sql("select count(*) as n, coalesce(sum(montant), 0) as montant, min(date_encaissement) as plus_ancien "
+                        + "from encaissement_technicien where moyen <> 'ESPECES' and rapproche_le is null and remise_id is null")
+                .query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("montant"),
+                        jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
+        return new Action("PAIEMENTS_A_VERIFIER", "Paiements mobiles à vérifier", l[0], l[1], l[0] == 0 ? null : l[2], null, null,
+                "/admin/caisse");
     }
 
     /** Affiché seulement quand le quota d'e-mails du jour ou du mois approche. */
@@ -265,9 +308,10 @@ public class TableauDeBordService {
 
     private List<VenteProduit> meilleuresVentes(Instant de, Instant jusqua) {
         return jdbc.sql("""
+                -- type-ligne: produit (le classement porte sur les produits, pas sur les prestations)
                 select l.sku, max(l.nom_produit) as nom, sum(l.quantite) as quantite, sum(l.total_ligne) as ca
                   from ligne_commande l join commande c on c.id = l.commande_id
-                 where %s and c.date_creation >= :de and c.date_creation < :jusqua
+                 where l.type = 'PRODUIT' and %s and c.date_creation >= :de and c.date_creation < :jusqua
                  group by l.sku order by ca desc, quantite desc, l.sku limit %d
                 """.formatted(RETENUE, MEILLEURES_VENTES)).param("de", java.sql.Timestamp.from(de)).param("jusqua", java.sql.Timestamp.from(jusqua))
                 .query((rs, i) -> new VenteProduit(rs.getString("sku"), rs.getString("nom"), rs.getLong("quantite"), rs.getLong("ca"))).list();

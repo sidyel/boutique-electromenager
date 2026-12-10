@@ -18,7 +18,7 @@ function produit(id: number, champs: Partial<ProduitResume> = {}): ProduitResume
     nom: `Produit ${id}`,
     marque: { nom: 'Haier', slug: 'haier' },
     categorie: { nom: 'Splits muraux', slug: 'splits-muraux' },
-    image: { url: `/demo/images/pc-${id}.svg`, texteAlternatif: null },
+    image: { url: `/demo/images/split-${id}.webp`, texteAlternatif: null },
     varianteId: 100 + id,
     skuParDefaut: `SKU-${id}`,
     prix: 450000,

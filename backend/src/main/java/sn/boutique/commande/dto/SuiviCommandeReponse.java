@@ -20,7 +20,8 @@ import sn.boutique.commande.modele.StatutCommande;
  * @param remboursementEnCours un paiement reçu pour cette commande ne peut pas être honoré (articles épuisés après
  *                             expiration, ou paiement en double) : il sera remboursé
  * @param numeroFacture        facture émise (paiement confirmé ou livraison encaissée), sinon null : téléchargeable par le lien
- * @param numerosAvoirs        avoirs émis sur cette facture
+ * @param numerosAvoirs        avoirs émis sur les factures de la commande
+ * @param numerosFacturesComplementaires suppléments constatés à l'installation
  * @param achatASuivre         un événement de conversion est dû et n'a pas encore été émis par le navigateur : pour
  *                             un paiement en ligne, la commande est payée (événement « achat ») ; pour un paiement à
  *                             la livraison, la commande est passée et non annulée (événement « commande_livraison »,
@@ -51,11 +52,16 @@ public record SuiviCommandeReponse(
         boolean remboursementEnCours,
         String numeroFacture,
         List<String> numerosAvoirs,
+        List<String> numerosFacturesComplementaires,
         ConversionAmelioree conversionAmelioree) {
 
-    /** {@code marque} et {@code categorie} : pour les événements de suivi (item_brand, item_category), jamais null. */
+    /**
+     * {@code marque} et {@code categorie} : pour les événements de suivi (item_brand, item_category), jamais null.
+     * {@code type} : seules les lignes {@code PRODUIT} sont des articles des flux (item_id = SKU) ; les prestations
+     * comptent dans la valeur de l'achat mais ne sont pas envoyées comme articles.
+     */
     public record Ligne(String sku, String nomProduit, String libelleVariante, String imageUrl, long prixUnitaire,
-                        int quantite, long totalLigne, String marque, String categorie) {
+                        int quantite, long totalLigne, String marque, String categorie, String type) {
     }
 
     /** Données hachées (SHA-256 hexadécimal) : aucune donnée en clair. Chaque champ peut être null. */

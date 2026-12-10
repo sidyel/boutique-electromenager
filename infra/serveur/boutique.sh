@@ -121,7 +121,7 @@ environnement() { # $1 = preprod|prod, puis arguments de docker compose
   if [ -z "${BOUTIQUE_VERSION_FIXEE:-}" ] && [ -f "$etat" ]; then
     version="$(lire "$etat" VERSION)"
     [ -f "$RACINE/versions/$version/infra/serveur/boutique.sh" ] || erreur "dossier de la version « $version » absent."
-    IMAGE_BACKEND="$(lire "$etat" IMAGE_BACKEND)" IMAGE_FRONTEND="$(lire "$etat" IMAGE_FRONTEND)" BOUTIQUE_VERSION_FIXEE=1       bash "$RACINE/versions/$version/infra/serveur/boutique.sh" "$nom" "$@"
+    IMAGE_BACKEND="$(lire "$etat" IMAGE_BACKEND)" IMAGE_FRONTEND="$(lire "$etat" IMAGE_FRONTEND)" REPLI_MIGRATION="$(lire "$etat" REPLI_MIGRATION)" BOUTIQUE_VERSION_FIXEE=1       bash "$RACINE/versions/$version/infra/serveur/boutique.sh" "$nom" "$@"
     return
   fi
   charger_serveur
@@ -130,7 +130,7 @@ environnement() { # $1 = preprod|prod, puis arguments de docker compose
     export NOM_HOTE="preprod.$DOMAINE" PORT_LOCAL="${PORT_PREPROD:-8082}" PROFILS="prod,demo"
     export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=true PREPARATION=false DOSSIER_MEDIAS=preprod/electromenager
   else
-    export NOM_HOTE="$DOMAINE" PORT_LOCAL="${PORT_PROD:-8081}" PROFILS=prod DOSSIER_MEDIAS=boutique
+    export NOM_HOTE="$DOMAINE" PORT_LOCAL="${PORT_PROD:-8081}" PROFILS=prod DOSSIER_MEDIAS=electromenager
     if [ "$PROD_PREPARATION" = oui ]; then
       export INDEXATION=false FLUX=false MENTIONS_OBLIGATOIRES=false PREPARATION=true
     else

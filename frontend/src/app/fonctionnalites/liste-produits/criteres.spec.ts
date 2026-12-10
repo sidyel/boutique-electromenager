@@ -66,12 +66,12 @@ describe('critères de liste (URL ↔ API)', () => {
     const params = versParametres({
       ...CRITERES_VIDES,
       marques: ['sharp', 'haier'],
-      caracteristiques: { systeme: ['Windows 11 Pro'], volume_l: ['8', '16'] },
+      caracteristiques: { gaz: ['R32'], volume_l: ['8', '16'] },
       tri: 'recommande',
       page: 1,
     });
-    expect(params).toEqual({ marque: ['haier', 'sharp'], 'f.systeme': ['Windows 11 Pro'], 'f.volume_l': ['16', '8'] });
-    expect(Object.keys(params)).toEqual(['marque', 'f.systeme', 'f.volume_l']);
+    expect(params).toEqual({ marque: ['haier', 'sharp'], 'f.gaz': ['R32'], 'f.volume_l': ['16', '8'] });
+    expect(Object.keys(params)).toEqual(['marque', 'f.gaz', 'f.volume_l']);
     // Recherche : la pertinence est le tri par défaut
     expect(versParametres({ ...CRITERES_VIDES, tri: 'pertinence' }, 'pertinence')).toEqual({});
     expect(versParametres({ ...CRITERES_VIDES, tri: 'recommande', page: 2 }, 'pertinence')).toEqual({

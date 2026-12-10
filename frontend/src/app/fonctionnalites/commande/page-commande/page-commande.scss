@@ -198,6 +198,12 @@
   color: var(--couleur-texte-secondaire);
 }
 
+.installation__titre {
+  padding: 0;
+  margin-block-end: var(--espace-2);
+  font-weight: 700;
+}
+
 // --- Récapitulatif --------------------------------------------------------------------------
 
 .recap {

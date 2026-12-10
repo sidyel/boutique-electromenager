@@ -82,6 +82,31 @@ class ZoneLivraisonAdminTest extends CommandeTestBase {
     }
 
     @Test
+    void lInstallationParZoneSeRegleEtUnFormulairePartielNEffaceRien() throws Exception {
+        String nom = FabriqueCatalogue.unique("Zone installation");
+        JsonNode zone = corps(appel(post(BASE), """
+                {"nom":"%s","villesQuartiers":["Pikine"],"tarif":3000,"delaiJours":1,"actif":true,"installationDisponible":true,
+                 "delaiInstallationJours":3,"capaciteCreneau":4,"supplementDeplacement":5000}
+                """.formatted(nom), "ADMIN").andExpect(status().isCreated()));
+        assertThat(zone.get("installationDisponible").asBoolean()).isTrue();
+        assertThat(zone.get("delaiInstallationJours").asInt()).isEqualTo(3);
+        assertThat(zone.get("capaciteCreneau").asInt()).isEqualTo(4);
+        assertThat(zone.get("supplementDeplacement").asLong()).isEqualTo(5_000);
+
+        // Une requête sans les champs d'installation (ancien formulaire) ne les touche pas
+        long id = zone.get("id").asLong();
+        appel(put(BASE + "/" + id), corps(nom, 3_500, true, zone.get("version").asLong()), "ADMIN").andExpect(status().isOk());
+        var ligne = jdbc.sql("select installation_disponible, delai_installation_jours, capacite_creneau, supplement_deplacement "
+                + "from zone_livraison where id = :id").param("id", id).query().singleRow();
+        assertThat(ligne.get("installation_disponible")).isEqualTo(true);
+        assertThat(((Number) ligne.get("supplement_deplacement")).longValue()).isEqualTo(5_000);
+        // Valeurs invalides refusées
+        appel(post(BASE), """
+                {"nom":"%s","villesQuartiers":[],"tarif":1,"delaiJours":1,"actif":true,"capaciteCreneau":-1}
+                """.formatted(FabriqueCatalogue.unique("Zone invalide")), "ADMIN").andExpect(status().isBadRequest());
+    }
+
+    @Test
     void modificationAvecVerrouOptimiste() throws Exception {
         JsonNode zone = creer(FabriqueCatalogue.unique("Zone test Pikine"), 2_500);
         long id = zone.get("id").asLong();

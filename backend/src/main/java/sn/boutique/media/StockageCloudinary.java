@@ -151,6 +151,54 @@ public class StockageCloudinary implements StockageMedia {
     }
 
     @Override
+    public SignatureEnvoi signerEnvoiPhotoPrivee(String idPublic, Instant horodatage) {
+        Cloudinary cloudinary = client();
+        Map<String, Object> signes = new LinkedHashMap<>();
+        signes.put("timestamp", String.valueOf(horodatage.getEpochSecond()));
+        signes.put("public_id", idPublic);
+        signes.put("asset_folder", dossierDe(idPublic));
+        signes.put("overwrite", "false");
+        signes.put("type", "authenticated");
+        signes.put("allowed_formats", "jpg,jpeg,png,webp,heic,heif");
+        String signature = cloudinary.apiSignRequest(signes, cloudinary.config.apiSecret,
+                cloudinary.config.signatureVersion);
+        Map<String, String> parametres = new LinkedHashMap<>();
+        signes.forEach((cle, valeur) -> parametres.put(cle, String.valueOf(valeur)));
+        parametres.put("api_key", cloudinary.config.apiKey);
+        parametres.put("signature", signature);
+        return new SignatureEnvoi("https://api.cloudinary.com/v1_1/" + cloudinary.config.cloudName + "/image/upload",
+                parametres);
+    }
+
+    @Override
+    public Optional<MediaStocke> lirePhotoPrivee(String idPublic) {
+        try {
+            Map<String, Object> options = optionsCommunes("image");
+            options.put("type", "authenticated");
+            return Optional.of(mediaStocke(client().api().resource(idPublic, options)));
+        } catch (NotFound e) {
+            return Optional.empty();
+        } catch (Exception e) {
+            throw new StockageIndisponibleException("Lecture de la photo impossible (" + idPublic + ") : "
+                    + e.getMessage(), e);
+        }
+    }
+
+    @Override
+    public String urlPhotoPrivee(MediaStocke photo, Instant expiration) {
+        try {
+            // Adresse de téléchargement signée et limitée dans le temps
+            return client().privateDownload(photo.idPublic(), photo.format(), com.cloudinary.utils.ObjectUtils.asMap(
+                    "type", "authenticated", "resource_type", "image",
+                    "expires_at", expiration.getEpochSecond()));
+        } catch (StockageIndisponibleException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new StockageIndisponibleException("Adresse de la photo impossible : " + e.getMessage(), e);
+        }
+    }
+
+    @Override
     public Optional<MediaStocke> lireVideo(String idPublic) {
         try {
             return Optional.of(mediaStocke(client().api().resource(idPublic, optionsCommunes("video"))));
@@ -193,7 +241,18 @@ public class StockageCloudinary implements StockageMedia {
 
     @Override
     public void supprimer(String idPublic, TypeRessource type) {
-        Map<String, Object> options = optionsCommunes(type.nomCloudinary());
+        detruire(idPublic, optionsCommunes(type.nomCloudinary()));
+    }
+
+    /** Sans {@code type=authenticated}, Cloudinary répondrait « not found » et la photo resterait. */
+    @Override
+    public void supprimerPhotoPrivee(String idPublic) {
+        Map<String, Object> options = optionsCommunes(TypeRessource.IMAGE.nomCloudinary());
+        options.put("type", "authenticated");
+        detruire(idPublic, options);
+    }
+
+    private void detruire(String idPublic, Map<String, Object> options) {
         // Vide aussi le cache du CDN : l'ancienne URL cesse de servir le fichier
         options.put("invalidate", true);
         try {

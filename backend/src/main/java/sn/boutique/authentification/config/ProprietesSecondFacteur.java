@@ -18,6 +18,7 @@ import org.springframework.validation.annotation.Validated;
  * @param emetteur                  nom affiché dans l'application d'authentification
  * @param secretFixeDemo            secret TOTP fixe du compte de démonstration (Base32) : CI et captures seulement ;
  *                                  le démarrage est refusé en production s'il est défini
+ * @param secretFixeDemoTechnicien  même chose pour le technicien de démonstration (DEMO_TECHNICIEN_TOTP_SECRET)
  * @param dureeEtape                validité du jeton d'étape, renouvelée à chaque étape réussie
  * @param dureeEtapeMaximale        durée totale maximale d'une connexion en deux temps
  * @param essaisParEtape            codes faux avant d'invalider le jeton d'étape (il faut alors refaire le mot de passe)
@@ -36,6 +37,7 @@ public record ProprietesSecondFacteur(
         String cleChiffrementPrecedente,
         @NotBlank @DefaultValue("Boutique") String emetteur,
         String secretFixeDemo,
+        String secretFixeDemoTechnicien,
         @NotNull @DefaultValue("5m") Duration dureeEtape,
         @NotNull @DefaultValue("30m") Duration dureeEtapeMaximale,
         @Min(1) @DefaultValue("5") int essaisParEtape,
@@ -49,5 +51,9 @@ public record ProprietesSecondFacteur(
 
     public boolean secretFixeDemoDefini() {
         return secretFixeDemo != null && !secretFixeDemo.isBlank();
+    }
+
+    public boolean secretFixeDemoTechnicienDefini() {
+        return secretFixeDemoTechnicien != null && !secretFixeDemoTechnicien.isBlank();
     }
 }

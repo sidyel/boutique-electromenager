@@ -34,6 +34,8 @@ trap 'echo "ERREUR : arrêt inattendu à la ligne $LINENO de deployer.sh." >&2' 
 exiger_environnement() { case "${1:-}" in preprod|prod) ;; *) erreur "environnement attendu : preprod ou prod." ;; esac; }
 # shellcheck source=../sauvegarde/commun.sh
 source "$ICI/../sauvegarde/commun.sh"
+# shellcheck source=garde-repli.sh
+source "$ICI/garde-repli.sh"
 CONFIG_SAUVEGARDE="$CONFIG/sauvegarde.env"
 
 JETON=""
@@ -196,6 +198,11 @@ restaurer() { # $1 = preprod|prod, $2 = fichier déchiffré
   echo "RESTAURÉE. L'ancienne base reste sous le nom « avant_restauration » jusqu'à la prochaine restauration."
 }
 
+# Une valeur lue dans la base de l'application (garde de repli)
+requete_base() { # $1 = preprod|prod, $2 = requête
+  printf '%s;\n' "$2" | bash "$B" "$1" exec -T postgres sh -c 'exec psql -v ON_ERROR_STOP=1 -tA -U "$POSTGRES_USER" -d "$POSTGRES_DB"' | tr -d '\r'
+}
+
 # Requête sur la base d'administration ; « :nom » désigne la base de l'application
 base_sql() { # $1 = preprod|prod, $2 = requête
   printf '%s;\n' "$2" | bash "$B" "$1" exec -T postgres sh -c 'exec psql -v ON_ERROR_STOP=1 -q -o /dev/null -U "$POSTGRES_USER" -d postgres -v nom="$POSTGRES_DB"'
@@ -225,8 +232,11 @@ sain() { # $1 = preprod|prod
   done
 }
 
-ecrire_etat() { # $1 = preprod|prod, $2 = commit
-  printf 'VERSION=%s\nIMAGE_BACKEND=%s\nIMAGE_FRONTEND=%s\n' "$2" "$(image backend "$2")" "$(image frontend "$2")" > "$ETAT/$1.env"
+# REPLI_MIGRATION : dernière migration de la version de repli. Le backend refuse d'écrire ce qu'elle ne saurait pas lire
+# (ADR 0017).
+ecrire_etat() { # $1 = preprod|prod, $2 = commit, $3 = commit de la version de repli
+  printf 'VERSION=%s\nIMAGE_BACKEND=%s\nIMAGE_FRONTEND=%s\nREPLI_MIGRATION=%s\n' \
+    "$2" "$(image backend "$2")" "$(image frontend "$2")" "$(migration_max "$3")" > "$ETAT/$1.env"
 }
 
 deployer() { # $1 = preprod|prod, $2 = commit, $3 = --sans-preproduction (facultatif, à la main seulement)
@@ -246,6 +256,7 @@ deployer() { # $1 = preprod|prod, $2 = commit, $3 = --sans-preproduction (facult
 
   etape "Sauvegarde de la base avant migration"
   sauvegarder "$nom"
+  verifier_repli "$nom" "$sha"
   if [ -f "$CONFIG_SAUVEGARDE" ]; then
     # Une panne chez l'hébergeur n'empêche pas un correctif : la sauvegarde locale existe
     ( charger_sauvegarde "$CONFIG_SAUVEGARDE" && envoyer_sauvegarde "$nom" "$SAUVEGARDE_LOCALE" "$RACINE" avant-deploiement ) \
@@ -255,7 +266,10 @@ deployer() { # $1 = preprod|prod, $2 = commit, $3 = --sans-preproduction (facult
   etape "Bascule de « $nom »"
   rm -f "$ETAT/$nom.avant"
   if [ -f "$ETAT/$nom.env" ]; then cp "$ETAT/$nom.env" "$ETAT/$nom.avant"; precedent="$(lire "$ETAT/$nom.env" VERSION)"; fi
-  ecrire_etat "$nom" "$sha"
+  # Version de repli : celle qu'on quitte ; au redéploiement de la même, la précédente ; sans précédente, elle-même
+  local repli="$precedent"
+  [ "$repli" != "$sha" ] || repli="$(lire "$ETAT/$nom.precedent" VERSION)"
+  ecrire_etat "$nom" "$sha" "${repli:-$sha}"
   if demarrer "$nom"; then
     [ -z "$precedent" ] || [ "$precedent" = "$sha" ] || cp "$ETAT/$nom.avant" "$ETAT/$nom.precedent"
     rm -f "$ETAT/$nom.avant"
@@ -286,9 +300,10 @@ retour_arriere() { # $1 = preprod|prod
   cible="$(lire "$ETAT/$nom.precedent" VERSION)"
   etape "Sauvegarde de la base"
   sauvegarder "$nom"
+  verifier_repli "$nom" "$cible"
   etape "Retour de « $nom » à la version $cible"
   cp "$ETAT/$nom.env" "$ETAT/$nom.avant"
-  cp "$ETAT/$nom.precedent" "$ETAT/$nom.env"
+  ecrire_etat "$nom" "$cible" "$(lire "$ETAT/$nom.avant" VERSION)"
   if demarrer "$nom"; then
     mv "$ETAT/$nom.avant" "$ETAT/$nom.precedent"
     echo "REVENU : « $nom » sert la version $cible. La base n'a pas été restaurée."

@@ -23,6 +23,7 @@ const PRODUIT: ProduitDetail = {
   gtin: null, mpn: null, misEnAvant: false, metaTitre: null, metaDescription: null, prixMinimum: 250000, stockTotal: 2,
   variantes: [VARIANTE], caracteristiques: [], nombreImages: 0, manques: [], dejaCommande: false,
   classeLivraison: 'VOLUMINEUX',
+  prestationId: null, installationObligatoire: false,
 };
 
 async function stabiliser(fixture: ComponentFixture<FicheProduitAdmin>): Promise<void> {

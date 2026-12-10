@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.event.TransactionalEventListener;
 import org.springframework.transaction.support.TransactionTemplate;
+import sn.boutique.installation.service.LienRendezVous;
+import sn.boutique.installation.service.NotificationsRendezVous;
+import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.modele.Commande;
 import sn.boutique.commande.modele.ModeLivraison;
@@ -46,10 +49,15 @@ public class NotificationsCommande {
     private final ProprietesBoutique proprietesBoutique;
     private final ProprietesEmail proprietesEmail;
     private final TransactionTemplate transaction;
+    private final RendezVousService rendezVous;
+    private final LienRendezVous liensRendezVous;
 
     public NotificationsCommande(CommandeDepot commandeDepot, ParametresSiteDepot parametresDepot, EmailService emailService,
                                  NotificationClient notificationClient, ProprietesBoutique proprietesBoutique,
-                                 ProprietesEmail proprietesEmail, PlatformTransactionManager gestionnaireTransactions) {
+                                 ProprietesEmail proprietesEmail, PlatformTransactionManager gestionnaireTransactions,
+                                 RendezVousService rendezVous, LienRendezVous liensRendezVous) {
+        this.rendezVous = rendezVous;
+        this.liensRendezVous = liensRendezVous;
         this.commandeDepot = commandeDepot;
         this.parametresDepot = parametresDepot;
         this.emailService = emailService;
@@ -241,6 +249,7 @@ public class NotificationsCommande {
     private Message composer(Commande commande, String jetonSuivi) {
         String lien = jetonSuivi == null ? null : proprietesBoutique.urlSiteSansBarre() + "/suivi/" + jetonSuivi;
         boolean aLaLivraison = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
+        // type-ligne: tous — l'e-mail détaille produits et prestations, comme le total
         List<Map<String, Object>> lignes = commande.getLignes().stream()
                 .map(l -> Map.<String, Object>of("nom", l.getNomProduit(), "variante", l.getLibelleVariante(),
                         "quantite", l.getQuantite(), "total", FormatFcfa.formater(l.getTotalLigne())))
@@ -254,6 +263,11 @@ public class NotificationsCommande {
         variables.put("retrait", commande.getModeLivraison() == ModeLivraison.RETRAIT_MAGASIN);
         variables.put("aLaLivraison", aLaLivraison);
         variables.put("lienSuivi", lien);
+        // Installation : le créneau choisi, sinon le lien pour le choisir
+        rendezVous.trouver(commande.getId()).filter(r -> r.statut() != sn.boutique.installation.modele.StatutRendezVous.ANNULE).ifPresent(r -> {
+            variables.put("lienRendezVous", liensRendezVous.url(commande.getId()));
+            variables.put("rendezVous", r.date() == null ? null : NotificationsRendezVous.texte(r.date(), r.creneau(), r.duree()));
+        });
         return new Message(commande.getNumero(), commande.getEmailClient(), commande.getTelephoneClient(), lien,
                 FormatFcfa.formater(commande.getTotal()), proprietesEmail.nomSite(), variables);
     }

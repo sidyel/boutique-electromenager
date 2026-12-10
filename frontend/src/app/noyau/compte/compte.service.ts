@@ -140,9 +140,13 @@ export class CompteService {
   }
 
   /** PDF d'une facture ou d'un avoir : le jeton d'accès part dans l'en-tête (pas de lien direct), la réponse n'est jamais mise en cache. */
-  documentPdf(numeroCommande: string, avoir?: string): Promise<Blob> {
+  documentPdf(numeroCommande: string, avoir?: string, complementaire?: string): Promise<Blob> {
     const base = `/api/compte/commandes/${encodeURIComponent(numeroCommande)}`;
-    const chemin = avoir ? `${base}/avoirs/${encodeURIComponent(avoir)}` : `${base}/facture`;
+    const chemin = avoir
+      ? `${base}/avoirs/${encodeURIComponent(avoir)}`
+      : complementaire
+        ? `${base}/factures/${encodeURIComponent(complementaire)}`
+        : `${base}/facture`;
     return firstValueFrom(this.http.get(chemin, { responseType: 'blob' }));
   }
 }

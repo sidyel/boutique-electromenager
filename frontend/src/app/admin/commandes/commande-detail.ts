@@ -6,10 +6,11 @@ import { RouterLink } from '@angular/router';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SessionService } from '../../noyau/auth/session.service';
 import { SeoService } from '../../noyau/seo/seo.service';
+import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
-import { DetailCommande, LIBELLES_STATUTS, MOTIFS_ANNULATION, MotifAnnulation, StatutCommande } from './modeles-commande';
+import { DetailCommande, FactureFiche, LIBELLES_STATUTS, MOTIFS_ANNULATION, MotifAnnulation, StatutCommande } from './modeles-commande';
 import { RetourClient } from './retour-client';
 
 const ANNULABLES: StatutCommande[] = ['EN_ATTENTE_PAIEMENT', 'EN_ATTENTE_CONFIRMATION', 'CONFIRMEE'];
@@ -24,7 +25,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
  */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -94,9 +95,9 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           <table class="adm-tableau adm-tableau--fiches">
             <thead><tr><th>Article</th><th>Quantité</th><th>Prix</th><th>Total</th></tr></thead>
             <tbody>
-              @for (l of c.lignes; track l.sku) {
+              @for (l of c.lignes; track $index) {
                 <tr>
-                  <td data-libelle="Article">{{ l.nom }}<br /><small>{{ l.variante }} · <span class="adm-mono">{{ l.sku }}</span></small></td>
+                  <td data-libelle="Article">{{ l.nom }}<br /><small>@if (l.variante) { {{ l.variante }} · }<span class="adm-mono">{{ l.sku }}</span></small></td>
                   <td data-libelle="Quantité">{{ l.quantite }}</td>
                   <td data-libelle="Prix">{{ l.prixUnitaire | prixFcfa }}</td>
                   <td data-libelle="Total">{{ l.total | prixFcfa }}</td>
@@ -134,9 +135,16 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           <button biBouton type="button" variante="fantome" [disabled]="envoi()" (click)="simple('renvoyer-lien-suivi', 'Nouveau lien de suivi envoyé au client.')">Renvoyer le lien de suivi</button>
         </div>
 
+        <bi-rdv-commande [numero]="c.numero" />
+
         @if (formulaire() === 'retour' || formulaire() === 'ecart') {
           <bi-retour-client [detail]="c" [mode]="formulaire() === 'ecart' ? 'ecart' : 'retour'"
                             (termine)="apresRetour($event)" (fermer)="formulaire.set(null)" />
+        }
+
+        @if (creditee(); as x) {
+          <bi-retour-client [detail]="x.detail" [complementaire]="x.numero"
+                            (termine)="apresRetour($event)" (fermer)="complementaire.set(null)" />
         }
 
         @if (formulaire() === 'annulation') {
@@ -205,6 +213,26 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           </ul>
         }
 
+        @for (x of c.complementaires ?? []; track x.facture.numero) {
+          <ul class="fiche__pieces">
+            <li>
+              <span><span class="adm-mono">{{ x.facture.numero }}</span><br /><small>Facture complémentaire (suppléments) · {{ x.facture.totalTtc | prixFcfa }}</small></span>
+              <span class="adm-actions">
+                <button biBouton type="button" variante="secondaire" (click)="telecharger('/api/admin/factures/' + x.facture.numero + '/pdf', x.facture.numero + '.pdf')">Télécharger le PDF</button>
+                @if (administration() && resteACrediter(x.facture)) {
+                  <button biBouton type="button" variante="secondaire" (click)="crediter(x.facture.numero)">Faire un avoir</button>
+                }
+              </span>
+            </li>
+            @for (a of x.avoirs; track a.numero) {
+              <li>
+                <span><span class="adm-mono">{{ a.numero }}</span><br /><small>Avoir · {{ a.totalTtc | prixFcfa }} · {{ a.date | date: 'dd/MM/yyyy' }} · {{ a.motif }}</small></span>
+                <button biBouton type="button" variante="secondaire" (click)="telecharger('/api/admin/avoirs/' + a.numero + '/pdf', a.numero + '.pdf')">Télécharger le PDF</button>
+              </li>
+            }
+          </ul>
+        }
+
         <h2>Historique</h2>
         <ul class="fiche__histo">
           @for (h of c.historique; track h.date) {
@@ -241,6 +269,23 @@ export class CommandeDetail implements OnInit {
     return this.administration() && !!c?.facture && c.ecart.montant > 0 && c.facture.lignes.some((l) => l.restante > 0);
   });
   protected readonly aRembourser = computed(() => (this.d()?.paiements ?? []).filter((p) => p.statut === 'A_REMBOURSER'));
+
+  /** Facture complémentaire en cours de crédit. */
+  protected readonly complementaire = signal<string | null>(null);
+  protected readonly creditee = computed(() => {
+    const c = this.d();
+    const x = c?.complementaires?.find((f) => f.facture.numero === this.complementaire());
+    return c && x ? { numero: x.facture.numero, detail: { ...c, facture: x.facture } } : null;
+  });
+
+  protected resteACrediter(facture: FactureFiche): boolean {
+    return facture.lignes.some((l) => l.restante > 0);
+  }
+
+  protected crediter(numero: string): void {
+    this.formulaire.set(null);
+    this.complementaire.set(this.complementaire() === numero ? null : numero);
+  }
 
   protected motif: MotifAnnulation | '' = '';
   protected precision = '';
@@ -316,6 +361,7 @@ export class CommandeDetail implements OnInit {
   /** Retour ou avoir de régularisation enregistré : on referme le formulaire et on relit la fiche. */
   protected async apresRetour(resume: string): Promise<void> {
     this.formulaire.set(null);
+    this.complementaire.set(null);
     this.erreur.set(null);
     this.message.set(resume);
     await this.charger();

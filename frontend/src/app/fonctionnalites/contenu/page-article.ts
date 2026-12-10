@@ -89,7 +89,7 @@ export class PageArticle {
       seo.definirPage({
         titre: a.metaTitre?.trim() || a.titre,
         description: a.metaDescription?.trim() || a.extrait?.trim() || undefined,
-        canonique: `/blog/${a.slug}`,
+        canonique: a.canonique ?? `/blog/${a.slug}`,
         image: a.imageCouverture,
         type: 'article',
         donneesStructurees: (url) => [

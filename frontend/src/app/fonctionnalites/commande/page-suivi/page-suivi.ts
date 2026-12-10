@@ -18,11 +18,13 @@ import { CommandeService, ErreurCommande } from '../../../noyau/commande/command
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
 import { SuiviService } from '../../../noyau/suivi/suivi.service';
+import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/bloc-rendez-vous';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
 import { EtapeSuivi, LIBELLES_STATUT, parcours } from './suivi-statuts';
+import { articlesDeSuivi } from './articles-achat';
 
 /** Après le retour de la page de paiement : on relit l'état toutes les 3 s, pendant 90 s au plus. */
 const INTERVALLE_VERIFICATION = 3_000;
@@ -37,7 +39,7 @@ const VERIFICATIONS_MAX = 30;
  */
 @Component({
   selector: 'bi-page-suivi',
-  imports: [Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
+  imports: [BlocRendezVous, Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-suivi.html',
   styleUrl: './page-suivi.scss',
@@ -74,6 +76,10 @@ export class PageSuivi {
   protected readonly retrait = computed(() => this.commande()?.modeLivraison === 'RETRAIT_MAGASIN');
   /** Facture et avoirs : liens directs (une touche ouvre ou télécharge le PDF), sans script. */
   protected readonly urlFacture = computed(() => `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/facture`);
+  protected readonly urlRendezVous = computed(() => `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/rendez-vous`);
+  protected urlComplementaire(numero: string): string {
+    return `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/factures/${encodeURIComponent(numero)}`;
+  }
   protected urlAvoir(numero: string): string {
     return `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/avoirs/${encodeURIComponent(numero)}`;
   }
@@ -129,15 +135,7 @@ export class PageSuivi {
    */
   private async suivreAchat(commande: SuiviCommande): Promise<void> {
     if (!(await this.commandes.revendiquerAchat(this.jeton()))) return;
-    const lignes = commande.lignes.map((l) => ({
-      sku: l.sku,
-      nom: l.nomProduit,
-      marque: l.marque,
-      categorie: l.categorie,
-      variante: l.libelleVariante,
-      prix: l.prixUnitaire,
-      quantite: l.quantite,
-    }));
+    const lignes = articlesDeSuivi(commande.lignes);
     const options = { frais: commande.fraisLivraison, codePromo: commande.codePromo, utilisateur: commande.conversionAmelioree };
     if (commande.modePaiement === 'A_LA_LIVRAISON') {
       this.suivi.commandeLivraison(commande.numero, lignes, commande.total, options);

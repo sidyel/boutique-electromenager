@@ -17,7 +17,7 @@ public class AdministrationWebConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registre) {
-        registre.addInterceptor(compteActif).addPathPatterns("/api/admin/**");
+        registre.addInterceptor(compteActif).addPathPatterns("/api/admin/**", "/api/technicien/**");
         registre.addInterceptor(reauthentification).addPathPatterns("/api/admin/**");
         registre.addInterceptor(journal).addPathPatterns("/api/admin/**");
     }

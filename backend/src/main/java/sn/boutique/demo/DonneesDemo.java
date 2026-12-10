@@ -57,7 +57,10 @@ final class DonneesDemo {
                           List<ElementConfiance> elementsConfiance, String delaiLivraison) {
     }
 
-    record ZoneDemo(String nom, long tarif, int delaiJours, List<String> villesQuartiers) {
+    /** Installation par zone : absente du fichier = non proposée (valeurs par défaut de la base). */
+    record ZoneDemo(String nom, long tarif, int delaiJours, List<String> villesQuartiers,
+                    Boolean installationDisponible, Integer delaiInstallationJours, Integer capaciteCreneau,
+                    Long supplementDeplacement) {
     }
 
     record PageDemo(String slug, String titre, String contenu) {

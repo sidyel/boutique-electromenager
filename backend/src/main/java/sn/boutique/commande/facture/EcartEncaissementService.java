@@ -69,8 +69,9 @@ public class EcartEncaissementService {
 
     @Transactional(readOnly = true)
     public List<EcartAFaire> lister() {
+        // type-ligne: tous — le total encaissable à la livraison ne compte pas les suppléments facturés à part
         return jdbc.sql("""
-                        select c.numero, c.nom_client, c.total, c.ecart_encaissement,
+                        select c.numero, c.nom_client, c.total - coalesce((select sum(s.total_ligne) from ligne_commande s where s.commande_id = c.id and s.type = 'SUPPLEMENT'), 0) as total, c.ecart_encaissement,
                                (select coalesce(sum(e.montant), 0) from encaissement e where e.commande_id = c.id) as recu,
                                m.motif_ecart, m.motif_ecart_precision, m.encaisse_par_nom, m.date_encaissement
                           from commande c
@@ -171,8 +172,9 @@ public class EcartEncaissementService {
 
     @Transactional(readOnly = true)
     public List<EcartCloture> listerClotures() {
+        // type-ligne: tous — le total encaissable à la livraison ne compte pas les suppléments facturés à part
         return jdbc.sql("""
-                        select c.numero, c.nom_client, c.total, c.ecart_perte_montant, c.ecart_perte_motif,
+                        select c.numero, c.nom_client, c.total - coalesce((select sum(s.total_ligne) from ligne_commande s where s.commande_id = c.id and s.type = 'SUPPLEMENT'), 0) as total, c.ecart_perte_montant, c.ecart_perte_motif,
                                c.ecart_perte_par, c.ecart_perte_le,
                                (select coalesce(sum(e.montant), 0) from encaissement e where e.commande_id = c.id) as recu
                           from commande c

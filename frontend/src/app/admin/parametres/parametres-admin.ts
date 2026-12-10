@@ -12,6 +12,7 @@ import { SectionCoordonnees } from './section-coordonnees';
 import { SectionFacturation } from './section-facturation';
 import { SectionFicheProduit } from './section-fiche-produit';
 import { SectionIdentite } from './section-identite';
+import { SectionInterventions } from './section-interventions';
 import { SectionLivraison } from './section-livraison';
 import { SectionMessages } from './section-messages';
 import { SectionPaiementLivraison } from './section-paiement-livraison';
@@ -30,7 +31,7 @@ const URL = '/api/admin/parametres/site';
   selector: 'bi-parametres-admin',
   imports: [
     Bouton, RouterLink, SectionIdentite, SectionCoordonnees, SectionBoutique, SectionFacturation, SectionRetours, SectionLivraison, SectionZones,
-    SectionPaiementLivraison, SectionPromesses, SectionFicheProduit, SectionMessages, SectionSuivi, SectionCalculateur,
+    SectionPaiementLivraison, SectionPromesses, SectionFicheProduit, SectionMessages, SectionSuivi, SectionCalculateur, SectionInterventions,
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
@@ -123,6 +124,7 @@ const URL = '/api/admin/parametres/site';
                 @case ('promesses') { <bi-section-promesses [p]="d" [occupe]="envoi()" (sauver)="sauver($event)" /> }
                 @case ('fiche-produit') { <bi-section-fiche-produit [p]="d" [occupe]="envoi()" (sauver)="sauver($event)" /> }
                 @case ('calculateur') { <bi-section-calculateur (rechargement)="recharger()" /> }
+                @case ('interventions') { <bi-section-interventions (rechargement)="recharger()" /> }
                 @case ('messages') { <bi-section-messages [nomSite]="d.identite.nomSite" (rechargement)="recharger()" /> }
                 @case ('suivi') { <bi-section-suivi [p]="d" [occupe]="envoi()" (sauver)="sauver($event)" /> }
               }

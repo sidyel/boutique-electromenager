@@ -219,6 +219,7 @@ public class PaiementService {
         String retour = base + "/commande/retour/" + jetonRetour;
         return new DemandePaiement(commande.getNumero(), commande.getTotal(), commande.getModePaiement(),
                 commande.getNomClient(), commande.getTelephoneClient(), commande.getEmailClient(),
+                // type-ligne: tous — le prestataire de paiement reçoit le détail complet du montant demandé
                 commande.getLignes().stream()
                         .map(l -> new Article(l.getNomProduit() + " — " + l.getLibelleVariante(), l.getQuantite(),
                                 l.getPrixUnitaire()))

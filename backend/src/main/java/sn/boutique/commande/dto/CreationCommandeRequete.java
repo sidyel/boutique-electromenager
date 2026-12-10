@@ -1,6 +1,7 @@
 package sn.boutique.commande.dto;
 
 import jakarta.validation.Valid;
+import sn.boutique.installation.dto.RendezVousDto.ChoixCreneau;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -61,7 +62,11 @@ public record CreationCommandeRequete(
         Long totalAttendu,
 
         @Valid
-        AttributionRequete attribution) {
+        AttributionRequete attribution,
+
+        /** Créneau d'installation choisi dans le tunnel ; absent = « je choisirai plus tard ». */
+        @Valid
+        ChoixCreneau rendezVous) {
 
     /** Origine marketing ; toutes les valeurs sont nettoyées et tronquées côté serveur. */
     public record AttributionRequete(
@@ -89,7 +94,8 @@ public record CreationCommandeRequete(
                 nullable(nomComplet), nullable(telephone), nullable(email), String.valueOf(modeLivraison),
                 String.valueOf(zoneId), nullable(ville), nullable(quartier), nullable(adresse),
                 nullable(pointDeRepere), nullable(telephoneLivraison), String.valueOf(modePaiement),
-                String.valueOf(totalAttendu)));
+                String.valueOf(totalAttendu),
+                rendezVous == null ? "" : rendezVous.date() + " " + rendezVous.creneau()));
     }
 
     private static String nullable(String valeur) {

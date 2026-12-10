@@ -82,19 +82,19 @@ public class ExportDonneesService {
                        c.livraison_nom_complet, c.livraison_telephone, c.livraison_ville, c.livraison_quartier,
                        c.livraison_adresse_ligne, c.livraison_point_de_repere, c.sous_total, c.frais_livraison,
                        c.remise, c.total, c.code_promo, f.numero
-                  from commande c left join facture f on f.commande_id = c.id
+                  from commande c left join facture f on f.commande_id = c.id and not f.complementaire
                  where c.utilisateur_id = :u order by c.date_creation desc, c.id desc""").param("u", id)
                 .query((rs, n) -> new Entete(rs.getLong(1), new Commande(rs.getString(2), instant(rs.getTimestamp(3)),
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8),
                         rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12), rs.getLong(13),
                         rs.getLong(14), rs.getLong(15), rs.getLong(16), rs.getString(17), rs.getString(18),
-                        List.of(), List.of(), List.of(), List.of()))).list().stream()
+                        List.of(), List.of(), List.of(), List.of(), List.of()))).list().stream()
                 .map(e -> {
                     Commande c = e.commande();
                     return new Commande(c.numero(), c.date(), c.statut(), c.modeLivraison(), c.modePaiement(),
                             c.livraisonNomComplet(), c.livraisonTelephone(), c.livraisonVille(), c.livraisonQuartier(),
                             c.livraisonAdresse(), c.livraisonPointDeRepere(), c.sousTotal(), c.fraisLivraison(),
-                            c.remise(), c.total(), c.codePromo(), c.numeroFacture(), avoirs(e.id()), lignes(e.id()),
+                            c.remise(), c.total(), c.codePromo(), c.numeroFacture(), avoirs(e.id()), complementaires(e.id()), lignes(e.id()),
                             historique(e.id()), paiements(e.id()));
                 }).toList();
     }
@@ -105,8 +105,14 @@ public class ExportDonneesService {
                  where f.commande_id = :c order by a.date_emission""").param("c", commandeId).query(String.class).list();
     }
 
+    private List<String> complementaires(long commandeId) {
+        return jdbc.sql("select numero from facture where commande_id = :c and complementaire order by id")
+                .param("c", commandeId).query(String.class).list();
+    }
+
     private List<Ligne> lignes(long commandeId) {
         return jdbc.sql("""
+                -- type-ligne: tous — l'export des données personnelles contient tout ce qui a été commandé
                 select nom_produit, libelle_variante, sku, quantite, prix_unitaire, total_ligne
                   from ligne_commande where commande_id = :c order by id""").param("c", commandeId)
                 .query((rs, n) -> new Ligne(rs.getString(1), rs.getString(2), rs.getString(3), rs.getInt(4),

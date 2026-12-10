@@ -31,7 +31,8 @@ public class VentesProduitService {
                         update produit p set nombre_ventes = p.nombre_ventes + s.unites
                           from (select v.produit_id, sum(lf.quantite) as unites
                                   from ligne_facture lf
-                                  join ligne_commande lc on lc.id = lf.ligne_commande_id
+                                  -- type-ligne: produit
+                                  join ligne_commande lc on lc.id = lf.ligne_commande_id and lc.type = 'PRODUIT'
                                   join variante_produit v on v.id = lc.variante_id
                                  where lf.facture_id = :facture and lf.type = 'ARTICLE'
                                  group by v.produit_id) s
@@ -47,7 +48,8 @@ public class VentesProduitService {
                           from (select v.produit_id, sum(la.quantite) as unites
                                   from ligne_avoir la
                                   join ligne_facture lf on lf.id = la.ligne_facture_id
-                                  join ligne_commande lc on lc.id = lf.ligne_commande_id
+                                  -- type-ligne: produit
+                                  join ligne_commande lc on lc.id = lf.ligne_commande_id and lc.type = 'PRODUIT'
                                   join variante_produit v on v.id = lc.variante_id
                                  where la.avoir_id = :avoir and lf.type = 'ARTICLE'
                                  group by v.produit_id) s

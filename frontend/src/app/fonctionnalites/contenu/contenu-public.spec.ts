@@ -25,9 +25,9 @@ const PAGE: PageContenu = {
 };
 
 const ARTICLE: ArticlePublic = {
-  slug: 'choisir-un-pc', titre: 'Choisir un PC', extrait: 'Le guide complet', contenu: '<p>Bonjour</p>', imageCouverture: null, nomAuteur: 'La rédaction',
+  slug: 'choisir-un-split', titre: 'Choisir un split', extrait: 'Le guide complet', contenu: '<p>Bonjour</p>', imageCouverture: null, nomAuteur: 'La rédaction',
   categorie: { slug: 'splits-muraux', nom: 'Splits muraux' }, produits: [{ slug: 'kgn-inverter', nom: 'KGN Inverter' }],
-  datePublication: '2026-11-20T08:00:00Z', dateModification: '2026-11-25T08:00:00Z', metaTitre: null, metaDescription: null,
+  datePublication: '2026-11-20T08:00:00Z', dateModification: '2026-11-25T08:00:00Z', metaTitre: null, metaDescription: null, canonique: null,
 };
 
 async function ouvrir(chemin: string, reponses: (url: string) => { corps: unknown; statut?: number } | undefined) {
@@ -84,11 +84,11 @@ describe('PageContenuPublique', () => {
 describe('données structurées Article', () => {
   it('décrit la fiche d’article avec son auteur, ses dates et son adresse', () => {
     const ld = article(
-      { titre: 'Choisir un PC', extrait: 'Le guide', slug: 'choisir-un-pc', image: null, auteur: 'La rédaction', datePublication: '2026-11-20T08:00:00Z', dateModification: null },
+      { titre: 'Choisir un split', extrait: 'Le guide', slug: 'choisir-un-split', image: null, auteur: 'La rédaction', datePublication: '2026-11-20T08:00:00Z', dateModification: null },
       'https://boutique.test',
     );
     expect(ld).toMatchObject({
-      '@type': 'Article', headline: 'Choisir un PC', mainEntityOfPage: 'https://boutique.test/blog/choisir-un-pc',
+      '@type': 'Article', headline: 'Choisir un split', mainEntityOfPage: 'https://boutique.test/blog/choisir-un-split',
       datePublished: '2026-11-20T08:00:00Z', dateModified: '2026-11-20T08:00:00Z', author: { name: 'La rédaction' },
     });
     expect(ld).not.toHaveProperty('image');
@@ -97,12 +97,22 @@ describe('données structurées Article', () => {
 
 describe('PageArticle', () => {
   it('affiche l\'article, le maillage interne et les données structurées Article', async () => {
-    const { el } = await ouvrir('/blog/choisir-un-pc', (url) => (url === '/api/articles/choisir-un-pc' ? { corps: ARTICLE } : undefined));
-    expect(el.querySelector('h1')?.textContent).toBe('Choisir un PC');
+    const { el } = await ouvrir('/blog/choisir-un-split', (url) => (url === '/api/articles/choisir-un-split' ? { corps: ARTICLE } : undefined));
+    expect(el.querySelector('h1')?.textContent).toBe('Choisir un split');
     expect(el.querySelector('.extrait')?.textContent).toBe('Le guide complet');
     expect(el.querySelector('.liens')?.textContent).toContain('Tous nos Splits muraux');
     expect(el.querySelector('.liens a[href="/produit/kgn-inverter"]')?.textContent).toContain('KGN Inverter');
     expect(document.head.querySelector('meta[property="og:type"]')?.getAttribute('content')).toBe('article');
+  });
+
+  it('la canonique est l’adresse de l’article, sauf pour le guide du calculateur qui pointe vers la page à indexer', async () => {
+    const canonique = () => document.head.querySelector('link[rel="canonical"]')?.getAttribute('href') ?? '';
+    await ouvrir('/blog/choisir-un-split', (url) => (url === '/api/articles/choisir-un-split' ? { corps: ARTICLE } : undefined));
+    expect(canonique()).toMatch(/\/blog\/choisir-un-split$/);
+    TestBed.resetTestingModule();
+    await ouvrir('/blog/choisir-un-split', (url) =>
+      url === '/api/articles/choisir-un-split' ? { corps: { ...ARTICLE, canonique: '/quelle-puissance-climatiseur' } } : undefined);
+    expect(canonique()).toMatch(/\/quelle-puissance-climatiseur$/);
   });
 
   it('un article introuvable demande la redirection du chemin /blog/…', async () => {

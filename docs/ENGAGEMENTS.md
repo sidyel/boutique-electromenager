@@ -37,6 +37,18 @@ dans ce dépôt.
   styles qui les citent ne s'appliquent pas (messages de l'admin sans fond de couleur, par exemple). Les définir ou les
   remplacer, en relisant les écrans. — **fait en E1** : définies dans `styles/_jetons.scss` (messages de réussite et
   d'erreur lisibles, rayons, tailles).
+- [x] E2 (base) — Lignes de commande de plusieurs natures (V45, ADR 0016) : type, ligne liée de la même commande, TVA
+  figée, factures et avoirs de tous les types, garde `CouvertureTypeLigneTest`. **À faire en E2a** : test du plafond du
+  paiement à la livraison sur un total mixte (impossible avant que le panier contienne des services), `prestation_id`.
+  **À reporter dans la boutique informatique** : la garde de couverture « chaque lecture déclare son type » vaut pour
+  tout futur type de ligne ; le contrôle d'ordre de déploiement (version V45 avant toute version qui crée des lignes
+  non produit) aussi.
+- [x] E2 — Retour arrière : la position de défilement est contrôlée à chaque passage de la CI Lighthouse
+  (`infra/scripts/captures/retour-arriere.mjs`, accueil et catégorie, 360 px, CPU ×1 et ×4, écart ≤ 40 px). Le
+  « défaut » de la catégorie signalé plus tôt était une erreur de mesure : Playwright refait défiler pour rendre le lien
+  cliquable, et la référence était prise avant. La référence est désormais la position au clic. Le bisect désignait
+  `4270567` (calculateur) parce que la page y devient plus longue, pas à cause d'une régression de restauration.
+  **Boutique informatique** : même méthode applicable ; ne pas conclure à un défaut sans la position réelle au clic.
 - [ ] E0 — En mode `https` sur le poste, la redirection de HTTP vers HTTPS vise le port 443 et non 8448 (`$host` sans
   port) : sans effet en production ni en CI ; ouvrir directement `https://localhost:8448`.
 
@@ -47,8 +59,45 @@ dans ce dépôt.
   de démonstration les écrit), alors que les filtres et les cartes les utilisent. — *constat E1, point 1*
 - [ ] Caractéristiques de type liste : l'unité n'est pas ajoutée dans les filtres et les valeurs sont triées comme du
   texte (« 10 » avant « 2 »). — *constat E1, point 2*
+- [ ] Temps de blocage (TBT) de l'accueil et de la catégorie, enquête E2 (rapports Lighthouse de la CI + profil CPU ×4).
+  **Applicable à la boutique informatique** (même code) :
+  1. `CatalogueService.marques` triait avec `localeCompare(…, 'fr')` : le premier appel initialise les données de langue
+     du navigateur, **50 à 80 ms** sur un processeur ralenti 4 fois, au démarrage. Remplacé par une comparaison simple.
+  2. `content-visibility: auto` sur le pied de page et sur les cartes de la grille au-delà de la première rangée
+     (`:nth-child(n + 7)`). La catégorie y gagne le plus.
+  3. **À ne pas faire** : précharger Space Grotesk et JetBrains Mono. En local (réseau non limité) la mise en page de
+     l'accueil baissait de 40 %, mais en CI (réseau simulé) le LCP de l'accueil passait de 1,40 s à 1,66 s sans gain de TBT
+     (62 Ko sur le chemin critique). Retiré.
+  4. Le chargement de GTM et du pixel est déjà reporté à l'inactivité ; le reste du temps est l'amorçage d'Angular
+     (`chunk` principal, environ 550 ms de script en CI) et trois à quatre mises en page complètes provoquées par l'arrivée
+     des polices : pistes pour plus tard (polices à métriques ajustées, ou `font-display: optional` pour la police mono).
+  Outils : `infra/scripts/captures/mesure-fil-principal.mjs` (comparaison locale sur une même machine) et
+  `retour-arriere.mjs`. Lighthouse : `workflow_dispatch` accepte `pages=principales` (accueil, catégorie, fiche).
+- [ ] Rapport Lighthouse : le SEO plafonne à 69 en CI (noindex de la pile de mesure, volontaire et protégé par un
+  garde-fou au démarrage) ; le rapport affiche désormais aussi le score hors cet audit (100 sur les pages publiques) et
+  avertit sinon. Les pages privées n'avaient pas de `meta description` : phrase neutre dans `SeoService`. Applicable là-bas.
+- [ ] Des tests d'envoi de photo échouaient au hasard avec 503 : `AdminMediaTest` programme des échecs sur le faux
+  stockage (`provoquerEchecs(1_000)`), bean partagé par toute la suite, et ne les retirait pas ; le test suivant qui
+  envoyait une image les subissait selon l'ordre aléatoire. Corrigé ici par l'extension `RestaurationStockageFaux`
+  (compteurs remis à zéro avant et après chaque test) et `RestaurationStockageFauxTest`. Le même défaut existe dans la
+  boutique informatique (mêmes classes). — *constat E2, point préalable 2*
+- [ ] Huit variables CSS sont utilisées sans être déclarées : `--couleur-succes-leger`, `--couleur-succes-fonce`,
+  `--couleur-danger-leger`, `--couleur-danger-fonce`, `--rayon-sm`, `--rayon-md`, `--taille-md`, `--taille-petite`. Les
+  messages de réussite et d'erreur (admin, connexion, espace client) n'ont donc pas de fond de couleur et les coins ne
+  sont pas arrondis. Corrigé ici dans `styles/_jetons.scss` (commit `1c09261`) : le fond des messages et la couleur du
+  texte doivent y rester lisibles (vert foncé `#166534`, rouge `--couleur-promo-fonce`). — *constat E1*
 - [ ] Une liste de caractéristiques de type booléen s'affichait comme un champ texte dans le formulaire de variante, et la
   valeur d'une variante n'écrasait pas celle du produit sur la fiche publique. Corrigé ici en E1 (commit `9a648e0`).
+- [ ] Un renouvellement de session qui échoue faute de réseau (ou sur une erreur 5xx ou 429) déconnecte l'utilisateur
+  (`session.service.ts`). Corrigé ici en E2c. — *constat E2c*
+- [ ] `TableauDeBordTest` : la fenêtre de dates tirée au hasard peut tomber sur le jour courant et compter les données des
+  autres tests (échec aléatoire en CI). Corrigé ici en partant de 1901. — *constat E2c*
+- [ ] **CI** : sur push, tests backend et frontend seulement, comparés au dernier push vert ; parcours, images, contrôles
+  d'infra et Lighthouse sur pull request vers `main` et à la demande. Les deux dépôts partagent le quota : ses Lighthouse
+  sur `main` en sont le premier poste (489 min sur 961 en décembre 2026). — *retour E2c*
+- [x] Dossier Cloudinary : le sien est bien `boutique` et son nettoyage reste sous son préfixe (lu le 2026-12-10, rien
+  modifié). Ici, un autre dossier que `…electromenager` empêche le démarrage (`PerimetreNettoyageTest`).
+- [ ] **Fusion d'E2 dans `main` : seulement avec l'accord du propriétaire**, après relevé du quota restant.
 
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 
@@ -71,16 +120,89 @@ dans ce dépôt.
 - [ ] Classe de livraison dans le calcul des frais : **E6** (aujourd'hui elle est seulement saisie).
 
 ### E2 — installation, rendez-vous, techniciens
-- [ ] Prestations à prix fixe et suppléments ; créneaux par demi-journée ; rôle `TECHNICIEN` avec double
-  authentification obligatoire (ajouter à la matrice des droits) ; écran technicien à 360 px ; planning ; garantie
-  d'installation. — *cahier §4*
-- [ ] Photos d'intervention : réutiliser `reduirePhoto` et les contrôles de fichiers existants. — *§4.4*
+- [x] **E2a** (V46) : prestations à prix fixe par type d'appareil, suppléments sur place, installation obligatoire par
+  produit, garantie d'installation, case « Ajouter l'installation » (fiche, panier), lignes PRESTATION liées au produit
+  (quantité identique), déplacement facturé une fois par visite (ligne FRAIS), zones avec installation / délai / capacité /
+  supplément, blocage clair avec lien WhatsApp, écran admin « Installation ». Test du plafond du paiement à la livraison
+  sur total mixte fait (`InstallationTest`).
+- [ ] **Comptable** : valider la facture complémentaire pour les suppléments facturés sur place (E2c : pièce distincte,
+  même numérotation, facture principale intacte) et le régime de TVA des prestations.
+- [x] E2c : la suppression d'un supplément utilisé en intervention est refusée (la ligne de commande le référence, V47).
+- [x] **E2b** (V48) : rendez-vous par demi-journée (une visite par commande), capacité par zone et exceptions par date,
+  jours fermés, choix dans le tunnel ou plus tard (lien signé `/rendez-vous/{jeton}`, masqué dans les journaux), report
+  et annulation par le client (24 h, deux fois), rappel la veille, relance trois jours après la livraison, listes « à
+  fixer » et « à appeler », planning admin, journal d'audit. Le déplacement reste facturé une fois par commande, donc une
+  fois par visite.
+- [x] **E2c** (V50) : rôle `TECHNICIEN` (second facteur obligatoire, matrice des droits), espace `/technicien` (veille à
+  J+7, compte désactivé coupé immédiatement), affectation minimale sans double créneau, « En route » / « Arrivé » /
+  « Terminé », photos privées (`…/electromenager/interventions`), suppléments au prix du catalogue avec facture
+  complémentaire, attestation du client et récapitulatif, file d'attente IndexedDB avec clés d'idempotence, caisse des
+  techniciens (écart, TOTP, journal, compteur « argent non remis »). Captures : `infra/scripts/captures/lancer-technicien.sh`.
+- [x] **Retour arrière** (ADR 0017) : la version portant V50 est la version de repli avant le premier technicien
+  (`REPLI_MIGRATION`, `garde-repli.sh`, aussi pour V45). Au premier serveur : deux déploiements avant d'inviter un
+  technicien.
+- [x] **Retours E2c** (V51) : « Terminé » sur une commande déjà livrée ne refait ni facture ni Purchase ; seules les
+  espèces vont dans la caisse ; Wave et Orange Money sur le numéro marchand de la boutique seulement, « à vérifier »
+  jusqu'au rapprochement ; photos supprimées après 24 mois (réglable).
+- [ ] **Avocat** : confirmer la durée de conservation des photos d'intervention (24 mois par défaut).
+- [ ] **Avant l'ouverture** : saisir les numéros marchands (Paramètres, Interventions) ; sans eux, espèces seulement.
+- [ ] Un paiement mobile introuvable sur le compte marchand reste « à vérifier » : pas de rejet ni d'écart automatique.
+- [x] **E2d** : facture complémentaire visible dans le compte client et sur le suivi, citée dans les e-mails ; avoir sur
+  elle depuis l'admin (seul l'argent réellement encaissé est à remettre).
+- [ ] Serveur : le dossier `/srv/boutique`, les projets `boutique-preprod` / `boutique-prod` et la base `boutique` sont
+  hérités de l'autre boutique : à renommer avant toute installation sur un serveur partagé avec elle. Le dossier
+  Cloudinary de production, lui, est corrigé (`electromenager`).
+- [ ] Supplément non encaissé : alerte à l'administrateur seulement, aucune ligne dans « Écarts ».
+- [ ] Hors réseau : la page doit avoir été ouverte avec du réseau (pas de service worker) ; la liste des interventions
+  n'est pas conservée sur le téléphone (aucune coordonnée de client enregistrée).
+- [ ] Photos d'intervention : elles partent directement vers Cloudinary, qui contrôle le format (le serveur ne relit pas le
+  contenu avec Tika).
+- [ ] Liste de contrôle de l'intervention (cahier §4.4) : non faite, à décider.
+- [x] **E2d** (V52) : planning jour / semaine par technicien ou par zone (`/admin/planning`), compétences, zones et
+  absences (`/admin/techniciens`), suggestion à l'affectation, compétence forçable avec confirmation et journal, liste
+  « à réaffecter » et alerte de surcharge (calculées à la lecture), e-mail au technicien, feuille de route imprimable.
+  Captures : `infra/scripts/captures/lancer-planning.sh`.
+- [ ] **Avant d'affecter** : cocher les compétences de chaque technicien (aucune cochée = jamais proposé).
+- [x] **Décidé (2026-12-10)** : pas d'automatisation des frais de déplacement par créneau ni de « visite groupée ».
+  Deux commandes d'un même client, à la même adresse et au même créneau, restent deux interventions et deux
+  déplacements : le planning les signale (« même client et même adresse ») et un avoir rembourse les frais si besoin.
+- [ ] La capacité ouverte aux clients (par zone) n'est pas liée au nombre de techniciens présents : la surcharge est
+  signalée à l'équipe, qui déplace ou ferme le créneau.
+- [x] **Décidé (2026-12-10)** : pas de supplément « prévu » sur les installations courantes (constatés sur place, la
+  feuille de route imprime leur tarif). Les quantités prévues viendront avec les devis (**E4**).
+- [x] Technicien de démonstration (`DEMO_TECHNICIEN_*` dans `.env`, profil `demo` seulement) ; son secret TOTP fixe
+  est refusé en production comme celui de l'administrateur.
+- [ ] **Avocat** : absences des techniciens (dates et motif « congé / maladie / autre », sans détail médical) et leur
+  durée de conservation, aujourd'hui illimitée.
+- [ ] Rendez-vous : pas de SMS ni de WhatsApp automatique (e-mail ou appel). À revoir si un prestataire est branché.
+- [x] **Retours E2b** (V49) : livraison estimée en jours ouvrés (ni jours fermés de la semaine ni jours de l'admin) ;
+  date de livraison fixée par l'équipe, qui borne le créneau (rendez-vous antérieur : liste « à appeler ») ; créneau
+  complet ou trop proche forçable par l'équipe après confirmation (`RENDEZ_VOUS_FORCE` au journal), jamais par le client.
+- [x] Parcours d'achat avec installation dans la CI (`infra/scripts/captures/tunnel-installation.mjs`, job `parcours`) :
+  échoue si le total du tunnel diffère de celui du serveur (défaut d'E2a). **À étendre aux packs (E3) et devis (E4).**
+- [ ] La date de livraison ne se saisit que sur les commandes avec installation et n'est pas annoncée au client : à
+  reprendre avec la livraison (E6).
+- [ ] Le délai d'installation d'une zone (distinct du délai de livraison) reste compté en jours calendaires.
+- [ ] **Juriste** : conditions de report et d'annulation d'un rendez-vous à écrire dans les CGV.
+- [ ] Liens du téléphone et de WhatsApp en haut de page à 1280 px : 32 px de haut (au-dessus du minimum de 24 px, souris
+  seulement) ; à agrandir au prochain passage sur l'en-tête.
+- [x] Suppression d'une prestation ou d'un supplément déjà vendu : refusée avec proposition de désactivation (V47 :
+  `ligne_commande.supplement_id`) ; permise seulement s'il n'a jamais été vendu.
+- [x] Captures admin : `infra/scripts/captures/parcours-installation.mjs` se connecte une seule fois (storageState,
+  `ETAT_ADMIN`) pour ne pas consommer le limiteur de connexion ; **à garder pour les scripts des phases suivantes**.
+- [ ] Catégories d'une prestation : réglées à la création des données ; pas encore modifiables depuis l'écran admin.
+- [ ] Import et export CSV du catalogue : colonnes de prestation et d'installation obligatoire pas encore prévues.
+- **À reporter dans la boutique informatique** : sans objet (installation propre à l'électroménager).
+- [x] Planning complet des techniciens (**E2d**) : le cahier §4 est fait (E2a à E2d), hors liste de contrôle.
+- [x] Photos d'intervention réduites dans le navigateur (`reduirePhoto`). — *§4.4*
 
 ### E3 — packs
 - [ ] Prix du pack ventilé entre les lignes selon une règle documentée, composition figée à la commande, stock calculé,
   fiche SEO. — *cahier §5*
 
 ### E4 — devis
+- [ ] Quantités de suppléments **prévues** (mètres de liaison, percements…) saisies dans le devis, reprises sur la
+  feuille de route du technicien et à la fin de l'intervention. — *décision du 2026-12-10*
 - [ ] Demande de devis, visite technique, éditeur, `DEV-2026-000001`, PDF aux couleurs du site, acceptation par lien à
   jeton (masqué dans les journaux), devis accepté transformé en commande, événement Lead. — *cahier §6*
 
@@ -89,6 +211,8 @@ dans ce dépôt.
 - [ ] **Comptable** : facturation des acomptes. **Juriste** : paiement échelonné, remboursements, crédit. — *§7*
 
 ### E6 — livraison et zones
+- [ ] Date de livraison prévue pour **toutes** les commandes (pas seulement celles avec installation), affichée au client
+  (compte, suivi), avec un e-mail quand elle est fixée ou change. La colonne `commande.date_livraison_prevue` existe (V49).
 - [ ] Tarif = zone × classe de livraison ; installation par zone (disponibilité, supplément, délai, capacité). — *cahier §8*
 
 ### E7 — après-vente, SEO, suivi

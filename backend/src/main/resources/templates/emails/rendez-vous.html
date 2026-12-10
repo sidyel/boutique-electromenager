@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p th:text="${message}">Votre rendez-vous d'installation est prévu.</p>
+    <p>Commande <strong th:text="${numero}">CMD-2026-000001</strong></p>
+    <p th:if="${rendezVous != null}"><strong th:text="${rendezVous}">lundi 14 décembre 2026, matin, de 8 h à 13 h</strong><br>
+       <span th:if="${adresse != null}" th:text="${adresse}">Rue 10, Médina, Dakar</span></p>
+    <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Voir ou modifier mon rendez-vous')}"></th:block>
+    <p style="font-size:13px;color:#5B6573;">Modification possible en ligne jusqu'à 24 heures avant.
+        <span th:if="${telephone != null}">Ensuite, appelez-nous au <a th:href="'tel:' + ${telephone}" th:text="${telephoneAffiche}">33 800 00 00</a>.</span></p>
+</div>
+</body>
+</html>

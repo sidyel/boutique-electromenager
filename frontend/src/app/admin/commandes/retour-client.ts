@@ -33,10 +33,12 @@ import { DetailCommande, ResultatRegularisation, ResultatRetour, corpsRetour } f
   `,
   template: `
     <form class="adm-carte ret" (ngSubmit)="valider()">
-      <h3>{{ mode() === 'ecart' ? "Régulariser l'écart par un avoir" : 'Retour client' }}</h3>
+      <h3>{{ mode() === 'ecart' ? "Régulariser l'écart par un avoir" : complementaire() ? 'Avoir sur la facture ' + complementaire() : 'Retour client' }}</h3>
       @if (mode() === 'ecart') {
         <p style="margin: 0">Écart à régulariser : <strong>{{ detail().ecart.montant | prixFcfa }}</strong>. L'avoir réduit l'écart du
           montant crédité ; rien n'est remis en stock.</p>
+      } @else if (complementaire()) {
+        <p style="margin: 0">Choisissez les suppléments à créditer. Seul ce qui a été encaissé est à rendre au client.</p>
       } @else {
         <p style="margin: 0">Choisissez ce que le client rend. Un avoir est émis, puis le client est remboursé.</p>
       }
@@ -62,7 +64,7 @@ import { DetailCommande, ResultatRegularisation, ResultatRetour, corpsRetour } f
         <button biBouton type="button" variante="fantome" style="align-self: flex-start" (click)="toutRendre()">Tout rendre</button>
       }
 
-      @if (mode() === 'retour') {
+      @if (mode() === 'retour' && !complementaire()) {
         <label class="ret__case">
           <input type="checkbox" name="stock" [(ngModel)]="remettreEnStock" />
           <span>Remettre les articles en stock
@@ -88,6 +90,8 @@ import { DetailCommande, ResultatRegularisation, ResultatRetour, corpsRetour } f
 export class RetourClient {
   readonly detail = input.required<DetailCommande>();
   readonly mode = input<'retour' | 'ecart'>('retour');
+  /** Facture complémentaire à créditer ; `detail().facture` est alors celle-là. Rien à remettre en stock. */
+  readonly complementaire = input<string | null>(null);
   /** Message de réussite à afficher sur la fiche. */
   readonly termine = output<string>();
   readonly fermer = output<void>();
@@ -139,7 +143,10 @@ export class RetourClient {
       } else {
         const r = await this.api.post<ResultatRetour>(
           `/api/admin/commandes/${numero}/retour-client`,
-          corpsRetour(this.motif(), this.quantites(), this.remettreEnStock),
+          {
+            ...corpsRetour(this.motif(), this.quantites(), this.complementaire() ? false : this.remettreEnStock),
+            ...(this.complementaire() ? { facture: this.complementaire() } : {}),
+          },
         );
         this.termine.emit(resumeRetour(r));
       }

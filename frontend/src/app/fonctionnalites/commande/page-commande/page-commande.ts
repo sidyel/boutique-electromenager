@@ -24,6 +24,8 @@ import { CommandeService, ErreurCommande } from '../../../noyau/commande/command
 import { ecrireSession, effacerSession, lireSession } from '../../../noyau/donnees/stockage-session';
 import { articlesSuivis } from '../../../noyau/panier/articles-suivis';
 import { PanierService } from '../../../noyau/panier/panier.service';
+import { ChoixCreneau, CreneauxPanier, libelleRendezVous } from '../../../noyau/rendez-vous/modeles-rendez-vous';
+import { RendezVousService } from '../../../noyau/rendez-vous/rendez-vous.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
 import { SuiviService } from '../../../noyau/suivi/suivi.service';
 import { normaliserTelephone } from '../../../noyau/telephone-senegal';
@@ -31,6 +33,7 @@ import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Champ } from '../../../partage/composants/champ/champ';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
+import { SelecteurCreneau } from '../../../partage/composants/selecteur-creneau/selecteur-creneau';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
 import {
   BrouillonCommande,
@@ -42,6 +45,8 @@ import {
   erreursLivraison,
   erreursPaiement,
   lireBrouillon,
+  montantsCommande,
+  blocageInstallation,
 } from '../brouillon-commande';
 
 const ETAPES = ['Coordonnées', 'Livraison', 'Paiement', 'Récapitulatif'] as const;
@@ -59,7 +64,7 @@ const ETAPES = ['Coordonnées', 'Livraison', 'Paiement', 'Récapitulatif'] as co
  */
 @Component({
   selector: 'bi-page-commande',
-  imports: [Bouton, Champ, FormsModule, Icone, PrixFcfaPipe, RouterLink, Squelette],
+  imports: [Bouton, Champ, FormsModule, Icone, PrixFcfaPipe, RouterLink, SelecteurCreneau, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-commande.html',
   styleUrl: './page-commande.scss',
@@ -67,6 +72,7 @@ const ETAPES = ['Coordonnées', 'Livraison', 'Paiement', 'Récapitulatif'] as co
 export class PageCommande {
   protected readonly panier = inject(PanierService);
   private readonly commandes = inject(CommandeService);
+  private readonly rendezVous = inject(RendezVousService);
   private readonly suivi = inject(SuiviService);
   private readonly attribution = inject(AttributionService);
   private readonly http = inject(HttpClient);
@@ -87,20 +93,34 @@ export class PageCommande {
   /** Récapitulatif déplié sur ordinateur (colonne de droite), replié sur mobile : le formulaire passe d'abord. */
   protected readonly recapOuvert = signal(false);
 
+  /** Une installation est au panier, à domicile : un créneau peut être choisi (jamais obligatoire). */
+  protected readonly avecInstallation = computed(
+    () => !this.retrait() && !!this.panier.panier()?.lignes.some((l) => l.installation?.choisie),
+  );
+  protected readonly creneaux = signal<CreneauxPanier | null>(null);
+  protected readonly creneauPerdu = signal(false);
+  protected readonly libelleChoix = computed(() => {
+    const choix = this.brouillon().rendezVous;
+    return choix ? libelleRendezVous(choix, this.creneaux()?.dureeCreneaux ?? 1) : null;
+  });
+
   private restaure = false;
   private commencee = false;
 
   protected readonly zone = computed(() => this.zones().find((z) => z.id === this.brouillon().zoneId) ?? null);
   protected readonly retrait = computed(() => this.brouillon().modeLivraison === 'RETRAIT_MAGASIN');
-  /** Frais de livraison : 0 en retrait ou si offerts, null tant qu'aucune zone n'est choisie. */
-  protected readonly frais = computed<number | null>(() => {
-    if (this.retrait() || this.panier.panier()?.livraisonOfferte) return 0;
-    return this.zone()?.tarif ?? null;
-  });
-  /** Total que le client voit, et que le serveur revérifie. */
-  protected readonly total = computed(() => {
+  private readonly montants = computed(() => {
     const p = this.panier.panier();
-    return p ? Math.max(0, p.sousTotal - p.remise + (this.frais() ?? 0)) : 0;
+    return p ? montantsCommande(p, this.zone(), this.retrait()) : null;
+  });
+  protected readonly frais = computed<number | null>(() => this.montants()?.frais ?? null);
+  protected readonly installation = computed(() => this.montants()?.installation ?? 0);
+  protected readonly deplacement = computed(() => this.montants()?.deplacement ?? 0);
+  /** Total que le client voit, et que le serveur revérifie. */
+  protected readonly total = computed(() => this.montants()?.total ?? 0);
+  protected readonly blocage = computed(() => {
+    const p = this.panier.panier();
+    return p ? blocageInstallation(p, this.zone(), this.retrait()) : null;
   });
   protected readonly livraisonPossible = computed(() => {
     const o = this.options();
@@ -129,6 +149,11 @@ export class PageCommande {
     effect(() => {
       const valeur = this.brouillon();
       if (this.restaure) ecrireSession(CLE_BROUILLON, JSON.stringify(valeur));
+    });
+    // Créneaux de la zone choisie, quand une installation est au panier
+    effect(() => {
+      const zone = this.brouillon().zoneId;
+      if (this.pret() && zone !== null && this.avecInstallation()) void this.chargerCreneaux(zone);
     });
     afterNextRender(() => void this.demarrer());
   }
@@ -162,7 +187,34 @@ export class PageCommande {
     if (this.erreurs()[cle as keyof Erreurs]) this.erreurs.update((e) => ({ ...e, [cle]: undefined }));
   }
 
+  private zoneChargee: number | null = null;
+
+  private async chargerCreneaux(zoneId: number, force = false): Promise<void> {
+    if (!force && this.zoneChargee === zoneId) return;
+    this.zoneChargee = zoneId;
+    try {
+      const creneaux = await this.rendezVous.creneauxPanier(zoneId);
+      this.creneaux.set(creneaux);
+      // Un choix gardé en brouillon qui n'est plus proposé est oublié
+      const choix = this.brouillon().rendezVous;
+      if (choix && !creneaux.jours.some((j) => j.date === choix.date && j.creneaux.some((c) => c.creneau === choix.creneau && c.disponible))) {
+        this.maj('rendezVous', null);
+      }
+    } catch {
+      this.zoneChargee = null;
+      this.creneaux.set(null);
+      this.maj('rendezVous', null);
+    }
+  }
+
+  protected choisirCreneau(choix: ChoixCreneau | null): void {
+    this.creneauPerdu.set(false);
+    this.maj('rendezVous', choix);
+  }
+
   protected choisirZone(valeur: string): void {
+    this.maj('rendezVous', null);
+    this.creneaux.set(null);
     this.maj('zoneId', valeur ? Number(valeur) : null);
     if (valeur) this.erreurs.update((e) => ({ ...e, zone: undefined }));
   }
@@ -186,6 +238,11 @@ export class PageCommande {
       : etape === 2 ? erreursPaiement(b, this.modesDisponibles())
       : {};
     this.erreurs.set(erreurs);
+    // Une installation qu'on ne peut pas faire bloque dès la livraison (le message est affiché à l'étape)
+    if (etape >= 1 && this.blocage()) {
+      this.etape.set(1);
+      return;
+    }
     if (aDesErreurs(erreurs)) {
       this.document.getElementById('erreur-etape')?.focus();
       return;
@@ -230,6 +287,7 @@ export class PageCommande {
       modePaiement: b.modePaiement!,
       totalAttendu: this.total(),
       attribution: this.attribution.lire(),
+      rendezVous: this.avecInstallation() ? b.rendezVous : null,
     };
     try {
       const commande = await this.commandes.commander(demande);
@@ -249,8 +307,16 @@ export class PageCommande {
         replaceUrl: true,
       });
     } catch (e) {
-      this.echec.set(e as ErreurCommande);
+      const erreur = e as ErreurCommande;
+      this.echec.set(erreur);
       this.envoi.set(false);
+      if (['CRENEAU_COMPLET', 'CRENEAU_NON_PROPOSE', 'JOUR_FERME'].includes(erreur.code) && b.zoneId !== null) {
+        // Rien n'a été commandé : retour à l'étape de livraison pour choisir une autre date
+        this.maj('rendezVous', null);
+        this.creneauPerdu.set(true);
+        this.etape.set(1);
+        void this.chargerCreneaux(b.zoneId, true);
+      }
       this.document.getElementById('erreur-commande')?.focus();
     }
   }

@@ -9,7 +9,9 @@ public enum Role {
     SERVICE_CLIENT,
     GESTIONNAIRE_STOCK,
     ADMIN,
-    SUPER_ADMIN;
+    SUPER_ADMIN,
+    /** Interventions à domicile : son espace seulement, jamais le back-office (E2c). */
+    TECHNICIEN;
 
     public boolean estInterne() {
         return this != CLIENT;

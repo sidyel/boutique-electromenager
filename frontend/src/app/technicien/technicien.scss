@@ -1,0 +1,198 @@
+// Espace technicien : une colonne, pensée pour 360 px, gros boutons pour le pouce.
+:host {
+  display: block;
+}
+
+.tec {
+  max-width: 40rem;
+  margin-inline: auto;
+  padding: var(--espace-4);
+}
+
+.tec-titre {
+  margin: 0;
+  font-size: var(--taille-xl);
+}
+
+.tec-sous-titre {
+  margin: var(--espace-5) 0 var(--espace-2);
+  font-size: var(--taille-md);
+}
+
+.tec-secondaire {
+  margin: 0;
+  color: var(--couleur-texte-secondaire);
+  font-size: var(--taille-sm);
+}
+
+.tec-carte {
+  display: block;
+  width: 100%;
+  min-height: 2.75rem;
+  margin: 0 0 var(--espace-3);
+  padding: var(--espace-4);
+  text-align: start;
+  font: inherit;
+  color: var(--couleur-texte);
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-md);
+}
+
+button.tec-carte {
+  cursor: pointer;
+}
+
+.tec-ligne {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--espace-2);
+}
+
+.tec-etat {
+  padding: 0 var(--espace-2);
+  font-size: var(--taille-sm);
+  font-weight: 600;
+  background: var(--couleur-surface-alt);
+  border: 1px solid var(--couleur-bordure-forte);
+  border-radius: var(--rayon-sm);
+}
+
+.tec-bandeau {
+  margin: var(--espace-3) 0;
+  padding: var(--espace-3);
+  font-size: var(--taille-sm);
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure-forte);
+  border-inline-start: 4px solid var(--couleur-info);
+  border-radius: var(--rayon-sm);
+
+  &--alerte {
+    color: var(--couleur-alerte);
+    background: var(--couleur-alerte-fond);
+    border-inline-start-color: var(--couleur-alerte);
+  }
+
+  &--erreur {
+    color: var(--couleur-danger-fonce);
+    background: var(--couleur-danger-leger);
+    border-inline-start-color: var(--couleur-danger);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.tec-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-3);
+  margin: var(--espace-3) 0;
+
+  > * {
+    flex: 1 1 8rem;
+    min-height: 2.75rem;
+  }
+}
+
+// Action principale : toujours sous le pouce
+.tec-pied {
+  position: sticky;
+  bottom: 0;
+  margin-inline: calc(-1 * var(--espace-4));
+  padding: var(--espace-3) var(--espace-4);
+  background: var(--couleur-fond);
+  border-top: 1px solid var(--couleur-bordure);
+
+  > .tec-actions {
+    margin: 0;
+  }
+}
+
+.tec-liste {
+  margin: 0;
+  padding-inline-start: var(--espace-5);
+}
+
+.tec-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr));
+  gap: var(--espace-2);
+
+  img {
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+    border: 1px solid var(--couleur-bordure);
+    border-radius: var(--rayon-sm);
+  }
+}
+
+.tec-ajout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: var(--espace-2) var(--espace-3);
+  text-align: center;
+  font-weight: 600;
+  background: var(--couleur-surface);
+  border: 1px dashed var(--couleur-bordure-champ);
+  border-radius: var(--rayon-sm);
+  cursor: pointer;
+
+  &:focus-within {
+    outline: 2px solid var(--couleur-accent);
+    outline-offset: 2px;
+  }
+}
+
+.tec-formulaire {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.tec-etiquette {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  font-size: var(--taille-sm);
+  font-weight: 600;
+}
+
+.tec-saisie {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--espace-2) var(--espace-3);
+  font: inherit;
+  font-size: 1rem; // 16 px : pas de zoom sur iPhone
+  font-weight: 400;
+  color: var(--couleur-texte);
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure-champ);
+  border-radius: var(--rayon-sm);
+}
+
+.tec-quantite {
+  display: grid;
+  grid-template-columns: 1fr 5rem;
+  align-items: center;
+  gap: var(--espace-3);
+}
+
+.tec-case {
+  display: flex;
+  gap: var(--espace-3);
+  align-items: flex-start;
+  min-height: 2.75rem;
+
+  input {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+  }
+}

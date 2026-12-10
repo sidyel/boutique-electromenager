@@ -20,7 +20,7 @@ import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { ICONES_CONFIANCE } from '../../../partage/composants/icone/icones-confiance';
 import { Prix } from '../../../partage/composants/prix/prix';
-import { formaterPrixFcfa } from '../../../partage/pipes/prix-fcfa.pipe';
+import { PrixFcfaPipe, formaterPrixFcfa } from '../../../partage/pipes/prix-fcfa.pipe';
 import { messageWhatsAppProduit, reassurance } from '../fiche';
 import { ZonesLivraison } from '../zones-livraison/zones-livraison';
 
@@ -35,7 +35,7 @@ import { ZonesLivraison } from '../zones-livraison/zones-livraison';
  */
 @Component({
   selector: 'bi-bloc-achat',
-  imports: [Bouton, Icone, Prix, ZonesLivraison],
+  imports: [Bouton, Icone, Prix, PrixFcfaPipe, ZonesLivraison],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bloc-achat.html',
   styleUrl: './bloc-achat.scss',
@@ -89,6 +89,20 @@ export class BlocAchat {
   /** Boutons principaux visibles à l'écran (sinon, barre collante sur mobile). */
   protected readonly actionsVisibles = signal(true);
   protected readonly demandesZones = signal(0);
+  /** « Ajouter l'installation » cochée par le client ; toujours vraie si l'installation est obligatoire. */
+  private readonly installationCochee = signal(false);
+  protected readonly installationChoisie = computed(
+    () => this.fiche().installation?.obligatoire === true || (this.installationCochee() && !!this.fiche().installation),
+  );
+
+  /** Installation obligatoire : la case reste cochée (sans être grisée, pour garder son contraste). */
+  protected garderCochee(evenement: Event, obligatoire: boolean): void {
+    if (obligatoire) evenement.preventDefault();
+  }
+
+  protected basculerInstallation(cochee: boolean): void {
+    this.installationCochee.set(cochee);
+  }
 
   constructor() {
     const destruction = inject(DestroyRef);
@@ -105,7 +119,7 @@ export class BlocAchat {
     if (this.rupture() || this.ajoutEnCours()) return;
     this.annonce.set(null);
     this.ajoutEnCours.set(true);
-    const ajoute = await this.panier.ajouter(this.variante().id);
+    const ajoute = await this.panier.ajouter(this.variante().id, 1, this.installationChoisie());
     this.ajoutEnCours.set(false);
     if (!ajoute) {
       this.annonce.set(this.panier.erreur());
