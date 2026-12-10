@@ -262,9 +262,26 @@ const PERIODES: { choix: ChoixPeriode; libelle: string }[] = [
                       </li>
                     }
                   </ol>
-                  <p class="note">Commandes non annulées, par chiffre d'affaires de la ligne.</p>
+                  <p class="note">Commandes non annulées, par chiffre d'affaires de la ligne. Les produits vendus en pack comptent au prix ventilé.</p>
                 }
               </section>
+
+              @if (c.packs?.length) {
+                <section class="bloc" aria-labelledby="t-packs">
+                  <h3 id="t-packs">Ventes de packs</h3>
+                  <ol class="lignes">
+                    @for (k of c.packs; track k.sku) {
+                      <li>
+                        <div class="ligne__tete">
+                          <span class="ligne__nom">{{ k.nom }}</span>
+                          <span class="ligne__valeur">{{ k.chiffreAffaires | prixFcfa }}</span>
+                        </div>
+                        <div class="ligne__meta">{{ k.quantite }} vendu(s) · {{ k.sku }}</div>
+                      </li>
+                    }
+                  </ol>
+                </section>
+              }
 
               <section class="bloc" aria-labelledby="t-sources">
                 <h3 id="t-sources">Ventes par source</h3>

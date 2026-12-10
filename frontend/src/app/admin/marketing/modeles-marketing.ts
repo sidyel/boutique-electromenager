@@ -35,6 +35,7 @@ export interface StatistiquesCodePromo {
 }
 
 export interface DetailCodePromo extends LigneCodePromo {
+  autorisePacks: boolean;
   version: number;
   montantMinimum: number;
   utilisationsParClient: number | null;

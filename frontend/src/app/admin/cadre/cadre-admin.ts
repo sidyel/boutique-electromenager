@@ -55,6 +55,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/categories" routerLinkActive="actif">Catégories</a>
           <a class="cadre__lien" routerLink="/admin/marques" routerLinkActive="actif">Marques</a>
           <a class="cadre__lien" routerLink="/admin/caracteristiques" routerLinkActive="actif">Caractéristiques</a>
+          <a class="cadre__lien" routerLink="/admin/packs" routerLinkActive="actif">Packs</a>
           <a class="cadre__lien" routerLink="/admin/installation" routerLinkActive="actif">Installation</a>
           <a class="cadre__lien" routerLink="/admin/disponibilites" routerLinkActive="actif">Capacités</a>
           <a class="cadre__lien" routerLink="/admin/collections" routerLinkActive="actif">Collections</a>
