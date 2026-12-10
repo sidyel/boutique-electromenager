@@ -147,8 +147,8 @@ dans ce dépôt.
 - [ ] **Avocat** : confirmer la durée de conservation des photos d'intervention (24 mois par défaut).
 - [ ] **Avant l'ouverture** : saisir les numéros marchands (Paramètres, Interventions) ; sans eux, espèces seulement.
 - [ ] Un paiement mobile introuvable sur le compte marchand reste « à vérifier » : pas de rejet ni d'écart automatique.
-- [ ] **E2d** : facture complémentaire visible dans le compte client et jointe ou liée dans l'e-mail ; avoir sur elle
-  depuis l'admin comme sur une facture normale.
+- [x] **E2d** : facture complémentaire visible dans le compte client et sur le suivi, citée dans les e-mails ; avoir sur
+  elle depuis l'admin (seul l'argent réellement encaissé est à remettre).
 - [ ] Serveur : le dossier `/srv/boutique`, les projets `boutique-preprod` / `boutique-prod` et la base `boutique` sont
   hérités de l'autre boutique : à renommer avant toute installation sur un serveur partagé avec elle. Le dossier
   Cloudinary de production, lui, est corrigé (`electromenager`).
@@ -158,8 +158,19 @@ dans ce dépôt.
 - [ ] Photos d'intervention : elles partent directement vers Cloudinary, qui contrôle le format (le serveur ne relit pas le
   contenu avec Tika).
 - [ ] Liste de contrôle de l'intervention (cahier §4.4) : non faite, à décider.
-- [ ] E2d : planning des techniciens et charge ; deux commandes d'un même client, à la même adresse et au même créneau, comptent
-  encore deux interventions et deux déplacements.
+- [x] **E2d** (V52) : planning jour / semaine par technicien ou par zone (`/admin/planning`), compétences, zones et
+  absences (`/admin/techniciens`), suggestion à l'affectation, compétence forçable avec confirmation et journal, liste
+  « à réaffecter » et alerte de surcharge (calculées à la lecture), e-mail au technicien, feuille de route imprimable.
+  Captures : `infra/scripts/captures/lancer-planning.sh`.
+- [ ] **Avant d'affecter** : cocher les compétences de chaque technicien (aucune cochée = jamais proposé).
+- [ ] Deux commandes d'un même client, à la même adresse et au même créneau : signalées au planning, mais deux
+  interventions et deux déplacements. « Visite groupée » à décider par le propriétaire.
+- [ ] La capacité ouverte aux clients (par zone) n'est pas liée au nombre de techniciens présents : la surcharge est
+  signalée à l'équipe, qui déplace ou ferme le créneau.
+- [ ] La feuille de route imprime le tarif des suppléments ; il n'existe pas de supplément « prévu » saisi à l'avance
+  (ils sont constatés sur place). À confirmer.
+- [ ] **Avocat** : absences des techniciens (dates et motif « congé / maladie / autre », sans détail médical) et leur
+  durée de conservation, aujourd'hui illimitée.
 - [ ] Rendez-vous : pas de SMS ni de WhatsApp automatique (e-mail ou appel). À revoir si un prestataire est branché.
 - [x] **Retours E2b** (V49) : livraison estimée en jours ouvrés (ni jours fermés de la semaine ni jours de l'admin) ;
   date de livraison fixée par l'équipe, qui borne le créneau (rendez-vous antérieur : liste « à appeler ») ; créneau
@@ -179,7 +190,7 @@ dans ce dépôt.
 - [ ] Catégories d'une prestation : réglées à la création des données ; pas encore modifiables depuis l'écran admin.
 - [ ] Import et export CSV du catalogue : colonnes de prestation et d'installation obligatoire pas encore prévues.
 - **À reporter dans la boutique informatique** : sans objet (installation propre à l'électroménager).
-- [ ] Planning complet des techniciens (**E2d**) ; le reste du cahier §4 est fait (E2a à E2c).
+- [x] Planning complet des techniciens (**E2d**) : le cahier §4 est fait (E2a à E2d), hors liste de contrôle.
 - [x] Photos d'intervention réduites dans le navigateur (`reduirePhoto`). — *§4.4*
 
 ### E3 — packs

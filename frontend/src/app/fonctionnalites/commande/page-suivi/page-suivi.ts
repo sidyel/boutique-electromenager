@@ -77,6 +77,9 @@ export class PageSuivi {
   /** Facture et avoirs : liens directs (une touche ouvre ou télécharge le PDF), sans script. */
   protected readonly urlFacture = computed(() => `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/facture`);
   protected readonly urlRendezVous = computed(() => `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/rendez-vous`);
+  protected urlComplementaire(numero: string): string {
+    return `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/factures/${encodeURIComponent(numero)}`;
+  }
   protected urlAvoir(numero: string): string {
     return `/api/commandes/suivi/${encodeURIComponent(this.jeton())}/avoirs/${encodeURIComponent(numero)}`;
   }

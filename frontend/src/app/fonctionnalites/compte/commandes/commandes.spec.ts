@@ -36,6 +36,7 @@ const SUIVI: SuiviCommande = {
   remboursementEnCours: false,
   numeroFacture: 'FAC-2026-000007',
   numerosAvoirs: [],
+  numerosFacturesComplementaires: [],
 };
 
 function configurer() {

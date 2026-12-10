@@ -50,27 +50,53 @@ describe('RdvCommande', () => {
     expect(envois.at(-1)).toEqual({ date: '2026-12-11', creneau: 'MATIN', forcer: true });
   });
 
-  it('affecte un technicien et ne laisse plus rien changer après l’installation', async () => {
+  it('propose les techniciens, demande confirmation sans la compétence, et fige après l’installation', async () => {
     const envois: unknown[] = [];
     let fiche: object = { ...FICHE, rendezVous: { ...FICHE.rendezVous, statut: 'PREVU', date: '2026-12-11', creneau: 'MATIN' } };
+    const candidat = { couvreZone: true, interventionsDuJour: 0, absent: false, occupePar: null, competencesManquantes: [], propose: true };
+    const suggestions = [
+      { ...candidat, id: 3, nom: 'Moussa Fall', competencesManquantes: ['Cassette'], propose: false },
+      { ...candidat, id: 4, nom: 'Awa Ndiaye', occupePar: 'CMD-9', propose: false },
+    ];
     const api = {
-      get: (url: string) => Promise.resolve(url.endsWith('/techniciens') ? [{ id: 3, nom: 'Moussa Fall' }] : fiche),
-      put: (url: string, corps: unknown) => Promise.resolve(envois.push([url, corps])),
+      get: (url: string) => Promise.resolve(url.endsWith('/suggestions') ? suggestions : fiche),
+      put: (url: string, corps: { forcer: boolean }) => {
+        envois.push([url, corps]);
+        if (!corps.forcer) {
+          return Promise.reject(
+            new HttpErrorResponse({ status: 409, error: { code: 'COMPETENCE_MANQUANTE', detail: 'Moussa Fall n’a pas la compétence : Cassette.' } }),
+          );
+        }
+        fiche = { ...fiche, etape: 'TERMINEE', technicienId: 3 };
+        return Promise.resolve();
+      },
     };
     TestBed.configureTestingModule({ providers: [{ provide: ApiAdminService, useValue: api }] });
     const fixture = TestBed.createComponent(RdvCommande);
     fixture.componentRef.setInput('numero', 'CMD-1');
-    await fixture.whenStable();
     const element = fixture.nativeElement as HTMLElement;
-    const liste = element.querySelector('select')!;
-    fiche = { ...fiche, etape: 'TERMINEE', technicienId: 3 };
-    liste.selectedIndex = 1;
-    liste.dispatchEvent(new Event('change'));
+    const bouton = (texte: string) =>
+      [...element.querySelectorAll('button')].find((b) => (b.getAttribute('aria-label') ?? b.textContent ?? '').includes(texte));
+    await fixture.whenStable();
+    await fixture.whenStable();
+    expect(element.textContent).toContain('Déjà pris sur ce créneau (CMD-9)');
+    expect(bouton('Affecter Awa Ndiaye')).toBeFalsy();
+
+    bouton('Affecter Moussa Fall')!.click();
+    await fixture.whenStable();
+    expect(element.textContent).toContain('n’a pas la compétence');
+    bouton('Affecter quand même')!.click();
+    await fixture.whenStable();
     await fixture.whenStable();
 
-    expect(envois).toEqual([['/api/admin/rendez-vous/CMD-1/technicien', { technicienId: 3 }]]);
+    expect(envois).toEqual([
+      ['/api/admin/rendez-vous/CMD-1/technicien', { technicienId: 3, forcer: false }],
+      ['/api/admin/rendez-vous/CMD-1/technicien', { technicienId: 3, forcer: true }],
+    ]);
     expect(element.textContent).toContain('Installation terminée');
-    expect(element.querySelector('select')!.disabled).toBe(true);
+    expect(element.textContent).toContain('le technicien ne change plus');
+    expect(bouton('Retirer')).toBeFalsy();
+    expect(element.textContent).not.toContain('Awa Ndiaye');
     expect(element.textContent).not.toContain('Déplacer');
   });
 

@@ -80,6 +80,14 @@ async function confirmerSiDemande(page) {
   }
 }
 
+/** Affecte « Moussa Fall » depuis la fiche commande ; le tout nouveau technicien n'a pas de compétence : on confirme. */
+async function affecter(page) {
+  const bloc = page.locator('bi-affectation-technicien');
+  await bloc.getByRole('button', { name: 'Affecter Moussa Fall' }).first().click();
+  const forcer = bloc.getByRole('button', { name: 'Affecter quand même' });
+  if (await forcer.waitFor({ timeout: 4000 }).then(() => true, () => false)) await forcer.click();
+}
+
 if (ETAPE === 'commandes') {
   const commandes = {};
   for (const f of FORMATS) {
@@ -154,15 +162,12 @@ if (ETAPE === 'commandes') {
     const { ctx, page } = await ouvrirAdmin(navigateur, ETAT, contexteDe(f360));
     for (const [largeur, numero] of Object.entries(commandes)) {
       await page.goto(`${BASE}/admin/commandes/${numero}`, { waitUntil: 'networkidle' });
-      const liste = page.locator('bi-rdv-commande select');
-      // le technicien tout juste invité est le dernier créé : on le choisit par son nom
-      await liste.locator('option', { hasText: 'Moussa Fall' }).first().waitFor({ state: 'attached' });
-      const valeurs = await liste.locator('option', { hasText: 'Moussa Fall' }).evaluateAll((o) => o.map((x) => x.value));
-      await liste.selectOption(valeurs.at(-1));
+      // même technicien, même créneau pour la seconde commande : plus de bouton, la raison est affichée
+      if (largeur === '360') await affecter(page);
       await page.waitForTimeout(1000);
       if (largeur === '1280') {
         // le même technicien, le même créneau : refusé
-        const refus = await page.locator('bi-rdv-commande .adm-erreur').innerText().catch(() => '');
+        const refus = await page.getByText(/Déjà pris sur ce créneau/).first().innerText().catch(() => '');
         console.log(`Deuxième affectation au même créneau : ${refus || 'acceptée'}`);
         await capturer(page, 'admin-affectation-refusee', f360);
       } else {
@@ -182,10 +187,7 @@ if (ETAPE === 'commandes') {
       execSync(process.env.SQL_APRES_MIDI, { env: { ...process.env, NUMERO: numero }, shell: 'bash', stdio: 'inherit' });
     }
     await page.goto(`${BASE}/admin/commandes/${numero}`, { waitUntil: 'networkidle' });
-    const liste = page.locator('bi-rdv-commande select');
-    await liste.locator('option', { hasText: 'Moussa Fall' }).first().waitFor({ state: 'attached' });
-      const valeurs = await liste.locator('option', { hasText: 'Moussa Fall' }).evaluateAll((o) => o.map((x) => x.value));
-    await liste.selectOption(valeurs.at(-1));
+    await affecter(page);
     await page.waitForTimeout(1000);
     await capturer(page, 'admin-affectation', FORMATS[1]);
     await fermerAdmin(ctx, ETAT);

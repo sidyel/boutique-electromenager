@@ -143,6 +143,9 @@
         <h2 class="bloc__titre">Documents</h2>
         <ul class="documents">
           <li><a biBouton variante="contour" [href]="urlFacture()" download>Facture {{ c.numeroFacture }} (PDF)</a></li>
+          @for (f of c.numerosFacturesComplementaires; track f) {
+            <li><a biBouton variante="contour" [href]="urlComplementaire(f)" download>Facture complémentaire {{ f }} (PDF)</a></li>
+          }
           @for (avoir of c.numerosAvoirs; track avoir) {
             <li><a biBouton variante="contour" [href]="urlAvoir(avoir)" download>Avoir {{ avoir }} (PDF)</a></li>
           }

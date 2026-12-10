@@ -326,9 +326,15 @@
   padding: 0;
   list-style: none;
 
-  a {
+  // Un long libellé (« Facture complémentaire … ») passe à la ligne au lieu d'élargir la page
+  a,
+  button {
     width: 100%;
     justify-content: center;
+    white-space: normal;
+    text-align: center;
+    line-height: 1.3;
+    padding-block: var(--espace-2);
   }
 }
 

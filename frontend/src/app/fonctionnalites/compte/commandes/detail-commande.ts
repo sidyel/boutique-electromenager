@@ -124,6 +124,13 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
                 Facture {{ c.numeroFacture }} (PDF)
               </button>
             </li>
+            @for (f of c.numerosFacturesComplementaires; track f) {
+              <li>
+                <button biBouton variante="contour" type="button" (click)="telecharger(c.numero, undefined, f, f)">
+                  Facture complémentaire {{ f }} (PDF)
+                </button>
+              </li>
+            }
             @for (avoir of c.numerosAvoirs; track avoir) {
               <li>
                 <button biBouton variante="contour" type="button" (click)="telecharger(c.numero, avoir, avoir)">
@@ -232,10 +239,10 @@ export class DetailCommande implements OnInit {
     }
   }
 
-  protected async telecharger(numeroCommande: string, avoir: string | undefined, nomFichier: string): Promise<void> {
+  protected async telecharger(numeroCommande: string, avoir: string | undefined, nomFichier: string, complementaire?: string): Promise<void> {
     this.erreurDocument.set(null);
     try {
-      const pdf = await this.compte.documentPdf(numeroCommande, avoir);
+      const pdf = await this.compte.documentPdf(numeroCommande, avoir, complementaire);
       const url = URL.createObjectURL(pdf);
       const lien = this.document.createElement('a');
       lien.href = url;

@@ -586,6 +586,8 @@ export interface SuiviCommande {
   /** Facture émise (paiement confirmé ou livraison encaissée), téléchargeable par le lien de suivi. */
   numeroFacture: string | null;
   numerosAvoirs: string[];
+  /** Suppléments constatés à l'installation, facturés à part. */
+  numerosFacturesComplementaires: string[];
 }
 
 /** Retour de la page de paiement du prestataire : statut vérifié par le serveur, rien d'autre. */
