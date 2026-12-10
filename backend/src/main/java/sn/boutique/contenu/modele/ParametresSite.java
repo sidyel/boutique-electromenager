@@ -287,6 +287,14 @@ public class ParametresSite {
     @JdbcTypeCode(SqlTypes.JSON)
     private ReglagesCalculateur calculateurClimatisation;
 
+    /** Numéros marchands de la boutique (V51) : les seuls montrés au technicien pour un paiement mobile. */
+    private String numeroMarchandWave;
+
+    private String numeroMarchandOrangeMoney;
+
+    /** Durée de conservation des photos d'intervention (V51). */
+    private int conservationPhotosMois = 24;
+
     @LastModifiedDate
     @Column(nullable = false)
     private Instant dateModification;

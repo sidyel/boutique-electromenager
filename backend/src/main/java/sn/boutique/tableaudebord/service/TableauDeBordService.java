@@ -100,6 +100,7 @@ public class TableauDeBordService {
             actions.add(remboursementsEnLigne(maintenant));
             actions.add(remboursementsEnMainPropre(maintenant));
             actions.add(argentTechniciens(maintenant));
+            actions.add(paiementsAVerifier(maintenant));
             actions.add(conversionsEnEchec(maintenant));
             quotaEmails().ifPresent(actions::add);
         }
@@ -120,13 +121,23 @@ public class TableauDeBordService {
                 "/admin/commandes/a-confirmer");
     }
 
-    /** Encaissé sur place par les techniciens et pas encore remis. */
+    /** Espèces encaissées sur place par les techniciens et pas encore remises. */
     private Action argentTechniciens(Instant maintenant) {
         long[] l = jdbc.sql("select count(*) as n, coalesce(sum(montant), 0) as montant, min(date_encaissement) as plus_ancien "
-                        + "from encaissement_technicien where remise_id is null")
+                        + "from encaissement_technicien where remise_id is null and moyen = 'ESPECES'")
                 .query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("montant"),
                         jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("ARGENT_NON_REMIS", "Argent des techniciens non remis", l[0], l[1], l[0] == 0 ? null : l[2], null, null,
+                "/admin/caisse");
+    }
+
+    /** Paiements mobiles déclarés par les techniciens, pas encore retrouvés sur le compte marchand. */
+    private Action paiementsAVerifier(Instant maintenant) {
+        long[] l = jdbc.sql("select count(*) as n, coalesce(sum(montant), 0) as montant, min(date_encaissement) as plus_ancien "
+                        + "from encaissement_technicien where moyen <> 'ESPECES' and rapproche_le is null and remise_id is null")
+                .query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("montant"),
+                        jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
+        return new Action("PAIEMENTS_A_VERIFIER", "Paiements mobiles à vérifier", l[0], l[1], l[0] == 0 ? null : l[2], null, null,
                 "/admin/caisse");
     }
 

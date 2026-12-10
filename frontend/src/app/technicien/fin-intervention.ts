@@ -3,7 +3,7 @@ import { FormsModule } from '@angular/forms';
 
 import { Bouton } from '../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../partage/pipes/prix-fcfa.pipe';
-import { ActionEnvoyee, Intervention, MotifEcart, Moyen, SupplementCatalogue } from './modeles-technicien';
+import { ActionEnvoyee, Intervention, Marchands, MotifEcart, Moyen, SupplementCatalogue } from './modeles-technicien';
 
 export type FinSaisie = Omit<ActionEnvoyee, 'cle' | 'faiteLe'>;
 
@@ -50,15 +50,13 @@ export type FinSaisie = Omit<ActionEnvoyee, 'cle' | 'faiteLe'>;
         <label class="tec-etiquette">Moyen de paiement
           <select class="tec-saisie" name="moyen" [(ngModel)]="moyen">
             <option value="ESPECES">Espèces</option>
-            <option value="WAVE_LIVREUR">Wave</option>
-            <option value="ORANGE_MONEY_LIVREUR">Orange Money</option>
-            <option value="AUTRE">Autre</option>
+            @if (marchands().wave) { <option value="WAVE_LIVREUR">Wave</option> }
+            @if (marchands().orangeMoney) { <option value="ORANGE_MONEY_LIVREUR">Orange Money</option> }
           </select>
         </label>
-        @if (moyen === 'AUTRE') {
-          <label class="tec-etiquette">Précisez le moyen
-            <input class="tec-saisie" name="moyenPrecision" maxlength="100" [(ngModel)]="moyenPrecision" />
-          </label>
+        @if (numeroMarchand(); as numero) {
+          <p class="tec-bandeau" role="status">Le client paie sur le numéro de la boutique : <strong>{{ numero }}</strong>.
+            Jamais sur votre numéro ni sur un autre.</p>
         }
         @if (manque()) {
           <label class="tec-etiquette">Il manque de l'argent : pourquoi ?
@@ -97,6 +95,7 @@ export type FinSaisie = Omit<ActionEnvoyee, 'cle' | 'faiteLe'>;
 export class FinIntervention implements OnInit {
   readonly intervention = input.required<Intervention>();
   readonly catalogue = input.required<SupplementCatalogue[]>();
+  readonly marchands = input.required<Marchands>();
   readonly termine = output<FinSaisie>();
   readonly annule = output<void>();
 
@@ -110,11 +109,15 @@ export class FinIntervention implements OnInit {
   );
 
   protected moyen: Moyen = 'ESPECES';
-  protected moyenPrecision = '';
   protected motifEcart: MotifEcart | null = null;
   protected motifEcartPrecision = '';
   protected signataire = '';
   protected atteste = false;
+
+  protected numeroMarchand(): string | null {
+    if (this.moyen === 'WAVE_LIVREUR') return this.marchands().wave;
+    return this.moyen === 'ORANGE_MONEY_LIVREUR' ? this.marchands().orangeMoney : null;
+  }
 
   ngOnInit(): void {
     this.montantCommande.set(this.intervention().aEncaisser);
@@ -154,7 +157,6 @@ export class FinIntervention implements OnInit {
       montantSupplements: this.recuSupplements(),
       // le serveur exige un moyen dès qu'une somme était due, même s'il n'a rien reçu
       moyen: encaisse || this.intervention().aEncaisser > 0 ? this.moyen : undefined,
-      moyenPrecision: this.moyen === 'AUTRE' ? this.moyenPrecision.trim() : undefined,
       motifEcart: this.manque() ? (this.motifEcart ?? undefined) : undefined,
       motifEcartPrecision: this.manque() ? this.motifEcartPrecision.trim() || undefined : undefined,
     });
@@ -164,9 +166,6 @@ export class FinIntervention implements OnInit {
     if (this.recuCommande() < 0 || this.recuSupplements() < 0) return 'Un montant ne peut pas être négatif.';
     if (this.recuCommande() > this.intervention().aEncaisser) return 'Le montant dépasse ce qui est dû pour la commande.';
     if (this.recuSupplements() > this.totalSupplements()) return 'Le montant dépasse le total des suppléments.';
-    if (this.moyen === 'AUTRE' && !this.moyenPrecision.trim() && this.recuCommande() + this.recuSupplements() > 0) {
-      return 'Précisez le moyen de paiement.';
-    }
     if (this.manque() && !this.motifEcart) return 'Indiquez pourquoi il manque de l’argent.';
     if (this.manque() && this.motifEcart === 'AUTRE' && !this.motifEcartPrecision.trim()) return 'Précisez le motif.';
     if (!this.signataire.trim()) return 'Le client doit saisir son nom.';

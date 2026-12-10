@@ -56,7 +56,12 @@ public final class InterventionDto {
     }
 
     /** @param genereLe heure du serveur : l'écran dit de quand date ce qu'il affiche hors réseau */
-    public record Tournee(Instant genereLe, List<Intervention> interventions, List<SupplementCatalogue> supplements) {
+    public record Tournee(Instant genereLe, List<Intervention> interventions, List<SupplementCatalogue> supplements,
+                          Marchands marchands) {
+    }
+
+    /** Numéros marchands de la boutique ; null : ce moyen de paiement n'est pas proposé sur place. */
+    public record Marchands(String wave, String orangeMoney) {
     }
 
     public record SupplementSaisi(@NotNull Long supplementId, @Min(1) @Max(999) int quantite) {

@@ -146,6 +146,7 @@ export const SECTIONS: { cle: string; libelle: string }[] = [
   { cle: 'promesses', libelle: 'Promesses et confiance' },
   { cle: 'fiche-produit', libelle: 'Fiche produit' },
   { cle: 'calculateur', libelle: 'Calculateur de puissance' },
+  { cle: 'interventions', libelle: 'Interventions' },
   { cle: 'messages', libelle: 'Messages de l\'équipe' },
   { cle: 'suivi', libelle: 'Suivi publicitaire' },
 ];

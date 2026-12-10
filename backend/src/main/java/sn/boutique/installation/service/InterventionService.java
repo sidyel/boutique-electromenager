@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.facture.EmissionFactureService;
 import sn.boutique.commande.facture.EncaissementService;
+import sn.boutique.commande.facture.EncaissementService.MoyenEncaissement;
 import sn.boutique.commande.modele.Commande;
 import sn.boutique.commande.modele.LigneCommande;
 import sn.boutique.commande.modele.ModePaiement;
@@ -33,6 +34,7 @@ import sn.boutique.installation.depot.SupplementDepot;
 import sn.boutique.installation.dto.InterventionDto.Action;
 import sn.boutique.installation.dto.InterventionDto.Appareil;
 import sn.boutique.installation.dto.InterventionDto.Intervention;
+import sn.boutique.installation.dto.InterventionDto.Marchands;
 import sn.boutique.installation.dto.InterventionDto.Prestation;
 import sn.boutique.installation.dto.InterventionDto.SupplementCatalogue;
 import sn.boutique.installation.dto.InterventionDto.SupplementPose;
@@ -92,7 +94,9 @@ public class InterventionService {
         List<SupplementCatalogue> catalogue = jdbc.sql("select id, nom, unite, prix from supplement where actif order by nom")
                 .query((rs, i) -> new SupplementCatalogue(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4)))
                 .list();
-        return new Tournee(horloge.instant(), ids.stream().map(this::lire).toList(), catalogue);
+        ParametresSite site = parametres.lire();
+        return new Tournee(horloge.instant(), ids.stream().map(this::lire).toList(), catalogue,
+                new Marchands(site.getNumeroMarchandWave(), site.getNumeroMarchandOrangeMoney()));
     }
 
     private record Fiche(long id, long commandeId, String numero, LocalDate date, Creneau creneau, int duree, String zone,
@@ -267,8 +271,16 @@ public class InterventionService {
                     "Cette commande n'est pas confirmée ou a été annulée : appelez le service client.");
         }
 
-        // L'appareil installé est livré : c'est le même passage que la livraison (facture, encaissement)
+        verifierMoyen(action);
+
+        // L'appareil installé est livré : c'est le même passage que la livraison (facture, encaissement). Une commande
+        // déjà livrée garde sa facture, et son achat n'est pas redéclaré à la publicité.
         long aEncaisser = 0;
+        if (commande.getStatut() == StatutCommande.LIVREE && action.montantCommande() != null && action.montantCommande() > 0) {
+            alertes.signaler("Encaissement à vérifier : commande " + numero,
+                    "%s déclare %d FCFA pour la commande %s, déjà livrée avant son passage. Rien n'a été enregistré à ce titre."
+                            .formatted(technicien, action.montantCommande(), numero));
+        }
         if (commande.getStatut() != StatutCommande.LIVREE) {
             boolean aLaLivraison = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
             encaissement.livrer(numero, technicien, technicienId, aLaLivraison
@@ -294,6 +306,29 @@ public class InterventionService {
                 .param("s", action.signataire().strip()).update();
         jdbc.sql("update rendez_vous set a_appeler = null where id = :r").param("r", cible.rendezVousId()).update();
         evenements.publishEvent(new InterventionTerminee(cible.rendezVousId(), cible.commandeId(), technicienId));
+    }
+
+    /**
+     * Sur place : espèces, ou paiement mobile sur un numéro marchand de la boutique. Jamais « autre » : ce serait
+     * accepter un versement sur un compte personnel.
+     */
+    private void verifierMoyen(Action action) {
+        long recu = (action.montantCommande() == null ? 0 : action.montantCommande())
+                + (action.montantSupplements() == null ? 0 : action.montantSupplements());
+        if (recu == 0 || action.moyen() == null || action.moyen() == MoyenEncaissement.ESPECES) {
+            return;
+        }
+        if (action.moyen() == MoyenEncaissement.AUTRE) {
+            throw new RegleMetierException("MOYEN_NON_AUTORISE",
+                    "Sur place, seuls les espèces, Wave et Orange Money (numéro de la boutique) sont acceptés.");
+        }
+        ParametresSite site = parametres.lire();
+        String marchand = action.moyen() == MoyenEncaissement.WAVE_LIVREUR ? site.getNumeroMarchandWave()
+                : site.getNumeroMarchandOrangeMoney();
+        if (marchand == null) {
+            throw new RegleMetierException("NUMERO_MARCHAND_ABSENT",
+                    "La boutique n'a pas de numéro marchand pour ce moyen : encaissez en espèces.");
+        }
     }
 
     /** Suppléments constatés sur place : lignes de la commande, facture complémentaire, encaissement. */

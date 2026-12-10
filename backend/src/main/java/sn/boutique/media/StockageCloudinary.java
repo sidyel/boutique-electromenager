@@ -241,7 +241,18 @@ public class StockageCloudinary implements StockageMedia {
 
     @Override
     public void supprimer(String idPublic, TypeRessource type) {
-        Map<String, Object> options = optionsCommunes(type.nomCloudinary());
+        detruire(idPublic, optionsCommunes(type.nomCloudinary()));
+    }
+
+    /** Sans {@code type=authenticated}, Cloudinary répondrait « not found » et la photo resterait. */
+    @Override
+    public void supprimerPhotoPrivee(String idPublic) {
+        Map<String, Object> options = optionsCommunes(TypeRessource.IMAGE.nomCloudinary());
+        options.put("type", "authenticated");
+        detruire(idPublic, options);
+    }
+
+    private void detruire(String idPublic, Map<String, Object> options) {
         // Vide aussi le cache du CDN : l'ancienne URL cesse de servir le fichier
         options.put("invalidate", true);
         try {

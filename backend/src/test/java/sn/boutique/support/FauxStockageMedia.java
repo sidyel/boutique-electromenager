@@ -67,6 +67,13 @@ public class FauxStockageMedia implements StockageMedia {
     }
 
     @Override
+    public void supprimerPhotoPrivee(String idPublic) {
+        echouerSiDemande();
+        photosPrivees.remove(idPublic);
+        suppressions.add(idPublic);
+    }
+
+    @Override
     public String urlPhotoPrivee(MediaStocke photo, Instant expiration) {
         return "https://res.cloudinary.test/faux/prive/" + photo.idPublic() + "?expire=900";
     }

@@ -137,6 +137,19 @@ if (ETAPE === 'commandes') {
     await contexte.close();
   }
 
+  // Numéro marchand Wave de la boutique (fictif), seul affiché au technicien
+  {
+    const { ctx, page } = await ouvrirAdmin(navigateur, ETAT, contexteDe(f360));
+    await page.goto(`${BASE}/admin/parametres`, { waitUntil: 'networkidle' });
+    await page.locator('select[name=section]').selectOption('interventions');
+    await page.locator('input[name=numeroWave]').fill('77 000 11 22');
+    await page.getByRole('button', { name: /Enregistrer \(code demandé\)/ }).click();
+    await confirmerSiDemande(page);
+    await page.getByText('Réglages des interventions enregistrés.').waitFor();
+    await capturer(page, 'admin-parametres-interventions', f360);
+    await fermerAdmin(ctx, ETAT);
+  }
+
   {
     const { ctx, page } = await ouvrirAdmin(navigateur, ETAT, contexteDe(f360));
     for (const [largeur, numero] of Object.entries(commandes)) {
@@ -214,6 +227,8 @@ if (ETAPE === 'commandes') {
     await capturer(page, 'technicien-hors-reseau', f);
     await page.getByRole('button', { name: 'Terminé' }).click();
     await page.locator('.tec-quantite input').first().fill('2');
+    // La seconde commande est payée par Wave : le numéro de la boutique s'affiche
+    if (f.nom === '1280') await page.locator('select[name=moyen]').selectOption('WAVE_LIVREUR');
     await page.locator('input[name=signataire]').fill(f.nom === '360' ? 'Awa Diop' : 'Ibrahima Ndiaye');
     await page.locator('input[name=atteste]').check();
     await capturer(page, 'technicien-fin', f);
@@ -259,6 +274,12 @@ if (ETAPE === 'commandes') {
         await confirmerSiDemande(page);
         await page.getByText('Remise de Moussa Fall enregistrée.').waitFor();
         await capturer(page, 'admin-caisse-remise', f);
+        const mobile = page.locator('article', { hasText: 'déclaré par Moussa Fall' }).first();
+        await mobile.locator('input').fill('TX-ESSAI-1');
+        await mobile.getByRole('button', { name: 'Paiement retrouvé' }).click();
+        await confirmerSiDemande(page);
+        await page.getByText(/Paiement de la commande .* rapproché/).waitFor();
+        await capturer(page, 'admin-caisse-rapproche', f);
       }
     }
     await fermerAdmin(ctx, ETAT);

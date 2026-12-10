@@ -7,7 +7,7 @@ import { etapeAffichee } from './modeles-technicien';
 import { STOCKAGE_FILE, StockageMemoire } from './stockage-file';
 import { TourneeService } from './tournee.service';
 
-const TOURNEE = { genereLe: '2026-12-09T08:00:00Z', interventions: [], supplements: [] };
+const TOURNEE = { genereLe: '2026-12-09T08:00:00Z', interventions: [], supplements: [], marchands: { wave: null, orangeMoney: null } };
 
 describe('TourneeService : file d’attente hors réseau', () => {
   let service: TourneeService;

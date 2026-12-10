@@ -17,8 +17,10 @@ import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 
 /**
- * Argent encaissé sur place par les techniciens et pas encore remis. Une remise solde tout ce qui est en attente chez un
- * technicien : montant remis saisi, écart calculé (positif = il manque de l'argent), motif obligatoire s'il y en a un.
+ * Argent encaissé sur place par les techniciens. Seules les <strong>espèces</strong> sont dans leur caisse : une remise
+ * solde tout ce qui est en attente chez un technicien (montant remis saisi, écart calculé, positif = il manque, motif
+ * obligatoire). Un paiement Wave ou Orange Money déclaré reste « à vérifier » jusqu'à son rapprochement avec le compte
+ * marchand.
  */
 @Service
 @RequiredArgsConstructor
@@ -34,7 +36,11 @@ public class CaisseService {
                          String recuPar, Instant date) {
     }
 
-    public record Vue(long totalNonRemis, List<Caisse> caisses, List<Remise> remises) {
+    public record AVerifier(long id, String technicien, String numero, String nature, long montant, String moyen,
+                            Instant date) {
+    }
+
+    public record Vue(long totalNonRemis, List<Caisse> caisses, List<Remise> remises, List<AVerifier> aVerifier) {
     }
 
     private final JdbcClient jdbc;
@@ -51,7 +57,7 @@ public class CaisseService {
                           from encaissement_technicien e
                           join utilisateur u on u.id = e.technicien_id
                           join commande c on c.id = e.commande_id
-                         where e.remise_id is null
+                         where e.remise_id is null and e.moyen = 'ESPECES'
                          order by 2, e.date_encaissement
                         """)
                 .query((rs, i) -> new Ligne(rs.getLong(1), rs.getString(2), new Encaissement(rs.getString(3), rs.getString(4),
@@ -74,7 +80,18 @@ public class CaisseService {
                 .query((rs, i) -> new Remise(rs.getLong(1), rs.getString(2), rs.getLong(3), rs.getLong(4), rs.getLong(5),
                         rs.getString(6), rs.getString(7), rs.getObject(8, OffsetDateTime.class).toInstant()))
                 .list();
-        return new Vue(caisses.stream().mapToLong(Caisse::attendu).sum(), caisses, remises);
+        List<AVerifier> aVerifier = jdbc.sql("""
+                        select e.id, trim(u.prenom || ' ' || u.nom), c.numero, e.nature, e.montant, e.moyen, e.date_encaissement
+                          from encaissement_technicien e
+                          join utilisateur u on u.id = e.technicien_id
+                          join commande c on c.id = e.commande_id
+                         where e.moyen <> 'ESPECES' and e.rapproche_le is null and e.remise_id is null
+                         order by e.date_encaissement, e.id
+                        """)
+                .query((rs, i) -> new AVerifier(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getString(4),
+                        rs.getLong(5), rs.getString(6), rs.getObject(7, OffsetDateTime.class).toInstant()))
+                .list();
+        return new Vue(caisses.stream().mapToLong(Caisse::attendu).sum(), caisses, remises, aVerifier);
     }
 
     /**
@@ -86,7 +103,7 @@ public class CaisseService {
         record EnAttente(long id, long montant) {
         }
         List<EnAttente> attente = jdbc.sql("""
-                        select id, montant from encaissement_technicien where technicien_id = :t and remise_id is null for update
+                        select id, montant from encaissement_technicien where technicien_id = :t and remise_id is null and moyen = 'ESPECES' for update
                         """).param("t", technicienId).query((rs, i) -> new EnAttente(rs.getLong(1), rs.getLong(2))).list();
         long attendu = attente.stream().mapToLong(EnAttente::montant).sum();
         if (attendu == 0 || attendu != montantAttendu) {
@@ -115,5 +132,30 @@ public class CaisseService {
         apres.put("ecart", ecart);
         apres.put("motif", precision);
         journal.enregistrer("CAISSE_TECHNICIEN_REMISE", "RemiseTechnicien", id, null, apres);
+    }
+
+    /** Le paiement mobile a été retrouvé sur le compte marchand, sous cette référence. */
+    @Transactional
+    public void rapprocher(long encaissementId, long parId, String reference) {
+        record Paiement(long technicienId, long commandeId, long montant, String moyen) {
+        }
+        Paiement paiement = jdbc.sql("""
+                        update encaissement_technicien set rapproche_le = :d, rapproche_par_id = :p, reference_marchand = :ref
+                         where id = :i and moyen <> 'ESPECES' and rapproche_le is null and remise_id is null
+                        returning technicien_id, commande_id, montant, moyen
+                        """)
+                .param("d", OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC)).param("p", parId)
+                .param("ref", reference.strip()).param("i", encaissementId)
+                .query((rs, i) -> new Paiement(rs.getLong(1), rs.getLong(2), rs.getLong(3), rs.getString(4)))
+                .optional()
+                .orElseThrow(() -> new ConflitException("PAIEMENT_PAS_A_VERIFIER",
+                        "Ce paiement n'est plus à vérifier : rechargez la page."));
+        Map<String, Object> apres = new LinkedHashMap<>();
+        apres.put("technicien", paiement.technicienId());
+        apres.put("commande", paiement.commandeId());
+        apres.put("montant", paiement.montant());
+        apres.put("moyen", paiement.moyen());
+        apres.put("reference", reference.strip());
+        journal.enregistrer("PAIEMENT_TECHNICIEN_RAPPROCHE", "EncaissementTechnicien", encaissementId, null, apres);
     }
 }

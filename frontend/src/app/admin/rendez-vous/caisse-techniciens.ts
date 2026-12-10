@@ -27,10 +27,21 @@ interface Remise {
   date: string;
 }
 
+interface AVerifier {
+  id: number;
+  technicien: string;
+  numero: string;
+  nature: 'COMMANDE' | 'SUPPLEMENTS';
+  montant: number;
+  moyen: string;
+  date: string;
+}
+
 interface VueCaisse {
   totalNonRemis: number;
   caisses: Caisse[];
   remises: Remise[];
+  aVerifier: AVerifier[];
 }
 
 const MOYENS: Record<string, string> = {
@@ -41,8 +52,9 @@ const MOYENS: Record<string, string> = {
 };
 
 /**
- * Argent encaissé sur place et pas encore remis. La remise solde toute la caisse d'un technicien : montant compté,
- * écart calculé, motif obligatoire s'il y en a un, code TOTP demandé par le serveur.
+ * Argent encaissé sur place. La remise solde les espèces d'un technicien : montant compté, écart calculé, motif
+ * obligatoire. Un paiement mobile se rapproche du compte marchand avec la référence de la transaction. Dans les deux
+ * cas, le serveur demande un code TOTP.
  */
 @Component({
   selector: 'bi-caisse-techniciens',
@@ -66,7 +78,7 @@ const MOYENS: Record<string, string> = {
       @if (message()) { <p class="adm-info" role="status">{{ message() }}</p> }
       @if (erreur()) { <p class="adm-erreur" role="alert">{{ erreur() }}</p> }
       @if (vue(); as v) {
-        <p>Argent non remis : <span class="montant" data-test="total">{{ v.totalNonRemis | prixFcfa }}</span></p>
+        <p>Espèces non remises : <span class="montant" data-test="total">{{ v.totalNonRemis | prixFcfa }}</span></p>
         <div class="grille">
           @for (c of v.caisses; track c.technicienId) {
             <article class="adm-carte adm-formulaire">
@@ -95,9 +107,30 @@ const MOYENS: Record<string, string> = {
               <button biBouton type="button" [disabled]="!valide(c) || envoi()" (click)="remettre(c)">Enregistrer la remise</button>
             </article>
           } @empty {
-            <p class="adm-info">Aucun argent en attente.</p>
+            <p class="adm-info">Aucune espèce en attente.</p>
           }
         </div>
+
+        @if (v.aVerifier.length) {
+          <h2 class="titre-remises">Paiements mobiles à vérifier</h2>
+          <p>Retrouvez chaque paiement sur le compte marchand, puis saisissez la référence de la transaction.</p>
+          <div class="grille">
+            @for (p of v.aVerifier; track p.id) {
+              <article class="adm-carte adm-formulaire">
+                <div class="tete"><h2>{{ moyen(p.moyen) }}</h2><span class="montant">{{ p.montant | prixFcfa }}</span></div>
+                <p><a [routerLink]="['/admin/commandes', p.numero]">{{ p.numero }}</a>
+                  · {{ p.nature === 'SUPPLEMENTS' ? 'suppléments' : 'commande' }} · déclaré par {{ p.technicien }}
+                  le {{ p.date | date: 'dd/MM HH:mm' }}</p>
+                <label class="adm-etiquette">Référence sur le compte marchand
+                  <input class="adm-saisie" maxlength="80" autocomplete="off" [name]="'ref-' + p.id"
+                    [ngModel]="reference(p.id)" (ngModelChange)="saisirReference(p.id, $event)" />
+                </label>
+                <button biBouton type="button" [disabled]="!reference(p.id).trim() || envoi()" (click)="rapprocher(p)">
+                  Paiement retrouvé</button>
+              </article>
+            }
+          </div>
+        }
 
         @if (v.remises.length) {
           <h2 class="titre-remises">Dernières remises</h2>
@@ -124,6 +157,7 @@ export class CaisseTechniciens implements OnInit {
   protected readonly erreur = signal<string | null>(null);
   protected readonly envoi = signal(false);
   private readonly saisies = signal<Record<number, { montant: number | null; motif: string }>>({});
+  private readonly references = signal<Record<number, string>>({});
   protected readonly abs = Math.abs;
 
   ngOnInit(): void {
@@ -167,6 +201,29 @@ export class CaisseTechniciens implements OnInit {
       });
       this.saisies.update(({ [c.technicienId]: _, ...reste }) => reste);
       this.message.set(`Remise de ${c.technicien} enregistrée.`);
+    } catch (e) {
+      this.erreur.set(lireErreur(e).message);
+    } finally {
+      await this.charger();
+      this.envoi.set(false);
+    }
+  }
+
+  protected reference(id: number): string {
+    return this.references()[id] ?? '';
+  }
+
+  protected saisirReference(id: number, valeur: string): void {
+    this.references.update((r) => ({ ...r, [id]: valeur }));
+  }
+
+  protected async rapprocher(p: AVerifier): Promise<void> {
+    this.envoi.set(true);
+    this.message.set(null);
+    this.erreur.set(null);
+    try {
+      await this.api.post(`/api/admin/caisse/encaissements/${p.id}/rapprochement`, { reference: this.reference(p.id).trim() });
+      this.message.set(`Paiement de la commande ${p.numero} rapproché.`);
     } catch (e) {
       this.erreur.set(lireErreur(e).message);
     } finally {

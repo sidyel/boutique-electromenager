@@ -4,7 +4,8 @@ import { Creneau } from '../noyau/rendez-vous/modeles-rendez-vous';
 export type Etape = 'EN_ROUTE' | 'SUR_PLACE' | 'TERMINEE' | 'IMPOSSIBLE';
 export type TypeAction = 'EN_ROUTE' | 'ARRIVE' | 'TERMINER' | 'IMPOSSIBLE';
 export type Moment = 'AVANT' | 'APRES';
-export type Moyen = 'ESPECES' | 'WAVE_LIVREUR' | 'ORANGE_MONEY_LIVREUR' | 'AUTRE';
+/** Sur place : espèces, ou paiement mobile sur un numéro de la boutique. */
+export type Moyen = 'ESPECES' | 'WAVE_LIVREUR' | 'ORANGE_MONEY_LIVREUR';
 export type MotifEcart = 'MONNAIE_MANQUANTE' | 'ARTICLE_CONTESTE' | 'REMISE_ACCORDEE' | 'AUTRE';
 
 export interface Intervention {
@@ -40,6 +41,13 @@ export interface Tournee {
   genereLe: string;
   interventions: Intervention[];
   supplements: SupplementCatalogue[];
+  marchands: Marchands;
+}
+
+/** Numéros marchands de la boutique ; null : moyen non proposé sur place. */
+export interface Marchands {
+  wave: string | null;
+  orangeMoney: string | null;
 }
 
 export interface ActionEnvoyee {
@@ -52,7 +60,6 @@ export interface ActionEnvoyee {
   montantCommande?: number;
   montantSupplements?: number;
   moyen?: Moyen;
-  moyenPrecision?: string;
   motifEcart?: MotifEcart;
   motifEcartPrecision?: string;
   motif?: string;

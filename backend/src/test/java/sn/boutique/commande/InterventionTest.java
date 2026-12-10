@@ -23,13 +23,19 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.test.web.servlet.ResultActions;
+import sn.boutique.administration.utilisateur.UtilisateurInterneService;
 import sn.boutique.catalogue.modele.VarianteProduit;
+import sn.boutique.commande.facture.EncaissementService;
 import sn.boutique.compte.modele.Role;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.installation.modele.Creneau;
 import sn.boutique.installation.modele.Prestation;
 import sn.boutique.installation.modele.Supplement;
+import sn.boutique.installation.service.PurgePhotosIntervention;
+import sn.boutique.marketing.service.conversion.ConversionMetaService;
+import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.support.ClientMailpit;
 import sn.boutique.support.FauxStockageMedia;
 import tools.jackson.databind.JsonNode;
@@ -44,6 +50,14 @@ class InterventionTest extends CommandeTestBase {
 
     @Autowired
     FauxStockageMedia stockage;
+    @Autowired
+    EncaissementService encaissement;
+    @Autowired
+    ConversionMetaService conversions;
+    @Autowired
+    PurgePhotosIntervention purge;
+    @Autowired
+    UtilisateurInterneService equipe;
     @Value("${test.mailpit.url}")
     String urlMailpit;
 
@@ -388,5 +402,140 @@ class InterventionTest extends CommandeTestBase {
         assertThat(compter("select count(*) from journal_administration where action = 'CAISSE_TECHNICIEN_REMISE' "
                 + "and utilisateur_id = ?", admin.getId())).isEqualTo(1);
         envoyer(get("/api/admin/caisse"), null, acces(utilisateur(Role.SERVICE_CLIENT)), null).andExpect(status().isForbidden());
+    }
+
+    // ------------------------------------------------------------------ commande déjà livrée
+
+    @Test
+    void surUneCommandeDejaLivreeLaFinNeRefaitNiLaFactureNiLAchatPublicitaire() throws Exception {
+        long avant = jdbc.sql("select coalesce(max(id), 0) from journal_conversion").query(Long.class).single();
+        try {
+            Passee c = commande("awa@exemple.sn");
+            jdbc.sql("update commande set consentement_publicitaire = true where id = :c").param("c", c.id()).update();
+            Utilisateur t = technicien();
+            affecter(c, t.getId()).andExpect(status().isNoContent());
+            encaissement.livrer(c.numero(), "Livreur", utilisateur(Role.ADMIN).getId(), new EncaissementService.LivraisonRequete(
+                    c.total(), EncaissementService.MoyenEncaissement.ESPECES, null, "Livreur", null, null));
+            String facture = jdbc.sql("select numero from facture where commande_id = :c").param("c", c.id()).query(String.class).single();
+            conversions.inscrireDues();
+            jdbc.sql("update journal_conversion set statut = 'ENVOYEE' where commande_id = :c").param("c", c.id()).update();
+
+            agir(acces(t), c.rdv(), UUID.randomUUID(), "TERMINER",
+                    fin(0, "{\"supplementId\":%d,\"quantite\":1}".formatted(supplement(5_000)), 5_000)).andExpect(status().isOk());
+            conversions.inscrireDues();
+
+            assertThat(jdbc.sql("select numero from facture where commande_id = :c and not complementaire")
+                    .param("c", c.id()).query(String.class).list()).containsExactly(facture);
+            assertThat(jdbc.sql("select evenement || ' ' || statut from journal_conversion where commande_id = :c")
+                    .param("c", c.id()).query(String.class).list()).containsExactly("Purchase ENVOYEE");
+            assertThat(jdbc.sql("select nature from encaissement_technicien where rendez_vous_id = :r").param("r", c.rdv())
+                    .query(String.class).list()).containsExactly("SUPPLEMENTS");
+        } finally {
+            jdbc.sql("delete from journal_conversion where id > :i").param("i", avant).update();
+        }
+    }
+
+    // ------------------------------------------------------------------ paiements mobiles
+
+    @Test
+    void unPaiementMobileExigeLeNumeroMarchandEtResteAVerifierJusquAuRapprochement() throws Exception {
+        Passee c = commande("awa@exemple.sn");
+        Utilisateur t = technicien();
+        affecter(c, t.getId()).andExpect(status().isNoContent());
+        String jeton = acces(t);
+        String wave = fin(c.total(), "", 0).replace("ESPECES", "WAVE_LIVREUR");
+
+        assertThat(tournee(jeton).path("marchands").path("wave").isNull()).isTrue();
+        agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", wave).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("NUMERO_MARCHAND_ABSENT"));
+        agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER",
+                fin(c.total(), "", 0).replace("\"ESPECES\"", "\"AUTRE\",\"moyenPrecision\":\"mon numéro\""))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("MOYEN_NON_AUTORISE"));
+
+        Utilisateur admin = utilisateur(Role.ADMIN);
+        String jetonAdmin = acces(admin);
+        JsonNode reglages = corps(envoyer(get("/api/admin/parametres/interventions"), null, jetonAdmin, null));
+        assertThat(reglages.path("conservationPhotosMois").asInt()).isEqualTo(24);
+        String chemin = "/api/admin/parametres/interventions?version=" + reglages.path("version").asLong();
+        String nouveaux = "{\"numeroWave\":\"77 000 11 22\",\"numeroOrangeMoney\":\"\",\"conservationPhotosMois\":24}";
+        envoyer(put(chemin), null, accesSansReauthentification(admin), nouveaux).andExpect(status().isForbidden());
+        envoyer(put(chemin), null, jetonAdmin, nouveaux).andExpect(status().isOk());
+        assertThat(tournee(jeton).path("marchands").path("wave").asString()).isEqualTo("77 000 11 22");
+
+        agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", wave).andExpect(status().isOk());
+
+        JsonNode caisse = corps(envoyer(get("/api/admin/caisse"), null, jetonAdmin, null));
+        assertThat(caisse.path("totalNonRemis").asLong()).isZero();
+        assertThat(caisse.path("caisses").size()).isZero();
+        assertThat(caisse.path("aVerifier").size()).isEqualTo(1);
+        long id = caisse.path("aVerifier").get(0).path("id").asLong();
+        assertThat(corps(envoyer(get("/api/admin/tableau-de-bord/actions"), null, jetonAdmin, null)).toString())
+                .contains("PAIEMENTS_A_VERIFIER");
+        envoyer(post("/api/admin/caisse/" + t.getId() + "/remises"), null, jetonAdmin,
+                "{\"montantAttendu\":%d,\"montantRemis\":%d}".formatted(c.total(), c.total())).andExpect(status().isConflict());
+
+        String rapprochement = "/api/admin/caisse/encaissements/" + id + "/rapprochement";
+        envoyer(post(rapprochement), null, accesSansReauthentification(admin), "{\"reference\":\"TX-1\"}")
+                .andExpect(status().isForbidden());
+        envoyer(post(rapprochement), null, jetonAdmin, "{\"reference\":\" \"}").andExpect(status().isBadRequest());
+        envoyer(post(rapprochement), null, jetonAdmin, "{\"reference\":\"TX-1\"}").andExpect(status().isNoContent());
+        envoyer(post(rapprochement), null, jetonAdmin, "{\"reference\":\"TX-1\"}").andExpect(status().isConflict());
+        assertThat(corps(envoyer(get("/api/admin/caisse"), null, jetonAdmin, null)).path("aVerifier").size()).isZero();
+        assertThat(compter("select count(*) from journal_administration where action = 'PAIEMENT_TECHNICIEN_RAPPROCHE' "
+                + "and utilisateur_id = ?", admin.getId())).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ conservation des photos
+
+    @Test
+    void lesPhotosExpireesSontSupprimeesDuStockagePuisDeLaBaseAvecUneTrace() throws Exception {
+        Passee c = commande("awa@exemple.sn");
+        Utilisateur t = technicien();
+        affecter(c, t.getId()).andExpect(status().isNoContent());
+        String jeton = acces(t);
+        String chemin = "/api/technicien/interventions/" + c.rdv() + "/photos";
+        UUID ancienne = UUID.randomUUID();
+        UUID recente = UUID.randomUUID();
+        for (UUID cle : List.of(ancienne, recente)) {
+            envoyer(post(chemin), null, jeton, "{\"cle\":\"%s\",\"moment\":\"AVANT\"}".formatted(cle)).andExpect(status().isOk());
+        }
+        jdbc.sql("update photo_intervention set date_creation = :d where cle = :c")
+                .param("d", java.time.OffsetDateTime.ofInstant(horloge.instant(), java.time.ZoneOffset.UTC).minusMonths(24).minusDays(1))
+                .param("c", ancienne).update();
+        String idPublic = jdbc.sql("select id_public from photo_intervention where cle = :c").param("c", ancienne)
+                .query(String.class).single();
+
+        // le stockage refuse : la ligne reste, pour un nouvel essai
+        stockage.provoquerEchecs(1);
+        assertThat(purge.purger()).isZero();
+        assertThat(compter("select count(*) from photo_intervention where rendez_vous_id = ?", c.rdv())).isEqualTo(2);
+
+        assertThat(purge.purger()).isEqualTo(1);
+        assertThat(stockage.suppressions()).contains(idPublic);
+        assertThat(jdbc.sql("select cle from photo_intervention where rendez_vous_id = :r").param("r", c.rdv())
+                .query(UUID.class).list()).containsExactly(recente);
+        assertThat(jdbc.sql("select count(*) from journal_administration where action = 'PHOTO_INTERVENTION_SUPPRIMEE' "
+                + "and entite_id = :e").param("e", ancienne.toString()).query(Long.class).single()).isEqualTo(1);
+    }
+
+    // ------------------------------------------------------------------ version de repli (ADR 0017)
+
+    @Test
+    void aucunTechnicienNEstCreeTantQueLaVersionDeRepliNeSaitPasLeLire() {
+        ReflectionTestUtils.setField(equipe, "repliMigration", "49");
+        try {
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> equipe.inviter(
+                    "repli-" + COMPTEUR.incrementAndGet() + "@exemple.sn", "Moussa", "Fall", Role.TECHNICIEN))
+                    .isInstanceOf(ConflitException.class).hasMessageContaining("version de repli");
+            org.assertj.core.api.Assertions.assertThatThrownBy(() -> equipe.changerRole(
+                    utilisateur(Role.SUPER_ADMIN).getId(), utilisateur(Role.SERVICE_CLIENT).getId(), Role.TECHNICIEN))
+                    .isInstanceOf(ConflitException.class);
+            ReflectionTestUtils.setField(equipe, "repliMigration", "50");
+            Utilisateur cible = utilisateur(Role.SERVICE_CLIENT);
+            assertThat(equipe.changerRole(utilisateur(Role.SUPER_ADMIN).getId(), cible.getId(), Role.TECHNICIEN).getRole())
+                    .isEqualTo(Role.TECHNICIEN);
+        } finally {
+            ReflectionTestUtils.setField(equipe, "repliMigration", "");
+        }
     }
 }

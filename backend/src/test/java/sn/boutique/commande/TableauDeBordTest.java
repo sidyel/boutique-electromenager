@@ -71,7 +71,7 @@ class TableauDeBordTest extends CommandeTestBase {
         assertThat(codes(actions(Role.GESTIONNAIRE_STOCK))).containsExactly("COMMANDES_A_CONFIRMER", "STOCK_RUPTURES", "STOCK_FAIBLE");
         for (Role administration : new Role[] {Role.ADMIN, Role.SUPER_ADMIN}) {
             assertThat(codes(actions(administration))).containsExactly("COMMANDES_A_CONFIRMER", "ECARTS", "REMBOURSEMENTS_EN_LIGNE",
-                    "REMBOURSEMENTS_EN_MAIN_PROPRE", "ARGENT_NON_REMIS", "CONVERSIONS_EN_ECHEC", "SAV_OUVERTES", "AVIS_EN_ATTENTE", "STOCK_RUPTURES", "STOCK_FAIBLE");
+                    "REMBOURSEMENTS_EN_MAIN_PROPRE", "ARGENT_NON_REMIS", "PAIEMENTS_A_VERIFIER", "CONVERSIONS_EN_ECHEC", "SAV_OUVERTES", "AVIS_EN_ATTENTE", "STOCK_RUPTURES", "STOCK_FAIBLE");
         }
         // Chaque compteur mène à un écran de l'administration
         for (JsonNode a : actions(Role.ADMIN).get("actions")) {

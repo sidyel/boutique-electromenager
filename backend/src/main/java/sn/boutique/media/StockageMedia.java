@@ -55,6 +55,9 @@ public interface StockageMedia {
     /** Adresse temporaire d'une photo privée, valable jusqu'à {@code expiration} : à ne jamais enregistrer. */
     String urlPhotoPrivee(MediaStocke photo, Instant expiration);
 
+    /** Supprime une photo privée, cache du CDN compris ; sans effet si elle n'existe plus. */
+    void supprimerPhotoPrivee(String idPublic);
+
     /** Vidéo réellement présente sur le stockage (vide si l'envoi n'a pas eu lieu ou n'est pas une vidéo). */
     Optional<MediaStocke> lireVideo(String idPublic);
 

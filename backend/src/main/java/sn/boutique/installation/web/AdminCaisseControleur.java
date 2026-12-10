@@ -1,6 +1,7 @@
 package sn.boutique.installation.web;
 
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.PositiveOrZero;
 import jakarta.validation.constraints.Size;
@@ -31,11 +32,23 @@ public class AdminCaisseControleur {
                                 @Size(max = 500) String motif) {
     }
 
+    public record RapprochementRequete(
+            @NotBlank(message = "La référence de la transaction est obligatoire") @Size(max = 80) String reference) {
+    }
+
     private final CaisseService caisse;
 
     @GetMapping
     public ResponseEntity<CaisseService.Vue> vue() {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(caisse.vue());
+    }
+
+    @ReauthentificationRequise
+    @PostMapping("/encaissements/{id}/rapprochement")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void rapprocher(@AuthenticationPrincipal Jwt jwt, @PathVariable long id,
+                           @Valid @RequestBody RapprochementRequete requete) {
+        caisse.rapprocher(id, Long.parseLong(jwt.getSubject()), requete.reference());
     }
 
     @ReauthentificationRequise

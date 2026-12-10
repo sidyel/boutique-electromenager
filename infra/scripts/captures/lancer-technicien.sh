@@ -21,3 +21,5 @@ sql "update rendez_vous r set date_rdv = (now() at time zone 'Africa/Dakar')::da
 # La seconde passe ensuite l'après-midi pour pouvoir être affectée
 export SQL_APRES_MIDI='docker exec electromenager-postgres-1 psql -q -U "$UTILISATEUR_BASE" -d electromenager -c "update rendez_vous r set creneau = '"'"'APRES_MIDI'"'"' from commande c where c.id = r.commande_id and c.numero = '"'"'$NUMERO'"'"'"'
 ETAPE=parcours node parcours-technicien.mjs
+# Le numéro marchand fictif ne reste pas dans la base de démonstration
+sql "update parametres_site set numero_marchand_wave = null, numero_marchand_orange_money = null" >/dev/null

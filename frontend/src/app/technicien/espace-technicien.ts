@@ -81,6 +81,7 @@ import { TourneeService } from './tournee.service';
 
         @if (fin()) {
           <bi-fin-intervention [intervention]="i" [catalogue]="service.tournee()!.supplements"
+            [marchands]="service.tournee()!.marchands"
             (termine)="terminer(i, $event)" (annule)="fin.set(false)" />
         } @else {
           <h2 class="tec-sous-titre">À installer</h2>

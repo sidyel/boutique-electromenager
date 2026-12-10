@@ -10,6 +10,7 @@ import java.util.Map;
 
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +43,12 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 public class UtilisateurInterneService {
 
     private static final SecureRandom ALEATOIRE = new SecureRandom();
+    /** Première migration d'une version qui sait lire les comptes technicien (ADR 0017). */
+    static final int MIGRATION_TECHNICIENS = 50;
+
+    /** Dernière migration de la version de repli, écrite par le déploiement ; vide hors du serveur. */
+    @Value("${boutique.deploiement.repli-migration:}")
+    private String repliMigration;
 
     private final UtilisateurDepot utilisateurs;
     private final JetonRafraichissementDepot sessions;
@@ -75,6 +82,7 @@ public class UtilisateurInterneService {
     @Transactional
     public Utilisateur inviter(String email, String prenom, String nom, Role role) {
         exigerRoleInterne(role);
+        exigerRepliCompatible(role);
         if (utilisateurs.emailExiste(email)) {
             throw new ConflitException("EMAIL_DEJA_UTILISE", "Un compte existe déjà avec cette adresse e-mail.");
         }
@@ -105,6 +113,7 @@ public class UtilisateurInterneService {
     @Transactional
     public Utilisateur changerRole(Long acteurId, Long id, Role role) {
         exigerRoleInterne(role);
+        exigerRepliCompatible(role);
         coupeSessions(id);
         Utilisateur cible = charger(id);
         exigerAutre(acteurId, id, "Vous ne pouvez pas changer votre propre rôle.");
@@ -187,6 +196,16 @@ public class UtilisateurInterneService {
             throw new RessourceIntrouvableException("Utilisateur", id);
         }
         return u;
+    }
+
+    /** Un retour arrière ne restaure pas la base : la version de repli doit savoir lire ce qu'on va écrire. */
+    private void exigerRepliCompatible(Role role) {
+        if (role == Role.TECHNICIEN && !repliMigration.isBlank()
+                && Integer.parseInt(repliMigration.strip()) < MIGRATION_TECHNICIENS) {
+            throw new ConflitException("VERSION_DE_REPLI_INSUFFISANTE",
+                    "La version de repli du serveur ne connaît pas les techniciens : déployez une version de plus avant de "
+                            + "créer ce compte (ADR 0017).");
+        }
     }
 
     private static void exigerRoleInterne(Role role) {
