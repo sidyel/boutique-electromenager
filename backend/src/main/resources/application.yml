@@ -196,6 +196,7 @@ boutique:
     cle-chiffrement-precedente: ${ADMIN_CLE_CHIFFREMENT_PRECEDENTE:}
     emetteur: ${NOM_SITE:Boutique}
     secret-fixe-demo: ${DEMO_ADMIN_TOTP_SECRET:}
+    secret-fixe-demo-technicien: ${DEMO_TECHNICIEN_TOTP_SECRET:}
     duree-etape: 5m
     duree-etape-maximale: 30m
     essais-par-etape: 5

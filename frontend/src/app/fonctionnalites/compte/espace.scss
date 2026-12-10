@@ -65,7 +65,8 @@
   font-size: var(--taille-2xl);
 }
 
-.espace__sous-titre {
+.espace__sous-titre,
+.espace__section h2 {
   margin: 0 0 var(--espace-2);
   font-size: var(--taille-lg);
 }
@@ -74,11 +75,6 @@
   margin-block-start: var(--espace-8);
   padding-block-start: var(--espace-6);
   border-block-start: 1px solid var(--couleur-bordure);
-
-  h2 {
-    margin: 0 0 var(--espace-2);
-    font-size: var(--taille-lg);
-  }
 }
 
 .espace__aide {
@@ -209,7 +205,8 @@
   font-size: var(--taille-sm);
 }
 
-.ligne-commande__numero {
+.ligne-commande__numero,
+.avis-client__note {
   font-family: var(--police-mono);
   font-weight: 600;
 }
@@ -285,11 +282,6 @@
 .avis-client__produit {
   margin: 0 0 var(--espace-2);
   font-size: var(--taille-base);
-}
-
-.avis-client__note {
-  font-family: var(--police-mono);
-  font-weight: 600;
 }
 
 .avis-client__titre {

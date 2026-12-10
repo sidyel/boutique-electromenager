@@ -14,9 +14,14 @@ import sn.boutique.noyau.config.ProprietesBoutique;
 class VerificationSecretTotpDemoTest {
 
     private static VerificationSecretTotpDemo verification(String secretFixe, boolean indexation, String... profils) {
+        return verification(secretFixe, null, indexation, profils);
+    }
+
+    private static VerificationSecretTotpDemo verification(String secretFixe, String secretTechnicien, boolean indexation,
+            String... profils) {
         MockEnvironment environnement = new MockEnvironment();
         environnement.setActiveProfiles(profils);
-        ProprietesSecondFacteur proprietes = new ProprietesSecondFacteur("x", null, "Boutique", secretFixe,
+        ProprietesSecondFacteur proprietes = new ProprietesSecondFacteur("x", null, "Boutique", secretFixe, secretTechnicien,
                 Duration.ofMinutes(5), Duration.ofMinutes(30), 5, Duration.ofMinutes(10), Duration.ofHours(48),
                 Duration.ofDays(1095), 10, Duration.ofMinutes(10), 30, Duration.ofMinutes(15));
         return new VerificationSecretTotpDemo(proprietes,
@@ -37,6 +42,13 @@ class VerificationSecretTotpDemoTest {
         // prod,demo avec indexation autorisée : une production déguisée en démonstration
         assertThatThrownBy(() -> verification("JBSWY3DPEHPK3PXP", true, "prod", "demo"))
                 .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void leSecretDuTechnicienDeDemonstrationSuitLaMemeRegle() {
+        assertThatThrownBy(() -> verification(null, "JBSWY3DPEHPK3PXP", false, "prod"))
+                .isInstanceOf(IllegalStateException.class).hasMessageContaining("DEMO_TECHNICIEN_TOTP_SECRET");
+        assertThatCode(() -> verification(null, "JBSWY3DPEHPK3PXP", false, "dev")).doesNotThrowAnyException();
     }
 
     @Test

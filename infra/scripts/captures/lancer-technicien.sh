@@ -23,3 +23,5 @@ export SQL_APRES_MIDI='docker exec electromenager-postgres-1 psql -q -U "$UTILIS
 ETAPE=parcours node parcours-technicien.mjs
 # Le numéro marchand fictif ne reste pas dans la base de démonstration
 sql "update parametres_site set numero_marchand_wave = null, numero_marchand_orange_money = null" >/dev/null
+# Le technicien d'essai ne reste pas proposé (celui de démonstration n'est pas concerné)
+sql "update utilisateur set actif = false where role = 'TECHNICIEN' and email like 'technicien-%@exemple.sn'" >/dev/null

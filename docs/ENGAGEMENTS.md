@@ -163,12 +163,15 @@ dans ce dépôt.
   « à réaffecter » et alerte de surcharge (calculées à la lecture), e-mail au technicien, feuille de route imprimable.
   Captures : `infra/scripts/captures/lancer-planning.sh`.
 - [ ] **Avant d'affecter** : cocher les compétences de chaque technicien (aucune cochée = jamais proposé).
-- [ ] Deux commandes d'un même client, à la même adresse et au même créneau : signalées au planning, mais deux
-  interventions et deux déplacements. « Visite groupée » à décider par le propriétaire.
+- [x] **Décidé (2026-12-10)** : pas d'automatisation des frais de déplacement par créneau ni de « visite groupée ».
+  Deux commandes d'un même client, à la même adresse et au même créneau, restent deux interventions et deux
+  déplacements : le planning les signale (« même client et même adresse ») et un avoir rembourse les frais si besoin.
 - [ ] La capacité ouverte aux clients (par zone) n'est pas liée au nombre de techniciens présents : la surcharge est
   signalée à l'équipe, qui déplace ou ferme le créneau.
-- [ ] La feuille de route imprime le tarif des suppléments ; il n'existe pas de supplément « prévu » saisi à l'avance
-  (ils sont constatés sur place). À confirmer.
+- [x] **Décidé (2026-12-10)** : pas de supplément « prévu » sur les installations courantes (constatés sur place, la
+  feuille de route imprime leur tarif). Les quantités prévues viendront avec les devis (**E4**).
+- [x] Technicien de démonstration (`DEMO_TECHNICIEN_*` dans `.env`, profil `demo` seulement) ; son secret TOTP fixe
+  est refusé en production comme celui de l'administrateur.
 - [ ] **Avocat** : absences des techniciens (dates et motif « congé / maladie / autre », sans détail médical) et leur
   durée de conservation, aujourd'hui illimitée.
 - [ ] Rendez-vous : pas de SMS ni de WhatsApp automatique (e-mail ou appel). À revoir si un prestataire est branché.
@@ -198,6 +201,8 @@ dans ce dépôt.
   fiche SEO. — *cahier §5*
 
 ### E4 — devis
+- [ ] Quantités de suppléments **prévues** (mètres de liaison, percements…) saisies dans le devis, reprises sur la
+  feuille de route du technicien et à la fin de l'intervention. — *décision du 2026-12-10*
 - [ ] Demande de devis, visite technique, éditeur, `DEV-2026-000001`, PDF aux couleurs du site, acceptation par lien à
   jeton (masqué dans les journaux), devis accepté transformé en commande, événement Lead. — *cahier §6*
 

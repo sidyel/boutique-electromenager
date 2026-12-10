@@ -219,6 +219,29 @@ if (process.env.ETAPE === 'commandes') {
     } else {
       note(true, 'KO lien de suivi introuvable dans Mailpit');
     }
+
+    // --- La même commande dans le compte client (rattachée le temps du parcours par lancer-planning.sh)
+    if (process.env.CLIENT_MOT_DE_PASSE) {
+      for (const f of [F360, F1280]) {
+        const contexte = await navigateur.newContext(contexteDe(f));
+        const page = await contexte.newPage();
+        await page.goto(`${BASE}/connexion`, { waitUntil: 'networkidle' });
+        const refus = page.getByRole('button', { name: /^(tout )?refuser/i }).first();
+        if (await refus.isVisible().catch(() => false)) await refus.click();
+        await page.getByLabel(/^\s*Adresse e-mail/).fill(process.env.CLIENT_EMAIL);
+        await page.getByLabel(/^\s*Mot de passe/).fill(process.env.CLIENT_MOT_DE_PASSE);
+        await page.getByRole('button', { name: /se connecter/i }).click();
+        await page.getByRole('heading', { name: /Bonjour/ }).waitFor();
+        await page.goto(`${BASE}/compte/commandes/${complementaire}`, { waitUntil: 'networkidle' });
+        await page.getByRole('button', { name: /Facture complémentaire/ }).waitFor();
+        await page.getByRole('button', { name: /^\s*Avoir/ }).first().waitFor();
+        const telechargement = page.waitForEvent('download');
+        await page.getByRole('button', { name: /Facture complémentaire/ }).click();
+        console.log(`OK facture complémentaire téléchargée : ${(await telechargement).suggestedFilename()}`);
+        await capturer(page, 'compte-commande', f);
+        await contexte.close();
+      }
+    }
   }
 }
 await navigateur.close();

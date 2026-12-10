@@ -140,6 +140,7 @@ public class ImportDonneesDemo {
         importerInstallation(categories, compteurs);
         boolean admin = creerAdmin();
         creerClient();
+        creerTechnicien(compteurs);
 
         Bilan bilan = new Bilan(compteurs.marques, compteurs.categories, compteurs.produits, compteurs.variantes,
                 compteurs.autres, admin);
@@ -511,7 +512,7 @@ public class ImportDonneesDemo {
         }
         var existant = utilisateurDepot.trouverParEmail(proprietes.adminEmail());
         if (existant.isPresent()) {
-            preEnroler(existant.get());
+            preEnroler(existant.get(), secondFacteur.secretFixeDemo());
             return false;
         }
         Utilisateur admin = new Utilisateur(proprietes.adminEmail(), encodeurMotDePasse.encode(motDePasse),
@@ -519,26 +520,58 @@ public class ImportDonneesDemo {
         admin.setRole(Role.SUPER_ADMIN);
         admin.setEmailVerifie(true);
         utilisateurDepot.save(admin);
-        preEnroler(admin);
+        preEnroler(admin, secondFacteur.secretFixeDemo());
         log.info("Compte administrateur de démonstration créé : {}", admin.getEmail());
         return true;
     }
 
     /**
-     * Second facteur du compte de démonstration avec un secret fixe (DEMO_ADMIN_TOTP_SECRET) : la CI de performance et les
+     * Second facteur d'un compte de démonstration avec un secret fixe (DEMO_*_TOTP_SECRET) : la CI de performance et les
      * captures calculent le code TOTP sans passer par l'enrôlement. Sans cette variable, le compte s'enrôle à sa première
      * connexion comme tout compte de l'équipe. Le démarrage est refusé en production quand la variable est définie
      * ({@code VerificationSecretTotpDemo}).
      */
-    private void preEnroler(Utilisateur admin) {
-        if (!secondFacteur.secretFixeDemoDefini() || admin.secondFacteurActif()) {
+    private void preEnroler(Utilisateur compte, String secret) {
+        if (secret == null || secret.isBlank() || compte.secondFacteurActif()) {
             return;
         }
-        admin.activerSecondFacteur(chiffrement.chiffrer(secondFacteur.secretFixeDemo().strip(), admin.getId()),
-                horloge.instant());
-        admin.confirmerCodesSecours(horloge.instant());
-        utilisateurDepot.save(admin);
+        compte.activerSecondFacteur(chiffrement.chiffrer(secret.strip(), compte.getId()), horloge.instant());
+        compte.confirmerCodesSecours(horloge.instant());
+        utilisateurDepot.save(compte);
         log.warn("Second facteur du compte de démonstration pré-enrôlé avec un secret FIXE (jamais en production).");
+    }
+
+    /**
+     * Technicien de démonstration : compétent pour toutes les prestations et présent dans les zones avec installation.
+     * Créé une seule fois : un compte désactivé ou des compétences modifiées depuis l'admin restent tels quels.
+     */
+    private void creerTechnicien(Compteurs compteurs) {
+        String motDePasse = proprietes.technicienMotDePasse();
+        if (motDePasse == null || motDePasse.isBlank()) {
+            return;
+        }
+        if (motDePasse.length() < LONGUEUR_MIN_MOT_DE_PASSE_ADMIN) {
+            throw new IllegalStateException("DEMO_TECHNICIEN_MOT_DE_PASSE doit contenir au moins %d caractères."
+                    .formatted(LONGUEUR_MIN_MOT_DE_PASSE_ADMIN));
+        }
+        if (utilisateurDepot.emailExiste(proprietes.technicienEmail())) {
+            return;
+        }
+        Utilisateur technicien = new Utilisateur(proprietes.technicienEmail(), encodeurMotDePasse.encode(motDePasse),
+                "Modou", "Démo");
+        technicien.setRole(Role.TECHNICIEN);
+        technicien.setEmailVerifie(true);
+        // Écrit aussi les prestations et les zones en attente, lues ensuite en SQL
+        utilisateurDepot.saveAndFlush(technicien);
+        preEnroler(technicien, secondFacteur.secretFixeDemoTechnicien());
+        jdbc.sql("insert into technicien_competence (technicien_id, prestation_id) select :t, id from prestation")
+                .param("t", technicien.getId()).update();
+        jdbc.sql("""
+                insert into technicien_zone (technicien_id, zone_id)
+                select :t, id from zone_livraison where installation_disponible""")
+                .param("t", technicien.getId()).update();
+        compteurs.autres++;
+        log.info("Compte technicien de démonstration créé : {}", technicien.getEmail());
     }
 
     /** Compte client vérifié, dédié aux mesures Lighthouse connectées : jamais utilisé pour autre chose. */

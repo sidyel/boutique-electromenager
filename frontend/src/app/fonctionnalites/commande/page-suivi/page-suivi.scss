@@ -11,7 +11,8 @@
   padding-block: var(--espace-6) var(--espace-12);
 }
 
-.mono {
+.mono,
+.suivi__numero {
   font-family: var(--police-mono);
   overflow-wrap: anywhere;
 }
@@ -43,10 +44,8 @@
 
 .suivi__numero {
   display: block;
-  font-family: var(--police-mono);
   font-size: var(--taille-lg);
   font-weight: var(--graisse-semi-gras);
-  overflow-wrap: anywhere;
 }
 
 .suivi__statut {
@@ -90,7 +89,8 @@
   }
 }
 
-.message--alerte {
+.message--alerte,
+.message--danger {
   border-inline-color: var(--couleur-alerte);
   background: var(--couleur-alerte-fond);
 }
@@ -102,7 +102,6 @@
 
 .message--danger {
   border-inline-color: var(--couleur-danger);
-  background: var(--couleur-alerte-fond);
 }
 
 .message__erreur {
