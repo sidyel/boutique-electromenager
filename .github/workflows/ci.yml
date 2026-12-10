@@ -1,18 +1,20 @@
 name: CI
 
 on:
+  # Branches de phase et main, à chaque push : les tests backend et frontend seulement.
   push:
-    # Les branches de phase sont testées à chaque push (Lighthouse, lui, reste réservé à main et au lancement à la main)
     branches: [main, 'phase-**']
-    # Un push de documentation seule ne lance rien (quota de minutes partagé) et n'annule pas le run en cours.
-    # Nécessaire ici : le filtre par chemins ci-dessous compare toute la branche à main, pas le dernier push.
+    # Un push de documentation seule ne lance rien (quota de minutes partagé)
     paths-ignore: ['docs/**', '**.md']
+  # Tout le reste (contrôles d'infra, parcours d'achat, image Docker) : pull request vers main et lancement à la main.
+  # N'ouvrir la pull request qu'à la fin d'une phase : chacun de ses push relance tout.
   pull_request:
+    branches: [main]
     paths-ignore: ['docs/**', '**.md']
+  workflow_dispatch:
 
-# Sur main, aucun run n'est annulé : avec le filtre par chemins, un push suivant qui ne touche pas le
-# backend sauterait ses tests, et une modification annulée ne serait jamais vérifiée. Ailleurs (pull requests
-# et branches de phase, comparées à main), le run suivant reteste toute la branche : le précédent est annulé.
+# Hors de main, un nouveau push annule le run précédent de la même branche. Rien n'est perdu : le filtre ci-dessous
+# compare au dernier push dont la CI a RÉUSSI, donc ce qu'un run annulé ou rouge devait tester l'est au suivant.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -24,27 +26,51 @@ jobs:
   # Détecte les parties du dépôt modifiées pour ne lancer que les jobs utiles.
   changements:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
     outputs:
-      backend: ${{ steps.filtre.outputs.backend }}
-      frontend: ${{ steps.filtre.outputs.frontend }}
-      infra: ${{ steps.filtre.outputs.infra }}
-      image: ${{ steps.filtre.outputs.image }}
+      backend: ${{ github.event_name == 'workflow_dispatch' || steps.filtre.outputs.backend == 'true' }}
+      frontend: ${{ github.event_name == 'workflow_dispatch' || steps.filtre.outputs.frontend == 'true' }}
+      infra: ${{ github.event_name == 'workflow_dispatch' || steps.filtre.outputs.infra == 'true' }}
+      image: ${{ github.event_name == 'workflow_dispatch' || steps.filtre.outputs.image == 'true' }}
     steps:
       - uses: actions/checkout@v5
         with:
-          # Historique complet : le contrôle des migrations compare au commit précédent la poussée
+          # Historique complet : le filtre et le contrôle des migrations comparent à un commit antérieur
           fetch-depth: 0
+
+      # Push : le dernier commit de la branche dont la CI a réussi (le plus souvent, le push précédent). À défaut
+      # (premier push d'une branche, historique réécrit) : le point de départ depuis main.
+      - name: Point de comparaison
+        id: base
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BASE_PR: ${{ github.event.pull_request.base.sha }}
+          BRANCHE: ${{ github.ref_name }}
+        run: |
+          base="$BASE_PR"
+          if [ -z "$base" ]; then
+            base=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?branch=$BRANCHE&event=push&status=success&per_page=1"               --jq '.workflow_runs[0].head_sha // ""') || base=""
+            git merge-base --is-ancestor "$base" HEAD 2>/dev/null || base=""
+          fi
+          [ -n "$base" ] || base=$(git merge-base origin/main HEAD)
+          [ "$base" != "$(git rev-parse HEAD)" ] || base=$(git rev-parse HEAD~1)
+          echo "Comparaison avec $base"
+          echo "sha=$base" >> "$GITHUB_OUTPUT"
+
       # Ici et non dans un job à part : quelques secondes, sans minute facturée de plus (CLAUDE.md, règle 12)
       - name: Migrations compatibles avec la version précédente
-        env:
-          AVANT: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
           python3 infra/scripts/verifier_migrations.py --auto-test
-          git cat-file -e "$AVANT^{commit}" 2>/dev/null || AVANT=HEAD~1
-          python3 infra/scripts/verifier_migrations.py --base "$AVANT"
+          python3 infra/scripts/verifier_migrations.py --base "${{ steps.base.outputs.sha }}"
+
       - uses: dorny/paths-filter@v4
         id: filtre
+        if: github.event_name != 'workflow_dispatch'
         with:
+          base: ${{ steps.base.outputs.sha }}
           filters: |
             backend:
               - 'backend/**'
@@ -131,7 +157,7 @@ jobs:
   infra:
     name: Infra (contrôles de sécurité de docker-compose)
     needs: changements
-    if: needs.changements.outputs.infra == 'true'
+    if: github.event_name != 'push' && needs.changements.outputs.infra == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -171,6 +197,9 @@ jobs:
             bash -n "$script"
           done
 
+      - name: Garde de repli du déploiement et dossier des médias de production
+        run: bash infra/serveur/essai/essai-garde-repli.sh
+
       - name: Surveillance du serveur (décisions d'alerte et lectures)
         run: python3 infra/surveillance/test_surveillance.py
 
@@ -192,7 +221,9 @@ jobs:
   parcours:
     name: Parcours d'achat avec installation (navigateur)
     needs: changements
-    if: needs.changements.outputs.backend == 'true' || needs.changements.outputs.frontend == 'true' || needs.changements.outputs.infra == 'true'
+    if: >-
+      github.event_name != 'push' && (needs.changements.outputs.backend == 'true'
+      || needs.changements.outputs.frontend == 'true' || needs.changements.outputs.infra == 'true')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -241,7 +272,7 @@ jobs:
   image-frontend:
     name: Image du frontend sans fichiers de démonstration
     needs: changements
-    if: needs.changements.outputs.image == 'true'
+    if: github.event_name != 'push' && needs.changements.outputs.image == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
