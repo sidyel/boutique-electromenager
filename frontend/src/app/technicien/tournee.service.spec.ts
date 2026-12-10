@@ -101,6 +101,14 @@ describe('TourneeService : file d’attente hors réseau', () => {
     expect(service.file()[0].echec).toBeTruthy();
   });
 
+  it('accès coupé : la tournée et les coordonnées des clients sont effacées', async () => {
+    const reprise = service.synchroniser();
+    (await attendre('/api/technicien/interventions')).flush({ code: 'SESSION_INVALIDE' }, { status: 401, statusText: 'Unauthorized' });
+    await reprise;
+    expect(service.tournee()).toBeNull();
+    expect(service.accesCoupe()).toBe(true);
+  });
+
   it('chaque technicien n’envoie que ses propres actions', async () => {
     await stockage.enregistrer({ cle: 'a', technicienId: 99, rendezVousId: 1, ordre: 1, genre: 'ACTION',
       action: { cle: 'a', type: 'ARRIVE', faiteLe: '2026-12-09T08:00:00Z' } });

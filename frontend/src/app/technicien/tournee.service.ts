@@ -37,6 +37,7 @@ export class TourneeService {
   readonly file = signal<ElementFile[]>([]);
   readonly horsReseau = signal(false);
   readonly erreur = signal<string | null>(null);
+  readonly accesCoupe = signal(false);
   readonly enAttente = computed(() => this.file().length);
   readonly durable = signal(true);
 
@@ -77,6 +78,7 @@ export class TourneeService {
       this.tournee.set(await firstValueFrom(this.http.get<Tournee>(BASE)));
       this.horsReseau.set(false);
       this.erreur.set(null);
+      this.accesCoupe.set(false);
     } catch (e) {
       this.noterEchecReseau(e);
     }
@@ -170,8 +172,15 @@ export class TourneeService {
 
   private noterEchecReseau(erreur: unknown): void {
     const lue = lireErreur(erreur);
-    if (lue.statut === 0 || lue.statut >= 500) this.horsReseau.set(true);
-    else this.erreur.set(lue.statut === 401 ? 'Votre session a expiré : reconnectez-vous.' : lue.message);
+    if (lue.statut === 0 || lue.statut >= 500) {
+      this.horsReseau.set(true);
+    } else if (lue.statut === 401 || lue.statut === 403) {
+      // Compte désactivé ou session terminée : les coordonnées des clients quittent aussi l'écran
+      this.tournee.set(null);
+      this.accesCoupe.set(true);
+    } else {
+      this.erreur.set(lue.message);
+    }
   }
 
   private async ajouter(element: ElementFile): Promise<void> {

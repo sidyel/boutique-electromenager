@@ -57,7 +57,11 @@ import { TourneeService } from './tournee.service';
 
       @if (!service.tournee()) {
         <h1 class="tec-titre">Mes interventions</h1>
-        @if (service.horsReseau()) {
+        @if (service.accesCoupe()) {
+          <p class="tec-bandeau tec-bandeau--erreur" role="alert">Votre accès est fermé ou votre session est terminée.
+            Les actions en attente restent sur ce téléphone.</p>
+          <p><a biBouton href="/admin/connexion">Se reconnecter</a></p>
+        } @else if (service.horsReseau()) {
           <p>La liste s'affichera au retour du réseau.</p>
         } @else {
           <p role="status">Chargement…</p>
