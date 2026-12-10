@@ -1,5 +1,6 @@
 package sn.boutique.referencement.service;
 
+import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -44,6 +45,7 @@ public class SitemapService {
 
     private final JdbcClient jdbc;
     private final ProprietesBoutique proprietes;
+    private final Clock horloge;
 
     private record Url(String chemin, Instant modification, String image) {
     }
@@ -91,12 +93,35 @@ public class SitemapService {
     @Cacheable(cacheNames = CachesPublics.SITEMAP, key = "#nom", unless = "#result == null")
     public String fichier(String nom) {
         List<Url> urls = switch (nom) {
-            case "pages" -> List.of(new Url("/", null, null), new Url(CalculateurService.CHEMIN_PUBLIC, null, null));
+            case "pages" -> pages();
             case "categories" -> categories();
             case "marques" -> marques();
             default -> produits(nom).orElse(null);
         };
         return urls == null ? null : urlset(urls);
+    }
+
+    /** Les pages fixes, puis la liste des packs et leurs fiches tant qu'il y en a en vente. */
+    private List<Url> pages() {
+        List<Url> urls = new ArrayList<>(List.of(new Url("/", null, null),
+                new Url(CalculateurService.CHEMIN_PUBLIC, null, null)));
+        OffsetDateTime maintenant = OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC);
+        List<Url> packs = jdbc.sql("""
+                        select k.slug, k.date_modification,
+                               (select f.url from photo_pack f where f.pack_id = k.id order by f.position, f.id limit 1) as image
+                          from pack k
+                         where k.actif and (k.date_debut is null or k.date_debut <= :maintenant)
+                           and (k.date_fin is null or k.date_fin > :maintenant)
+                         order by k.id""")
+                .param("maintenant", maintenant)
+                .query((rs, i) -> new Url("/pack/" + rs.getString("slug"),
+                        instant(rs.getObject("date_modification", OffsetDateTime.class)), rs.getString("image")))
+                .list();
+        if (!packs.isEmpty()) {
+            urls.add(new Url("/packs", null, null));
+            urls.addAll(packs);
+        }
+        return urls;
     }
 
     private Optional<List<Url>> produits(String nom) {

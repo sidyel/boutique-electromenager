@@ -44,6 +44,11 @@ public class LigneCommande extends EntiteAuditee {
     @JoinColumn(name = "ligne_liee_id")
     private LigneCommande ligneLiee;
 
+    /** Pack commandé dont la ligne est un composant ; son prix unitaire est alors le prix ventilé. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pack_commande_id")
+    private PackCommande packCommande;
+
     /** Prestation du catalogue d'où vient la ligne (statistiques) ; libellé, prix et quantité restent figés ici. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "prestation_id")
@@ -119,6 +124,21 @@ public class LigneCommande extends EntiteAuditee {
         this.prixUnitaire = prixUnitaire;
         this.quantite = quantite;
         this.totalLigne = Math.multiplyExact(prixUnitaire, (long) quantite);
+    }
+
+    /** À la création de la commande seulement : le prix du produit seul est remplacé par la part du pack. */
+    void rattacherAuPack(PackCommande pack, long prixVentile) {
+        if (pack.getCommande() != commande || prixVentile < 0) {
+            throw new IllegalArgumentException("Composant de pack invalide");
+        }
+        this.packCommande = pack;
+        this.prixUnitaire = prixVentile;
+        this.totalLigne = Math.multiplyExact(prixVentile, (long) quantite);
+    }
+
+    /** Prestation d'un pack : le prix reçu à la création est déjà le prix ventilé. */
+    public void rattacherServiceAuPack(PackCommande pack) {
+        rattacherAuPack(pack, prixUnitaire);
     }
 
     public void setSupplement(Supplement supplement) {

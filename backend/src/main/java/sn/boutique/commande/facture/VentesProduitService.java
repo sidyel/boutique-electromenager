@@ -24,7 +24,7 @@ public class VentesProduitService {
 
     private final JdbcClient jdbc;
 
-    /** Ajoute les unités des lignes « article » de la facture. */
+    /** Ajoute les unités des lignes « article » de la facture. packs: composants — chaque produit d'un pack est vendu. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void compterFacture(long factureId) {
         jdbc.sql("""
@@ -40,7 +40,7 @@ public class VentesProduitService {
                         """).param("facture", factureId).update();
     }
 
-    /** Retire les unités créditées par l'avoir. */
+    /** Retire les unités créditées par l'avoir. packs: composants. */
     @Transactional(propagation = Propagation.MANDATORY)
     public void retirerAvoir(long avoirId) {
         jdbc.sql("""

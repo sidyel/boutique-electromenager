@@ -133,7 +133,7 @@ public class RenduPdfService {
     private PieceImprimable nettoyer(PieceImprimable p, boolean complet) {
         List<PieceImprimable.Ligne> lignes = p.lignes().stream().map(l -> new PieceImprimable.Ligne(
                 texte(complet, l.reference()), texte(complet, l.designation()), l.quantite(), l.prixUnitaireTtc(),
-                l.remiseTtc(), l.totalTtc(), l.totalHt(), l.montantTva())).toList();
+                l.remiseTtc(), l.totalTtc(), l.totalHt(), l.montantTva(), texte(complet, l.groupe()))).toList();
         PieceImprimable.Vendeur v = p.vendeur();
         PieceImprimable.Client c = p.client();
         return new PieceImprimable(texte(complet, p.titre()), texte(complet, p.numero()), p.dateEmission(),

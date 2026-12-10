@@ -39,7 +39,8 @@ public class DetailCommandeAdminService {
     private final AvoirDepot avoirDepot;
     private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
-    public record Ligne(String nom, String variante, String sku, int quantite, long prixUnitaire, long total) {
+    /** {@code pack} : en-tête du pack dont la ligne est un composant, ou null. */
+    public record Ligne(String nom, String variante, String sku, int quantite, long prixUnitaire, long total, String pack) {
     }
 
     public record EtapeHistorique(Instant date, StatutCommande ancienStatut, StatutCommande nouveauStatut, String auteur,
@@ -61,7 +62,7 @@ public class DetailCommandeAdminService {
 
     /** Ligne de facture avec ce qui a déjà été crédité : de quoi composer un retour (la livraison est une ligne de type LIVRAISON). */
     public record LigneFacture(int rang, String type, String designation, String sku, int quantite, int deja, int restante,
-                               long prixUnitaireTtc, long totalTtc) {
+                               long prixUnitaireTtc, long totalTtc, String groupe) {
     }
 
     public record FactureFiche(String numero, long totalTtc, List<LigneFacture> lignes) {
@@ -104,7 +105,8 @@ public class DetailCommandeAdminService {
                 c.getPrecisionAnnulation(),
                 // type-ligne: tous
                 c.getLignes().stream().map(l -> new Ligne(l.getNomProduit(), l.getLibelleVariante(), l.getSku(),
-                        l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne())).toList(),
+                        l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne(),
+                        l.getPackCommande() == null ? null : l.getPackCommande().intitule())).toList(),
                 c.getHistorique().stream().map(h -> new EtapeHistorique(h.getDateCreation(), h.getAncienStatut(),
                         h.getNouveauStatut(), h.getAuteur(), h.getCommentaire())).toList(),
                 historiqueClient(c), contact(c), factureFiche(c), avoirs(c),
@@ -126,7 +128,7 @@ public class DetailCommandeAdminService {
             var credit = credites.get(l.id());
             int deja = credit == null ? 0 : credit.quantite();
             return new LigneFacture(l.rang(), l.type().name(), l.designation(), l.sku(), l.quantite(), deja,
-                    l.quantite() - deja, l.prixUnitaireTtc(), l.totalTtc());
+                    l.quantite() - deja, l.prixUnitaireTtc(), l.totalTtc(), l.groupe());
         }).toList();
         return new FactureFiche(f.numero(), f.totalTtc(), lignes);
     }

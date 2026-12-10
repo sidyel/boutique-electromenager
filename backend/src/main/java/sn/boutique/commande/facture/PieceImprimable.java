@@ -41,7 +41,18 @@ public record PieceImprimable(
 
     /** Une ligne : un article, ou la livraison (référence vide). Montants en FCFA, TTC sauf mention contraire. */
     public record Ligne(String reference, String designation, int quantite, long prixUnitaireTtc, long remiseTtc,
-                        long totalTtc, long totalHt, long montantTva) {
+                        long totalTtc, long totalHt, long montantTva, String groupe) {
+
+        public Ligne(String reference, String designation, int quantite, long prixUnitaireTtc, long remiseTtc,
+                     long totalTtc, long totalHt, long montantTva) {
+            this(reference, designation, quantite, prixUnitaireTtc, remiseTtc, totalTtc, totalHt, montantTva, null);
+        }
+    }
+
+    /** La ligne de rang {@code i} est la première d'un groupe (pack) : son en-tête s'imprime avant elle. */
+    public boolean ouvreGroupe(int i) {
+        String groupe = lignes.get(i).groupe();
+        return groupe != null && (i == 0 || !groupe.equals(lignes.get(i - 1).groupe()));
     }
 
     public boolean assujetti() {

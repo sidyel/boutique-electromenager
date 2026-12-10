@@ -154,6 +154,25 @@ class FluxProduitsTest extends CommandeTestBase {
     }
 
     @Test
+    void unPackEnVenteEstDiffuseSousSaReferenceSansPrixBarre() throws Exception {
+        Produit p = produit("Composant de pack", x -> { });
+        var pack = pack(700_000, (e, k) -> k.ajouter(e.getReference(VarianteProduit.class, p.getVariantes().get(0).getId()), 2));
+        try {
+            flux.oublier();
+            Map<String, List<String>> meta = articles("meta-catalogue.xml").get(pack.getSku());
+            assertThat(un(meta, "g:price")).isEqualTo("700000 XOF");
+            assertThat(meta).doesNotContainKeys("g:sale_price", "g:is_bundle");
+            assertThat(un(meta, "g:availability")).as("3 en stock, 2 par pack").isEqualTo("in stock");
+            assertThat(un(meta, "link")).isEqualTo(proprietes.urlSiteSansBarre() + "/pack/" + pack.getSlug());
+            assertThat(un(meta, "g:image_link")).isEqualTo(CARRE + "face.jpg");
+
+            assertThat(un(articles("google-merchant.xml").get(pack.getSku()), "g:is_bundle")).isEqualTo("yes");
+        } finally {
+            jdbc.sql("update pack set actif = false where id = :i").param("i", pack.getId()).update();
+        }
+    }
+
+    @Test
     void lesCodesDeLaVarianteRemplacentCeuxDuProduitDansLesFlux() throws Exception {
         Produit p = produit("Switch", x -> {
             x.setMpn("SW-FAMILLE");

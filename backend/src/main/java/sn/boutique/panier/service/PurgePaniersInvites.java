@@ -37,6 +37,8 @@ public class PurgePaniersInvites {
                            and p.date_modification < :limite
                            and not exists (select 1 from ligne_panier l
                                             where l.panier_id = p.id and l.date_modification >= :limite)
+                           and not exists (select 1 from ligne_panier_pack k
+                                            where k.panier_id = p.id and k.date_modification >= :limite)
                         """)
                 .param("limite", OffsetDateTime.ofInstant(limite, ZoneOffset.UTC))
                 .update();

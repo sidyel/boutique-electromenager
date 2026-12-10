@@ -73,6 +73,10 @@ public class CodePromo extends EntiteAuditee {
     @Column(nullable = false)
     private boolean actif = true;
 
+    /** Par défaut, un code ne s'applique pas aux packs (docs/decisions/0018). */
+    @Column(nullable = false)
+    private boolean autorisePacks;
+
     /** Verrou optimiste : deux administrateurs ne s'écrasent pas. */
     @Version
     private long version;

@@ -39,6 +39,10 @@ public final class TableauDeBord {
     public record VenteProduit(String sku, String nom, long quantite, long chiffreAffaires) {
     }
 
+    /** Packs commandés (leurs composants comptent aussi dans les ventes par produit, au montant ventilé). */
+    public record VentePack(String sku, String nom, long quantite, long chiffreAffaires) {
+    }
+
     /** @param directOuInconnu vrai pour la ligne « direct ou inconnu » (aucune source exploitable) */
     public record VenteSource(String source, long commandes, long chiffreAffaires, boolean directOuInconnu) {
     }
@@ -63,6 +67,6 @@ public final class TableauDeBord {
 
     public record Chiffres(LocalDate du, LocalDate au, Commandes commandes, Encaissements encaissements,
                            List<VenteProduit> meilleuresVentes, List<VenteSource> sources,
-                           AnnulationsLivraison annulationsLivraison, Paniers paniers, Serie serie) {
+                           AnnulationsLivraison annulationsLivraison, Paniers paniers, Serie serie, List<VentePack> packs) {
     }
 }

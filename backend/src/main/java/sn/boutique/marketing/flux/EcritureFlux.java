@@ -81,6 +81,9 @@ final class EcritureFlux {
         if (!a.typeProduit().isEmpty()) {
             g(xml, "product_type", a.typeProduit());
         }
+        if (a.lot() && plateforme == PlateformeFlux.GOOGLE) {
+            g(xml, "is_bundle", "yes");
+        }
         xml.writeEndElement();
     }
 

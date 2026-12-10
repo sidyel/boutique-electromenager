@@ -69,7 +69,8 @@ public class SuiviCommandeService {
         // type-ligne: tous
         List<Ligne> lignes = commande.getLignes().stream()
                 .map(l -> new Ligne(l.getSku(), l.getNomProduit(), l.getLibelleVariante(), l.getImageUrl(),
-                        l.getPrixUnitaire(), l.getQuantite(), l.getTotalLigne(), marque(l), categorie(l), l.getType().name()))
+                        l.getPrixUnitaire(), l.getQuantite(), l.getTotalLigne(), marque(l), categorie(l), l.getType().name(),
+                        l.getPackCommande() == null ? null : l.getPackCommande().intitule()))
                 .toList();
         var pieces = documents.piecesDe(commande);
         List<Etape> etapes = commande.getHistorique().stream()
@@ -84,7 +85,9 @@ public class SuiviCommandeService {
                 peutReprendre, evenementDu(commande),
                 commande.getPaiements().stream().anyMatch(p -> p.getStatut() == StatutPaiement.A_REMBOURSER),
                 pieces.numeroFacture(), pieces.numerosAvoirs(), pieces.numerosComplementaires(),
-                conversionAmelioree(commande));
+                conversionAmelioree(commande),
+                commande.getPacks().stream().map(k -> new SuiviCommandeReponse.Pack(k.getSku(), k.getNom(),
+                        k.getImageUrl(), k.getPrixUnitaire(), k.getQuantite(), k.getTotal())).toList());
     }
 
     /**

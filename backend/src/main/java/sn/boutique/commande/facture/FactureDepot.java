@@ -34,13 +34,24 @@ public class FactureDepot {
 
     public record LigneArchivee(long id, int rang, TypeLigne type, Long ligneCommandeId, String sku,
                                 String designation, int quantite, long prixUnitaireTtc, long totalBrutTtc,
-                                long remiseTtc, long totalTtc, long totalHt, long montantTva) {
+                                long remiseTtc, long totalTtc, long totalHt, long montantTva, String groupe) {
     }
 
-    /** Ligne à insérer. */
+    /**
+     * Ligne à insérer.
+     *
+     * @param groupe en-tête du pack dont la ligne est un composant, ou null
+     */
     public record NouvelleLigne(TypeLigne type, Long ligneCommandeId, String sku, String designation, int quantite,
                                 long prixUnitaireTtc, long totalBrutTtc, long remiseTtc, long totalTtc, long totalHt,
-                                long montantTva) {
+                                long montantTva, String groupe) {
+
+        public NouvelleLigne(TypeLigne type, Long ligneCommandeId, String sku, String designation, int quantite,
+                             long prixUnitaireTtc, long totalBrutTtc, long remiseTtc, long totalTtc, long totalHt,
+                             long montantTva) {
+            this(type, ligneCommandeId, sku, designation, quantite, prixUnitaireTtc, totalBrutTtc, remiseTtc, totalTtc,
+                    totalHt, montantTva, null);
+        }
     }
 
     /** Facture à insérer ; le numéro vient du compteur, dans la même transaction. */
@@ -70,7 +81,7 @@ public class FactureDepot {
             rs.getInt("rang"), TypeLigne.valueOf(rs.getString("type")), objet(rs, "ligne_commande_id"),
             rs.getString("sku"), rs.getString("designation"), rs.getInt("quantite"), rs.getLong("prix_unitaire_ttc"),
             rs.getLong("total_brut_ttc"), rs.getLong("remise_ttc"), rs.getLong("total_ttc"), rs.getLong("total_ht"),
-            rs.getLong("montant_tva"));
+            rs.getLong("montant_tva"), rs.getString("groupe"));
 
     private static Long objet(ResultSet rs, String colonne) throws SQLException {
         long valeur = rs.getLong(colonne);
@@ -103,15 +114,16 @@ public class FactureDepot {
             jdbc.sql("""
                             insert into ligne_facture (facture_id, rang, type, ligne_commande_id, sku, designation,
                                 quantite, prix_unitaire_ttc, total_brut_ttc, remise_ttc, total_ttc, total_ht,
-                                montant_tva)
+                                montant_tva, groupe)
                             values (:facture, :rang, :type, :ligneCommande, :sku, :designation, :quantite, :pu, :brut,
-                                :remise, :ttc, :ht, :tva)
+                                :remise, :ttc, :ht, :tva, :groupe)
                             """)
                     .param("facture", id).param("rang", rang++).param("type", l.type().name())
                     .param("ligneCommande", l.ligneCommandeId()).param("sku", l.sku())
                     .param("designation", l.designation()).param("quantite", l.quantite())
                     .param("pu", l.prixUnitaireTtc()).param("brut", l.totalBrutTtc()).param("remise", l.remiseTtc())
-                    .param("ttc", l.totalTtc()).param("ht", l.totalHt()).param("tva", l.montantTva()).update();
+                    .param("ttc", l.totalTtc()).param("ht", l.totalHt()).param("tva", l.montantTva())
+                    .param("groupe", l.groupe()).update();
         }
         return id;
     }
@@ -142,7 +154,7 @@ public class FactureDepot {
     public List<LigneArchivee> lignes(long factureId) {
         return jdbc.sql("""
                         select id, rang, type, ligne_commande_id, sku, designation, quantite, prix_unitaire_ttc,
-                               total_brut_ttc, remise_ttc, total_ttc, total_ht, montant_tva
+                               total_brut_ttc, remise_ttc, total_ttc, total_ht, montant_tva, groupe
                           from ligne_facture where facture_id = :f order by rang
                         """).param("f", factureId).query(LIGNE).list();
     }

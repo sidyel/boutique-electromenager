@@ -19,6 +19,7 @@ import sn.boutique.marketing.modele.TypeCodePromo;
  *   <li>montant minimum comparé au sous-total du panier entier ;</li>
  *   <li>catégories ciblées : seules les lignes d'une catégorie ciblée (ou de l'une de ses sous-catégories)
  *   bénéficient de la remise ; aucune ligne éligible → le code ne s'applique pas ;</li>
+ *   <li>packs : exclus de la remise, sauf code « autorise les packs » (docs/decisions/0018 §6) ;</li>
  *   <li>pourcentage arrondi à l'unité inférieure ; montant fixe plafonné au sous-total éligible ; livraison
  *   offerte : remise nulle, frais de livraison à 0.</li>
  * </ul>
@@ -29,10 +30,34 @@ public final class EvaluationCodePromo {
     }
 
     /**
-     * @param montant      total de la ligne (prix actuel × quantité)
-     * @param categorieIds catégorie du produit et toutes ses catégories parentes
+     * @param montant    total de la ligne (prix actuel × quantité)
+     * @param categories par produit de la ligne (un seul, sauf pour un pack) : sa catégorie et toutes ses parentes
+     * @param pack       un pack : exclu de la remise, sauf si le code l'autorise
      */
-    public record Ligne(long montant, Set<Long> categorieIds) {
+    public record Ligne(long montant, List<Set<Long>> categories, boolean pack) {
+
+        /** Ligne d'un produit seul. */
+        public Ligne(long montant, Set<Long> categorieIds) {
+            this(montant, List.of(categorieIds), false);
+        }
+
+        public static Ligne pack(long montant, List<Set<Long>> categories) {
+            return new Ligne(montant, categories, true);
+        }
+    }
+
+    /**
+     * La ligne a droit à la remise de ce code : un pack seulement si le code l'autorise, et pour un code ciblé, tous
+     * les produits de la ligne dans les catégories ciblées (ou leurs sous-catégories).
+     */
+    public static boolean eligible(CodePromo code, Ligne ligne) {
+        if (ligne.pack() && !code.isAutorisePacks()) {
+            return false;
+        }
+        Set<Long> ciblees = code.getCategoriesCiblees().stream().map(categorie -> categorie.getId())
+                .collect(Collectors.toSet());
+        return ciblees.isEmpty()
+                || ligne.categories().stream().allMatch(ids -> ids.stream().anyMatch(ciblees::contains));
     }
 
     /**
@@ -75,15 +100,15 @@ public final class EvaluationCodePromo {
             return Resultat.refus("CODE_PROMO_MINIMUM",
                     "Ce code s'applique à partir de %s d'achat.".formatted(fcfa(code.getMontantMinimum())));
         }
-        Set<Long> ciblees = code.getCategoriesCiblees().stream().map(categorie -> categorie.getId())
-                .collect(Collectors.toSet());
         long eligible = lignes.stream()
-                .filter(ligne -> ciblees.isEmpty() || ligne.categorieIds().stream().anyMatch(ciblees::contains))
+                .filter(ligne -> eligible(code, ligne))
                 .mapToLong(Ligne::montant)
                 .sum();
         if (eligible == 0) {
-            return Resultat.refus("CODE_PROMO_NON_APPLICABLE",
-                    "Ce code ne s'applique à aucun article de votre panier.");
+            boolean packsRefuses = !code.isAutorisePacks() && lignes.stream().anyMatch(Ligne::pack);
+            return Resultat.refus("CODE_PROMO_NON_APPLICABLE", packsRefuses
+                    ? "Ce code ne s'applique pas aux packs."
+                    : "Ce code ne s'applique à aucun article de votre panier.");
         }
         TypeCodePromo type = code.getType();
         return switch (type) {
