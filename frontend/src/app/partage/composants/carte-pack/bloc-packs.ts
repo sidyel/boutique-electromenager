@@ -18,7 +18,7 @@ import { CartePack } from './carte-pack';
         <h2 class="titre" id="titre-bloc-packs">Packs</h2>
         <ul class="grille" role="list">
           @for (pack of packs(); track pack.id) {
-            <li><bi-carte-pack [pack]="pack" /></li>
+            <li><bi-carte-pack [pack]="pack" [compacte]="true" /></li>
           }
         </ul>
       </section>

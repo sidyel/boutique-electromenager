@@ -12,7 +12,7 @@ import { PrixFcfaPipe } from '../../pipes/prix-fcfa.pipe';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     @let p = pack();
-    <article class="carte">
+    <article class="carte" [class.carte--compacte]="compacte()">
       <div class="photo">
         @if (p.image) {
           <img [ngSrc]="p.image.url" fill sizes="(min-width: 48rem) 18rem, 90vw" [priority]="prioritaire()"
@@ -53,6 +53,19 @@ import { PrixFcfaPipe } from '../../pipes/prix-fcfa.pipe';
       &:has(.lien:focus-visible) {
         box-shadow: var(--anneau-focus);
       }
+    }
+    /* Au-dessus d'une liste de produits : photo à gauche, pour ne pas la repousser sous l'écran */
+    .carte--compacte {
+      display: grid;
+      grid-template-columns: 6rem minmax(0, 1fr);
+      align-items: center;
+    }
+    .carte--compacte .corps {
+      gap: var(--espace-1);
+      padding: var(--espace-3);
+    }
+    .carte--compacte .composition {
+      display: none;
     }
     .photo {
       position: relative;
@@ -111,4 +124,5 @@ import { PrixFcfaPipe } from '../../pipes/prix-fcfa.pipe';
 export class CartePack {
   readonly pack = input.required<PackResume>();
   readonly prioritaire = input(false);
+  readonly compacte = input(false);
 }

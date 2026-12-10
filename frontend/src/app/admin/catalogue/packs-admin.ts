@@ -40,8 +40,10 @@ const URL = '/api/admin/packs';
     .case input { width: 1.5rem; height: 1.5rem; flex: none; }
     .grille { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--espace-3); }
     @media (min-width: 40rem) { .grille { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
-    .element { display: grid; grid-template-columns: minmax(0, 1fr) 5rem auto; gap: var(--espace-2); align-items: center; }
-    .element input { width: 100%; }
+    .element { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--espace-2); align-items: center; padding-block-end: var(--espace-2); border-block-end: 1px solid var(--couleur-bordure); }
+    .element > span { grid-column: 1 / -1; overflow-wrap: anywhere; }
+    .element input { width: 100%; min-width: 0; }
+    @media (min-width: 40rem) { .element { grid-template-columns: minmax(0, 1fr) 5rem auto; } .element > span { grid-column: auto; } }
     fieldset { margin: 0; padding: var(--espace-3); border: 1px solid var(--couleur-bordure); border-radius: var(--rayon-sm); display: flex; flex-direction: column; gap: var(--espace-2); min-width: 0; }
     .photos { display: flex; flex-wrap: wrap; gap: var(--espace-3); list-style: none; margin: 0; padding: 0; }
     .photos img { display: block; object-fit: contain; }
@@ -60,7 +62,7 @@ const URL = '/api/admin/packs';
             <li>
               <button type="button" class="ligne" [attr.aria-current]="pack()?.id === p.id" (click)="ouvrir(p.id)">
                 <span class="ligne__tete"><span>{{ p.nom }}</span><span>{{ p.prix | prixFcfa }}</span></span>
-                <span class="meta">{{ etat(p) }} · {{ p.sku }} · stock {{ p.stock }} · {{ p.vendus }} vendu(s)</span>
+                <span class="meta">{{ etat(p) }} · {{ p.sku }} · stock {{ p.stock }} · {{ p.vendus }} facturé(s)</span>
                 @if (p.economie <= 0) {
                   <span class="adm-alerte">Aucune économie : les éléments séparés coûtent {{ p.prixSepare | prixFcfa }}. Le site n'affiche pas « Vous économisez ».</span>
                 } @else {

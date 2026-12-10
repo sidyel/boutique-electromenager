@@ -280,6 +280,7 @@ const PERIODES: { choix: ChoixPeriode; libelle: string }[] = [
                       </li>
                     }
                   </ol>
+                  <p class="note">Commandes non annulées.</p>
                 </section>
               }
 

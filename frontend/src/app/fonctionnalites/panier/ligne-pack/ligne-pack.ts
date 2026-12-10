@@ -33,7 +33,7 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
           }
         </p>
         @if (l.economie) {
-          <p class="ligne__stock">Vous économisez {{ l.economie * l.quantite | prixFcfa }}</p>
+          <p class="ligne__variante"><strong>Vous économisez {{ l.economie * l.quantite | prixFcfa }}</strong></p>
         }
         @if (l.avecInstallation) {
           <p class="ligne__variante">Installation comprise</p>

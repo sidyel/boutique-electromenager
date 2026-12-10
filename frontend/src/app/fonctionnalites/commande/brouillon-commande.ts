@@ -131,7 +131,9 @@ export interface MontantsCommande {
 export function montantsCommande(p: Panier, zone: ZoneLivraison | null, retrait: boolean): MontantsCommande {
   const frais = retrait || p.livraisonOfferte ? 0 : (zone?.tarif ?? null);
   const installation = p.installation;
-  const deplacement = !retrait && zone && installation > 0 ? zone.supplementDeplacement : 0;
+  // L'installation d'un pack est comprise dans son prix (installation = 0), mais le technicien se déplace aussi
+  const visite = installation > 0 || p.packs.some((k) => k.avecInstallation);
+  const deplacement = !retrait && zone && visite ? zone.supplementDeplacement : 0;
   return { frais, installation, deplacement, total: Math.max(0, p.sousTotal - p.remise + installation + deplacement + (frais ?? 0)) };
 }
 

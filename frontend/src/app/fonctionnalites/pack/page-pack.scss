@@ -119,6 +119,10 @@
 .section {
   max-width: 48rem;
   margin-block-start: var(--espace-8);
+
+  > p {
+    margin-block: var(--espace-3) 0;
+  }
 }
 
 .composition {
@@ -141,7 +145,7 @@
   a {
     // Cible tactile sans écarter les lignes
     display: inline-block;
-    padding-block: var(--espace-2);
+    padding-block: var(--espace-3);
   }
 }
 
