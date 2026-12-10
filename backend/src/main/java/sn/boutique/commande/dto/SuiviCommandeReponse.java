@@ -20,7 +20,8 @@ import sn.boutique.commande.modele.StatutCommande;
  * @param remboursementEnCours un paiement reçu pour cette commande ne peut pas être honoré (articles épuisés après
  *                             expiration, ou paiement en double) : il sera remboursé
  * @param numeroFacture        facture émise (paiement confirmé ou livraison encaissée), sinon null : téléchargeable par le lien
- * @param numerosAvoirs        avoirs émis sur cette facture
+ * @param numerosAvoirs        avoirs émis sur les factures de la commande
+ * @param numerosFacturesComplementaires suppléments constatés à l'installation
  * @param achatASuivre         un événement de conversion est dû et n'a pas encore été émis par le navigateur : pour
  *                             un paiement en ligne, la commande est payée (événement « achat ») ; pour un paiement à
  *                             la livraison, la commande est passée et non annulée (événement « commande_livraison »,
@@ -51,6 +52,7 @@ public record SuiviCommandeReponse(
         boolean remboursementEnCours,
         String numeroFacture,
         List<String> numerosAvoirs,
+        List<String> numerosFacturesComplementaires,
         ConversionAmelioree conversionAmelioree) {
 
     /**

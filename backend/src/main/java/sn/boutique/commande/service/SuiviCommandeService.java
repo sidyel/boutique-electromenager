@@ -83,7 +83,8 @@ public class SuiviCommandeService {
                 commande.getFraisLivraison(), commande.getRemise(), commande.getTotal(), commande.getCodePromo(), etapes,
                 peutReprendre, evenementDu(commande),
                 commande.getPaiements().stream().anyMatch(p -> p.getStatut() == StatutPaiement.A_REMBOURSER),
-                pieces.numeroFacture(), pieces.numerosAvoirs(), conversionAmelioree(commande));
+                pieces.numeroFacture(), pieces.numerosAvoirs(), pieces.numerosComplementaires(),
+                conversionAmelioree(commande));
     }
 
     /**

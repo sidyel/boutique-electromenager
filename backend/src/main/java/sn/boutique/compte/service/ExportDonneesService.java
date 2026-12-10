@@ -88,13 +88,13 @@ public class ExportDonneesService {
                         rs.getString(4), rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8),
                         rs.getString(9), rs.getString(10), rs.getString(11), rs.getString(12), rs.getLong(13),
                         rs.getLong(14), rs.getLong(15), rs.getLong(16), rs.getString(17), rs.getString(18),
-                        List.of(), List.of(), List.of(), List.of()))).list().stream()
+                        List.of(), List.of(), List.of(), List.of(), List.of()))).list().stream()
                 .map(e -> {
                     Commande c = e.commande();
                     return new Commande(c.numero(), c.date(), c.statut(), c.modeLivraison(), c.modePaiement(),
                             c.livraisonNomComplet(), c.livraisonTelephone(), c.livraisonVille(), c.livraisonQuartier(),
                             c.livraisonAdresse(), c.livraisonPointDeRepere(), c.sousTotal(), c.fraisLivraison(),
-                            c.remise(), c.total(), c.codePromo(), c.numeroFacture(), avoirs(e.id()), lignes(e.id()),
+                            c.remise(), c.total(), c.codePromo(), c.numeroFacture(), avoirs(e.id()), complementaires(e.id()), lignes(e.id()),
                             historique(e.id()), paiements(e.id()));
                 }).toList();
     }
@@ -103,6 +103,11 @@ public class ExportDonneesService {
         return jdbc.sql("""
                 select a.numero from avoir a join facture f on f.id = a.facture_id
                  where f.commande_id = :c order by a.date_emission""").param("c", commandeId).query(String.class).list();
+    }
+
+    private List<String> complementaires(long commandeId) {
+        return jdbc.sql("select numero from facture where commande_id = :c and complementaire order by id")
+                .param("c", commandeId).query(String.class).list();
     }
 
     private List<Ligne> lignes(long commandeId) {

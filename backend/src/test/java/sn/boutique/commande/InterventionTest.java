@@ -123,7 +123,7 @@ class InterventionTest extends CommandeTestBase {
 
     private ResultActions affecter(Passee c, Long technicienId) throws Exception {
         return envoyer(put("/api/admin/rendez-vous/" + c.numero() + "/technicien"), null,
-                acces(utilisateur(Role.SERVICE_CLIENT)), "{\"technicienId\":%s}".formatted(technicienId));
+                acces(utilisateur(Role.SERVICE_CLIENT)), "{\"technicienId\":%s,\"forcer\":true}".formatted(technicienId));
     }
 
     private ResultActions agir(String jeton, long rdv, UUID cle, String type, String autres) throws Exception {
@@ -221,7 +221,7 @@ class InterventionTest extends CommandeTestBase {
             List<Callable<Integer>> demandes = commandes.stream().<Callable<Integer>>map(c -> () -> {
                 depart.await();
                 return envoyer(put("/api/admin/rendez-vous/" + c.numero() + "/technicien"), null, equipe,
-                        "{\"technicienId\":%d}".formatted(t.getId())).andReturn().getResponse().getStatus();
+                        "{\"technicienId\":%d,\"forcer\":true}".formatted(t.getId())).andReturn().getResponse().getStatus();
             }).toList();
             List<Future<Integer>> reponses = new ArrayList<>();
             demandes.forEach(d -> reponses.add(executeur.submit(d)));
@@ -302,6 +302,54 @@ class InterventionTest extends CommandeTestBase {
             assertThat(m.sujet()).startsWith("Récapitulatif de votre installation");
             assertThat(m.texte()).contains("a attesté");
         });
+    }
+
+    @Test
+    void laFactureComplementaireSeLitDansLeCompteEtSeCrediteSansRendreCeQuiNAPasEtePaye() throws Exception {
+        Passee c = commande("awa@exemple.sn");
+        Utilisateur t = technicien();
+        affecter(c, t.getId()).andExpect(status().isNoContent());
+        Utilisateur client = utilisateur(Role.CLIENT);
+        jdbc.sql("update commande set utilisateur_id = :u where id = :c").param("u", client.getId()).param("c", c.id()).update();
+        // 10 000 FCFA de suppléments, 4 000 encaissés
+        agir(acces(t), c.rdv(), UUID.randomUUID(), "TERMINER",
+                fin(c.total(), "{\"supplementId\":%d,\"quantite\":2}".formatted(supplement(5_000)), 4_000)
+                        + ",\"motifEcart\":\"MONNAIE_MANQUANTE\"").andExpect(status().isOk());
+        String numero = jdbc.sql("select numero from facture where commande_id = :c and complementaire")
+                .param("c", c.id()).query(String.class).single();
+        String principale = jdbc.sql("select numero from facture where commande_id = :c and not complementaire")
+                .param("c", c.id()).query(String.class).single();
+        String compte = acces(client);
+        String base = "/api/compte/commandes/" + c.numero();
+
+        JsonNode detail = corps(envoyer(get(base), null, compte, null).andExpect(status().isOk()));
+        assertThat(detail.path("numerosFacturesComplementaires").get(0).asString()).isEqualTo(numero);
+        envoyer(get(base + "/factures/" + numero), null, compte, null).andExpect(status().isOk());
+        envoyer(get(base + "/factures/" + principale), null, compte, null).andExpect(status().isNotFound());
+        envoyer(get(base + "/factures/" + numero), null, acces(utilisateur(Role.CLIENT)), null).andExpect(status().isNotFound());
+        assertThat(new ClientMailpit(urlMailpit).attendre("awa@exemple.sn", 1)).isNotEmpty();
+
+        // premier retour : couvert par les 6 000 jamais payés, rien à rendre
+        String admin = acces(utilisateur(Role.ADMIN));
+        String retour = "{\"motif\":\"Mètre non posé\",\"lignes\":[{\"rang\":1,\"quantite\":1}],\"facture\":\"%s\"}"
+                .formatted(numero);
+        JsonNode premier = corps(envoyer(post("/api/admin/commandes/" + c.numero() + "/retour-client"), null, admin, retour)
+                .andExpect(status().isCreated()));
+        assertThat(premier.path("argentARendre").asLong()).isZero();
+        // second : 1 000 encore dus sont absorbés, 4 000 reviennent au client
+        JsonNode second = corps(envoyer(post("/api/admin/commandes/" + c.numero() + "/retour-client"), null, admin, retour)
+                .andExpect(status().isCreated()));
+        assertThat(second.path("argentARendre").asLong()).isEqualTo(4_000);
+
+        assertThat(statut(c.numero())).isEqualTo("LIVREE");
+        JsonNode apres = corps(envoyer(get(base), null, compte, null));
+        assertThat(apres.path("numerosAvoirs").size()).isEqualTo(2);
+        envoyer(get(base + "/avoirs/" + apres.path("numerosAvoirs").get(0).asString()), null, compte, null)
+                .andExpect(status().isOk());
+        JsonNode fiche = corps(envoyer(get("/api/admin/commandes/" + c.numero()), null, admin, null));
+        assertThat(fiche.path("complementaires").get(0).path("facture").path("numero").asString()).isEqualTo(numero);
+        assertThat(fiche.path("complementaires").get(0).path("avoirs").size()).isEqualTo(2);
+        assertThat(fiche.path("avoirs").size()).isZero();
     }
 
     @Test

@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p>Bonjour <span th:text="${prenom}">Moussa</span>,</p>
+    <p th:text="${phrase}">Une intervention vous est affectée.</p>
+    <p><strong th:text="${quand}">lundi 12 décembre, matin</strong><br>
+       Commande <span th:text="${numero}">CMD-2026-000001</span>, zone <span th:text="${zone}">Dakar</span></p>
+    <p th:if="${avant != null}">Elle était prévue <span th:text="${avant}">samedi 10 décembre, matin</span>.</p>
+    <p style="font-size:13px;color:#5B6573;">Les coordonnées du client sont dans votre espace technicien, pas dans cet e-mail.</p>
+</div>
+</body>
+</html>

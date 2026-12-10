@@ -20,6 +20,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.installation.modele.Creneau;
+import sn.boutique.installation.service.PlanningTechniciensService;
 import sn.boutique.commande.modele.MotifAnnulation;
 import sn.boutique.noyau.alerte.SuiviQuotaEmail;
 import sn.boutique.noyau.config.ProprietesBoutique;
@@ -85,6 +87,7 @@ public class TableauDeBordService {
     private final Clock horloge;
     private final ProprietesBoutique proprietesBoutique;
     private final SuiviQuotaEmail quotaEmails;
+    private final PlanningTechniciensService planning;
 
     // ------------------------------------------------------------------------------------------------ actions
 
@@ -105,6 +108,7 @@ public class TableauDeBordService {
             quotaEmails().ifPresent(actions::add);
         }
         if (RELATION_CLIENT.contains(role)) {
+            planningTechniciens(maintenant).forEach(actions::add);
             actions.add(sav(maintenant));
             actions.add(avis(maintenant));
         }
@@ -119,6 +123,23 @@ public class TableauDeBordService {
                 .query((rs, i) -> new long[] {rs.getLong("n"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("COMMANDES_A_CONFIRMER", "Commandes à confirmer", l[0], null, ancienneteOuNull(l), null, null,
                 "/admin/commandes/a-confirmer");
+    }
+
+    /** Affichées seulement quand il y a quelque chose à faire dans le planning des techniciens. */
+    private List<Action> planningTechniciens(Instant maintenant) {
+        LocalDate aujourdhui = LocalDate.ofInstant(maintenant, Creneau.DAKAR);
+        List<Action> actions = new ArrayList<>();
+        long aReaffecter = planning.aReaffecter().size();
+        if (aReaffecter > 0) {
+            actions.add(new Action("INTERVENTIONS_A_REAFFECTER", "Interventions à réaffecter", aReaffecter, null, null, null,
+                    null, "/admin/planning"));
+        }
+        long surcharges = planning.surcharges(aujourdhui, aujourdhui.plusDays(PlanningTechniciensService.HORIZON_ALERTES)).size();
+        if (surcharges > 0) {
+            actions.add(new Action("CRENEAUX_SURCHARGES", "Créneaux sans assez de techniciens", surcharges, null, null, null,
+                    null, "/admin/planning"));
+        }
+        return actions;
     }
 
     /** Espèces encaissées sur place par les techniciens et pas encore remises. */

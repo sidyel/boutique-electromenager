@@ -44,6 +44,7 @@ public class RendezVousService {
 
     private final JdbcClient jdbc;
     private final DisponibiliteService disponibilites;
+    private final AgendaTechniciens agenda;
     private final JournalAdministration journal;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
@@ -54,6 +55,15 @@ public class RendezVousService {
 
     public enum Nature {
         FIXE, DEPLACE, ANNULE
+    }
+
+    /** Le technicien doit être prévenu. {@code ancienne…} : seulement pour une intervention déplacée. */
+    public record AffectationModifiee(long rendezVousId, long technicienId, Changement changement, LocalDate date,
+                                      Creneau creneau, LocalDate ancienneDate, Creneau ancienCreneau) {
+    }
+
+    public enum Changement {
+        AFFECTEE, RETIREE, DEPLACEE
     }
 
     /** Rendez-vous et ce qu'il faut de la commande pour appliquer les règles. */
@@ -94,6 +104,8 @@ public class RendezVousService {
     /** Commande annulée (par le client, l'équipe ou à l'expiration) : la place est libérée. */
     @Transactional
     public void liberer(long commandeId) {
+        trouver(commandeId).filter(e -> e.statut() == StatutRendezVous.PREVU && !interventionTerminee(e.id()))
+                .ifPresent(this::retirerTechnicien);
         jdbc.sql("""
                         update rendez_vous set statut = 'ANNULE', a_appeler = null, technicien_id = null, date_modification = :m,
                                version = version + 1
@@ -391,15 +403,40 @@ public class RendezVousService {
         }
     }
 
-    /** Un nouveau créneau remet à zéro le rappel et les appels à passer. */
+    /**
+     * Un nouveau créneau remet à zéro le rappel et les appels à passer. Le technicien garde l'intervention s'il est
+     * libre et présent au nouveau créneau ; sinon elle redevient à affecter.
+     */
     private void prevoir(Etat etat, LocalDate date, Creneau creneau) {
         oublierIntervention(etat);
+        Long technicien = agenda.technicienVerrouille(etat.id());
+        boolean change = technicien != null && !(date.equals(etat.date()) && creneau == etat.creneau());
+        Long garde = technicien;
+        if (change) {
+            agenda.verrouiller(technicien, date);
+            if (!agenda.disponible(technicien, date, creneau, etat.duree(), etat.id())) {
+                garde = null;
+            }
+        }
         jdbc.sql("""
                         update rendez_vous set statut = 'PREVU', date_rdv = :d, creneau = :c, rappel_envoye_le = null,
-                               technicien_id = null, a_appeler = null, date_modification = :m, version = version + 1
+                               technicien_id = :t, a_appeler = null, date_modification = :m, version = version + 1
                          where id = :i
                         """).param("d", Date.valueOf(date)).param("c", creneau.name()).param("m", maintenant())
-                .param("i", etat.id()).update();
+                .param("t", garde, java.sql.Types.BIGINT).param("i", etat.id()).update();
+        if (change) {
+            evenements.publishEvent(garde != null
+                    ? new AffectationModifiee(etat.id(), technicien, Changement.DEPLACEE, date, creneau, etat.date(), etat.creneau())
+                    : new AffectationModifiee(etat.id(), technicien, Changement.RETIREE, etat.date(), etat.creneau(), null, null));
+        }
+    }
+
+    private void retirerTechnicien(Etat etat) {
+        Long technicien = agenda.technicienVerrouille(etat.id());
+        if (technicien != null) {
+            evenements.publishEvent(new AffectationModifiee(etat.id(), technicien, Changement.RETIREE, etat.date(),
+                    etat.creneau(), null, null));
+        }
     }
 
     /** Une date qui change repart de zéro (le technicien est à réaffecter) ; une intervention faite ne se déplace pas. */
@@ -417,6 +454,7 @@ public class RendezVousService {
 
     private void remettreAFixer(Etat etat) {
         oublierIntervention(etat);
+        retirerTechnicien(etat);
         jdbc.sql("""
                         update rendez_vous set statut = 'A_FIXER', date_rdv = null, creneau = null, rappel_envoye_le = null,
                                technicien_id = null, a_appeler = null, date_modification = :m, version = version + 1

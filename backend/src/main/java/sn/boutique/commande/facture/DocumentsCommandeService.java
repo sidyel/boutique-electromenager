@@ -3,6 +3,7 @@ package sn.boutique.commande.facture;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
+import java.util.stream.Stream;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -33,9 +34,9 @@ public class DocumentsCommandeService {
     public record Document(String nomFichier, byte[] octets) {
     }
 
-    /** Numéros des pièces émises pour une commande. */
-    public record Pieces(String numeroFacture, List<String> numerosAvoirs) {
-        public static final Pieces AUCUNE = new Pieces(null, List.of());
+    /** Numéros des pièces émises pour une commande ; les avoirs couvrent toutes ses factures. */
+    public record Pieces(String numeroFacture, List<String> numerosAvoirs, List<String> numerosComplementaires) {
+        public static final Pieces AUCUNE = new Pieces(null, List.of(), List.of());
     }
 
     // ------------------------------------------------------------------ par lien de suivi
@@ -62,6 +63,18 @@ public class DocumentsCommandeService {
         return avoir(duCompte(numeroCommande, utilisateurId), numeroAvoir);
     }
 
+    // ------------------------------------------------------------------ factures complémentaires
+
+    @Transactional(readOnly = true)
+    public Document complementaireParJeton(String jeton, String numeroFacture) {
+        return complementaire(parJeton(jeton), numeroFacture);
+    }
+
+    @Transactional(readOnly = true)
+    public Document complementaireDuCompte(String numeroCommande, long utilisateurId, String numeroFacture) {
+        return complementaire(duCompte(numeroCommande, utilisateurId), numeroFacture);
+    }
+
     // ------------------------------------------------------------------ personnel
 
     @Transactional(readOnly = true)
@@ -85,8 +98,14 @@ public class DocumentsCommandeService {
         if (facture.isEmpty()) {
             return Pieces.AUCUNE;
         }
-        return new Pieces(facture.get().numero(),
-                avoirDepot.parFacture(facture.get().id()).stream().map(AvoirDepot.AvoirArchive::numero).toList());
+        return new Pieces(facture.get().numero(), avoirsDe(commande).stream().map(AvoirDepot.AvoirArchive::numero).toList(),
+                factureDepot.complementaires(commande.getId()).stream().map(FactureDepot.FactureArchivee::numero).toList());
+    }
+
+    private List<AvoirDepot.AvoirArchive> avoirsDe(Commande commande) {
+        return Stream.concat(factureDepot.trouverParCommande(commande.getId()).stream(),
+                        factureDepot.complementaires(commande.getId()).stream())
+                .flatMap(f -> avoirDepot.parFacture(f.id()).stream()).toList();
     }
 
     // ------------------------------------------------------------------ interne
@@ -114,11 +133,19 @@ public class DocumentsCommandeService {
         return new Document(facture.numero() + ".pdf", pdf);
     }
 
-    private Document avoir(Commande commande, String numeroAvoir) {
-        var facture = factureDepot.trouverParCommande(commande.getId()).orElseThrow(DocumentsCommandeService::introuvable);
-        // L'avoir doit porter sur la facture de CETTE commande
-        boolean appartient = avoirDepot.parFacture(facture.id()).stream().anyMatch(a -> a.numero().equals(numeroAvoir));
+    private Document complementaire(Commande commande, String numeroFacture) {
+        boolean appartient = factureDepot.complementaires(commande.getId()).stream()
+                .anyMatch(f -> f.numero().equals(numeroFacture));
         if (!appartient) {
+            throw introuvable();
+        }
+        byte[] pdf = factureDepot.pdf(numeroFacture).orElseThrow(DocumentsCommandeService::introuvable);
+        return new Document(numeroFacture + ".pdf", pdf);
+    }
+
+    private Document avoir(Commande commande, String numeroAvoir) {
+        // L'avoir doit porter sur une facture de CETTE commande
+        if (avoirsDe(commande).stream().noneMatch(a -> a.numero().equals(numeroAvoir))) {
             throw introuvable();
         }
         byte[] pdf = avoirDepot.pdf(numeroAvoir).orElseThrow(DocumentsCommandeService::introuvable);

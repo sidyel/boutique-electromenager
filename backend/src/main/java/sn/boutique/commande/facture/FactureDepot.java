@@ -122,6 +122,12 @@ public class FactureDepot {
                 .query(FACTURE).optional();
     }
 
+    /** Les factures complémentaires (suppléments constatés sur place), de la plus ancienne à la plus récente. */
+    public List<FactureArchivee> complementaires(long commandeId) {
+        return jdbc.sql("select " + COLONNES + " from facture where commande_id = :c and complementaire order by id")
+                .param("c", commandeId).query(FACTURE).list();
+    }
+
     /** La facture (principale ou complémentaire) corrigée par un avoir. */
     public Optional<FactureArchivee> trouverParAvoir(String numeroAvoir) {
         return jdbc.sql("select " + COLONNES + " from facture where id = (select facture_id from avoir where numero = :n)")

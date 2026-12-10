@@ -97,6 +97,13 @@ public class CommandeControleur {
         return ReponsePdf.de(documents.factureParJeton(jeton));
     }
 
+    @GetMapping("/suivi/{jeton}/factures/{numeroFacture}")
+    public ResponseEntity<byte[]> factureComplementaire(HttpServletRequest http, @PathVariable String jeton,
+                                                        @PathVariable String numeroFacture) {
+        limites.suivi(http.getRemoteAddr());
+        return ReponsePdf.de(documents.complementaireParJeton(jeton, numeroFacture));
+    }
+
     @GetMapping("/suivi/{jeton}/avoirs/{numeroAvoir}")
     public ResponseEntity<byte[]> avoir(HttpServletRequest http, @PathVariable String jeton,
                                         @PathVariable String numeroAvoir) {

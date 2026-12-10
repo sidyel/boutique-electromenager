@@ -91,12 +91,35 @@ public class InterventionService {
                         """)
                 .param("t", technicienId).param("du", Date.valueOf(aujourdhui.minusDays(JOURS_AVANT)))
                 .param("au", Date.valueOf(aujourdhui.plusDays(JOURS_APRES))).query(Long.class).list();
-        List<SupplementCatalogue> catalogue = jdbc.sql("select id, nom, unite, prix from supplement where actif order by nom")
-                .query((rs, i) -> new SupplementCatalogue(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4)))
-                .list();
+        List<SupplementCatalogue> catalogue = tarifSupplements();
         ParametresSite site = parametres.lire();
         return new Tournee(horloge.instant(), ids.stream().map(this::lire).toList(), catalogue,
                 new Marchands(site.getNumeroMarchandWave(), site.getNumeroMarchandOrangeMoney()));
+    }
+
+    /** Journée d'un technicien à imprimer : ses interventions dans l'ordre, et le tarif des suppléments. */
+    public record FeuilleDeRoute(String technicien, LocalDate date, List<Intervention> interventions,
+                                 List<SupplementCatalogue> tarifSupplements) {
+    }
+
+    @Transactional(readOnly = true)
+    public FeuilleDeRoute feuilleDeRoute(long technicienId, LocalDate date) {
+        String nom = jdbc.sql("select trim(prenom || ' ' || nom) from utilisateur where id = :i and role = 'TECHNICIEN'")
+                .param("i", technicienId).query(String.class).optional()
+                .orElseThrow(() -> new RessourceIntrouvableException("Technicien", technicienId));
+        List<Long> ids = jdbc.sql("""
+                        select r.id from rendez_vous r join commande c on c.id = r.commande_id
+                         where r.technicien_id = :t and r.statut = 'PREVU' and r.date_rdv = :d
+                           and c.statut not in ('ANNULEE', 'REMBOURSEE')
+                         order by r.creneau desc, r.id
+                        """).param("t", technicienId).param("d", Date.valueOf(date)).query(Long.class).list();
+        return new FeuilleDeRoute(nom, date, ids.stream().map(this::lire).toList(), tarifSupplements());
+    }
+
+    private List<SupplementCatalogue> tarifSupplements() {
+        return jdbc.sql("select id, nom, unite, prix from supplement where actif order by nom")
+                .query((rs, i) -> new SupplementCatalogue(rs.getLong(1), rs.getString(2), rs.getString(3), rs.getLong(4)))
+                .list();
     }
 
     private record Fiche(long id, long commandeId, String numero, LocalDate date, Creneau creneau, int duree, String zone,

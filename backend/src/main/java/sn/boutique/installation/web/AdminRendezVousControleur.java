@@ -42,8 +42,11 @@ public class AdminRendezVousControleur {
                                   @NotNull(message = "Le créneau est obligatoire") Creneau creneau, Boolean forcer) {
     }
 
-    /** @param technicienId null pour retirer l'affectation */
-    public record AffectationRequete(Long technicienId) {
+    /**
+     * @param technicienId null pour retirer l'affectation
+     * @param forcer       confirmation d'un technicien sans la compétence
+     */
+    public record AffectationRequete(Long technicienId, Boolean forcer) {
     }
 
     /** @param date nulle pour revenir à la date estimée */
@@ -79,15 +82,15 @@ public class AdminRendezVousControleur {
         service.fixerParAdmin(id(numero), r.date(), r.creneau(), Boolean.TRUE.equals(r.forcer()));
     }
 
-    @GetMapping("/techniciens")
-    public List<AffectationService.Technicien> techniciens() {
-        return affectation.techniciens();
+    @GetMapping("/{numero}/suggestions")
+    public List<AffectationService.Candidat> suggestions(@PathVariable String numero) {
+        return affectation.suggestions(id(numero));
     }
 
     @PutMapping("/{numero}/technicien")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void affecter(@PathVariable String numero, @Valid @RequestBody AffectationRequete r) {
-        affectation.affecter(id(numero), r.technicienId());
+        affectation.affecter(id(numero), r.technicienId(), Boolean.TRUE.equals(r.forcer()));
     }
 
     @PutMapping("/{numero}/livraison")

@@ -49,6 +49,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || chemin.startsWith("/api/admin/pages") || chemin.startsWith("/api/admin/articles") || chemin.startsWith("/api/admin/contenu") || chemin.startsWith("/api/admin/zones-livraison") || chemin.startsWith("/api/admin/prestations") || chemin.startsWith("/api/admin/supplements") || chemin.startsWith("/api/admin/disponibilites")
                 || chemin.equals("/api/admin/clients/export.csv") || chemin.startsWith("/api/admin/conversions")
                 || chemin.equals("/api/admin/tableau-de-bord/chiffres") || chemin.startsWith("/api/admin/caisse")
+                || (methode != HttpMethod.GET && chemin.startsWith("/api/admin/techniciens"))
                 || (methode == HttpMethod.POST && chemin.matches("/api/admin/factures/[^/]+/avoirs"))
                 || (methode == HttpMethod.GET && (chemin.equals("/api/admin/factures")
                         || chemin.equals("/api/admin/factures/export.csv")
@@ -63,7 +64,8 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             return ADMINISTRATION;
         }
         if (chemin.startsWith("/api/admin/clients") || chemin.startsWith("/api/admin/avis") || chemin.startsWith("/api/admin/sav")
-                || chemin.startsWith("/api/admin/blocages-telephone") || chemin.startsWith("/api/admin/rendez-vous")) {
+                || chemin.startsWith("/api/admin/blocages-telephone") || chemin.startsWith("/api/admin/rendez-vous")
+                || chemin.startsWith("/api/admin/techniciens")) {
             return RELATION_CLIENT;
         }
         if (chemin.startsWith("/api/admin/categories") || chemin.startsWith("/api/admin/marques")

@@ -99,6 +99,12 @@ public class SecuriteConfig {
                         .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/retour-client",
                                 "/api/admin/commandes/*/ecart/*", "/api/admin/remises-client/*/marquer-remis")
                         .hasAnyRole(ROLES_ADMINISTRATION)
+                        // Compétences, zones et absences des techniciens : lecture par la relation client, écriture par
+                        // l'administration
+                        .requestMatchers(HttpMethod.GET, "/api/admin/techniciens").hasAnyRole(ROLES_RELATION_CLIENT)
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/techniciens/**").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/techniciens/**").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.DELETE, "/api/admin/techniciens/**").hasAnyRole(ROLES_ADMINISTRATION)
                         // Un avoir est une pièce comptable : réservé à l'administration
                         .requestMatchers(HttpMethod.POST, "/api/admin/factures/*/avoirs")
                         .hasAnyRole(ROLES_ADMINISTRATION)
