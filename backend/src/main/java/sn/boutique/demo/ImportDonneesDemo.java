@@ -35,6 +35,8 @@ import sn.boutique.catalogue.modele.VarianteProduit;
 import sn.boutique.commande.depot.ZoneLivraisonDepot;
 import sn.boutique.commande.modele.ZoneLivraison;
 import sn.boutique.installation.depot.PrestationDepot;
+import sn.boutique.pack.depot.PackDepot;
+import sn.boutique.pack.modele.Pack;
 import sn.boutique.installation.depot.SupplementDepot;
 import sn.boutique.installation.modele.Prestation;
 import sn.boutique.installation.modele.Supplement;
@@ -106,6 +108,7 @@ public class ImportDonneesDemo {
     private final MouvementStockDepot mouvementDepot;
     private final ZoneLivraisonDepot zoneDepot;
     private final PrestationDepot prestationDepot;
+    private final PackDepot packDepot;
     private final SupplementDepot supplementDepot;
     private final PageStatiqueDepot pageDepot;
     private final BanniereDepot banniereDepot;
@@ -138,6 +141,7 @@ public class ImportDonneesDemo {
         importerProduits(catalogue, marques, categories, compteurs);
         importerSite(site, categories, compteurs);
         importerInstallation(categories, compteurs);
+        importerPacks(compteurs);
         boolean admin = creerAdmin();
         creerClient();
         creerTechnicien(compteurs);
@@ -592,6 +596,36 @@ public class ImportDonneesDemo {
     }
 
     // ------------------------------------------------------------------------------------------
+
+    /** Packs de démonstration (créés une fois, jamais réécrits) : l'un avec installation, l'autre sans. */
+    private void importerPacks(Compteurs compteurs) {
+        if (!packDepot.existsBySkuIgnoreCase("PACK-CLIM-CHAMBRE")) {
+            Pack pack = new Pack("Pack climatisation chambre", "pack-climatisation-chambre", "PACK-CLIM-CHAMBRE", 365_000);
+            pack.setDescriptionCourte("Climatiseur LG Dual Inverter 1,5 CV et sa pose par nos techniciens.");
+            pack.setDescription("Pour une chambre ou un bureau de 15 à 22 m².\n"
+                    + "La pose est faite par nos techniciens, à la date choisie à la commande.");
+            pack.setActif(true);
+            pack.ajouter(variante("lg-split-dual-inverter", "LG-DI-15CV"), 1);
+            pack.ajouter(prestationDepot.findByCode("INST-SPLIT-15").orElseThrow(), 1);
+            packDepot.save(pack);
+            compteurs.autres++;
+        }
+        if (!packDepot.existsBySkuIgnoreCase("PACK-CUISINE")) {
+            Pack pack = new Pack("Pack équipement cuisine", "pack-equipement-cuisine", "PACK-CUISINE", 619_000);
+            pack.setDescriptionCourte("Réfrigérateur deux portes, cuisinière 4 feux et micro-ondes.");
+            pack.setActif(true);
+            pack.ajouter(variante("lg-refrigerateur-deux-portes-smart-inverter", "LG-2P-335"), 1);
+            pack.ajouter(variante("beko-cuisiniere-4-feux-avec-four", "BEK-C4-INO"), 1);
+            pack.ajouter(variante("samsung-micro-ondes-avec-gril", "SAM-MO-28"), 1);
+            packDepot.save(pack);
+            compteurs.autres++;
+        }
+    }
+
+    private VarianteProduit variante(String slug, String sku) {
+        return produit(slug).getVariantes().stream().filter(v -> v.getSku().equals(sku)).findFirst().orElseThrow(
+                () -> new IllegalStateException("Données de démonstration : variante « %s » introuvable".formatted(sku)));
+    }
 
     private Produit produit(String slug) {
         return produitDepot.findBySlug(slug).orElseThrow(
