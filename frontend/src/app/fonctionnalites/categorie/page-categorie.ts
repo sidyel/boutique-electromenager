@@ -23,6 +23,7 @@ import {
 } from '../liste-produits/criteres';
 import { ListeProduits } from '../liste-produits/liste-produits';
 import { parametreChemin, parametresRoute } from '../liste-produits/parametres-route';
+import { BlocPacks } from '../../partage/composants/carte-pack/bloc-packs';
 import { SourceListe, urlAvecParametres } from '../liste-produits/source-liste';
 
 /** Paramètres des facettes : ni tri ni page (la même réponse sert à toutes les pages d'une liste). */
@@ -44,7 +45,7 @@ export function paragraphes(texte: string | null | undefined): string[] {
  */
 @Component({
   selector: 'bi-page-categorie',
-  imports: [FilAriane, ListeProduits, PageIntrouvable, PageRetiree, RouterLink, Squelette],
+  imports: [BlocPacks, FilAriane, ListeProduits, PageIntrouvable, PageRetiree, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-categorie.html',
   styleUrl: './page-categorie.scss',

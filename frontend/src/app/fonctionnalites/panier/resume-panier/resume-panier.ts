@@ -61,8 +61,8 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
       <div class="prix-modifies" role="alert">
         <p>
           <bi-icone nom="alerte" taille="1rem" />
-          L'installation n'est pas encore proposée dans cette zone. Retirez l'installation pour commander, ou
-          contactez-nous pour organiser la pose.
+          L'installation n'est pas encore proposée dans cette zone. Retirez l'installation (ou le pack qui la
+          comprend) pour commander, ou contactez-nous pour organiser la pose.
         </p>
         @if (lienWhatsApp(); as lien) {
           <a class="prix-modifies__bouton" [href]="lien" target="_blank" rel="noopener">Nous écrire sur WhatsApp</a>

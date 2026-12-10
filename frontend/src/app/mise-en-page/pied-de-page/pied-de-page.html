@@ -36,6 +36,9 @@
       <nav class="pied__bloc" aria-labelledby="pied-categories">
         <h2 id="pied-categories" class="pied__titre">Catégories</h2>
         <ul class="pied__liste" role="list">
+          @if (catalogue.aDesPacks()) {
+            <li><a class="pied__lien" routerLink="/packs">Packs</a></li>
+          }
           @for (categorie of catalogue.categories(); track categorie.slug) {
             <li>
               <a class="pied__lien" [routerLink]="['/categorie', categorie.slug]">{{ categorie.nom }}</a>

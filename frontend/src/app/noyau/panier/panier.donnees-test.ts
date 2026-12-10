@@ -28,6 +28,7 @@ export function panier(lignes: LignePanier[], valeurs: Partial<Panier> = {}): Pa
   const sousTotal = lignes.reduce((total, l) => total + l.totalLigne, 0);
   return {
     lignes,
+    packs: [],
     nombreArticles: lignes.reduce((n, l) => n + l.quantite, 0),
     sousTotal,
     codePromo: null,

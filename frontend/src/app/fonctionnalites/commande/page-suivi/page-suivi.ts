@@ -135,7 +135,7 @@ export class PageSuivi {
    */
   private async suivreAchat(commande: SuiviCommande): Promise<void> {
     if (!(await this.commandes.revendiquerAchat(this.jeton()))) return;
-    const lignes = articlesDeSuivi(commande.lignes);
+    const lignes = articlesDeSuivi(commande.lignes, commande.packs);
     const options = { frais: commande.fraisLivraison, codePromo: commande.codePromo, utilisateur: commande.conversionAmelioree };
     if (commande.modePaiement === 'A_LA_LIVRAISON') {
       this.suivi.commandeLivraison(commande.numero, lignes, commande.total, options);

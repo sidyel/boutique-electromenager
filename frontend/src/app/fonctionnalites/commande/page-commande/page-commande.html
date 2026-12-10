@@ -40,7 +40,7 @@
       <bi-squelette forme="bloc" hauteur="14rem" />
     </div>
   } @else if (panier.panier(); as p) {
-    @if (p.lignes.length === 0) {
+    @if (p.lignes.length === 0 && p.packs.length === 0) {
       <div class="vide">
         <bi-icone nom="panier" taille="3rem" />
         <p class="vide__titre">Votre panier est vide.</p>
@@ -323,6 +323,14 @@
               <span class="recap__montant">{{ total() | prixFcfa }}</span>
             </summary>
             <ul class="recap__lignes">
+              @for (pack of p.packs; track pack.id) {
+                <li class="recap__ligne">
+                  <span>{{ pack.nom }}
+                    <span class="recap__variante">Pack × {{ pack.quantite }}</span>
+                    @for (element of pack.composition; track $index) { <span class="recap__variante">{{ element }}</span> }</span>
+                  <span class="recap__prix">{{ pack.totalLigne | prixFcfa }}</span>
+                </li>
+              }
               @for (ligne of p.lignes; track ligne.id) {
                 <li class="recap__ligne">
                   <span>{{ ligne.marque }} {{ ligne.nomProduit }}

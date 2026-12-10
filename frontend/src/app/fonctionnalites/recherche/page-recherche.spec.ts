@@ -71,7 +71,7 @@ async function preparer(reponse: (requete: HttpRequest<unknown>) => object) {
         const enAttente = http.match(() => true);
         for (const requete of enAttente) {
           urls.push(requete.request.urlWithParams);
-          requete.flush(reponse(requete.request));
+          requete.flush(requete.request.url.startsWith('/api/packs') ? [] : reponse(requete.request));
         }
         return enAttente.length;
       },

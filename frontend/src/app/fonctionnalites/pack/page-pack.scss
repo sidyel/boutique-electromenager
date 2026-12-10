@@ -1,0 +1,155 @@
+@use 'points-rupture' as pr;
+
+.page {
+  padding-block: var(--espace-3) var(--espace-12);
+}
+
+.pack {
+  display: grid;
+  gap: var(--espace-5);
+  margin-block-start: var(--espace-3);
+
+  @media (min-width: pr.$ordinateur) {
+    grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    gap: var(--espace-8);
+  }
+}
+
+.photos {
+  min-width: 0;
+}
+
+.photos__grande {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  border: var(--epaisseur-bordure) solid var(--couleur-bordure);
+  border-radius: var(--rayon-2);
+  background: var(--couleur-surface);
+
+  img {
+    object-fit: contain;
+    padding: var(--espace-3);
+  }
+}
+
+.photos__vignettes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin: var(--espace-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.photos__vignette {
+  display: block;
+  padding: var(--espace-1);
+  border: var(--epaisseur-bordure) solid var(--couleur-bordure);
+  border-radius: var(--rayon-2);
+  background: var(--couleur-surface);
+  cursor: pointer;
+
+  &[aria-pressed='true'] {
+    border-color: var(--couleur-accent);
+  }
+
+  img {
+    display: block;
+    object-fit: contain;
+  }
+}
+
+.infos {
+  display: grid;
+  align-content: start;
+  gap: var(--espace-3);
+  min-width: 0;
+
+  p {
+    margin: 0;
+  }
+}
+
+.titre {
+  margin: 0;
+  font-size: var(--taille-2xl);
+  line-height: var(--interligne-serre);
+  overflow-wrap: anywhere;
+}
+
+.reference,
+.economie__detail,
+.element__detail {
+  color: var(--couleur-texte-secondaire);
+  font-size: var(--taille-sm);
+}
+
+.reference {
+  font-family: var(--police-mono);
+}
+
+.prix {
+  font-size: var(--taille-3xl);
+  font-weight: var(--graisse-gras);
+}
+
+.economie,
+.dispo {
+  font-weight: var(--graisse-semi-gras);
+}
+
+.dispo--rupture {
+  color: var(--couleur-texte-secondaire);
+}
+
+.note {
+  display: flex;
+  gap: var(--espace-2);
+}
+
+.erreur {
+  color: var(--couleur-danger);
+}
+
+.actions {
+  display: grid;
+  gap: var(--espace-2);
+}
+
+.section {
+  max-width: 48rem;
+  margin-block-start: var(--espace-8);
+}
+
+.composition {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.element {
+  display: grid;
+  grid-template-columns: 4rem minmax(0, 1fr);
+  gap: var(--espace-3);
+  padding-block: var(--espace-3);
+  border-block-end: var(--epaisseur-bordure) solid var(--couleur-bordure);
+
+  p {
+    margin: 0;
+  }
+
+  a {
+    // Cible tactile sans écarter les lignes
+    display: inline-block;
+    padding-block: var(--espace-2);
+  }
+}
+
+.element__photo {
+  position: relative;
+  height: 4rem;
+
+  img {
+    object-fit: contain;
+  }
+}

@@ -22,6 +22,7 @@
   </header>
 
   @if (termeValide()) {
+    <bi-bloc-packs [filtre]="{ q: terme() }" />
     @if (rienTrouve()) {
       <section class="rien">
         <p>Vérifiez l'orthographe, essayez un terme plus général (« climatiseur », « congélateur coffre ») ou parcourez nos rayons.</p>

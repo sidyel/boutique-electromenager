@@ -60,6 +60,9 @@
       </ul>
 
       <ul class="liste liste--secondaire" role="list">
+        @if (catalogue.aDesPacks()) {
+          <li><a class="entree" routerLink="/packs" (click)="fermer.emit()">Packs</a></li>
+        }
         <li>
           <a class="entree" routerLink="/compte" (click)="fermer.emit()">
             <span class="avec-icone"><bi-icone nom="compte" /> Mon compte</span>

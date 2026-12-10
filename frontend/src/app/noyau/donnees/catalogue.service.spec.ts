@@ -13,6 +13,7 @@ describe('CatalogueService', () => {
     service.marques();
     TestBed.tick();
     http.expectOne('/api/categories').flush([]);
+    http.expectOne('/api/packs').flush([]);
     http.expectOne('/api/marques').flush([
       { slug: 'lg', nom: 'LG', nombreProduits: 2 },
       { slug: 'vide', nom: 'Sans produit', nombreProduits: 0 },

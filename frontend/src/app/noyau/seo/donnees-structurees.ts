@@ -4,6 +4,7 @@ import {
   EtatProduit,
   FicheProduit,
   JourSemaine,
+  PackFiche,
   Page,
   ParametresPublics,
   ProduitResume,
@@ -232,6 +233,31 @@ export function listeProduits(produits: ProduitResume[], urlSite: string, decala
       name: p.nom,
     })),
   };
+}
+
+// --- Pack ------------------------------------------------------------------------------------------
+
+/** Un pack est un produit à prix fixe, sous sa propre référence (celle des flux et du suivi). */
+export function pack(fiche: PackFiche, urlSite: string): ObjetLd {
+  const adresse = absolue(urlSite, `/pack/${fiche.slug}`);
+  return compact({
+    '@type': 'Product',
+    '@id': `${adresse}#pack`,
+    name: fiche.nom,
+    sku: fiche.sku,
+    description: fiche.descriptionCourte || fiche.description,
+    image: fiche.images.map((i) => absolue(urlSite, i.url)),
+    offers: compact({
+      '@type': 'Offer',
+      url: adresse,
+      price: fiche.prix,
+      priceCurrency: DEVISE,
+      availability: DISPONIBILITES[fiche.disponible ? 'EN_STOCK' : 'RUPTURE'],
+      itemCondition: ETATS.NEUF,
+      priceValidUntil: fiche.dateFin?.slice(0, 10),
+      seller: { '@id': idOrganisation(urlSite) },
+    }),
+  });
 }
 
 // --- Produit ---------------------------------------------------------------------------------------

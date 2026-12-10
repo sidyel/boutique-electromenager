@@ -23,6 +23,7 @@ import { AttributionService } from '../../../noyau/attribution/attribution.servi
 import { CommandeService, ErreurCommande } from '../../../noyau/commande/commande.service';
 import { ecrireSession, effacerSession, lireSession } from '../../../noyau/donnees/stockage-session';
 import { articlesSuivis } from '../../../noyau/panier/articles-suivis';
+import { panierVide } from '../../../noyau/panier/articles-suivis';
 import { PanierService } from '../../../noyau/panier/panier.service';
 import { ChoixCreneau, CreneauxPanier, libelleRendezVous } from '../../../noyau/rendez-vous/modeles-rendez-vous';
 import { RendezVousService } from '../../../noyau/rendez-vous/rendez-vous.service';
@@ -47,6 +48,7 @@ import {
   lireBrouillon,
   montantsCommande,
   blocageInstallation,
+  comprendInstallation,
 } from '../brouillon-commande';
 
 const ETAPES = ['Coordonnées', 'Livraison', 'Paiement', 'Récapitulatif'] as const;
@@ -95,7 +97,10 @@ export class PageCommande {
 
   /** Une installation est au panier, à domicile : un créneau peut être choisi (jamais obligatoire). */
   protected readonly avecInstallation = computed(
-    () => !this.retrait() && !!this.panier.panier()?.lignes.some((l) => l.installation?.choisie),
+    () => {
+      const panier = this.panier.panier();
+      return !this.retrait() && !!panier && comprendInstallation(panier);
+    },
   );
   protected readonly creneaux = signal<CreneauxPanier | null>(null);
   protected readonly creneauPerdu = signal(false);
@@ -140,7 +145,7 @@ export class PageCommande {
   });
   protected readonly panierPret = computed(() => {
     const p = this.panier.panier();
-    return !!p && p.lignes.length > 0 && p.commandable;
+    return !!p && !panierVide(p) && p.commandable;
   });
 
   constructor() {

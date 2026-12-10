@@ -1,0 +1,111 @@
+@if (introuvable()) {
+  <bi-page-introuvable />
+} @else {
+  <div class="conteneur page">
+    @if (fiche(); as f) {
+      <bi-fil-ariane [etapes]="[{ nom: 'Packs', lien: '/packs' }, { nom: f.nom }]" />
+      <div class="pack">
+        <div class="photos">
+          <div class="photos__grande">
+            @if (image(); as i) {
+              <img [ngSrc]="i.url" fill sizes="(min-width: 64rem) 36rem, 100vw" priority
+                [alt]="i.texteAlternatif ?? f.nom" />
+            }
+          </div>
+          @if (f.images.length > 1) {
+            <ul class="photos__vignettes" role="list">
+              @for (i of f.images; track i.url; let n = $index) {
+                <li>
+                  <button type="button" class="photos__vignette" [attr.aria-pressed]="n === rang()"
+                    [attr.aria-label]="'Photo ' + (n + 1)" (click)="rang.set(n)">
+                    <img [ngSrc]="i.url" width="64" height="64" alt="" />
+                  </button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+
+        <div class="infos">
+          <h1 class="titre">{{ f.nom }}</h1>
+          <p class="reference">Réf. {{ f.sku }}</p>
+          @if (f.descriptionCourte) {
+            <p class="accroche">{{ f.descriptionCourte }}</p>
+          }
+          <p class="prix">{{ f.prix | prixFcfa }}</p>
+          @if (f.economie && f.prixSepare) {
+            <p class="economie">
+              Vous économisez {{ f.economie | prixFcfa }}
+              <span class="economie__detail">({{ f.prixSepare | prixFcfa }} en achetant séparément)</span>
+            </p>
+          }
+          <p class="dispo" [class.dispo--rupture]="!f.disponible">{{ f.disponible ? 'En stock' : 'Rupture de stock' }}</p>
+          @if (f.avecInstallation) {
+            <p class="note">
+              <bi-icone nom="livraison" taille="1rem" />
+              Installation par nos techniciens comprise, dans les zones couvertes. La date se choisit à la commande.
+            </p>
+          }
+          @if (panier.erreur(); as erreur) {
+            <p class="erreur" role="alert">{{ erreur }}</p>
+          }
+          <div class="actions">
+            <button biBouton variante="principal" taille="lg" [pleineLargeur]="true" type="button"
+              [disabled]="!f.disponible" [chargement]="panier.enCours()" (click)="ajouter()">
+              Ajouter au panier
+            </button>
+            @if (lienWhatsApp(); as lien) {
+              <a biBouton variante="contour" [pleineLargeur]="true" [href]="lien" target="_blank" rel="noopener"
+                (click)="contacter()">Une question ? WhatsApp</a>
+            }
+          </div>
+        </div>
+      </div>
+
+      <section class="section" aria-labelledby="titre-composition">
+        <h2 id="titre-composition">Ce que contient le pack</h2>
+        <ul class="composition" role="list">
+          @for (e of f.composition; track $index) {
+            <li class="element">
+              <div class="element__photo">
+                @if (e.image) {
+                  <img [ngSrc]="e.image.url" fill sizes="4rem" alt="" />
+                }
+              </div>
+              <div>
+                <p class="element__nom">
+                  {{ e.quantite }} ×
+                  @if (e.slugProduit) {
+                    <a [routerLink]="['/produit', e.slugProduit]">{{ e.nom }}</a>
+                  } @else {
+                    {{ e.nom }}
+                  }
+                </p>
+                @if (e.libelle) {
+                  <p class="element__detail">{{ e.libelle }}</p>
+                }
+                @if (e.inclus) {
+                  <p class="element__detail">Comprend : {{ e.inclus }}</p>
+                }
+              </div>
+            </li>
+          }
+        </ul>
+      </section>
+
+      @if (paragraphes().length) {
+        <section class="section" aria-labelledby="titre-description">
+          <h2 id="titre-description">Description</h2>
+          @for (p of paragraphes(); track $index) {
+            <p>{{ p }}</p>
+          }
+        </section>
+      }
+    } @else {
+      <div class="pack" aria-hidden="true">
+        <bi-squelette forme="bloc" hauteur="18rem" />
+        <bi-squelette forme="bloc" hauteur="12rem" />
+      </div>
+    }
+  </div>
+}

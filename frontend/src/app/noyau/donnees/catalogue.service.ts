@@ -21,6 +21,10 @@ function comparerNoms(a: string, b: string): number {
 export class CatalogueService {
   private readonly ressourceCategories = httpResource<CategorieNoeud[]>(() => '/api/categories');
   private readonly ressourceMarques = httpResource<MarqueResume[]>(() => '/api/marques');
+  private readonly ressourcePacks = httpResource<unknown[]>(() => '/api/packs');
+
+  /** Au moins un pack est en vente : le lien « Packs » est proposé dans les menus. */
+  readonly aDesPacks = computed(() => this.ressourcePacks.hasValue() && this.ressourcePacks.value().length > 0);
 
   /** Catégories racines ayant au moins un produit. */
   readonly categories = computed(() =>

@@ -135,9 +135,14 @@ export function montantsCommande(p: Panier, zone: ZoneLivraison | null, retrait:
   return { frais, installation, deplacement, total: Math.max(0, p.sousTotal - p.remise + installation + deplacement + (frais ?? 0)) };
 }
 
+/** Une installation est choisie sur une ligne, ou comprise dans un pack. */
+export function comprendInstallation(p: Panier): boolean {
+  return p.lignes.some((l) => l.installation?.choisie) || p.packs.some((k) => k.avecInstallation);
+}
+
 /** Pourquoi l'installation choisie au panier ne peut pas être faite avec cette livraison, ou null. */
 export function blocageInstallation(p: Panier, zone: ZoneLivraison | null, retrait: boolean): string | null {
-  if (!p.lignes.some((l) => l.installation?.choisie)) return null;
+  if (!comprendInstallation(p)) return null;
   if (retrait) return 'L’installation se fait chez vous : choisissez la livraison à domicile, ou retirez l’installation de votre panier.';
   if (zone && !zone.installationDisponible) {
     return 'L’installation n’est pas encore proposée dans cette zone : retirez-la de votre panier, ou contactez-nous.';

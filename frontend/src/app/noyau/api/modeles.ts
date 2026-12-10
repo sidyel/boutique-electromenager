@@ -439,9 +439,79 @@ export interface CodePromoPanier {
   message: string;
 }
 
+/** Un pack dans le panier (`LignePackReponse`) : un seul article, de composition non modifiable. */
+export interface LignePack {
+  id: number;
+  packId: number;
+  sku: string;
+  nom: string;
+  slug: string;
+  image: Image | null;
+  prixUnitaire: number;
+  prixPrecedent: number | null;
+  quantite: number;
+  quantiteMax: number;
+  totalLigne: number;
+  /** « Vous économisez X F » pour un pack ; absent si les éléments séparés ne coûtent pas plus. */
+  economie: number | null;
+  avecInstallation: boolean;
+  composition: string[];
+  probleme: 'INDISPONIBLE' | 'QUANTITE_TROP_ELEVEE' | null;
+}
+
+/** Pack dans une liste (`/api/packs`). */
+export interface PackResume {
+  id: number;
+  slug: string;
+  sku: string;
+  nom: string;
+  descriptionCourte: string | null;
+  image: Image | null;
+  prix: number;
+  economie: number | null;
+  disponible: boolean;
+  avecInstallation: boolean;
+  composition: string[];
+}
+
+export interface ElementDePack {
+  nom: string;
+  libelle: string | null;
+  quantite: number;
+  slugProduit: string | null;
+  image: Image | null;
+  prestation: boolean;
+  /** Ce que comprend l'installation. */
+  inclus: string | null;
+}
+
+/** Fiche d'un pack (`/api/packs/{slug}`). */
+export interface PackFiche {
+  id: number;
+  slug: string;
+  sku: string;
+  nom: string;
+  descriptionCourte: string | null;
+  description: string | null;
+  images: Image[];
+  prix: number;
+  economie: number | null;
+  /** Total des éléments achetés séparément ; absent sans économie. */
+  prixSepare: number | null;
+  disponible: boolean;
+  quantiteMax: number;
+  avecInstallation: boolean;
+  dureeCreneaux: number;
+  composition: ElementDePack[];
+  metaTitre: string | null;
+  metaDescription: string | null;
+  dateFin: string | null;
+}
+
 /** Panier complet (`PanierReponse`), renvoyé par chaque route de `/api/panier`. */
 export interface Panier {
   lignes: LignePanier[];
+  packs: LignePack[];
   nombreArticles: number;
   sousTotal: number;
   codePromo: CodePromoPanier | null;
@@ -563,7 +633,11 @@ export interface SuiviCommande {
     categorie: string;
     /** Seules les lignes PRODUIT sont des articles des événements de suivi (identifiants des flux). */
     type: 'PRODUIT' | 'PRESTATION' | 'SUPPLEMENT' | 'FRAIS' | 'LIBRE';
+    /** En-tête du pack dont la ligne est un composant (« Pack : … »). */
+    pack?: string | null;
   }[];
+  /** Packs commandés : un seul article chacun dans les événements de suivi. */
+  packs?: { sku: string; nom: string; imageUrl: string | null; prixUnitaire: number; quantite: number; total: number }[];
   sousTotal: number;
   fraisLivraison: number;
   remise: number;

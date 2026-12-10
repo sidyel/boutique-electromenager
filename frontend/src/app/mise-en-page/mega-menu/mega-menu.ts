@@ -43,6 +43,7 @@ export class MegaMenu {
   private readonly hote = inject<ElementRef<HTMLElement>>(ElementRef);
 
   protected readonly categories = this.catalogue.categories;
+  protected readonly aDesPacks = this.catalogue.aDesPacks;
   protected readonly marques = computed(() => this.catalogue.marques().slice(0, MARQUES_AFFICHEES));
   /** Slug de la catégorie dont le panneau est ouvert. */
   protected readonly ouverte = signal<string | null>(null);
