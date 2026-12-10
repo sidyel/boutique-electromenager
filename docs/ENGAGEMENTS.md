@@ -97,7 +97,7 @@ dans ce dépôt.
   sur `main` en sont le premier poste (489 min sur 961 en décembre 2026). — *retour E2c*
 - [x] Dossier Cloudinary : le sien est bien `boutique` et son nettoyage reste sous son préfixe (lu le 2026-12-10, rien
   modifié). Ici, un autre dossier que `…electromenager` empêche le démarrage (`PerimetreNettoyageTest`).
-- [ ] **Fusion d'E2 dans `main` : seulement avec l'accord du propriétaire**, après relevé du quota restant.
+- [x] **Fusion d'E2 dans `main`** : faite avec l'accord du propriétaire (PR #1, 71 min de CI), sans déploiement.
 
 ## Phases E1 à E8 (cahier `CAHIER_DES_CHARGES_ELECTROMENAGER.md`)
 
@@ -196,9 +196,17 @@ dans ce dépôt.
 - [x] Planning complet des techniciens (**E2d**) : le cahier §4 est fait (E2a à E2d), hors liste de contrôle.
 - [x] Photos d'intervention réduites dans le navigateur (`reduirePhoto`). — *§4.4*
 
-### E3 — packs
-- [ ] Prix du pack ventilé entre les lignes selon une règle documentée, composition figée à la commande, stock calculé,
-  fiche SEO. — *cahier §5*
+### E3 — packs (fait le 2026-12-10, sur `phase-e3`)
+- [x] Packs à prix fixe (V53, ADR 0018) : composition de variantes et de prestations, ventilation au prorata sur les lignes
+  de commande et de facture, stock par composant, panier, un seul rendez-vous, économie réelle seulement, codes promo
+  exclus par défaut, retour au prix ventilé, flux et achat sous la référence du pack, statistiques, administration.
+- [ ] **Fusion d'E3 dans `main` : seulement avec l'accord du propriétaire.**
+- [ ] **Comptable** : valider la ventilation du prix d'un pack entre appareil et prestation (elle fixe le montant de chaque
+  avoir et, plus tard, la TVA par ligne).
+- [ ] Une installation de pack déjà faite n'est pas remboursée automatiquement : l'avoir est une décision de l'équipe.
+- [ ] Photos propres aux packs à ajouter avant les campagnes (à défaut : celles des produits). Le flux Google ne contient
+  un pack que si sa photo est hébergée sur Cloudinary, comme pour les produits.
+- [ ] **Quota CI** : le dépôt `parkimarket` consomme aussi le quota partagé et `consommation.yml` ne voit qu'un dépôt.
 
 ### E4 — devis
 - [ ] Quantités de suppléments **prévues** (mètres de liaison, percements…) saisies dans le devis, reprises sur la

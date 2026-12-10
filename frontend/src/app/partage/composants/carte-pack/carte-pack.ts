@@ -67,6 +67,9 @@ import { PrixFcfaPipe } from '../../pipes/prix-fcfa.pipe';
     .carte--compacte .composition {
       display: none;
     }
+    .carte--compacte .photo img {
+      padding: var(--espace-1);
+    }
     .photo {
       position: relative;
       aspect-ratio: 4 / 3;
