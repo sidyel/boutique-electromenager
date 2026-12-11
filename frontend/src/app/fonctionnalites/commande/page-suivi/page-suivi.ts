@@ -1,9 +1,12 @@
-import { DOCUMENT, DatePipe } from '@angular/common';
+import { DOCUMENT, DatePipe, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  OnInit,
+  PLATFORM_ID,
+  PendingTasks,
   afterNextRender,
   computed,
   inject,
@@ -44,13 +47,15 @@ const VERIFICATIONS_MAX = 30;
   templateUrl: './page-suivi.html',
   styleUrl: './page-suivi.scss',
 })
-export class PageSuivi {
+export class PageSuivi implements OnInit {
   private readonly commandes = inject(CommandeService);
   private readonly suivi = inject(SuiviService);
   private readonly site = inject(ParametresSiteService);
   private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
   private readonly destruction = inject(DestroyRef);
+  private readonly tachesEnCours = inject(PendingTasks);
+  private readonly enNavigateur = isPlatformBrowser(inject(PLATFORM_ID));
 
   /** Jeton du lien (paramètre de l'URL). */
   readonly jeton = input.required<string>();
@@ -104,6 +109,17 @@ export class PageSuivi {
     afterNextRender(() => void this.demarrer());
   }
 
+  /**
+   * La commande est lue dès le rendu serveur : le message « ce qui se passe maintenant » est alors dans le premier
+   * HTML (sinon il n'apparaît qu'après le JavaScript puis l'appel à l'API, ce qui retarde le LCP). La page n'est
+   * jamais mise en cache (nginx : no-store) et ne contient que des données masquées. Le navigateur réutilise cette
+   * réponse (transfer cache) puis reprend la main : suivi publicitaire, relectures du retour de paiement.
+   */
+  ngOnInit(): void {
+    if (this.enNavigateur) return;
+    void this.tachesEnCours.run(() => this.charger());
+  }
+
   private async demarrer(): Promise<void> {
     await this.charger();
     if (this.retour() !== 'paiement') return;
@@ -121,7 +137,7 @@ export class PageSuivi {
       const commande = await this.commandes.suivi(this.jeton());
       this.commande.set(commande);
       this.erreurReseau.set(false);
-      if (commande.achatASuivre) void this.suivreAchat(commande);
+      if (commande.achatASuivre && this.enNavigateur) void this.suivreAchat(commande);
     } catch (e) {
       if (e instanceof HttpErrorResponse && e.status === 404) this.introuvable.set(true);
       else this.erreurReseau.set(true);
