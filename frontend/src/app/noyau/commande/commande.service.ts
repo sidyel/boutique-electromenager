@@ -1,6 +1,6 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 import {
   CommandeCreee,
@@ -93,6 +93,14 @@ export class CommandeService {
   /** Retour de la page de paiement : le serveur vérifie auprès du prestataire, le navigateur n'est pas cru. */
   retour(jeton: string): Promise<RetourPaiement> {
     return firstValueFrom(this.http.get<RetourPaiement>(`/api/commandes/retour/${encodeURIComponent(jeton)}`));
+  }
+
+  /**
+   * Même lecture que `suivi`, en flux : réponse du serveur de rendu rejouée de façon synchrone à l'hydratation,
+   * pour que la page ne redessine pas un état vide par-dessus le HTML du serveur (décalage de mise en page).
+   */
+  suivi$(jeton: string): Observable<SuiviCommande> {
+    return this.http.get<SuiviCommande>(`/api/commandes/suivi/${encodeURIComponent(jeton)}`);
   }
 
   suivi(jeton: string): Promise<SuiviCommande> {

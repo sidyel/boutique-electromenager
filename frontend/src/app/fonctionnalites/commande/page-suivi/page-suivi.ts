@@ -116,8 +116,18 @@ export class PageSuivi implements OnInit {
    * réponse (transfer cache) puis reprend la main : suivi publicitaire, relectures du retour de paiement.
    */
   ngOnInit(): void {
-    if (this.enNavigateur) return;
-    void this.tachesEnCours.run(() => this.charger());
+    const fin = this.tachesEnCours.add();
+    this.commandes.suivi$(this.jeton()).subscribe({
+      next: (commande) => {
+        this.commande.set(commande);
+        this.erreurReseau.set(false);
+      },
+      error: (e: unknown) => {
+        this.traiterErreur(e);
+        fin();
+      },
+      complete: fin,
+    });
   }
 
   private async demarrer(): Promise<void> {
@@ -139,9 +149,13 @@ export class PageSuivi implements OnInit {
       this.erreurReseau.set(false);
       if (commande.achatASuivre && this.enNavigateur) void this.suivreAchat(commande);
     } catch (e) {
-      if (e instanceof HttpErrorResponse && e.status === 404) this.introuvable.set(true);
-      else this.erreurReseau.set(true);
+      this.traiterErreur(e);
     }
+  }
+
+  private traiterErreur(e: unknown): void {
+    if (e instanceof HttpErrorResponse && e.status === 404) this.introuvable.set(true);
+    else this.erreurReseau.set(true);
   }
 
   /**

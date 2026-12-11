@@ -117,7 +117,18 @@ export class BlocRendezVous implements OnInit {
 
   ngOnInit(): void {
     // Le rendu serveur attend la réponse : le bloc est dans le premier HTML, sans décalage de la page à son arrivée
-    void this.tachesEnCours.run(() => this.charger());
+    const fin = this.tachesEnCours.add();
+    this.service.lire$(this.base()).subscribe({
+      next: (fiche) => {
+        this.fiche.set(fiche);
+        if (!fiche) this.absent.emit();
+      },
+      error: () => {
+        this.absent.emit();
+        fin();
+      },
+      complete: fin,
+    });
   }
 
   protected prevu(r: RendezVous): string {
