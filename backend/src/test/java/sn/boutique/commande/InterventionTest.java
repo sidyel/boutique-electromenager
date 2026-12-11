@@ -164,6 +164,8 @@ class InterventionTest extends CommandeTestBase {
         long reste = c.total() - 50_000;
 
         assertThat(tournee(jeton).toString()).contains("\"aEncaisser\":" + reste);
+        // les suppléments d'une telle commande sont ceux du devis : l'écran le dit
+        assertThat(tournee(jeton).path("interventions").get(0).path("surDevis").asBoolean()).isTrue();
         agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", fin(reste + 1, "", 0))
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("MONTANT_SUPERIEUR_AU_TOTAL"));
         agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", fin(10_000, "", 0)).andExpect(status().isOk());

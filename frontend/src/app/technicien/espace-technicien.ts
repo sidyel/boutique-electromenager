@@ -98,7 +98,7 @@ import { VisitesTechnicien } from './visites-technicien';
             <p class="tec-bandeau">À encaisser sur place : <strong>{{ i.aEncaisser | prixFcfa }}</strong></p>
           }
           @if (i.supplements.length) {
-            <h2 class="tec-sous-titre">Suppléments facturés</h2>
+            <h2 class="tec-sous-titre">{{ i.surDevis ? 'Prévus au devis (déjà comptés)' : 'Suppléments facturés' }}</h2>
             <ul class="tec-liste">
               @for (s of i.supplements; track $index) { <li>{{ s.quantite }} × {{ s.nom }} : {{ s.total | prixFcfa }}</li> }
             </ul>

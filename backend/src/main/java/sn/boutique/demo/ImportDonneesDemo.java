@@ -487,6 +487,8 @@ public class ImportDonneesDemo {
                     if (produit.getPrestation() == null) {
                         produit.setPrestation(prestation);
                         produit.setInstallationObligatoire(demo.obligatoire());
+                        // Une chambre froide se vend après étude : sur devis
+                        produit.setSurDevis("MES-CHAMBRE-FROIDE".equals(demo.code()));
                     }
                 }
             }

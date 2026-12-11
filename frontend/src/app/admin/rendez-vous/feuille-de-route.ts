@@ -52,7 +52,7 @@ import { FeuilleRoute } from './modeles-admin-rdv';
             <h3>Prestations</h3>
             <ul>@for (p of i.prestations; track $index) { <li>{{ p.quantite }} × {{ p.nom }}@if (p.inclus) { — inclus : {{ p.inclus }} }</li> }</ul>
             @if (i.supplements.length) {
-              <h3>Suppléments déjà notés</h3>
+              <h3>{{ i.surDevis ? 'Suppléments prévus au devis' : 'Suppléments déjà notés' }}</h3>
               <ul>@for (s of i.supplements; track $index) { <li>{{ s.quantite }} × {{ s.nom }} : {{ s.total | prixFcfa }}</li> }</ul>
             }
             <p><strong>À encaisser : {{ i.aEncaisser | prixFcfa }}</strong>@if (!i.confirmee) { · commande à confirmer avant de partir }</p>

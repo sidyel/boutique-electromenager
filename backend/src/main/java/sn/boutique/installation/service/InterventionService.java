@@ -164,7 +164,8 @@ public class InterventionService {
                 : c.getModePaiement() == ModePaiement.A_LA_LIVRAISON && c.getStatut() != StatutCommande.LIVREE ? c.getTotal() : 0;
         return new Intervention(f.id(), f.numero(), f.date(), f.creneau(), f.duree(), c.getNomClient(),
                 c.getTelephoneClient(), texteAdresse, f.zone(), appareils, prestations, aPercevoir,
-                confirmee(c.getStatut()), f.etape(), f.signataire(), f.motif(), poses, photos.lister(f.id()));
+                confirmee(c.getStatut()), f.etape(), f.signataire(), f.motif(), poses, photos.lister(f.id()),
+                c.getModePaiement() == ModePaiement.SUR_DEVIS);
     }
 
     private static boolean confirmee(StatutCommande statut) {

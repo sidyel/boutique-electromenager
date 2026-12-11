@@ -208,11 +208,21 @@ dans ce dépôt.
   un pack que si sa photo est hébergée sur Cloudinary, comme pour les produits.
 - [ ] **Quota CI** : le dépôt `parkimarket` consomme aussi le quota partagé et `consommation.yml` ne voit qu'un dépôt.
 
-### E4 — devis
-- [ ] Quantités de suppléments **prévues** (mètres de liaison, percements…) saisies dans le devis, reprises sur la
-  feuille de route du technicien et à la fin de l'intervention. — *décision du 2026-12-10*
-- [ ] Demande de devis, visite technique, éditeur, `DEV-2026-000001`, PDF aux couleurs du site, acceptation par lien à
-  jeton (masqué dans les journaux), devis accepté transformé en commande, événement Lead. — *cahier §6*
+### E4 — devis (fait le 2026-12-11, sur `phase-e4`)
+- [x] Demande publique (photos privées, anti-spam), visite technique sur les créneaux d'E2, devis `DEV-2026-000001`
+  versionnés avec PDF, lien signé, acceptation et refus, commande « sur devis » avec réservation du stock, versements saisis
+  à la main (TOTP, journal), encaissement du solde par le technicien, poses sur plusieurs jours, expiration et relance à J-5,
+  produits « sur devis », événement Lead (V54, ADR 0019).
+- [x] Quantités de suppléments **prévues** saisies dans le devis, reprises sur la feuille de route et signalées à la fin de
+  l'intervention (« déjà comptées »). — *décision du 2026-12-10*
+- [ ] **Fusion d'E4 dans `main`** : sur accord du propriétaire (prévue en janvier, après la remise à zéro du quota CI).
+- [ ] **Comptable** : facture d'une visite technique payante **non déductible** (aujourd'hui : encaissement journalisé, sans
+  facture) et facture d'**acompte** (la facture est émise à la livraison, pour le total).
+- [ ] **Juriste** : conditions imprimées sur le devis, valeur de l'acceptation en ligne, remboursement de l'acompte.
+- [ ] Conversion Google : un devis confirmé n'est compté que si le client ouvre sa page de suivi (l'export hors ligne ne
+  contient que le paiement à la livraison). À trancher avec le paiement en ligne d'E5.
+- [ ] Sur la base de démonstration existante, cocher « Vendu sur devis » sur les chambres froides (le chargeur de démo ne
+  réécrit pas les produits déjà créés).
 
 ### E5 — paiement en plusieurs fois
 - [ ] Acompte + solde et échéancier avant livraison ; crédit après livraison : interface seulement. — *cahier §7*

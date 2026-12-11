@@ -20,6 +20,9 @@ export type FinSaisie = Omit<ActionEnvoyee, 'cle' | 'faiteLe'>;
     <form class="tec-formulaire" (ngSubmit)="valider()" novalidate>
       @if (catalogue().length) {
         <h2 class="tec-sous-titre">Suppléments constatés sur place</h2>
+        @if (intervention().surDevis) {
+          <p>N’ajoutez que ce qui dépasse le devis : le reste est déjà compté.</p>
+        }
         <p class="tec-secondaire">Laissez vide si rien n'a été ajouté.</p>
         @for (s of catalogue(); track s.id) {
           <label class="tec-quantite">
