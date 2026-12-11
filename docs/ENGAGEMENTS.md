@@ -200,7 +200,7 @@ dans ce dépôt.
 - [x] Packs à prix fixe (V53, ADR 0018) : composition de variantes et de prestations, ventilation au prorata sur les lignes
   de commande et de facture, stock par composant, panier, un seul rendez-vous, économie réelle seulement, codes promo
   exclus par défaut, retour au prix ventilé, flux et achat sous la référence du pack, statistiques, administration.
-- [ ] **Fusion d'E3 dans `main` : seulement avec l'accord du propriétaire.**
+- [x] **Fusion d'E3 dans `main`** : faite avec l'accord du propriétaire (PR #2, 77 min de CI), sans déploiement.
 - [ ] **Comptable** : valider la ventilation du prix d'un pack entre appareil et prestation (elle fixe le montant de chaque
   avoir et, plus tard, la TVA par ligne).
 - [ ] Une installation de pack déjà faite n'est pas remboursée automatiquement : l'avoir est une décision de l'équipe.
