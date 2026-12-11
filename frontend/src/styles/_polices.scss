@@ -10,13 +10,15 @@ $plage-latin-ext: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02F
   U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113,
   U+2C60-2C7F, U+A720-A7FF;
 
-@mixin police($famille, $fichier, $graisses) {
+// $affichage : `swap` (la police remplace le repli quand elle arrive) ou `optional` (pas de remplacement après le
+// premier affichage : aucun saut de mise en page, voir Inter ci-dessous).
+@mixin police($famille, $fichier, $graisses, $affichage: swap) {
   // latin-ext AVANT latin : les plages se recouvrent (œ, Œ…) et le navigateur essaie d'abord la
   // dernière police déclarée. Dans l'autre ordre, « Cœurs » faisait télécharger latin-ext (83 Ko).
   @font-face {
     font-family: $famille;
     font-style: normal;
-    font-display: swap;
+    font-display: #{$affichage};
     font-weight: $graisses;
     src: url('/polices/#{$fichier}-latin-ext-wght-normal.woff2') format('woff2');
     unicode-range: $plage-latin-ext;
@@ -25,14 +27,18 @@ $plage-latin-ext: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02F
   @font-face {
     font-family: $famille;
     font-style: normal;
-    font-display: swap;
+    font-display: #{$affichage};
     font-weight: $graisses;
     src: url('/polices/#{$fichier}-latin-wght-normal.woff2') format('woff2');
     unicode-range: $plage-latin;
   }
 }
 
-@include police('Inter', 'inter', 100 900);
+// Inter (texte courant, préchargée dans index.html) en `optional` : une page rendue par le serveur s'affiche avec
+// Inter si elle est prête, sinon avec son repli ajusté (0,2 à 0,7 % d'écart de largeur) et la garde, au lieu de
+// basculer en cours de lecture. Le basculement recoupait les paragraphes et décalait toute la page (CLS 0,16 sur le
+// suivi de commande, selon la date affichée).
+@include police('Inter', 'inter', 100 900, optional);
 @include police('Space Grotesk', 'space-grotesk', 300 700);
 @include police('JetBrains Mono', 'jetbrains-mono', 100 800);
 
