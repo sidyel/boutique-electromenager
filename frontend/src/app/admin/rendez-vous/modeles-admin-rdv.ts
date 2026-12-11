@@ -144,6 +144,7 @@ export interface FeuilleRoute {
     prestations: { nom: string; inclus: string | null; quantite: number }[];
     supplements: { nom: string; quantite: number; total: number }[];
     aEncaisser: number;
+    surDevis: boolean;
     confirmee: boolean;
   }[];
   tarifSupplements: { id: number; nom: string; unite: string; prix: number }[];

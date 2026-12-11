@@ -349,7 +349,7 @@ public class TableauDeBordService {
         List<VenteSource> toutes = jdbc.sql("""
                 select coalesce(
                          nullif(lower(btrim(c.utm_source)), ''),
-                         case when c.gclid is not null and c.gclid <> '' then 'google'
+                         case when coalesce(c.gclid, c.gbraid, c.wbraid) <> '' then 'google'
                               when c.fbclid is not null and c.fbclid <> '' then 'facebook' end,
                          nullif(nullif(lower(regexp_replace(substring(c.referent from '^https?://([^/:?#]+)'), '^www[.]', '')), :hote), ''),
                          :direct) as source,

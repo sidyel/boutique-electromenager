@@ -11,6 +11,7 @@ import java.time.Year;
 import java.util.List;
 import java.util.UUID;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,6 +24,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.commande.dto.CreationCommandeRequete.AttributionRequete;
+import sn.boutique.commande.modele.AttributionMarketing;
+import sn.boutique.commande.service.FabriqueAttribution;
 import sn.boutique.authentification.securite.GenerateurJetons;
 import sn.boutique.media.ProprietesMedias;
 import sn.boutique.media.StockageMedia;
@@ -34,6 +38,7 @@ import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.noyau.limitation.ProprietesLimitation.Regle;
 import sn.boutique.noyau.telephone.TelephoneSenegal;
 import sn.boutique.noyau.telephone.TelephoneSenegalais;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Demandes de devis : formulaire public (champ piège, limites par IP et par téléphone), photos du local envoyées
@@ -77,7 +82,7 @@ public class DemandeDevisService {
             @NotBlank @Size(max = 120) String nom,
             @NotBlank @TelephoneSenegalais String telephone,
             @Email @Size(max = 254) String email,
-            Boolean consentementPublicitaire,
+            @Valid AttributionRequete attribution,
             /** Champ piège : invisible pour une personne, rempli par les robots. */
             @Size(max = 200) String siteWeb) {
     }
@@ -108,11 +113,13 @@ public class DemandeDevisService {
     private final StockageMedia stockage;
     private final ProprietesMedias medias;
     private final LimiteurDebit limiteur;
+    private final FabriqueAttribution attributions;
+    private final ObjectMapper json;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
 
     @Transactional
-    public Recue creer(Creation c, String adresseIp) {
+    public Recue creer(Creation c, String adresseIp, String agent) {
         limiteur.verifier("devis-ip", LIMITE_IP, CleReseau.de(adresseIp));
         // Un robot reçoit la même réponse qu'une personne, et rien n'est enregistré
         if (c.siteWeb() != null && !c.siteWeb().isBlank()) {
@@ -125,14 +132,15 @@ public class DemandeDevisService {
         }
         String reference = reference();
         String jeton = GenerateurJetons.generer();
+        AttributionMarketing origine = attributions.construire(c.attribution(), adresseIp, agent);
         long id = jdbc.sql("""
                         insert into demande_devis (reference, type_projet, produit_id, longueur_cm, largeur_cm, hauteur_cm,
                             volume_m3, temperature, temperature_degres, usage_stockage, zone_id, ville, quartier, adresse_ligne,
                             delai_souhaite, message, nom_client, telephone_client, email_client, jeton_photos_empreinte,
-                            consentement_publicitaire, date_creation, date_modification)
+                            consentement_publicitaire, origine, date_creation, date_modification)
                         values (:ref, :type, (select id from produit where id = :produit and actif), :lon, :lar, :hau, :vol,
                             :temp, :degres, :usage, :zone, :ville, :quartier, :adresse, :delai, :message, :nom, :tel, :email,
-                            :jeton, :consentement, :d, :d)
+                            :jeton, :consentement, cast(:origine as jsonb), :d, :d)
                         returning id
                         """)
                 .param("ref", reference).param("type", c.typeProjet().name()).param("produit", c.produitId())
@@ -142,7 +150,8 @@ public class DemandeDevisService {
                 .param("quartier", net(c.quartier())).param("adresse", net(c.adresse())).param("delai", net(c.delaiSouhaite()))
                 .param("message", net(c.message())).param("nom", c.nom().strip()).param("tel", telephone)
                 .param("email", net(c.email())).param("jeton", GenerateurJetons.empreinte(jeton))
-                .param("consentement", Boolean.TRUE.equals(c.consentementPublicitaire())).param("d", maintenant())
+                .param("consentement", origine.isConsentementPublicitaire()).param("origine", json.writeValueAsString(origine))
+                .param("d", maintenant())
                 .query(Long.class).single();
         evenements.publishEvent(new DemandeRecue(id));
         return new Recue(reference, jeton);

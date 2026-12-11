@@ -182,6 +182,15 @@ describe('SuiviService : événements e-commerce', () => {
     expect(fbq().find((c) => c[0] === 'init')![1]).toBe('1234567890123');
   });
 
+  it('demande de devis : Lead avec l’identifiant « devis-{référence} », celui qu’envoie aussi le serveur', async () => {
+    const suivi = await demarrer();
+    suivi.demanderDevis('D26-ABC234');
+
+    const lead = fbq().filter((c) => c[0] === 'track' && c[1] === 'Lead');
+    expect(lead.length).toBe(1);
+    expect((lead[0][3] as { eventID: string }).eventID).toBe('devis-D26-ABC234');
+  });
+
   it('purchase : transaction_id = numéro, event_id = achat-{numero}, valeur et livraison', async () => {
     const suivi = await demarrer();
     suivi.achat('CMD-2026-000042', [ARTICLE], 1_305_000, 'achat-CMD-2026-000042', { frais: 5_000, codePromo: 'BIENVENUE' });

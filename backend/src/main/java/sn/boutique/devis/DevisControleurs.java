@@ -53,7 +53,7 @@ public final class DevisControleurs {
         @PostMapping("/api/demandes-devis")
         @ResponseStatus(HttpStatus.CREATED)
         DemandeDevisService.Recue demander(@Valid @RequestBody DemandeDevisService.Creation corps, HttpServletRequest requete) {
-            return demandes.creer(corps, requete.getRemoteAddr());
+            return demandes.creer(corps, requete.getRemoteAddr(), requete.getHeader("User-Agent"));
         }
 
         /** Prix de la visite technique, affiché sur le formulaire. */

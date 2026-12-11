@@ -219,8 +219,11 @@ dans ce dépôt.
 - [ ] **Comptable** : facture d'une visite technique payante **non déductible** (aujourd'hui : encaissement journalisé, sans
   facture) et facture d'**acompte** (la facture est émise à la livraison, pour le total).
 - [ ] **Juriste** : conditions imprimées sur le devis, valeur de l'acceptation en ligne, remboursement de l'acompte.
-- [ ] Conversion Google : un devis confirmé n'est compté que si le client ouvre sa page de suivi (l'export hors ligne ne
-  contient que le paiement à la livraison). À trancher avec le paiement en ligne d'E5.
+- [x] Lead envoyé aussi par l'API Conversions (même `event_id` que le pixel) ; commandes sur devis dans le fichier Google
+  des conversions hors ligne, sans dépendre de la page de suivi (V55). — *décision du 2026-12-11*
+- [ ] **Premier import Google réel** : vérifier les colonnes `GBRAID`/`WBRAID` (non documentées pour l'import par fichier ;
+  Google pousse vers Data Manager). Le nom de conversion « hors ligne » couvre aussi les devis.
+- [ ] Aucun e-mail au client quand son acompte confirme la commande (seule la page de suivi le dit).
 - [ ] Sur la base de démonstration existante, cocher « Vendu sur devis » sur les chambres froides (le chargeur de démo ne
   réécrit pas les produits déjà créés).
 

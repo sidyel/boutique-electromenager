@@ -7,6 +7,7 @@ import java.time.ZoneOffset;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
@@ -30,14 +31,19 @@ import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.NumeroCommande;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.commande.modele.TypeLigneCommande;
+import sn.boutique.commande.dto.CreationCommandeRequete.AttributionRequete;
 import sn.boutique.commande.service.CommandeService;
+import sn.boutique.commande.service.FabriqueAttribution;
 import sn.boutique.installation.depot.PrestationDepot;
 import sn.boutique.installation.depot.SupplementDepot;
 import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.noyau.alerte.AlerteAdminService;
+import sn.boutique.noyau.consentement.ConsentementService;
+import sn.boutique.noyau.consentement.ConsentementService.Finalite;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.stock.service.StockService;
+import tools.jackson.databind.ObjectMapper;
 
 /**
  * Le client devant son devis : lecture par le lien signé, acceptation (qui crée la commande) et refus. Un devis accepté
@@ -53,7 +59,7 @@ public class AcceptationDevisService {
 
     public record Acceptation(@NotBlank @Size(max = 120) String nom,
                               @AssertTrue(message = "Cochez la case pour accepter le devis.") boolean accepte,
-                              Boolean consentementPublicitaire, @Size(max = 200) String fbp, @Size(max = 500) String fbc) {
+                              @Valid AttributionRequete attribution) {
     }
 
     public record Refus(@Size(max = 500) String motif) {
@@ -78,6 +84,9 @@ public class AcceptationDevisService {
     private final AlerteAdminService alertes;
     private final ApplicationEventPublisher evenements;
     private final JournalAdministration journal;
+    private final FabriqueAttribution attributions;
+    private final ConsentementService consentement;
+    private final ObjectMapper json;
     private final Clock horloge;
 
     @Transactional(readOnly = true)
@@ -102,12 +111,13 @@ public class AcceptationDevisService {
         String commande = creerCommande(devis.fiche(id), a, adresseIp, agent);
         jdbc.sql("""
                         update devis set statut = 'ACCEPTE', repondu_le = :m, signataire = :s, adresse_ip_reponse = :ip,
-                               consentement_publicitaire = :c, commande_id = (select id from commande where numero = :n),
+                               consentement_publicitaire = (select consentement_publicitaire from commande where numero = :n),
+                               commande_id = (select id from commande where numero = :n),
                                date_modification = :m, version = version + 1
                          where id = :id
                         """)
                 .param("m", maintenant()).param("s", a.nom().strip()).param("ip", adresseIp)
-                .param("c", consent(a)).param("n", commande).param("id", id).update();
+                .param("n", commande).param("id", id).update();
         devis.statutDemande(etat.demandeId(), "ACCEPTEE");
         reprendreVisitePayee(etat.demandeId(), commande);
         journal.enregistrerPour(CLIENT, "DEVIS_ACCEPTE", "Devis", id, "signé par " + a.nom().strip());
@@ -136,8 +146,38 @@ public class AcceptationDevisService {
         return vue(devis.fiche(id));
     }
 
-    private static boolean consent(Acceptation a) {
-        return Boolean.TRUE.equals(a.consentementPublicitaire());
+    /**
+     * Origine de la commande : celle de la demande de devis (l'identifiant de clic y a été noté), complétée par la
+     * visite d'acceptation. Le consentement donné à l'une des deux suffit, sauf refus exprimé à l'acceptation.
+     */
+    private AttributionMarketing origineDe(long devisId, Acceptation a, String adresseIp, String agent) {
+        AttributionMarketing ici = attributions.construire(a.attribution(), adresseIp, agent);
+        AttributionMarketing demande = jdbc.sql("""
+                        select d.origine::text from devis v join demande_devis d on d.id = v.demande_id
+                         where v.id = :id and d.origine is not null
+                        """)
+                .param("id", devisId).query(String.class).optional()
+                .map(texte -> json.readValue(texte, AttributionMarketing.class))
+                .orElse(null);
+        if (demande == null) {
+            return ici;
+        }
+        boolean accord = !consentement.refusExprime(Finalite.MESURE_PUBLICITAIRE)
+                && (ici.isConsentementPublicitaire() || demande.isConsentementPublicitaire());
+        demande.setConsentementPublicitaire(accord);
+        demande.setAdresseIp(ici.getAdresseIp());
+        demande.setUserAgent(ici.getUserAgent());
+        demande.setGclid(accord ? premier(demande.getGclid(), ici.getGclid()) : null);
+        demande.setGbraid(accord ? premier(demande.getGbraid(), ici.getGbraid()) : null);
+        demande.setWbraid(accord ? premier(demande.getWbraid(), ici.getWbraid()) : null);
+        demande.setFbclid(accord ? premier(demande.getFbclid(), ici.getFbclid()) : null);
+        demande.setFbp(accord ? premier(ici.getFbp(), demande.getFbp()) : null);
+        demande.setFbc(accord ? premier(ici.getFbc(), demande.getFbc()) : null);
+        return demande;
+    }
+
+    private static String premier(String a, String b) {
+        return a != null ? a : b;
     }
 
     private void exigerReponsePossible(DevisService.Etat etat) {
@@ -185,14 +225,7 @@ public class AcceptationDevisService {
         commande.setNomClient(v.nom());
         commande.setZoneLivraison(zones.findById(v.zoneId()).orElseThrow());
         commande.setAdresseLivraison(new AdresseLivraison(v.nom(), v.telephone(), v.ville(), v.quartier(), v.adresse(), null));
-        AttributionMarketing attribution = new AttributionMarketing();
-        attribution.setConsentementPublicitaire(consent(a));
-        if (consent(a)) {
-            attribution.setAdresseIp(adresseIp);
-            attribution.setUserAgent(agent == null ? null : agent.substring(0, Math.min(agent.length(), 500)));
-            attribution.setFbp(a.fbp());
-            attribution.setFbc(a.fbc());
-        }
+        AttributionMarketing attribution = origineDe(v.id(), a, adresseIp, agent);
         commande.setAttribution(attribution);
         String jetonSuivi = commande.renouvelerJetonSuivi();
         int tauxBp = jdbc.sql("select case when regime_tva = 'ASSUJETTI' then taux_tva_bp else 0 end from devis where id = :id")

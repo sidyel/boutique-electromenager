@@ -32,4 +32,11 @@ describe('parcours', () => {
     expect(parcours('ANNULEE', 'MOBILE_MONEY', 'DOMICILE')).toEqual([]);
     expect(parcours('REMBOURSEE', 'A_LA_LIVRAISON', 'DOMICILE')).toEqual([]);
   });
+
+  it('commande sur devis : l’acompte puis la confirmation, jamais le paiement en ligne', () => {
+    const etapes = parcours('EN_ATTENTE_CONFIRMATION', 'SUR_DEVIS', 'DOMICILE');
+
+    expect(etapes.map((e) => e.statut).slice(0, 2)).toEqual(['EN_ATTENTE_CONFIRMATION', 'CONFIRMEE']);
+    expect(etapes[0].libelle).toBe('Acompte');
+  });
 });

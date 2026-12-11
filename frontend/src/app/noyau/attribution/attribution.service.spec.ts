@@ -101,6 +101,12 @@ describe('AttributionService', () => {
   });
 
   describe('identifiants publicitaires (gclid, fbclid, _fbp, _fbc)', () => {
+    it('lit aussi gbraid et wbraid, les clics Google des appareils Apple', () => {
+      expect(lireIdentifiants('https://boutique.sn/?wbraid=WB1', 1)).toMatchObject({ wbraid: 'WB1', gbraid: null, gclid: null });
+      expect(lireIdentifiants('https://boutique.sn/?gbraid=GB1', 1)).toMatchObject({ gbraid: 'GB1' });
+      expect(lireIdentifiants('https://boutique.sn/?page=2', 1)).toBeNull();
+    });
+
     function poserUneVisite(service: AttributionService, consentement: ConsentementService, publicite: boolean) {
       // Une attribution déjà enregistrée, puis un contact dont l'adresse porte les identifiants
       service.capturer();
@@ -161,7 +167,7 @@ describe('AttributionService', () => {
 
   describe('lireIdentifiants', () => {
     it('lit gclid et fbclid, ou renvoie null', () => {
-      expect(lireIdentifiants('https://boutique.sn/?gclid=A', 5)).toEqual({ gclid: 'A', fbclid: null, date: 5 });
+      expect(lireIdentifiants('https://boutique.sn/?gclid=A', 5)).toEqual({ gclid: 'A', gbraid: null, wbraid: null, fbclid: null, date: 5 });
       expect(lireIdentifiants('https://boutique.sn/?utm_source=x')).toBeNull();
     });
   });

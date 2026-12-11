@@ -41,3 +41,15 @@ qu'ils ne tranchaient pas.
 - **Comptable** : pièce à émettre pour une visite payante non déductible (ou un devis refusé) ; traitement de l'acompte
   (facture d'acompte ou non). Aujourd'hui seule la facture à la livraison est émise.
 - Retour arrière : une version précédente de l'application ne sait pas lire une commande `SUR_DEVIS`.
+
+## Conversions publicitaires (V55)
+
+- **Lead** : envoyé par le pixel et par l'API Conversions, avec le même `event_id` (`devis-{référence}`) pour que Meta n'en
+  compte qu'un ; seulement avec le consentement publicitaire, lu par le serveur dans le cookie du bandeau.
+- La demande garde son origine publicitaire (`demande_devis.origine`) ; la commande issue du devis la reprend. Le
+  consentement donné à la demande ou à l'acceptation suffit, sauf refus exprimé à l'acceptation.
+- **Google** : les commandes sur devis confirmées (acompte reçu) sont dans le fichier d'import des conversions hors ligne,
+  avec le total de la commande ; le navigateur n'émet plus d'achat pour elles (double compte). L'âge du clic (90 jours) est
+  compté depuis la demande.
+- `gbraid` et `wbraid` : une ligne sans `gclid` ajoute les colonnes `GBRAID` et `WBRAID` au fichier. Google ne documente pas
+  le nom de ces colonnes pour l'import par fichier : **à vérifier au premier import réel**.

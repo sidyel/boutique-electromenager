@@ -3,7 +3,6 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  DOCUMENT,
   afterNextRender,
   inject,
   input,
@@ -13,7 +12,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Meta } from '@angular/platform-browser';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
-import { ConsentementService } from '../../noyau/consentement/consentement.service';
+import { AttributionService } from '../../noyau/attribution/attribution.service';
 import { DevisService } from '../../noyau/devis/devis.service';
 import { DevisClient } from '../../noyau/devis/modeles-devis';
 import { SeoService } from '../../noyau/seo/seo.service';
@@ -36,8 +35,7 @@ export class PageMonDevis {
   readonly jeton = input.required<string>();
 
   private readonly service = inject(DevisService);
-  private readonly consentement = inject(ConsentementService);
-  private readonly document = inject(DOCUMENT);
+  private readonly attribution = inject(AttributionService);
 
   protected readonly devis = signal<DevisClient | null>(null);
   /** Lien inconnu ou devis expiré : le message du serveur. */
@@ -69,16 +67,7 @@ export class PageMonDevis {
     this.acceptation.markAllAsTouched();
     if (this.acceptation.invalid) return;
     const { nom, accepte } = this.acceptation.getRawValue();
-    const publicite = this.consentement.publicite();
-    await this.repondre(() =>
-      this.service.accepter(this.jeton(), {
-        nom: nom.trim(),
-        accepte,
-        consentementPublicitaire: publicite,
-        fbp: publicite ? this.cookie('_fbp') : null,
-        fbc: publicite ? this.cookie('_fbc') : null,
-      }),
-    );
+    await this.repondre(() => this.service.accepter(this.jeton(), { nom: nom.trim(), accepte, attribution: this.attribution.lire() }));
   }
 
   async refuser(): Promise<void> {
@@ -105,10 +94,5 @@ export class PageMonDevis {
     } finally {
       this.envoi.set(false);
     }
-  }
-
-  private cookie(nom: string): string | null {
-    const trouve = this.document.cookie.split('; ').find((c) => c.startsWith(`${nom}=`));
-    return trouve ? trouve.slice(nom.length + 1) : null;
   }
 }

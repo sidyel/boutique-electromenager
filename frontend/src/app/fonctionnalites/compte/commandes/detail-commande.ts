@@ -154,7 +154,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
           </div>
           @if (c.adresseMasquee) { <div><dt>Adresse</dt><dd>{{ c.adresseMasquee }}</dd></div> }
           <div><dt>Paiement</dt>
-            <dd>{{ c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
+            <dd>{{ c.modePaiement === 'SUR_DEVIS' ? 'Acompte puis solde (devis)' : c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
           </div>
         </dl>
       </section>

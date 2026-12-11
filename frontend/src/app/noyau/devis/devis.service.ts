@@ -2,6 +2,7 @@ import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
+import { AttributionCommande } from '../api/modeles';
 import { DemandeDevis, DemandeRecue, DevisClient, SignatureEnvoi } from './modeles-devis';
 
 /** Devis côté client : la demande publique avec ses photos, et le devis ouvert par le lien reçu par e-mail. */
@@ -35,7 +36,7 @@ export class DevisService {
 
   accepter(
     jeton: string,
-    corps: { nom: string; accepte: boolean; consentementPublicitaire: boolean; fbp?: string | null; fbc?: string | null },
+    corps: { nom: string; accepte: boolean; attribution: AttributionCommande | null },
   ): Promise<DevisClient> {
     return firstValueFrom(this.http.post<DevisClient>(`${this.base(jeton)}/acceptation`, corps));
   }

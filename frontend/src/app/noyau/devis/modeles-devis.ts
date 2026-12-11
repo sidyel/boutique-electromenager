@@ -1,3 +1,5 @@
+import { AttributionCommande } from '../api/modeles';
+
 export type TypeProjet = 'CHAMBRE_FROIDE' | 'CLIMATISATION' | 'EQUIPEMENT' | 'AUTRE';
 
 export const TYPES_PROJET: { valeur: TypeProjet; libelle: string }[] = [
@@ -26,7 +28,8 @@ export interface DemandeDevis {
   nom: string;
   telephone: string;
   email: string | null;
-  consentementPublicitaire: boolean;
+  /** Origine publicitaire ; le serveur ne garde les identifiants qu'avec le cookie de consentement. */
+  attribution: AttributionCommande | null;
   /** Champ piège. */
   siteWeb: string;
 }

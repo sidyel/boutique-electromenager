@@ -17,7 +17,7 @@ import { catchError, of } from 'rxjs';
 import { ZoneLivraison } from '../../noyau/api/modeles';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { focaliserPremiereErreur } from '../../noyau/auth/focus-erreur';
-import { ConsentementService } from '../../noyau/consentement/consentement.service';
+import { AttributionService } from '../../noyau/attribution/attribution.service';
 import { DevisService } from '../../noyau/devis/devis.service';
 import { DemandeRecue, TYPES_PROJET, TypeProjet } from '../../noyau/devis/modeles-devis';
 import { SeoService } from '../../noyau/seo/seo.service';
@@ -43,7 +43,7 @@ export class PageDemandeDevis {
 
   private readonly devis = inject(DevisService);
   private readonly suivi = inject(SuiviService);
-  private readonly consentement = inject(ConsentementService);
+  private readonly attribution = inject(AttributionService);
   private readonly hote = inject(ElementRef<HTMLElement>);
   private readonly injecteur = inject(Injector);
 
@@ -159,7 +159,7 @@ export class PageDemandeDevis {
         nom: f.nom.trim(),
         telephone: f.telephone.trim(),
         email: texte(f.email),
-        consentementPublicitaire: this.consentement.publicite(),
+        attribution: this.attribution.lire(),
         siteWeb: f.siteWeb,
       });
       this.suivi.demanderDevis(recue.reference);

@@ -548,7 +548,8 @@ export interface OptionsCommande {
 }
 
 export type ModeLivraison = 'DOMICILE' | 'RETRAIT_MAGASIN';
-export type ModePaiement = 'MOBILE_MONEY' | 'CARTE_BANCAIRE' | 'A_LA_LIVRAISON';
+/** `SUR_DEVIS` n'est jamais choisi dans le tunnel : la commande naît de l'acceptation d'un devis. */
+export type ModePaiement = 'MOBILE_MONEY' | 'CARTE_BANCAIRE' | 'A_LA_LIVRAISON' | 'SUR_DEVIS';
 
 export type StatutCommande =
   | 'EN_ATTENTE_PAIEMENT'
@@ -595,6 +596,8 @@ export interface AttributionCommande {
   premierePageArrivee: string | null;
   /** Identifiants de régies : renseignés seulement avec le consentement publicitaire, sinon null. */
   gclid?: string | null;
+  gbraid?: string | null;
+  wbraid?: string | null;
   fbclid?: string | null;
   fbp?: string | null;
   fbc?: string | null;

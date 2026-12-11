@@ -64,9 +64,7 @@ describe('Mon devis', () => {
     expect(requete.request.body).toEqual({
       nom: 'Awa Diop',
       accepte: true,
-      consentementPublicitaire: false,
-      fbp: null,
-      fbc: null,
+      attribution: null,
     });
   });
 
