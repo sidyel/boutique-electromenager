@@ -1,6 +1,8 @@
+import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, PendingTasks, TransferState, computed, inject, input, output, signal } from '@angular/core';
 
+import { transmettre } from '../../../noyau/api/transfert-rendu-serveur';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import {
   ChoixCreneau,
@@ -103,6 +105,8 @@ export class BlocRendezVous implements OnInit {
   protected readonly site = inject(ParametresSiteService);
   private readonly service = inject(RendezVousService);
   private readonly tachesEnCours = inject(PendingTasks);
+  private readonly etatTransfere = inject(TransferState);
+  private readonly enNavigateur = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly fiche = signal<FicheRendezVous | null>(null);
   protected readonly choix = signal<ChoixCreneau | null>(null);
@@ -118,7 +122,7 @@ export class BlocRendezVous implements OnInit {
   ngOnInit(): void {
     // Le rendu serveur attend la réponse : le bloc est dans le premier HTML, sans décalage de la page à son arrivée
     const fin = this.tachesEnCours.add();
-    this.service.lire$(this.base()).subscribe({
+    transmettre(this.etatTransfere, this.enNavigateur, `rdv:${this.base()}`, () => this.service.lire$(this.base())).subscribe({
       next: (fiche) => {
         this.fiche.set(fiche);
         if (!fiche) this.absent.emit();

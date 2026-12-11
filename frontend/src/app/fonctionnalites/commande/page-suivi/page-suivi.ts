@@ -7,6 +7,7 @@ import {
   OnInit,
   PLATFORM_ID,
   PendingTasks,
+  TransferState,
   afterNextRender,
   computed,
   inject,
@@ -17,6 +18,7 @@ import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
 import { SuiviCommande } from '../../../noyau/api/modeles';
+import { transmettre } from '../../../noyau/api/transfert-rendu-serveur';
 import { CommandeService, ErreurCommande } from '../../../noyau/commande/commande.service';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
@@ -55,6 +57,7 @@ export class PageSuivi implements OnInit {
   private readonly meta = inject(Meta);
   private readonly destruction = inject(DestroyRef);
   private readonly tachesEnCours = inject(PendingTasks);
+  private readonly etatTransfere = inject(TransferState);
   private readonly enNavigateur = isPlatformBrowser(inject(PLATFORM_ID));
 
   /** Jeton du lien (paramètre de l'URL). */
@@ -117,7 +120,7 @@ export class PageSuivi implements OnInit {
    */
   ngOnInit(): void {
     const fin = this.tachesEnCours.add();
-    this.commandes.suivi$(this.jeton()).subscribe({
+    transmettre(this.etatTransfere, this.enNavigateur, `suivi:${this.jeton()}`, () => this.commandes.suivi$(this.jeton())).subscribe({
       next: (commande) => {
         this.commande.set(commande);
         this.erreurReseau.set(false);
@@ -131,7 +134,13 @@ export class PageSuivi implements OnInit {
   }
 
   private async demarrer(): Promise<void> {
-    await this.charger();
+    const deja = this.commande();
+    if (deja) {
+      // Déjà lue pendant le rendu serveur : pas de second appel, seulement le suivi publicitaire
+      if (deja.achatASuivre) void this.suivreAchat(deja);
+    } else {
+      await this.charger();
+    }
     if (this.retour() !== 'paiement') return;
     // Retour de la page de paiement : l'état vient du prestataire, pas du navigateur. On attend sa confirmation.
     this.verification.set(this.commande()?.statut === 'EN_ATTENTE_PAIEMENT');
