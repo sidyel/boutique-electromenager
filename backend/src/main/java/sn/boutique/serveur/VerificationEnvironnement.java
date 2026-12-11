@@ -45,7 +45,7 @@ public class VerificationEnvironnement {
         boolean preparation = environnement.getProperty("boutique.preparation", Boolean.class, false);
         boolean flux = environnement.getProperty("boutique.flux.actifs", Boolean.class, false);
         URI adresse = URI.create(boutique.urlSite().strip());
-        boolean local = adresse.getHost() != null && HOTES_LOCAUX.contains(adresse.getHost());
+        boolean local = hoteLocal(adresse);
         this.productionReelle = environnement.acceptsProfiles(Profiles.of("prod")) && !demo && !local;
 
         List<String> refus = new ArrayList<>();
@@ -64,6 +64,11 @@ public class VerificationEnvironnement {
         if (!refus.isEmpty()) {
             throw new IllegalStateException("Démarrage refusé : " + String.join(" ; ", refus) + ".");
         }
+    }
+
+    /** Adresse de la machine elle-même (pile locale de développement). */
+    static boolean hoteLocal(URI adresse) {
+        return adresse.getHost() != null && HOTES_LOCAUX.contains(adresse.getHost());
     }
 
     @EventListener(ApplicationReadyEvent.class)
