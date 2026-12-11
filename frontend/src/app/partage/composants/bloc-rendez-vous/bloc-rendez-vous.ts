@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, PendingTasks, computed, inject, input, output, signal } from '@angular/core';
 
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import {
@@ -102,6 +102,7 @@ export class BlocRendezVous implements OnInit {
 
   protected readonly site = inject(ParametresSiteService);
   private readonly service = inject(RendezVousService);
+  private readonly tachesEnCours = inject(PendingTasks);
 
   protected readonly fiche = signal<FicheRendezVous | null>(null);
   protected readonly choix = signal<ChoixCreneau | null>(null);
@@ -115,7 +116,8 @@ export class BlocRendezVous implements OnInit {
   protected readonly libelle = libelleRendezVous;
 
   ngOnInit(): void {
-    void this.charger();
+    // Le rendu serveur attend la réponse : le bloc est dans le premier HTML, sans décalage de la page à son arrivée
+    void this.tachesEnCours.run(() => this.charger());
   }
 
   protected prevu(r: RendezVous): string {
