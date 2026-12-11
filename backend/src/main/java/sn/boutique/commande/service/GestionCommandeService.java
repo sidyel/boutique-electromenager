@@ -1,5 +1,7 @@
 package sn.boutique.commande.service;
 
+import sn.boutique.commande.modele.ModePaiement;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import java.util.EnumSet;
 import java.util.Set;
 
@@ -44,6 +46,12 @@ public class GestionCommandeService {
     private final RendezVousService rendezVous;
     private final ReservationCodePromo reservationCodePromo;
     private final ApplicationEventPublisher evenements;
+    private final JdbcClient jdbc;
+
+    private boolean acompteDemande(long commandeId) {
+        return jdbc.sql("select exists (select 1 from devis where commande_id = :c and acompte_pourcent > 0)")
+                .param("c", commandeId).query(Boolean.class).single();
+    }
 
     /**
      * Le service client a joint le client et validé la commande à la livraison. Le stock reste réservé : il est
@@ -56,6 +64,11 @@ public class GestionCommandeService {
             throw new ConflitException("STATUT_INVALIDE", commande.getStatut() == StatutCommande.ANNULEE
                     ? "Cette commande a été annulée (délai de confirmation dépassé ou annulation manuelle)."
                     : "Cette commande n'attend pas de confirmation (statut : %s).".formatted(commande.getStatut()));
+        }
+        // Sur devis avec acompte : c'est le versement qui confirme (il déclenche aussi la conversion publicitaire)
+        if (commande.getModePaiement() == ModePaiement.SUR_DEVIS && acompteDemande(commande.getId())) {
+            throw new RegleMetierException("ACOMPTE_ATTENDU", "Ce devis demande un acompte : enregistrez-le dans "
+                    + "« Versements du devis », la commande sera alors confirmée.");
         }
         commande.changerStatut(StatutCommande.CONFIRMEE, auteur, "Confirmée par téléphone");
         commande.setExpireLe(null);

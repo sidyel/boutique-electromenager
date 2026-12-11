@@ -23,7 +23,7 @@ import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
-import { EtapeSuivi, LIBELLES_STATUT, parcours } from './suivi-statuts';
+import { EtapeSuivi, libelleStatut, parcours } from './suivi-statuts';
 import { articlesDeSuivi } from './articles-achat';
 
 /** Après le retour de la page de paiement : on relit l'état toutes les 3 s, pendant 90 s au plus. */
@@ -67,7 +67,7 @@ export class PageSuivi {
   protected readonly erreurReprise = signal<string | null>(null);
   protected readonly lienCopie = signal(false);
 
-  protected readonly libelles = LIBELLES_STATUT;
+  protected readonly libelle = libelleStatut;
   protected readonly etapes = computed<EtapeSuivi[]>(() => {
     const c = this.commande();
     return c ? parcours(c.statut, c.modePaiement, c.modeLivraison) : [];

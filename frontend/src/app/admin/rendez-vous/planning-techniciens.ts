@@ -8,6 +8,7 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { AffectationTechnicien } from './affectation-technicien';
 import { InterventionPlanning, LIBELLES_INTERVENTION, VuePlanning, ajouterJours } from './modeles-admin-rdv';
+import { libelleDuree } from '../../noyau/rendez-vous/modeles-rendez-vous';
 import { VisitesPlanning } from '../devis/visites-planning';
 
 type Groupement = 'technicien' | 'zone';
@@ -263,7 +264,7 @@ export class PlanningTechniciens implements OnInit {
 
   protected mentions(i: InterventionPlanning): string[] {
     const mentions: string[] = [];
-    if (i.dureeCreneaux > 1) mentions.push('Journée entière');
+    if (i.dureeCreneaux > 1) mentions.push(libelleDuree(i.dureeCreneaux));
     if (i.etape) mentions.push(LIBELLES_INTERVENTION[i.etape]);
     if (!i.confirmee) mentions.push('Commande à confirmer');
     if (i.aReaffecter) mentions.push('À réaffecter');

@@ -141,7 +141,7 @@ export class DemandeAdmin implements OnInit {
     const metres = [d.longueurCm, d.largeurCm, d.hauteurCm];
     return [
       d.produit ? `Produit : ${d.produit}` : null,
-      metres.some((m) => m !== null) ? `Dimensions : ${metres.map((m) => (m === null ? '?' : m / 100)).join(' × ')} m` : null,
+      metres.some((m) => m !== null) ? `Dimensions : ${metres.map((m) => (m === null ? '?' : (m / 100).toLocaleString('fr-FR'))).join(' × ')} m` : null,
       d.volumeM3 === null ? null : `Volume : ${d.volumeM3} m³`,
       d.temperature ? `Température ${d.temperature === 'NEGATIVE' ? 'négative' : 'positive'}${d.temperatureDegres === null ? '' : ` (${d.temperatureDegres} °C)`}` : null,
       d.usage ? `Produits stockés : ${d.usage}` : null,

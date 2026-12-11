@@ -110,6 +110,11 @@ class DevisTest extends CommandeTestBase {
         return public_(post(chemin(devis) + "/acceptation"), ip(), "{\"nom\":\"Awa Diop\",\"accepte\":true}");
     }
 
+    private void verserLAcompte(String numero, String admin) throws Exception {
+        envoyer(post("/api/admin/commandes/{n}/reglements", numero), null, admin,
+                "{\"nature\":\"ACOMPTE\",\"montant\":100000,\"moyen\":\"ESPECES\"}").andExpect(status().isOk());
+    }
+
     // ------------------------------------------------------------------ demande
 
     @Test
@@ -264,7 +269,7 @@ class DevisTest extends CommandeTestBase {
         assertThat(stock(variante)).isEqualTo(1);
         String admin = equipe();
 
-        envoyer(post("/api/admin/commandes/{n}/confirmer", numero), null, admin, null).andExpect(status().isOk());
+        verserLAcompte(numero, admin);
         envoyer(post("/api/admin/commandes/{n}/expedier", numero), null, admin, null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("STOCK_A_RESERVER"));
         envoyer(post("/api/admin/commandes/{n}/reservation-stock", numero), null, admin, null)
@@ -299,6 +304,9 @@ class DevisTest extends CommandeTestBase {
         envoyer(post(chemin), null, acces(utilisateur(Role.SERVICE_CLIENT)), acompte).andExpect(status().isForbidden());
         envoyer(post(chemin), null, admin, "{\"nature\":\"ACOMPTE\",\"montant\":600000,\"moyen\":\"WAVE\"}")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("REFERENCE_REQUISE"));
+        // sans acompte, un appel ne suffit pas à confirmer
+        envoyer(post("/api/admin/commandes/{n}/confirmer", numero), null, admin, null)
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("ACOMPTE_ATTENDU"));
         envoyer(post(chemin), null, admin, acompte).andExpect(status().isOk()).andExpect(jsonPath("$.resteDu").value(600_000));
         assertThat(jdbc.sql("select statut from commande where numero = :n").param("n", numero).query(String.class).single())
                 .isEqualTo("CONFIRMEE");
@@ -317,7 +325,7 @@ class DevisTest extends CommandeTestBase {
         JsonNode d = corps(envoyer(post("/api/admin/devis/{id}/envoi", id), null, equipe(), null));
         String numero = corps(accepter(d)).path("commandeNumero").asString();
         String admin = equipe();
-        envoyer(post("/api/admin/commandes/{n}/confirmer", numero), null, admin, null);
+        verserLAcompte(numero, admin);
         envoyer(post("/api/admin/commandes/{n}/livrer", numero), null, admin, "{}").andExpect(status().isOk());
 
         var lignes = jdbc.sql("""

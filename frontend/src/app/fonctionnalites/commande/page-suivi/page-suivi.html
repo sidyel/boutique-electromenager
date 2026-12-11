@@ -15,7 +15,7 @@
         </p>
       }
       <h1 class="suivi__titre">Commande <span class="suivi__numero">{{ c.numero }}</span></h1>
-      <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelles[c.statut] }}</p>
+      <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelle(c.statut, c.modePaiement) }}</p>
     </header>
 
     @if (c.remboursementEnCours) {

@@ -23,6 +23,8 @@ p {
 form,
 fieldset {
   display: grid;
+  // Sans cette borne, la plus longue option d'une liste élargit la colonne au-delà de l'écran
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--espace-4);
   min-width: 0;
 }

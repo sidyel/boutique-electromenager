@@ -49,3 +49,8 @@ function libelleEtape(statut: StatutCommande, modeLivraison: ModeLivraison): str
   if (statut === 'EN_ATTENTE_CONFIRMATION') return 'Appel de confirmation';
   return LIBELLES_STATUT[statut];
 }
+
+/** Une commande sur devis n'attend pas un appel : elle attend son acompte. */
+export function libelleStatut(statut: StatutCommande, modePaiement: ModePaiement): string {
+  return modePaiement === 'SUR_DEVIS' && statut === 'EN_ATTENTE_CONFIRMATION' ? 'Acompte attendu' : LIBELLES_STATUT[statut];
+}

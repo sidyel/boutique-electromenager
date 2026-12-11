@@ -47,6 +47,9 @@ public class NotificationsRendezVous {
     }
 
     public static String texte(LocalDate date, Creneau creneau, int duree) {
+        if (duree > 2) {
+            return "à partir du " + DATE.format(date) + ", " + (duree + 1) / 2 + " jours (de 8 h à 18 h)";
+        }
         return DATE.format(date) + (duree > 1 ? ", toute la journée (de 8 h à 18 h)" : ", " + creneau.libelle());
     }
 

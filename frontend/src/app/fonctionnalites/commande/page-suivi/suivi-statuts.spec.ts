@@ -1,4 +1,4 @@
-import { parcours } from './suivi-statuts';
+import { libelleStatut, parcours } from './suivi-statuts';
 
 describe('parcours', () => {
   it('paiement en ligne : attente de paiement, paiement reçu, préparation, livraison', () => {
@@ -38,5 +38,10 @@ describe('parcours', () => {
 
     expect(etapes.map((e) => e.statut).slice(0, 2)).toEqual(['EN_ATTENTE_CONFIRMATION', 'CONFIRMEE']);
     expect(etapes[0].libelle).toBe('Acompte');
+  });
+
+  it('commande sur devis en attente : « Acompte attendu », pas un appel de confirmation', () => {
+    expect(libelleStatut('EN_ATTENTE_CONFIRMATION', 'SUR_DEVIS')).toBe('Acompte attendu');
+    expect(libelleStatut('EN_ATTENTE_CONFIRMATION', 'A_LA_LIVRAISON')).toBe('À confirmer par téléphone');
   });
 });

@@ -404,8 +404,8 @@ public class CommandeService {
         if (telephonesBloques.estBloque(telephoneNormalise)) {
             throw new RegleMetierException("PAIEMENT_LIVRAISON_INDISPONIBLE", TelephoneBloqueService.MESSAGE_CLIENT);
         }
-        long enAttente = commandeDepot.countByTelephoneClientAndStatut(telephoneNormalise,
-                StatutCommande.EN_ATTENTE_CONFIRMATION);
+        long enAttente = commandeDepot.countByTelephoneClientAndStatutAndModePaiement(telephoneNormalise,
+                StatutCommande.EN_ATTENTE_CONFIRMATION, ModePaiement.A_LA_LIVRAISON);
         if (enAttente >= parametres.getPaiementLivraisonMaxNonConfirmees()) {
             throw new RegleMetierException("PAIEMENT_LIVRAISON_LIMITE",
                     "Vous avez déjà %d commande(s) à la livraison en attente de confirmation : notre équipe vous "
