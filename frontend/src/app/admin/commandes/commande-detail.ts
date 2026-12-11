@@ -115,7 +115,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
 
         <h2>Actions</h2>
         <div class="fiche__actions">
-          @if (c.statut === 'EN_ATTENTE_CONFIRMATION') {
+          @if (c.statut === 'EN_ATTENTE_CONFIRMATION' && !c.acompteAttendu) {
             <button biBouton type="button" [disabled]="envoi()" (click)="simple('confirmer', 'Commande confirmée.')">Confirmer</button>
           }
           @if (c.statut === 'CONFIRMEE' || c.statut === 'PAYEE') {

@@ -309,7 +309,9 @@ public class DevisService {
         for (int i = 0; i < ttc.size(); i++) {
             Ligne l = v.lignes().get(i);
             String designation = l.libelleVariante().isBlank() ? l.designation() : l.designation() + " – " + l.libelleVariante();
-            imprimees.add(new PieceImprimable.Ligne(l.code(), designation, l.quantite(), l.prixUnitaire(), remises[i],
+            // « LIBRE » et « FRAIS » sont des codes internes, pas des références pour le client
+            String reference = l.type() == TypeLigneCommande.LIBRE || l.type() == TypeLigneCommande.FRAIS ? "" : l.code();
+            imprimees.add(new PieceImprimable.Ligne(reference, designation, l.quantite(), l.prixUnitaire(), remises[i],
                     ttc.get(i), parts.get(i).ht(), parts.get(i).tva()));
         }
         long totalTva = parts.stream().mapToLong(CalculFacture.Part::tva).sum();

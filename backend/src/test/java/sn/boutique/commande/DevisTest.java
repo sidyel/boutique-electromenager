@@ -304,10 +304,12 @@ class DevisTest extends CommandeTestBase {
         envoyer(post(chemin), null, acces(utilisateur(Role.SERVICE_CLIENT)), acompte).andExpect(status().isForbidden());
         envoyer(post(chemin), null, admin, "{\"nature\":\"ACOMPTE\",\"montant\":600000,\"moyen\":\"WAVE\"}")
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("REFERENCE_REQUISE"));
+        envoyer(get("/api/admin/commandes/{n}", numero), null, admin, null).andExpect(jsonPath("$.acompteAttendu").value(true));
         // sans acompte, un appel ne suffit pas à confirmer
         envoyer(post("/api/admin/commandes/{n}/confirmer", numero), null, admin, null)
                 .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("ACOMPTE_ATTENDU"));
         envoyer(post(chemin), null, admin, acompte).andExpect(status().isOk()).andExpect(jsonPath("$.resteDu").value(600_000));
+        envoyer(get("/api/admin/commandes/{n}", numero), null, admin, null).andExpect(jsonPath("$.acompteAttendu").value(false));
         assertThat(jdbc.sql("select statut from commande where numero = :n").param("n", numero).query(String.class).single())
                 .isEqualTo("CONFIRMEE");
         envoyer(post(chemin), null, admin, "{\"nature\":\"SOLDE\",\"montant\":600001,\"moyen\":\"ESPECES\"}")
