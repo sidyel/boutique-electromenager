@@ -124,6 +124,7 @@ public class GestionCommandeService {
     public Commande preparer(String numero, String auteur) {
         Commande commande = verrouiller(numero);
         exiger(commande, AVANT_PREPARATION, "mise en préparation");
+        exigerStock(commande);
         commande.changerStatut(StatutCommande.EN_PREPARATION, auteur, "Mise en préparation");
         return commande;
     }
@@ -133,6 +134,7 @@ public class GestionCommandeService {
     public Commande expedier(String numero, String auteur) {
         Commande commande = verrouiller(numero);
         exiger(commande, AVANT_EXPEDITION, "expédition");
+        exigerStock(commande);
         commande.changerStatut(StatutCommande.EXPEDIEE, auteur, "Expédiée");
         evenements.publishEvent(new CommandeExpediee(commande.getId()));
         return commande;
@@ -151,6 +153,13 @@ public class GestionCommandeService {
 
     /** Une commande vient d'être annulée : le client en est informé (sauf annulation à sa demande, il le sait). */
     public record CommandeAnnulee(long commandeId, MotifAnnulation motif, String precision, boolean automatique) {
+    }
+
+    private static void exigerStock(Commande commande) {
+        if (commande.stockAReserver()) {
+            throw new ConflitException("STOCK_A_RESERVER",
+                    "Un produit de cette commande attend son stock : réservez-le avant de préparer ou d'expédier.");
+        }
     }
 
     /** Le service client a confirmé une commande à la livraison : le client en est informé. */

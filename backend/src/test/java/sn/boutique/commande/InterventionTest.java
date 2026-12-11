@@ -149,6 +149,31 @@ class InterventionTest extends CommandeTestBase {
                 .formatted(montantCommande, supplements, montantSupplements);
     }
 
+    @Test
+    void surDevisLeTechnicienEncaisseToutOuPartieDuResteDu() throws Exception {
+        Passee c = commande("awa@exemple.sn");
+        // une commande issue d'un devis, avec un acompte déjà versé
+        jdbc.sql("update commande set mode_paiement = 'SUR_DEVIS' where id = :c").param("c", c.id()).update();
+        jdbc.sql("""
+                insert into reglement_commande (commande_id, nature, montant, moyen, auteur_nom, date_reglement)
+                values (:c, 'ACOMPTE', 50000, 'ESPECES', 'test', now())
+                """).param("c", c.id()).update();
+        Utilisateur moi = technicien();
+        affecter(c, moi.getId()).andExpect(status().isNoContent());
+        String jeton = acces(moi);
+        long reste = c.total() - 50_000;
+
+        assertThat(tournee(jeton).toString()).contains("\"aEncaisser\":" + reste);
+        agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", fin(reste + 1, "", 0))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("MONTANT_SUPERIEUR_AU_TOTAL"));
+        agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", fin(10_000, "", 0)).andExpect(status().isOk());
+
+        assertThat(jdbc.sql("select montant from encaissement_technicien where commande_id = :c and nature = 'COMMANDE'")
+                .param("c", c.id()).query(Long.class).single()).isEqualTo(10_000);
+        assertThat(jdbc.sql("select statut from commande where id = :c").param("c", c.id()).query(String.class).single())
+                .isEqualTo("LIVREE");
+    }
+
     // ------------------------------------------------------------------ accès
 
     @Test

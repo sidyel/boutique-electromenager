@@ -87,7 +87,9 @@ public class NotificationsCommande {
                     parametresDepot.findById(ParametresSite.ID_UNIQUE).map(ParametresSite::getEmailsNouvellesCommandes).orElse(""));
             boolean aConfirmer = c.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
             String total = FormatFcfa.formater(c.getTotal());
-            String objet = (aConfirmer ? "[À confirmer] " : "[Nouvelle commande] ") + c.getNumero() + " : " + total;
+            String prefixe = c.getModePaiement() == ModePaiement.SUR_DEVIS ? "[Devis accepté, acompte attendu] "
+                    : aConfirmer ? "[À confirmer] " : "[Nouvelle commande] ";
+            String objet = prefixe + c.getNumero() + " : " + total;
             Map<String, Object> variables = new java.util.HashMap<>();
             variables.put("numero", c.getNumero());
             variables.put("total", total);
@@ -249,6 +251,7 @@ public class NotificationsCommande {
     private Message composer(Commande commande, String jetonSuivi) {
         String lien = jetonSuivi == null ? null : proprietesBoutique.urlSiteSansBarre() + "/suivi/" + jetonSuivi;
         boolean aLaLivraison = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
+        boolean surDevis = commande.getModePaiement() == ModePaiement.SUR_DEVIS;
         // type-ligne: tous — l'e-mail détaille produits et prestations, comme le total
         List<Map<String, Object>> lignes = new java.util.ArrayList<>();
         String groupe = null;
@@ -268,6 +271,7 @@ public class NotificationsCommande {
         variables.put("total", FormatFcfa.formater(commande.getTotal()));
         variables.put("retrait", commande.getModeLivraison() == ModeLivraison.RETRAIT_MAGASIN);
         variables.put("aLaLivraison", aLaLivraison);
+        variables.put("surDevis", surDevis);
         variables.put("lienSuivi", lien);
         // Installation : le créneau choisi, sinon le lien pour le choisir
         rendezVous.trouver(commande.getId()).filter(r -> r.statut() != sn.boutique.installation.modele.StatutRendezVous.ANNULE).ifPresent(r -> {

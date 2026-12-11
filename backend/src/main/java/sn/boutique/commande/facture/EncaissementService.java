@@ -90,6 +90,10 @@ public class EncaissementService {
             throw new ConflitException("STATUT_INVALIDE", "Cette commande ne peut pas être livrée (statut : %s)."
                     .formatted(commande.getStatut()));
         }
+        if (commande.stockAReserver()) {
+            throw new ConflitException("STOCK_A_RESERVER",
+                    "Un produit de cette commande attend son stock : réservez-le avant de livrer.");
+        }
         boolean aLaLivraison = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
         long ecart = 0;
         Long montantRecu = null;
@@ -103,6 +107,10 @@ public class EncaissementService {
             enregistrer(commande, encaissement, auteur, auteurId, ecart);
             commande.setEcartEncaissement(ecart);
         } else if (requete != null && requete.montantRecu() != null) {
+            if (commande.getModePaiement() == ModePaiement.SUR_DEVIS) {
+                throw new RegleMetierException("REGLEMENT_A_PART",
+                        "Commande sur devis : enregistrez l'acompte ou le solde dans les règlements de la commande.");
+            }
             throw new RegleMetierException("DEJA_PAYEE_EN_LIGNE",
                     "Cette commande est payée en ligne : aucun encaissement à enregistrer.");
         }

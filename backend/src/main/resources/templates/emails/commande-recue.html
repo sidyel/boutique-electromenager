@@ -28,7 +28,8 @@
     <p th:if="${aLaLivraison}">Notre équipe va vous appeler pour <strong>confirmer votre commande</strong>. Vous payez à la
        <span th:text="${retrait} ? 'remise en boutique' : 'livraison'">livraison</span>. Merci de décrocher : sans confirmation, la
        commande est annulée au bout de 24 heures.</p>
-    <p th:unless="${aLaLivraison}">Votre commande est réservée pendant le délai de paiement. Elle sera préparée dès la
+    <p th:if="${surDevis}">Votre devis est accepté. Nous vous contactons pour l'acompte : les travaux sont programmés dès sa réception.</p>
+    <p th:unless="${aLaLivraison or surDevis}">Votre commande est réservée pendant le délai de paiement. Elle sera préparée dès la
        réception de votre paiement.</p>
 
     <p th:if="${rendezVous != null}">Installation prévue : <strong th:text="${rendezVous}">lundi 14 décembre 2026, matin, de 8 h à 13 h</strong>.</p>

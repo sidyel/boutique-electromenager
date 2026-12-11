@@ -419,10 +419,12 @@ public class RendezVousService {
             }
         }
         jdbc.sql("""
-                        update rendez_vous set statut = 'PREVU', date_rdv = :d, creneau = :c, rappel_envoye_le = null,
+                        update rendez_vous set statut = 'PREVU', date_rdv = :d, date_fin_rdv = :fin, creneau = :c, rappel_envoye_le = null,
                                technicien_id = :t, a_appeler = null, date_modification = :m, version = version + 1
                          where id = :i
                         """).param("d", Date.valueOf(date)).param("c", creneau.name()).param("m", maintenant())
+                .param("fin", etat.duree() > 2 ? Date.valueOf(disponibilites.joursCouverts(date, etat.duree()).getLast()) : null,
+                        java.sql.Types.DATE)
                 .param("t", garde, java.sql.Types.BIGINT).param("i", etat.id()).update();
         if (change) {
             evenements.publishEvent(garde != null

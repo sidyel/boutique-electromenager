@@ -152,7 +152,21 @@ public class DisponibiliteService {
                         .query(Long.class).single() > 0) {
             return Etat.JOUR_FERME;
         }
-        return capacites(zoneId, date, date, exclureRdvId).libre(date, creneau, duree) ? Etat.LIBRE : Etat.COMPLET;
+        List<LocalDate> jours = joursCouverts(date, duree);
+        Capacites capacites = capacites(zoneId, date, jours.getLast(), exclureRdvId);
+        return jours.stream().allMatch(j -> capacites.libre(j, creneau, duree)) ? Etat.LIBRE : Etat.COMPLET;
+    }
+
+    /** Les jours qu'une pose de {@code duree} demi-journées occupe à partir de {@code depart}, jours fermés sautés. */
+    public List<LocalDate> joursCouverts(LocalDate depart, int duree) {
+        List<LocalDate> jours = new ArrayList<>(List.of(depart));
+        Predicate<LocalDate> ouvre = joursOuvres(depart);
+        for (LocalDate date = depart.plusDays(1); jours.size() < (duree + 1) / 2; date = date.plusDays(1)) {
+            if (ouvre.test(date)) {
+                jours.add(date);
+            }
+        }
+        return jours;
     }
 
     public enum Etat {
@@ -177,17 +191,27 @@ public class DisponibiliteService {
                 .query((rs, i) -> exceptions.put(rs.getDate(1).toLocalDate() + "|" + (rs.getString(2) == null ? "" : rs.getString(2)),
                         rs.getInt(3))).list();
         Map<String, Integer> prises = new HashMap<>();
+        Predicate<LocalDate> ouvre = joursOuvres(debut);
+        // Une visite technique prend un créneau comme une pose ; une longue pose occupe chacun de ses jours ouvrés
         jdbc.sql("""
-                        select date_rdv, creneau, duree_creneaux from rendez_vous
-                         where zone_id = :z and statut = 'PREVU' and date_rdv between :d and :f and id <> :x
+                        select date_rdv, creneau, duree_creneaux, coalesce(date_fin_rdv, date_rdv) from rendez_vous
+                         where zone_id = :z and statut = 'PREVU' and date_rdv <= :f and coalesce(date_fin_rdv, date_rdv) >= :d
+                           and id <> :x
+                        union all
+                        select date_visite, creneau, 1, date_visite from visite_technique
+                         where zone_id = :z and statut = 'PREVUE' and date_visite between :d and :f
                         """)
                 .param("z", zoneId).param("d", Date.valueOf(debut)).param("f", Date.valueOf(fin))
                 .param("x", exclureRdvId == null ? -1L : exclureRdvId)
                 .query((rs, i) -> {
                     LocalDate date = rs.getDate(1).toLocalDate();
                     if (rs.getInt(3) > 1) {
-                        for (Creneau c : Creneau.values()) {
-                            prises.merge(date + "|" + c, 1, Integer::sum);
+                        for (LocalDate jour = date; !jour.isAfter(rs.getDate(4).toLocalDate()); jour = jour.plusDays(1)) {
+                            if (jour.equals(date) || ouvre.test(jour)) {
+                                for (Creneau c : Creneau.values()) {
+                                    prises.merge(jour + "|" + c, 1, Integer::sum);
+                                }
+                            }
                         }
                     } else {
                         prises.merge(date + "|" + rs.getString(2), 1, Integer::sum);

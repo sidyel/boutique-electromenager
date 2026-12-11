@@ -125,6 +125,14 @@ public class SecuriteConfig {
                         // Fiches produits et médias : la gestion du stock peut les corriger, pas le service client
                         .requestMatchers("/api/admin/produits", "/api/admin/produits/**", "/api/admin/medias/**")
                         .hasAnyRole(ROLES_MEDIAS)
+                        // Devis : l'équipe commerciale ; l'argent et les réglages, l'administration
+                        .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/reglements", "/api/admin/visites/*/reglement")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/reglages-devis").hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers("/api/admin/devis", "/api/admin/devis/**", "/api/admin/demandes-devis",
+                                "/api/admin/demandes-devis/**", "/api/admin/visites/**", "/api/admin/reglages-devis",
+                                "/api/admin/commandes/*/reglements", "/api/admin/commandes/*/reservation-stock")
+                        .hasAnyRole(ROLES_RELATION_CLIENT)
                         .requestMatchers("/api/admin/**").hasAnyRole(ROLES_INTERNES)
                         .requestMatchers("/api/technicien/**").hasRole(Role.TECHNICIEN.name())
                         .requestMatchers("/api/compte/**").authenticated()

@@ -9,6 +9,8 @@ public enum ModePaiement {
     CARTE_BANCAIRE,
     /** Payé en espèces ou en mobile money au livreur (ou en boutique) ; confirmé par téléphone d'abord. */
     A_LA_LIVRAISON,
+    /** Commande issue d'un devis accepté : acompte puis solde, enregistrés par l'équipe (E4). */
+    SUR_DEVIS,
     /** Anciens modes, gardés pour les commandes déjà enregistrées : le tunnel ne les propose plus. */
     WAVE,
     ORANGE_MONEY,

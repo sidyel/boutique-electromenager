@@ -63,6 +63,10 @@ public class LigneCommande extends EntiteAuditee {
     @Column
     private Integer tauxTvaBp;
 
+    /** Stock insuffisant à l'acceptation du devis : à réserver avant l'expédition (E4). */
+    @Column(name = "stock_a_reserver", nullable = false)
+    private boolean stockAReserver;
+
     @Column(nullable = false, length = 200)
     private String nomProduit;
 
@@ -127,6 +131,18 @@ public class LigneCommande extends EntiteAuditee {
     }
 
     /** À la création de la commande seulement : le prix du produit seul est remplacé par la part du pack. */
+    /** Ligne issue d'un devis : libellé et prix acceptés par le client, et non ceux du catalogue du jour. */
+    public void figerDepuisDevis(String designation, String libelle, long prix) {
+        this.nomProduit = designation;
+        this.libelleVariante = libelle;
+        this.prixUnitaire = prix;
+        this.totalLigne = Math.multiplyExact(prix, (long) quantite);
+    }
+
+    public void marquerStockAReserver(boolean aReserver) {
+        this.stockAReserver = aReserver;
+    }
+
     void rattacherAuPack(PackCommande pack, long prixVentile) {
         if (pack.getCommande() != commande || prixVentile < 0) {
             throw new IllegalArgumentException("Composant de pack invalide");

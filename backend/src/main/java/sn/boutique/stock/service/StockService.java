@@ -84,6 +84,70 @@ public class StockService {
      *
      * @return vrai si du stock a été remis en vente
      */
+    /**
+     * Réservation ligne par ligne d'une commande issue d'un devis : une ligne sans stock suffisant ne bloque rien, elle
+     * reste « à réserver ».
+     *
+     * @return les lignes qui n'ont pas pu être réservées
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public List<LigneCommande> reserverCeQuiPeutLEtre(Commande commande) {
+        List<LigneCommande> manquantes = new java.util.ArrayList<>();
+        for (LigneCommande ligne : lignesParVariante(commande)) {
+            VarianteProduit variante = ligne.getVariante();
+            var stockApres = jdbc.sql("""
+                            update variante_produit
+                               set stock = stock - :quantite, version = version + 1, date_modification = :maintenant
+                             where id = :id and stock >= :quantite
+                            returning stock
+                            """)
+                    .param("quantite", ligne.getQuantite())
+                    .param("maintenant", maintenant())
+                    .param("id", variante.getId())
+                    .query(Integer.class)
+                    .optional();
+            ligne.marquerStockAReserver(stockApres.isEmpty());
+            if (stockApres.isEmpty()) {
+                manquantes.add(ligne);
+            } else {
+                mouvementDepot.save(new MouvementStock(variante, -ligne.getQuantite(), stockApres.get(),
+                        TypeMouvementStock.SORTIE_VENTE, "Réservation de la commande " + commande.getNumero(), commande,
+                        AUTEUR_SYSTEME));
+            }
+        }
+        relire(commande);
+        return manquantes;
+    }
+
+    /** Réserve les lignes restées « à réserver » ; échoue sans rien prendre si le stock manque encore. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reserverLesManquants(Commande commande) {
+        for (LigneCommande ligne : lignesParVariante(commande)) {
+            if (!ligne.isStockAReserver()) {
+                continue;
+            }
+            VarianteProduit variante = ligne.getVariante();
+            int stockApres = jdbc.sql("""
+                            update variante_produit
+                               set stock = stock - :quantite, version = version + 1, date_modification = :maintenant
+                             where id = :id and stock >= :quantite
+                            returning stock
+                            """)
+                    .param("quantite", ligne.getQuantite())
+                    .param("maintenant", maintenant())
+                    .param("id", variante.getId())
+                    .query(Integer.class)
+                    .optional()
+                    .orElseThrow(() -> new StockInsuffisantException(ligne.getSku(), ligne.getQuantite(),
+                            stockActuel(variante.getId())));
+            ligne.marquerStockAReserver(false);
+            mouvementDepot.save(new MouvementStock(variante, -ligne.getQuantite(), stockApres,
+                    TypeMouvementStock.SORTIE_VENTE, "Réservation de la commande " + commande.getNumero(), commande,
+                    AUTEUR_SYSTEME));
+        }
+        relire(commande);
+    }
+
     @Transactional(propagation = Propagation.MANDATORY)
     public boolean liberer(Commande commande, String auteur, String motif) {
         // Une seule libération par réservation : une commande annulée puis réactivée (paiement tardif) peut être
@@ -94,6 +158,10 @@ public class StockService {
             return false;
         }
         for (LigneCommande ligne : lignesParVariante(commande)) {
+            // Jamais sortie du stock : rien à rendre
+            if (ligne.isStockAReserver()) {
+                continue;
+            }
             VarianteProduit variante = ligne.getVariante();
             // Pas de condition « actif » : une variante masquée entre-temps récupère quand même son stock
             int stockApres = jdbc.sql("""
