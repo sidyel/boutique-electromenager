@@ -1,5 +1,6 @@
 package sn.boutique.commande;
 
+import java.time.DayOfWeek;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -33,6 +34,8 @@ class DevisTest extends CommandeTestBase {
     private LienDevis liens;
     @Autowired
     private TachesDevis taches;
+    @Autowired
+    private sn.boutique.installation.service.LienRendezVous liensRendezVous;
 
     @AfterEach
     void liberer() {
@@ -260,6 +263,46 @@ class DevisTest extends CommandeTestBase {
                 + "where c.numero = :n").param("n", numero).query(Integer.class).single()).isEqualTo(6);
         assertThat(compter("select count(*) from journal_administration where action = 'DEVIS_ACCEPTE' and entite_id = ?",
                 String.valueOf(d.path("id").asLong()))).isEqualTo(1);
+    }
+
+    @Test
+    void leClientChoisitSaDateSeulementApresLAcompteMaisLEquipePeutLaFixer() throws Exception {
+        String numero = corps(accepter(envoye(variante(500_000, 5), 1, 1))).path("commandeNumero").asString();
+        String client = "/api/rendez-vous/" + liensRendezVous.jeton(rendezVous(numero));
+        LocalDate date = LocalDate.ofInstant(horloge.instant(), Creneau.DAKAR).plusDays(9);
+        if (date.getDayOfWeek() == DayOfWeek.SUNDAY) {
+            date = date.plusDays(1);
+        }
+        String choix = "{\"date\":\"%s\",\"creneau\":\"MATIN\"}".formatted(date);
+
+        envoyer(get(client), null, null, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.rendezVous.peutChoisir").value(false))
+                .andExpect(jsonPath("$.rendezVous.message").value("Vous pourrez choisir votre date dès réception de l'acompte."))
+                .andExpect(jsonPath("$.creneaux").isEmpty());
+        envoyer(put(client), null, null, choix).andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("ACOMPTE_ATTENDU"));
+        String admin = equipe();
+        envoyer(put("/api/admin/rendez-vous/{n}", numero), null, admin,
+                "{\"date\":\"%s\",\"creneau\":\"MATIN\",\"forcer\":true}".formatted(date)).andExpect(status().is2xxSuccessful());
+
+        verserLAcompte(numero, admin);
+        envoyer(get(client), null, null, null).andExpect(jsonPath("$.rendezVous.peutChoisir").value(true));
+    }
+
+    @Test
+    void sansAcompteDemandeLaDateSeChoisitDesLAcceptation() throws Exception {
+        JsonNode brouillon = devis(variante(500_000, 5), 1, 1, 0);
+        jdbc.sql("update devis set acompte_pourcent = 0 where id = :i").param("i", brouillon.path("id").asLong()).update();
+        JsonNode d = corps(envoyer(post("/api/admin/devis/{id}/envoi", brouillon.path("id").asLong()), null, equipe(), null));
+        String numero = corps(accepter(d)).path("commandeNumero").asString();
+
+        envoyer(get("/api/rendez-vous/" + liensRendezVous.jeton(rendezVous(numero))), null, null, null)
+                .andExpect(jsonPath("$.rendezVous.peutChoisir").value(true));
+    }
+
+    private long rendezVous(String numero) {
+        return jdbc.sql("select r.id from rendez_vous r join commande c on c.id = r.commande_id where c.numero = :n")
+                .param("n", numero).query(Long.class).single();
     }
 
     @Test

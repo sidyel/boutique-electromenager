@@ -78,6 +78,16 @@ describe('BlocRendezVous', () => {
     expect(racine.querySelector('a[href^="tel:"]')).not.toBeNull();
   });
 
+  it('devis sans acompte versé : annonce quand la date pourra être choisie, sans bouton ni appel', async () => {
+    const message = 'Vous pourrez choisir votre date dès réception de l’acompte.';
+    const composant = await rendre(fiche({ peutChoisir: false, blocage: 'ACOMPTE_ATTENDU', message }));
+    const racine = composant.nativeElement as HTMLElement;
+    expect(racine.textContent).toContain(message);
+    expect(racine.textContent).not.toContain('Choisissez la date');
+    expect(boutons(racine)).toHaveLength(0);
+    expect(racine.querySelector('a')).toBeNull();
+  });
+
   it('n’affiche rien pour une commande sans installation', async () => {
     const composant = await rendre(null);
     expect((composant.nativeElement as HTMLElement).textContent?.trim()).toBe('');

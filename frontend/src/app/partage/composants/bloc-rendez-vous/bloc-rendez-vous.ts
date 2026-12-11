@@ -28,7 +28,7 @@ import { SelecteurCreneau } from '../selecteur-creneau/selecteur-creneau';
         @if (f.rendezVous.statut === 'PREVU') {
           <p class="rdv__date">{{ prevu(f.rendezVous) }}</p>
           <p class="rdv__aide">Prévoyez une prise électrique près de l’appareil et un accès dégagé au mur.</p>
-        } @else {
+        } @else if (f.rendezVous.blocage !== 'ACOMPTE_ATTENDU') {
           <p>Choisissez la date de passage de nos techniciens.</p>
         }
 
@@ -58,6 +58,8 @@ import { SelecteurCreneau } from '../selecteur-creneau/selecteur-creneau';
             </div>
             <p class="rdv__aide">Vous pouvez encore le modifier {{ f.rendezVous.reportsRestants }} fois en ligne, jusqu’à 24 h avant.</p>
           }
+        } @else if (f.rendezVous.blocage === 'ACOMPTE_ATTENDU') {
+          <p class="rdv__blocage">{{ f.rendezVous.message }}</p>
         } @else if (f.rendezVous.message) {
           <p class="rdv__blocage">{{ f.rendezVous.message }}</p>
           <div class="rdv__actions">

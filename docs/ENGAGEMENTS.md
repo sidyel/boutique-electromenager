@@ -11,6 +11,13 @@ Mis à jour à la fin de la phase E1 (2026-12-09).
 Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, dans
 [exploitation/liste-de-lancement.md](exploitation/liste-de-lancement.md) : la cocher, puis reporter ici.
 
+## Liste de contrôle avant chaque push
+
+- Tests serveur ciblés, **et toujours `FormatCachesTest` dès qu'un DTO mis en cache change** (produits, catégories,
+  paramètres publics) : sinon incrémenter `CachesPublics.VERSION_FORMAT`. — *CI d'E4 en échec, 2026-12-11*
+- Frontend : `npx ng test --watch=false` **et** `npm run build` (les tests ne vérifient pas tous les gabarits).
+- Migrations : `python -I infra/scripts/verifier_migrations.py --base main`.
+
 ## Seconde boutique : électroménager, climatisation et froid (E0, 2026-12-08)
 
 Ce dépôt est une copie de la boutique informatique. Les phases 0 à 9 ci-dessous ont été réalisées là-bas : leurs
@@ -223,7 +230,10 @@ dans ce dépôt.
   des conversions hors ligne, sans dépendre de la page de suivi (V55). — *décision du 2026-12-11*
 - [ ] **Premier import Google réel** : vérifier les colonnes `GBRAID`/`WBRAID` (non documentées pour l'import par fichier ;
   Google pousse vers Data Manager). Le nom de conversion « hors ligne » couvre aussi les devis.
-- [ ] Aucun e-mail au client quand son acompte confirme la commande (seule la page de suivi le dit).
+- [x] Date de pose choisie par le client seulement après l'acompte (sauf devis sans acompte) ; l'équipe peut la fixer
+  avant. — *décision du 2026-12-11*
+- [ ] Aucun e-mail au client quand son acompte confirme la commande : il n'est donc pas prévenu qu'il peut choisir sa date
+  (seule la page de suivi le montre).
 - [ ] Sur la base de démonstration existante, cocher « Vendu sur devis » sur les chambres froides (le chargeur de démo ne
   réécrit pas les produits déjà créés).
 

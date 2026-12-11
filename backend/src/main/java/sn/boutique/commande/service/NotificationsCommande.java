@@ -277,6 +277,7 @@ public class NotificationsCommande {
         rendezVous.trouver(commande.getId()).filter(r -> r.statut() != sn.boutique.installation.modele.StatutRendezVous.ANNULE).ifPresent(r -> {
             variables.put("lienRendezVous", liensRendezVous.url(commande.getId()));
             variables.put("rendezVous", r.date() == null ? null : NotificationsRendezVous.texte(r.date(), r.creneau(), r.duree()));
+            variables.put("dateApresAcompte", rendezVous.attendLAcompte(commande.getId()));
         });
         return new Message(commande.getNumero(), commande.getEmailClient(), commande.getTelephoneClient(), lien,
                 FormatFcfa.formater(commande.getTotal()), proprietesEmail.nomSite(), variables);

@@ -26,6 +26,20 @@ class VerificationMentionsLegalesTest {
     private static final List<String> PAGES_LEGALES = List.of("cgv", "mentions-legales", "confidentialite", "livraison",
             "retours-garantie");
 
+    /** Devis et factures lisent les mêmes mentions : une seule absente suffit à refuser le démarrage. */
+    @Test
+    void chaqueMentionManquanteSuffitARefuserLaProduction() {
+        String[] complet = {"Boutique SARL", "0012345", "SN-DKR-2026-B-1", "Avenue Cheikh Anta Diop, Dakar"};
+        String[] noms = {"raison sociale", "NINEA", "RCCM", "adresse du siège"};
+        for (int i = 0; i < noms.length; i++) {
+            String[] v = complet.clone();
+            v[i] = " ";
+            VerificationMentionsLegales garde = verification(parametres(v[0], v[1], v[2], v[3]), true, false, "prod");
+            org.assertj.core.api.Assertions.assertThatThrownBy(garde::verifier)
+                    .isInstanceOf(IllegalStateException.class).hasMessageContaining(noms[i]);
+        }
+    }
+
     private static VerificationMentionsLegales verification(ParametresSite parametres, boolean obligatoires,
                                                             boolean indexation, String... profils) {
         return verification(parametres, pagesPretes(), obligatoires, indexation, profils);
