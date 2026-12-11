@@ -186,6 +186,13 @@ class DevisTest extends CommandeTestBase {
                 """).param("d", d.path("id").asLong()).query(Long.class).single()).isEqualTo(1_000_000);
     }
 
+    @Test
+    void lEditeurTrouveProduitsEtPrestations() throws Exception {
+        Prestation pose = prestation();
+        envoyer(get("/api/admin/devis/choix").param("q", pose.getCode()), null, equipe(), null).andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].type").value("PRESTATION"));
+    }
+
     // ------------------------------------------------------------------ lien et expiration
 
     @Test

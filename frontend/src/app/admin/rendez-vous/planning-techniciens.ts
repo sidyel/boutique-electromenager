@@ -8,6 +8,7 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { AffectationTechnicien } from './affectation-technicien';
 import { InterventionPlanning, LIBELLES_INTERVENTION, VuePlanning, ajouterJours } from './modeles-admin-rdv';
+import { VisitesPlanning } from '../devis/visites-planning';
 
 type Groupement = 'technicien' | 'zone';
 
@@ -29,7 +30,7 @@ const URL = '/api/admin/rendez-vous/planning';
  */
 @Component({
   selector: 'bi-planning-techniciens',
-  imports: [FormsModule, RouterLink, Bouton, AffectationTechnicien],
+  imports: [FormsModule, RouterLink, Bouton, AffectationTechnicien, VisitesPlanning],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -205,6 +206,7 @@ const URL = '/api/admin/rendez-vous/planning';
           }
         </div>
       }
+      <bi-visites-planning [du]="du()" [jours]="jours()" />
     </main>
   `,
 })

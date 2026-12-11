@@ -93,6 +93,9 @@ public class DevisService {
                                Long delaiReponseHeures) {
     }
 
+    public record Choix(String type, long id, String nom, String code, long prix, Integer stock) {
+    }
+
     public record DevisEnvoye(long devisId) {
     }
 
@@ -244,6 +247,26 @@ public class DevisService {
                 .query((rs, i) -> new Ligne(rs.getInt(1), TypeLigneCommande.valueOf(rs.getString(2)), rs.getObject(3, Long.class),
                         rs.getObject(4, Long.class), rs.getObject(5, Long.class), rs.getString(6), rs.getString(7),
                         rs.getString(8), rs.getLong(9), rs.getInt(10), Math.multiplyExact(rs.getLong(9), (long) rs.getInt(10))))
+                .list();
+    }
+
+    /** Ce qu'on peut mettre sur une ligne : variantes, prestations et suppléments actifs dont le nom contient {@code q}. */
+    @Transactional(readOnly = true)
+    public List<Choix> choisir(String q) {
+        return jdbc.sql("""
+                        select 'PRODUIT' as type, v.id, p.nom || case when v.libelle <> '' then ' – ' || v.libelle else '' end,
+                               v.sku, v.prix, v.stock
+                          from variante_produit v join produit p on p.id = v.produit_id
+                         where v.actif and p.date_retrait is null and strpos(lower(p.nom || ' ' || v.sku), :q) > 0
+                        union all
+                        select 'PRESTATION', id, nom, code, prix, null from prestation where actif and strpos(lower(nom || ' ' || code), :q) > 0
+                        union all
+                        select 'SUPPLEMENT', id, nom, code, prix, null from supplement where actif and strpos(lower(nom || ' ' || code), :q) > 0
+                         order by 3 limit 20
+                        """)
+                .param("q", q.strip().toLowerCase(java.util.Locale.ROOT))
+                .query((rs, i) -> new Choix(rs.getString(1), rs.getLong(2), rs.getString(3), rs.getString(4), rs.getLong(5),
+                        rs.getObject(6, Integer.class)))
                 .list();
     }
 

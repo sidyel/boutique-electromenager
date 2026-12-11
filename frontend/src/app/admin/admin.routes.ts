@@ -157,6 +157,26 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./relation-client/sav-admin').then((m) => m.SavAdmin),
       },
       {
+        path: 'devis',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./devis/devis-admin').then((m) => m.DevisAdmin),
+      },
+      {
+        path: 'devis/demandes/:id',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./devis/demande-admin').then((m) => m.DemandeAdmin),
+      },
+      {
+        path: 'devis/nouveau',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./devis/editeur-devis').then((m) => m.EditeurDevis),
+      },
+      {
+        path: 'devis/:id',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./devis/editeur-devis').then((m) => m.EditeurDevis),
+      },
+      {
         path: 'rendez-vous',
         canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./rendez-vous/planning-rdv').then((m) => m.PlanningRdv),

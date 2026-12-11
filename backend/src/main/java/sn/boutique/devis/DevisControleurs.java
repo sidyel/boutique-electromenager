@@ -164,6 +164,11 @@ public final class DevisControleurs {
             return prive(devis.statistiques());
         }
 
+        @GetMapping("/api/admin/devis/choix")
+        ResponseEntity<List<DevisService.Choix>> choix(@RequestParam String q) {
+            return prive(devis.choisir(q));
+        }
+
         @GetMapping("/api/admin/devis/{id}")
         ResponseEntity<DevisService.Vue> lire(@PathVariable long id) {
             return prive(devis.fiche(id));
