@@ -23,6 +23,7 @@ import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.modele.AttributionMarketing;
 import sn.boutique.commande.modele.Commande;
 import sn.boutique.commande.modele.LigneCommande;
+import sn.boutique.commande.modele.PackCommande;
 import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
@@ -268,11 +269,20 @@ public class ConversionMetaService {
 
         List<String> skus = new ArrayList<>();
         List<Map<String, Object>> contenus = new ArrayList<>();
-        // type-ligne: produit — content_ids ne contient que des SKU de produits (ceux des flux) ; la valeur couvre tout
+        // type-ligne: produit — content_ids ne contient que des SKU des flux ; la valeur couvre tout
+        // packs: regroupes — un pack est un seul article (son SKU), jamais ses composants
         for (LigneCommande ligne : commande.lignesProduit()) {
+            if (ligne.getPackCommande() != null) {
+                continue;
+            }
             skus.add(ligne.getSku());
             contenus.add(Map.of("id", ligne.getSku(), "quantity", ligne.getQuantite(),
                     "item_price", devise.convertir(ligne.getPrixUnitaire())));
+        }
+        for (PackCommande pack : commande.getPacks()) {
+            skus.add(pack.getSku());
+            contenus.add(Map.of("id", pack.getSku(), "quantity", pack.getQuantite(),
+                    "item_price", devise.convertir(pack.getPrixUnitaire())));
         }
         Map<String, Object> donnees = new LinkedHashMap<>();
         donnees.put("currency", devise.name());

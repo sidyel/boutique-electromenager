@@ -12,6 +12,7 @@ import { Criteres, TRIS_RECHERCHE, lireCriteres, nombreFiltres, versParametres }
 import { DemandeWhatsapp } from '../liste-produits/demande-whatsapp/demande-whatsapp';
 import { ListeProduits } from '../liste-produits/liste-produits';
 import { parametresRoute } from '../liste-produits/parametres-route';
+import { BlocPacks } from '../../partage/composants/carte-pack/bloc-packs';
 import { SourceListe, urlAvecParametres } from '../liste-produits/source-liste';
 
 /** Limites de la saisie, identiques à celles de l'API (`MoteurRecherchePostgres`). */
@@ -46,7 +47,7 @@ function urlRecherche(q: string, criteres: Criteres, taille?: number): string {
  */
 @Component({
   selector: 'bi-page-recherche',
-  imports: [DemandeWhatsapp, ListeProduits, RangeeProduits, RouterLink],
+  imports: [BlocPacks, DemandeWhatsapp, ListeProduits, RangeeProduits, RouterLink],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-recherche.html',
   styleUrl: './page-recherche.scss',

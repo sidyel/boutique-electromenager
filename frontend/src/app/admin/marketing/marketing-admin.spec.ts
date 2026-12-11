@@ -42,7 +42,7 @@ function ligneCode(surcharge: Partial<LigneCodePromo> = {}): LigneCodePromo {
 
 function detailCode(surcharge: Partial<DetailCodePromo> = {}): DetailCodePromo {
   return {
-    ...ligneCode(), version: 4, montantMinimum: 50000, utilisationsParClient: 1, categories: [],
+    ...ligneCode(), version: 4, montantMinimum: 50000, utilisationsParClient: 1, categories: [], autorisePacks: false,
     statistiques: { commandes: 0, remiseTotale: 0, chiffreAffaires: 0 }, ...surcharge,
   };
 }

@@ -34,7 +34,7 @@ public final class CodePromoAdmin {
     public record Detail(Long id, long version, String code, TypeCodePromo type, long valeur, long montantMinimum,
                          Instant dateDebut, Instant dateFin, Integer utilisationsMax, Integer utilisationsParClient,
                          int nombreUtilisations, boolean actif, String etat, List<CategorieCiblee> categories,
-                         Statistiques statistiques) {
+                         Statistiques statistiques, boolean autorisePacks) {
     }
 
     /**
@@ -52,6 +52,8 @@ public final class CodePromoAdmin {
             @Min(1) @Max(1_000) Integer utilisationsParClient,
             @Size(max = 200) List<Long> categorieIds,
             boolean actif,
+            // absent : le code ne s'applique pas aux packs
+            Boolean autorisePacks,
             Long version) {
     }
 }

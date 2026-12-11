@@ -86,6 +86,41 @@ class CouvertureTypeLigneTest {
         assertThat(declarees).as("le garde doit trouver des lectures, sinon ses motifs sont faux").isGreaterThan(10);
     }
 
+    /**
+     * Les composants d'un pack sont des lignes de produit : toute lecture des produits d'une commande dans le suivi, les
+     * flux ou les statistiques dit si elle les prend un par un ({@code packs: composants}) ou regroupés sous la
+     * référence du pack ({@code packs: regroupes}). Voir docs/decisions/0018 §7.
+     */
+    @Test
+    void toute_lecture_des_produits_pour_le_suivi_et_les_statistiques_dit_son_traitement_des_packs() throws IOException {
+        List<Path> dossiers = List.of(SOURCES.resolve("sn/boutique/marketing"), SOURCES.resolve("sn/boutique/tableaudebord"),
+                SOURCES.resolve("sn/boutique/commande/facture/VentesProduitService.java"));
+        Pattern lecture = Pattern.compile("lignesProduit\\(\\)|type = 'PRODUIT'|\\.getLignes\\(\\)");
+        Pattern traitement = Pattern.compile("packs:\\s*(composants|regroupes)");
+        List<String> manques = new ArrayList<>();
+        int trouvees = 0;
+        for (Path dossier : dossiers) {
+            try (Stream<Path> fichiers = Files.walk(dossier)) {
+                for (Path fichier : fichiers.filter(f -> f.toString().endsWith(".java")).toList()) {
+                    List<String> lignes = Files.readAllLines(fichier);
+                    for (int i = 0; i < lignes.size(); i++) {
+                        if (!lecture.matcher(lignes.get(i)).find()) {
+                            continue;
+                        }
+                        trouvees++;
+                        String fenetre = String.join("\n", lignes.subList(Math.max(0, i - FENETRE),
+                                Math.min(lignes.size(), i + FENETRE + 1)));
+                        if (!traitement.matcher(fenetre).find()) {
+                            manques.add(SOURCES.relativize(fichier).toString().replace('\\', '/') + ":" + (i + 1));
+                        }
+                    }
+                }
+            }
+        }
+        assertThat(manques).as("lectures des produits sans « packs: composants|regroupes »").isEmpty();
+        assertThat(trouvees).as("le garde doit trouver des lectures, sinon ses motifs sont faux").isGreaterThan(2);
+    }
+
     @Test
     void les_methodes_du_depot_de_lignes_sont_toutes_declarees() throws IOException {
         List<String> lignes = Files.readAllLines(SOURCES.resolve("sn/boutique/commande/depot/LigneCommandeDepot.java"));

@@ -5,8 +5,9 @@ import java.util.List;
 /**
  * Panier tel que le client le voit. Tous les montants (FCFA) sont recalculés par le serveur à chaque lecture.
  *
+ * @param packs          les packs du panier (un pack compte comme un article)
  * @param nombreArticles somme des quantités (icône du panier)
- * @param sousTotal      somme des lignes commandables
+ * @param sousTotal      somme des lignes et des packs commandables
  * @param remise         remise du code promo (0 si aucun code ou code invalide)
  * @param fraisLivraison frais de la zone demandée ; null si aucune zone n'est choisie
  * @param installation   total des installations choisies (jamais remisé : les codes promo ne portent que sur les produits)
@@ -19,6 +20,7 @@ import java.util.List;
  */
 public record PanierReponse(
         List<LignePanierReponse> lignes,
+        List<LignePackReponse> packs,
         int nombreArticles,
         long sousTotal,
         CodePromoReponse codePromo,
@@ -41,11 +43,11 @@ public record PanierReponse(
     }
 
     public static PanierReponse vide() {
-        return new PanierReponse(List.of(), 0, 0, null, 0, null, false, 0, null, false, 0, false, false, List.of());
+        return new PanierReponse(List.of(), List.of(), 0, 0, null, 0, null, false, 0, null, false, 0, false, false, List.of());
     }
 
     public PanierReponse avecAvertissements(List<String> messages) {
-        return new PanierReponse(lignes, nombreArticles, sousTotal, codePromo, remise, fraisLivraison,
+        return new PanierReponse(lignes, packs, nombreArticles, sousTotal, codePromo, remise, fraisLivraison,
                 livraisonOfferte, installation, deplacement, installationIndisponible, total, prixModifies, commandable,
                 List.copyOf(messages));
     }

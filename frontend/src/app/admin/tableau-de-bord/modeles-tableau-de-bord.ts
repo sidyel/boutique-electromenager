@@ -81,6 +81,8 @@ export interface Chiffres {
   commandes: ChiffresCommandes;
   encaissements: ChiffresEncaissements;
   meilleuresVentes: VenteProduit[];
+  /** Packs vendus (leurs produits comptent aussi dans les meilleures ventes, au prix ventilé). */
+  packs?: { sku: string; nom: string; quantite: number; chiffreAffaires: number }[];
   sources: VenteSource[];
   annulationsLivraison: AnnulationsLivraison;
   paniers: PaniersCommandes;

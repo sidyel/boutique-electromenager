@@ -20,6 +20,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sn.boutique.catalogue.modele.VarianteProduit;
+import sn.boutique.pack.modele.Pack;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.authentification.securite.GenerateurJetons;
 import sn.boutique.noyau.audit.EntiteAuditee;
@@ -149,6 +150,11 @@ public class Commande extends EntiteAuditee {
     @OrderBy("id ASC")
     private List<LigneCommande> lignes = new ArrayList<>();
 
+    /** Packs commandés ; leurs composants sont dans {@link #lignes}. */
+    @OneToMany(mappedBy = "commande", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("id ASC")
+    private List<PackCommande> packs = new ArrayList<>();
+
     @OneToMany(mappedBy = "commande", cascade = CascadeType.ALL)
     @OrderBy("dateCreation ASC")
     private List<HistoriqueStatutCommande> historique = new ArrayList<>();
@@ -178,6 +184,20 @@ public class Commande extends EntiteAuditee {
         LigneCommande ligne = new LigneCommande(this, variante, imageUrl, quantite);
         lignes.add(ligne);
         return ligne;
+    }
+
+    /** Composant d'un pack : même copie figée du produit, au prix <em>ventilé</em>. */
+    public LigneCommande ajouterLigneDePack(PackCommande pack, VarianteProduit variante, String imageUrl,
+                                            long prixVentile, int quantite) {
+        LigneCommande ligne = ajouterLigne(variante, imageUrl, quantite);
+        ligne.rattacherAuPack(pack, prixVentile);
+        return ligne;
+    }
+
+    public PackCommande ajouterPack(Pack pack, String imageUrl, int quantite, boolean remiseAutorisee) {
+        PackCommande commande = new PackCommande(this, pack, imageUrl, quantite, remiseAutorisee);
+        packs.add(commande);
+        return commande;
     }
 
     /**

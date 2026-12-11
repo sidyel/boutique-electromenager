@@ -380,6 +380,16 @@ public class ProduitAdminService {
             throw new ConflitException("PRODUIT_DEJA_COMMANDE",
                     "Ce produit a déjà été commandé : retirez-le du catalogue plutôt que de le supprimer.");
         }
+        List<String> packs = jdbc.sql("""
+                        select distinct k.nom from element_pack e
+                          join pack k on k.id = e.pack_id
+                          join variante_produit v on v.id = e.variante_id
+                         where v.produit_id = :id order by k.nom""").param("id", id).query(String.class).list();
+        if (!packs.isEmpty()) {
+            throw new ConflitException("PRODUIT_DANS_UN_PACK",
+                    "Ce produit entre dans le(s) pack(s) %s : retirez-le de ces packs avant de le supprimer."
+                            .formatted(String.join(", ", packs)));
+        }
         Map<String, Object> resume = new LinkedHashMap<>();
         resume.put("slug", produit.getSlug());
         resume.put("intitule", produit.getNom());

@@ -22,6 +22,8 @@
         table.lignes th.num { text-align: right; }
         table.lignes td { padding: 4pt 4pt; border-bottom: 0.5pt solid #d5d9de; vertical-align: top; }
         .num { text-align: right; white-space: nowrap; }
+        table.lignes tr.groupe td { font-weight: bold; padding-top: 7pt; border-bottom: 0.8pt solid #1c2128; }
+        table.lignes tr.dans-groupe td:first-child { padding-left: 12pt; }
         .ref { font-family: 'DejaVu Sans', monospace; font-size: 8.5pt; }
         table.totaux { width: 46%; margin-left: 54%; border-collapse: collapse; margin-top: 8pt; }
         table.totaux td { padding: 3pt 4pt; }
@@ -81,7 +83,11 @@
     </tr>
     </thead>
     <tbody>
-    <tr th:each="l : ${p.lignes}">
+    <th:block th:each="l, s : ${p.lignes}">
+    <tr class="groupe" th:if="${p.ouvreGroupe(s.index)}">
+        <td th:attr="colspan=${p.assujetti() ? 6 : 5}" th:text="${l.groupe}">Pack : cuisine complète</td>
+    </tr>
+    <tr th:classappend="${l.groupe != null} ? 'dans-groupe'">
         <td class="ref" th:text="${l.reference}">LG-DI-15CV</td>
         <td>
             <span th:text="${l.designation}">Climatiseur mural</span>
@@ -94,6 +100,7 @@
             th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(l.montantTva)}">68 644 FCFA</td>
         <td class="num" th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(l.totalTtc)}">450 000 FCFA</td>
     </tr>
+    </th:block>
     </tbody>
 </table>
 

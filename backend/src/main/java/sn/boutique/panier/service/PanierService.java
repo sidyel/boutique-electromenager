@@ -8,10 +8,13 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.HashSet;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.regex.Pattern;
 
 import lombok.RequiredArgsConstructor;
@@ -40,10 +43,15 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.noyau.erreur.StockInsuffisantException;
 import sn.boutique.panier.depot.PanierDepot;
 import sn.boutique.installation.modele.Prestation;
+import sn.boutique.pack.depot.PackDepot;
+import sn.boutique.pack.modele.Pack;
+import sn.boutique.pack.service.EtatPack;
+import sn.boutique.panier.dto.LignePackReponse;
 import sn.boutique.panier.dto.LignePanierReponse;
 import sn.boutique.panier.dto.LignePanierReponse.Probleme;
 import sn.boutique.panier.dto.PanierReponse;
 import sn.boutique.panier.modele.LignePanier;
+import sn.boutique.panier.modele.LignePanierPack;
 import sn.boutique.panier.modele.Panier;
 
 /**
@@ -78,6 +86,7 @@ public class PanierService {
     private final CommandeDepot commandeDepot;
     private final ZoneLivraisonDepot zoneDepot;
     private final ParametresSiteDepot parametresDepot;
+    private final PackDepot packDepot;
     private final Clock horloge;
 
     /** Qui demande : client connecté (identifiant du JWT) et/ou jeton du cookie invité (tel que reçu). */
@@ -133,6 +142,67 @@ public class PanierService {
             ligne.setAvecInstallation(true);
         }
         return repondre(courant, zoneId);
+    }
+
+    /** Ajoute un pack : refusé s'il n'est plus en vente, plafonné par le stock de ses composants et la limite du site. */
+    @Transactional
+    public Resultat ajouterPack(Demandeur demandeur, long packId, int quantite, Long zoneId) {
+        Pack pack = packDepot.findById(packId)
+                .filter(p -> p.visible(horloge.instant()))
+                .orElseThrow(() -> new RessourceIntrouvableException("Pack", packId));
+        Courant courant = resoudre(demandeur, true);
+        int max = packCommandable(pack);
+        int deja = courant.panier().lignePack(pack).map(LignePanierPack::getQuantite).orElse(0);
+        if (max == 0 || deja >= max) {
+            throw refusPack(pack, max);
+        }
+        if (deja + quantite > max) {
+            courant.avertissements().add("Quantité de « %s » ramenée à %d.".formatted(pack.getNom(), max));
+        }
+        courant.panier().ajouterPack(pack, Math.min(quantite, max - deja));
+        return repondre(courant, zoneId);
+    }
+
+    @Transactional
+    public Resultat modifierQuantitePack(Demandeur demandeur, long ligneId, int quantite, Long zoneId) {
+        Courant courant = resoudre(demandeur, false);
+        LignePanierPack ligne = packDuPanier(courant, ligneId);
+        int max = packCommandable(ligne.getPack());
+        if (max == 0) {
+            throw refusPack(ligne.getPack(), max);
+        }
+        if (quantite > max) {
+            courant.avertissements().add("Quantité de « %s » ramenée à %d.".formatted(ligne.getPack().getNom(), max));
+        }
+        ligne.setQuantite(Math.min(quantite, max));
+        return repondre(courant, zoneId);
+    }
+
+    @Transactional
+    public Resultat supprimerPack(Demandeur demandeur, long ligneId, Long zoneId) {
+        Courant courant = resoudre(demandeur, false);
+        LignePanierPack ligne = packDuPanier(courant, ligneId);
+        courant.panier().getPacks().remove(ligne);
+        return repondre(courant, zoneId);
+    }
+
+    private int packCommandable(Pack pack) {
+        EtatPack etat = EtatPack.de(pack, horloge.instant());
+        return etat.disponible() ? Math.min(etat.stock(), limiteDuSite()) : 0;
+    }
+
+    private static RegleMetierException refusPack(Pack pack, int max) {
+        return new RegleMetierException(max == 0 ? "PACK_INDISPONIBLE" : "QUANTITE_MAXIMALE", max == 0
+                ? "Le pack « %s » n'est pas disponible pour le moment.".formatted(pack.getNom())
+                : "Le pack « %s » est limité à %d par commande.".formatted(pack.getNom(), max));
+    }
+
+    private static LignePanierPack packDuPanier(Courant courant, long ligneId) {
+        return Optional.ofNullable(courant.panier()).stream()
+                .flatMap(panier -> panier.getPacks().stream())
+                .filter(ligne -> ligne.getId() != null && ligne.getId() == ligneId)
+                .findFirst()
+                .orElseThrow(() -> new RessourceIntrouvableException("Pack du panier", ligneId));
     }
 
     /** Coche ou décoche « Ajouter l'installation » : la quantité de l'installation suit celle du produit. */
@@ -217,6 +287,7 @@ public class PanierService {
         Courant courant = resoudre(demandeur, false);
         if (courant.panier() != null) {
             courant.panier().getLignes().forEach(LignePanier::accepterPrixActuel);
+            courant.panier().getPacks().forEach(LignePanierPack::accepterPrixActuel);
         }
         return repondre(courant, zoneId);
     }
@@ -239,14 +310,22 @@ public class PanierService {
     @Transactional
     public int dureeInstallation(Demandeur demandeur) {
         Panier panier = resoudre(demandeur, false).panier();
-        return panier == null ? 0 : panier.getLignes().stream()
+        if (panier == null) {
+            return 0;
+        }
+        IntStream produits = panier.getLignes().stream()
                 .filter(l -> l.isAvecInstallation() && prestationActive(l.getVariante().getProduit()) != null)
-                .mapToInt(l -> prestationActive(l.getVariante().getProduit()).getDureeCreneaux()).max().orElse(0);
+                .mapToInt(l -> prestationActive(l.getVariante().getProduit()).getDureeCreneaux());
+        // Un pack a sa propre durée de visite
+        IntStream packs = panier.getPacks().stream().map(LignePanierPack::getPack).filter(Pack::avecInstallation)
+                .mapToInt(Pack::getDureeCreneaux);
+        return IntStream.concat(produits, packs).max().orElse(0);
     }
 
     /** Vide le panier une fois la commande créée (lignes et code promo). */
     public void vider(Panier panier) {
         panier.getLignes().clear();
+        panier.getPacks().clear();
         panier.setCodePromo(null);
     }
 
@@ -314,6 +393,23 @@ public class PanierService {
                         : plafonnement(variante, max));
             }
         }
+        for (LignePanierPack ligne : invite.getPacks()) {
+            Pack pack = ligne.getPack();
+            int max = packCommandable(pack);
+            int deja = compte.lignePack(pack).map(LignePanierPack::getQuantite).orElse(0);
+            int ajout = Math.min(ligne.getQuantite(), max - deja);
+            if (ajout > 0) {
+                LignePanierPack fusionnee = compte.ajouterPack(pack, ajout);
+                if (deja == 0) {
+                    fusionnee.restaurerPrixVu(ligne.getPrixVu());
+                }
+            }
+            if (ajout < ligne.getQuantite()) {
+                avertissements.add(max == 0
+                        ? "Le pack « %s » n'est plus disponible : il n'a pas été ajouté à votre panier.".formatted(pack.getNom())
+                        : "Quantité du pack « %s » ramenée à %d.".formatted(pack.getNom(), max));
+            }
+        }
         if (compte.getCodePromo() == null) {
             compte.setCodePromo(invite.getCodePromo());
         }
@@ -350,7 +446,7 @@ public class PanierService {
         int nombreArticles = 0;
         long sousTotal = 0;
         boolean prixModifies = false;
-        boolean toutCommandable = !panier.getLignes().isEmpty();
+        boolean toutCommandable = !panier.estVide();
         long installation = 0;
         boolean installationChoisie = false;
         int limiteSite = limiteDuSite();
@@ -390,6 +486,39 @@ public class PanierService {
                     totalLigne, probleme, offre));
         }
 
+        List<LignePackReponse> packs = new ArrayList<>();
+        // Demande totale par variante (articles seuls et packs) : une même variante ne se vend pas deux fois
+        Map<VarianteProduit, Integer> demandes = new HashMap<>();
+        panier.getLignes().stream().filter(l -> publiee(l.getVariante()))
+                .forEach(l -> demandes.merge(l.getVariante(), l.getQuantite(), Integer::sum));
+        panier.getPacks().forEach(l -> EtatPack.besoins(l.getPack())
+                .forEach((variante, q) -> demandes.merge(variante, q * l.getQuantite(), Integer::sum)));
+        for (LignePanierPack ligne : panier.getPacks()) {
+            Pack pack = ligne.getPack();
+            EtatPack etat = EtatPack.de(pack, horloge.instant());
+            int max = etat.disponible() ? Math.min(etat.stock(), limiteSite) : 0;
+            boolean partageInsuffisant = EtatPack.besoins(pack).keySet().stream()
+                    .anyMatch(v -> demandes.getOrDefault(v, 0) > v.getStock());
+            Probleme probleme = !etat.disponible() ? Probleme.INDISPONIBLE
+                    : ligne.getQuantite() > max || partageInsuffisant ? Probleme.QUANTITE_TROP_ELEVEE
+                    : null;
+            long totalLigne = pack.getPrix() * ligne.getQuantite();
+            Long prixPrecedent = ligne.prixModifie() ? ligne.getPrixVu() : null;
+            nombreArticles += ligne.getQuantite();
+            if (etat.disponible()) {
+                installationChoisie |= pack.avecInstallation();
+                sousTotal += totalLigne;
+                lignesCalculees.add(lignePromo(pack, totalLigne));
+                prixModifies |= prixPrecedent != null;
+            }
+            toutCommandable &= probleme == null;
+            EtatPack.Image image = EtatPack.image(pack);
+            packs.add(new LignePackReponse(ligne.getId(), pack.getId(), pack.getSku(), pack.getNom(), pack.getSlug(),
+                    image == null ? null : new ImageReponse(image.url(), image.texteAlternatif()), pack.getPrix(),
+                    prixPrecedent, ligne.getQuantite(), max, totalLigne, etat.economie() > 0 ? etat.economie() : null,
+                    pack.avecInstallation(), composition(pack), probleme));
+        }
+
         PanierReponse.CodePromoReponse code = null;
         long remise = 0;
         boolean livraisonOfferte = false;
@@ -410,18 +539,38 @@ public class PanierService {
         boolean installationIndisponible = zone != null && installationChoisie && !zone.isInstallationDisponible();
         long total = Math.max(0, sousTotal - remise + installation + (deplacement == null ? 0 : deplacement)
                 + (frais == null ? 0 : frais));
-        return new PanierReponse(lignes, nombreArticles, sousTotal, code, remise, frais, livraisonOfferte, installation,
+        return new PanierReponse(lignes, packs, nombreArticles, sousTotal, code, remise, frais, livraisonOfferte, installation,
                 deplacement, installationIndisponible, total, prixModifies,
                 toutCommandable && !prixModifies && !installationIndisponible, List.of());
     }
 
     private EvaluationCodePromo.Resultat evaluer(CodePromo code, Panier panier) {
-        List<EvaluationCodePromo.Ligne> lignes = panier.getLignes().stream()
+        List<EvaluationCodePromo.Ligne> lignes = new ArrayList<>(panier.getLignes().stream()
                 .filter(ligne -> publiee(ligne.getVariante()) && ligne.getVariante().getStock() > 0)
                 .map(ligne -> new EvaluationCodePromo.Ligne(ligne.getVariante().getPrix() * ligne.getQuantite(),
                         categories(ligne.getVariante().getProduit().getCategorie())))
-                .toList();
+                .toList());
+        panier.getPacks().stream()
+                .filter(ligne -> EtatPack.de(ligne.getPack(), horloge.instant()).disponible())
+                .forEach(ligne -> lignes.add(lignePromo(ligne.getPack(), ligne.getPack().getPrix() * ligne.getQuantite())));
         return EvaluationCodePromo.evaluer(code, lignes, utilisationsClient(panier, code), horloge.instant());
+    }
+
+    /** Un pack vu par les codes promo : les catégories de chacun de ses produits. */
+    public static EvaluationCodePromo.Ligne lignePromo(Pack pack, long montant) {
+        return EvaluationCodePromo.Ligne.pack(montant, EtatPack.besoins(pack).keySet().stream()
+                .map(variante -> categories(variante.getProduit().getCategorie()))
+                .toList());
+    }
+
+    private static List<String> composition(Pack pack) {
+        return pack.elementsOrdonnes().stream().map(e -> {
+            String nom = e.estProduit()
+                    ? e.getVariante().getProduit().getNom() + (e.getVariante().getLibelle() == null
+                    || e.getVariante().getLibelle().isBlank() ? "" : " – " + e.getVariante().getLibelle())
+                    : e.getPrestation().libelleFacture();
+            return e.getQuantite() > 1 ? e.getQuantite() + " × " + nom : nom;
+        }).toList();
     }
 
     /** Client connecté seulement : pour un invité, le plafond par client est contrôlé à la commande (téléphone). */

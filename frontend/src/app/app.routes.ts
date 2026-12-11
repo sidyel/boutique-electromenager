@@ -37,6 +37,14 @@ export const routes: Routes = [
           import('./fonctionnalites/fiche-produit/page-fiche-produit').then((m) => m.PageFicheProduit),
       },
       {
+        path: 'packs',
+        loadComponent: () => import('./fonctionnalites/pack/page-packs').then((m) => m.PagePacks),
+      },
+      {
+        path: 'pack/:slug',
+        loadComponent: () => import('./fonctionnalites/pack/page-pack').then((m) => m.PagePack),
+      },
+      {
         path: 'marque/:slug',
         loadComponent: () => import('./fonctionnalites/marque/page-marque').then((m) => m.PageMarque),
       },

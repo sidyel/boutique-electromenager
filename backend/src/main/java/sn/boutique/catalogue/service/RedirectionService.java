@@ -1,5 +1,7 @@
 package sn.boutique.catalogue.service;
 
+import java.time.Clock;
+import sn.boutique.pack.depot.PackDepot;
 import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
@@ -42,7 +44,7 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 public class RedirectionService {
 
     private static final Pattern CHEMIN =
-            Pattern.compile("^/(produit|categorie|marque|blog)/([a-z0-9][a-z0-9-]{0,219})/?$");
+            Pattern.compile("^/(produit|categorie|marque|blog|pack)/([a-z0-9][a-z0-9-]{0,219})/?$");
     /** Page de contenu fixe (CGV, livraison...) : un seul segment a la racine. */
     private static final Pattern CHEMIN_PAGE = Pattern.compile("^/([a-z0-9][a-z0-9-]{0,99})/?$");
     /** Garde-fou contre une boucle de remplaçants saisie par erreur (A → B → A). */
@@ -54,6 +56,8 @@ public class RedirectionService {
     private final MarqueDepot marqueDepot;
     private final ArticleDepot articleDepot;
     private final PageStatiqueDepot pageDepot;
+    private final PackDepot packDepot;
+    private final Clock horloge;
 
     public RedirectionReponse resoudre(String chemin) {
         Matcher correspondance = CHEMIN.matcher(chemin == null ? "" : chemin);
@@ -69,9 +73,18 @@ public class RedirectionService {
             case "produit" -> produit(slug);
             case "categorie" -> categorie(slug);
             case "blog" -> article(slug);
+            case "pack" -> pack(slug);
             default -> marque(slug);
         };
         return reponse.orElseThrow(() -> introuvable(chemin));
+    }
+
+    /** Ancien slug d'un pack encore en vente : 301. Pack masqué ou hors de ses dates : 404. */
+    private Optional<RedirectionReponse> pack(String slug) {
+        return packDepot.findBySlug(slug)
+                .or(() -> historique(TypeEntiteSlug.PACK, slug).flatMap(packDepot::findById))
+                .filter(p -> p.visible(horloge.instant()))
+                .flatMap(p -> renomme(p.getSlug(), slug, "/pack/"));
     }
 
     private Optional<RedirectionReponse> produit(String slug) {

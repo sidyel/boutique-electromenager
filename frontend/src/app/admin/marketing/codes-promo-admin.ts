@@ -24,6 +24,7 @@ interface Formulaire {
   utilisationsParClient: number | null;
   categorieIds: number[];
   actif: boolean;
+  autorisePacks: boolean;
 }
 
 /**
@@ -139,6 +140,7 @@ interface Formulaire {
                 }
               </div>
             </fieldset>
+            <label class="case"><input type="checkbox" name="autorisePacks" [(ngModel)]="f.autorisePacks" /> S'applique aussi aux packs</label>
             <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Code actif</label>
 
             @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
@@ -233,7 +235,7 @@ export class CodesPromoAdmin implements OnInit {
     this.selection.set(d);
     this.f = {
       code: d.code, type: d.type, valeur: d.valeur, montantMinimum: d.montantMinimum, dateDebut: versChampDate(d.dateDebut), dateFin: versChampDate(d.dateFin),
-      utilisationsMax: d.utilisationsMax, utilisationsParClient: d.utilisationsParClient, categorieIds: d.categories.map((c) => c.id), actif: d.actif,
+      utilisationsMax: d.utilisationsMax, utilisationsParClient: d.utilisationsParClient, categorieIds: d.categories.map((c) => c.id), actif: d.actif, autorisePacks: d.autorisePacks,
     };
     this.erreurFiche.set(null);
     this.ouvert.set(true);
@@ -258,7 +260,7 @@ export class CodesPromoAdmin implements OnInit {
       code: this.f.code.trim().toUpperCase(), type: this.f.type, valeur: this.f.type === 'LIVRAISON_OFFERTE' ? 0 : this.f.valeur,
       montantMinimum: this.f.montantMinimum || 0, dateDebut: depuisChampDate(this.f.dateDebut), dateFin: depuisChampDate(this.f.dateFin),
       utilisationsMax: this.f.utilisationsMax || null, utilisationsParClient: this.f.utilisationsParClient || null,
-      categorieIds: this.f.categorieIds, actif: this.f.actif, version: s?.version ?? null,
+      categorieIds: this.f.categorieIds, actif: this.f.actif, autorisePacks: this.f.autorisePacks, version: s?.version ?? null,
     };
     try {
       const d = s ? await this.api.put<DetailCodePromo>(`${URL}/${s.id}`, corps) : await this.api.post<DetailCodePromo>(URL, corps);
@@ -289,5 +291,5 @@ export class CodesPromoAdmin implements OnInit {
 }
 
 function vide(): Formulaire {
-  return { code: '', type: 'POURCENTAGE', valeur: 10, montantMinimum: 0, dateDebut: '', dateFin: '', utilisationsMax: null, utilisationsParClient: null, categorieIds: [], actif: true };
+  return { code: '', type: 'POURCENTAGE', valeur: 10, montantMinimum: 0, dateDebut: '', dateFin: '', utilisationsMax: null, utilisationsParClient: null, categorieIds: [], actif: true, autorisePacks: false };
 }

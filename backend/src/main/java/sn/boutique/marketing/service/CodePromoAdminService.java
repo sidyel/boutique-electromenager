@@ -166,6 +166,7 @@ public class CodePromoAdminService {
         c.setUtilisationsMax(r.utilisationsMax());
         c.setUtilisationsParClient(r.utilisationsParClient());
         c.setActif(r.actif());
+        c.setAutorisePacks(Boolean.TRUE.equals(r.autorisePacks()));
         List<Long> ids = r.categorieIds() == null ? List.of() : r.categorieIds().stream().distinct().toList();
         List<Categorie> trouvees = categorieDepot.findAllById(ids);
         if (trouvees.size() != ids.size()) {
@@ -198,7 +199,8 @@ public class CodePromoAdminService {
                 .sorted((a, b) -> a.nom().compareToIgnoreCase(b.nom())).toList();
         return new Detail(c.getId(), c.getVersion(), c.getCode(), c.getType(), c.getValeur(), c.getMontantMinimum(),
                 c.getDateDebut(), c.getDateFin(), c.getUtilisationsMax(), c.getUtilisationsParClient(),
-                c.getNombreUtilisations(), c.isActif(), etat(c, horloge.instant()), categories, stats);
+                c.getNombreUtilisations(), c.isActif(), etat(c, horloge.instant()), categories, stats,
+                c.isAutorisePacks());
     }
 
     static String etat(CodePromo c, Instant maintenant) {
@@ -228,6 +230,7 @@ public class CodePromoAdminService {
         m.put("utilisationsMax", c.getUtilisationsMax());
         m.put("utilisationsParClient", c.getUtilisationsParClient());
         m.put("actif", c.isActif());
+        m.put("autorisePacks", c.isAutorisePacks());
         m.put("categorieIds", c.getCategoriesCiblees().stream().map(Categorie::getId).sorted().toList());
         return m;
     }

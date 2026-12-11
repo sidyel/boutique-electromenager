@@ -4,7 +4,7 @@ import { RouterLink } from '@angular/router';
 
 import { ZoneLivraison } from '../../../noyau/api/modeles';
 import { ParametresSiteService, phraseInformationPanier } from '../../../noyau/donnees/parametres-site.service';
-import { articlesSuivis, valeurSuivie } from '../../../noyau/panier/articles-suivis';
+import { articlesSuivis, panierVide, valeurSuivie } from '../../../noyau/panier/articles-suivis';
 import { PanierService } from '../../../noyau/panier/panier.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
 import { SuiviService } from '../../../noyau/suivi/suivi.service';
@@ -13,6 +13,7 @@ import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
 import { LignePanier } from '../ligne-panier/ligne-panier';
+import { LignePack } from '../ligne-pack/ligne-pack';
 import { ResumePanier } from '../resume-panier/resume-panier';
 
 /**
@@ -23,7 +24,7 @@ import { ResumePanier } from '../resume-panier/resume-panier';
  */
 @Component({
   selector: 'bi-page-panier',
-  imports: [Bouton, Icone, LignePanier, PrixFcfaPipe, ResumePanier, RouterLink, Squelette],
+  imports: [Bouton, Icone, LignePack, LignePanier, PrixFcfaPipe, ResumePanier, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-panier.html',
   styleUrl: './page-panier.scss',
@@ -53,7 +54,7 @@ export class PagePanier {
       });
       await this.panier.charger();
       const p = this.panier.panier();
-      if (p?.lignes.length) this.suivi.voirPanier(articlesSuivis(p), valeurSuivie(p));
+      if (p && !panierVide(p)) this.suivi.voirPanier(articlesSuivis(p), valeurSuivie(p));
     });
   }
 

@@ -2,6 +2,8 @@ package sn.boutique.commande;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
+import java.util.function.BiConsumer;
+import sn.boutique.pack.modele.Pack;
 import java.time.Duration;
 import java.util.UUID;
 import java.util.function.Consumer;
@@ -127,6 +129,19 @@ abstract class CommandeTestBase {
             configuration.accept(code);
             e.persist(code);
             return code.getCode();
+        });
+    }
+
+    /** Pack en vente ; la composition reçoit des références attachées à la transaction. */
+    Pack pack(long prix, BiConsumer<EntityManager, Pack> composition) {
+        return enTransaction(e -> {
+            String unique = FabriqueCatalogue.unique("pack");
+            Pack pack = new Pack("Pack " + unique, unique, unique.toUpperCase(), prix);
+            pack.setActif(true);
+            composition.accept(e, pack);
+            e.persist(pack);
+            e.flush();
+            return pack;
         });
     }
 

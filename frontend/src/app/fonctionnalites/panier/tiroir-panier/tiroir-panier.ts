@@ -9,13 +9,14 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 
-import { articlesSuivis, valeurSuivie } from '../../../noyau/panier/articles-suivis';
+import { articlesSuivis, panierVide, valeurSuivie } from '../../../noyau/panier/articles-suivis';
 import { PanierService } from '../../../noyau/panier/panier.service';
 import { SuiviService } from '../../../noyau/suivi/suivi.service';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { LignePanier } from '../ligne-panier/ligne-panier';
+import { LignePack } from '../ligne-pack/ligne-pack';
 import { ResumePanier } from '../resume-panier/resume-panier';
 
 /**
@@ -27,7 +28,7 @@ import { ResumePanier } from '../resume-panier/resume-panier';
  */
 @Component({
   selector: 'bi-tiroir-panier',
-  imports: [Bouton, Icone, LignePanier, ResumePanier, RouterLink, Squelette],
+  imports: [Bouton, Icone, LignePack, LignePanier, ResumePanier, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <dialog class="tiroir" #fenetre aria-labelledby="titre-tiroir-panier" (close)="panier.fermerTiroir()"
@@ -53,7 +54,10 @@ import { ResumePanier } from '../resume-panier/resume-panier';
         }
 
         @if (panier.panier(); as p) {
-          @if (p.lignes.length) {
+          @if (p.lignes.length || p.packs.length) {
+            @for (pack of p.packs; track pack.id) {
+              <bi-ligne-pack [pack]="pack" (navigation)="fermer()" />
+            }
             @for (ligne of p.lignes; track ligne.id) {
               <bi-ligne-panier [ligne]="ligne" (navigation)="fermer()" />
             }
@@ -78,7 +82,7 @@ import { ResumePanier } from '../resume-panier/resume-panier';
       </div>
 
       @if (panier.panier(); as p) {
-        @if (p.lignes.length) {
+        @if (p.lignes.length || p.packs.length) {
           <div class="tiroir__pied">
             <bi-resume-panier [panier]="p" />
             <div class="tiroir__boutons">
@@ -135,6 +139,6 @@ export class TiroirPanier {
     // Juste après un ajout, le panier vient d'arriver ; depuis l'en-tête, PanierService.ouvrirTiroir le relit
     if (this.panier.panier() === null) await this.panier.charger();
     const p = this.panier.panier();
-    if (p?.lignes.length) this.suivi.voirPanier(articlesSuivis(p), valeurSuivie(p));
+    if (p && !panierVide(p)) this.suivi.voirPanier(articlesSuivis(p), valeurSuivie(p));
   }
 }

@@ -96,6 +96,9 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
             <thead><tr><th>Article</th><th>Quantité</th><th>Prix</th><th>Total</th></tr></thead>
             <tbody>
               @for (l of c.lignes; track $index) {
+                @if (l.pack && l.pack !== c.lignes[$index - 1]?.pack) {
+                  <tr><td colspan="4"><strong>{{ l.pack }}</strong></td></tr>
+                }
                 <tr>
                   <td data-libelle="Article">{{ l.nom }}<br /><small>@if (l.variante) { {{ l.variante }} · }<span class="adm-mono">{{ l.sku }}</span></small></td>
                   <td data-libelle="Quantité">{{ l.quantite }}</td>

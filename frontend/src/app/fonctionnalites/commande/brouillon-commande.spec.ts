@@ -82,7 +82,7 @@ describe('lireBrouillon : créneau d’installation', () => {
 describe('montantsCommande : installation', () => {
   const panier = {
     sousTotal: 359_000, remise: 0, livraisonOfferte: false, installation: 45_000,
-    lignes: [{ installation: { choisie: true } }],
+    lignes: [{ installation: { choisie: true } }], packs: [],
   } as unknown as Panier;
   const zone = { tarif: 3_500, installationDisponible: true, supplementDeplacement: 3_000 } as ZoneLivraison;
 

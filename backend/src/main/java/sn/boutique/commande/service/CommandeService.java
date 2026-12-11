@@ -1,5 +1,16 @@
 package sn.boutique.commande.service;
 
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import sn.boutique.commande.modele.PackCommande;
+import sn.boutique.marketing.service.EvaluationCodePromo;
+import sn.boutique.pack.modele.ElementPack;
+import sn.boutique.pack.modele.Pack;
+import sn.boutique.pack.service.EtatPack;
+import sn.boutique.pack.service.VentilationPack;
+import sn.boutique.panier.dto.LignePackReponse;
+import sn.boutique.panier.modele.LignePanierPack;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -185,6 +196,10 @@ public class CommandeService {
                 installationDemandee = true;
             }
         }
+        Instant instantPacks = horloge.instant();
+        for (LignePanierPack ligne : panier.getPacks()) {
+            installationDemandee |= ajouterPack(commande, ligne, montants, tauxTvaBp, instantPacks);
+        }
         if (installationDemandee && zone.getSupplementDeplacement() > 0) {
             // Un seul déplacement par visite : même client, même adresse, même commande
             commande.ajouterLigneService(TypeLigneCommande.FRAIS, null, CODE_DEPLACEMENT,
@@ -217,6 +232,48 @@ public class CommandeService {
         log.info("Commande {} créée ({} FCFA, {})", commande.getNumero(), commande.getTotal(),
                 commande.getModePaiement());
         return new Creation(commande, false, jetonSuivi);
+    }
+
+    /**
+     * Le pack devient plusieurs lignes ordinaires (PRODUIT et PRESTATION) au prix ventilé, regroupées sous le pack
+     * commandé (docs/decisions/0018).
+     *
+     * @return vrai si le pack comprend une installation
+     */
+    private boolean ajouterPack(Commande commande, LignePanierPack ligne, PanierReponse montants, int tauxTvaBp,
+                                Instant instant) {
+        Pack pack = ligne.getPack();
+        EtatPack.Image image = EtatPack.image(pack);
+        boolean remisable = false;
+        if (montants.remise() > 0 && montants.codePromo() != null) {
+            CodePromo code = codePromoDepot.findByCode(montants.codePromo().code()).orElseThrow();
+            remisable = EvaluationCodePromo.eligible(code, PanierService.lignePromo(pack, ligne.getQuantite() * pack.getPrix()));
+        }
+        PackCommande commandePack = commande.ajouterPack(pack, image == null ? null : image.url(), ligne.getQuantite(),
+                remisable);
+        List<ElementPack> elements = pack.elementsOrdonnes();
+        Map<Prestation, LigneCommande> installees = new HashMap<>();
+        for (VentilationPack.Part part : VentilationPack.ventiler(pack.getPrix(), EtatPack.elements(pack),
+                ligne.getQuantite())) {
+            ElementPack element = elements.get(part.element());
+            LigneCommande creee;
+            if (element.estProduit()) {
+                creee = commande.ajouterLigneDePack(commandePack, element.getVariante(),
+                        imagePrincipale(element.getVariante().getProduit()), part.prixUnitaire(), part.quantite());
+                Prestation duProduit = PanierService.prestationActive(element.getVariante().getProduit());
+                if (duProduit != null) {
+                    installees.putIfAbsent(duProduit, creee);
+                }
+            } else {
+                Prestation prestation = element.getPrestation();
+                creee = commande.ajouterLigneService(TypeLigneCommande.PRESTATION, installees.get(prestation),
+                        prestation.getCode(), prestation.libelleFacture(), part.prixUnitaire(), part.quantite());
+                creee.setPrestation(prestation);
+                creee.rattacherServiceAuPack(commandePack);
+            }
+            creee.figerTauxTva(tauxTvaBp);
+        }
+        return pack.avecInstallation();
     }
 
     // ------------------------------------------------------------------ idempotence
@@ -277,9 +334,11 @@ public class CommandeService {
      * sa durée est celle de la prestation la plus longue.
      */
     private void planifierInstallation(Commande commande, ZoneLivraison zone, ChoixCreneau choix) {
-        // type-ligne: tous — seules les lignes qui désignent une prestation comptent
+        // type-ligne: tous — seules les lignes qui désignent une prestation comptent ; un pack a sa propre durée
         int duree = commande.getLignes().stream().filter(l -> l.getPrestation() != null)
-                .mapToInt(l -> l.getPrestation().getDureeCreneaux()).max().orElse(0);
+                .mapToInt(l -> l.getPackCommande() == null ? l.getPrestation().getDureeCreneaux()
+                        : l.getPackCommande().getDureeCreneaux())
+                .max().orElse(0);
         if (duree == 0) {
             return;
         }
@@ -291,7 +350,8 @@ public class CommandeService {
 
     private void controlerInstallation(PanierReponse montants, ZoneLivraison zone) {
         boolean installation = montants.lignes().stream()
-                .anyMatch(l -> l.installation() != null && l.installation().choisie());
+                .anyMatch(l -> l.installation() != null && l.installation().choisie())
+                || montants.packs().stream().anyMatch(LignePackReponse::avecInstallation);
         if (!installation) {
             return;
         }
@@ -307,7 +367,7 @@ public class CommandeService {
     }
 
     private static void controlerPanier(PanierReponse montants, CreationCommandeRequete requete) {
-        if (montants.lignes().isEmpty()) {
+        if (montants.lignes().isEmpty() && montants.packs().isEmpty()) {
             throw new RegleMetierException("PANIER_VIDE", "Votre panier est vide.");
         }
         if (montants.codePromo() != null && !montants.codePromo().valide()) {

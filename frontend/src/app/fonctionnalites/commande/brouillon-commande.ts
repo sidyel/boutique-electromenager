@@ -131,13 +131,20 @@ export interface MontantsCommande {
 export function montantsCommande(p: Panier, zone: ZoneLivraison | null, retrait: boolean): MontantsCommande {
   const frais = retrait || p.livraisonOfferte ? 0 : (zone?.tarif ?? null);
   const installation = p.installation;
-  const deplacement = !retrait && zone && installation > 0 ? zone.supplementDeplacement : 0;
+  // L'installation d'un pack est comprise dans son prix (installation = 0), mais le technicien se déplace aussi
+  const visite = installation > 0 || p.packs.some((k) => k.avecInstallation);
+  const deplacement = !retrait && zone && visite ? zone.supplementDeplacement : 0;
   return { frais, installation, deplacement, total: Math.max(0, p.sousTotal - p.remise + installation + deplacement + (frais ?? 0)) };
+}
+
+/** Une installation est choisie sur une ligne, ou comprise dans un pack. */
+export function comprendInstallation(p: Panier): boolean {
+  return p.lignes.some((l) => l.installation?.choisie) || p.packs.some((k) => k.avecInstallation);
 }
 
 /** Pourquoi l'installation choisie au panier ne peut pas être faite avec cette livraison, ou null. */
 export function blocageInstallation(p: Panier, zone: ZoneLivraison | null, retrait: boolean): string | null {
-  if (!p.lignes.some((l) => l.installation?.choisie)) return null;
+  if (!comprendInstallation(p)) return null;
   if (retrait) return 'L’installation se fait chez vous : choisissez la livraison à domicile, ou retirez l’installation de votre panier.';
   if (zone && !zone.installationDisponible) {
     return 'L’installation n’est pas encore proposée dans cette zone : retirez-la de votre panier, ou contactez-nous.';

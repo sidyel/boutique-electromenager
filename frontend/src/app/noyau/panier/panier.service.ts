@@ -6,7 +6,7 @@ import { Panier } from '../api/modeles';
 import { SessionService } from '../auth/session.service';
 import { PlateformeService } from '../plateforme.service';
 import { SuiviService } from '../suivi/suivi.service';
-import { articlesSuivis } from './articles-suivis';
+import { articlePack, articlesSuivis, panierVide } from './articles-suivis';
 
 /** Drapeau local (non sensible) : un panier existe, le charger au démarrage pour afficher le compteur. */
 const CLE_PANIER_ACTIF = 'panier_actif';
@@ -45,7 +45,10 @@ export class PanierService {
 
   /** Nombre d'articles affiché sur l'icône du panier. */
   readonly nombreArticles = computed(() => this.panier()?.nombreArticles ?? 0);
-  readonly vide = computed(() => (this.panier()?.lignes.length ?? 0) === 0);
+  readonly vide = computed(() => {
+    const panier = this.panier();
+    return !panier || panierVide(panier);
+  });
 
   private initialise = false;
 
@@ -109,6 +112,48 @@ export class PanierService {
     return true;
   }
 
+  /** Ajoute un pack (sa fiche ou la liste) puis ouvre le tiroir : un seul article dans le suivi. */
+  async ajouterPack(packId: number, quantite = 1): Promise<boolean> {
+    const avant = this.panier()?.packs.find((p) => p.packId === packId)?.quantite ?? 0;
+    const panier = await this.envoyer(
+      this.http.post<Panier>('/api/panier/packs', { packId, quantite }, { params: this.parametres() }),
+    );
+    if (!panier) return false;
+    const pack = panier.packs.find((p) => p.packId === packId);
+    if (pack && pack.quantite > avant) {
+      const article = articlePack(pack, pack.prixUnitaire, pack.quantite - avant);
+      this.suivi.ajouterAuPanier(article.sku, article.prix, article.quantite, {
+        nom: article.nom,
+        categorie: article.categorie,
+      });
+    }
+    this.ouvrirTiroir();
+    return true;
+  }
+
+  async modifierQuantitePack(ligneId: number, quantite: number): Promise<void> {
+    const avant = this.panier();
+    const panier = await this.envoyer(
+      this.http.patch<Panier>(`/api/panier/packs/${ligneId}`, { quantite }, { params: this.parametres() }),
+    );
+    if (panier) this.suivreRetraitPack(avant, panier, ligneId);
+  }
+
+  async supprimerPack(ligneId: number): Promise<void> {
+    const avant = this.panier();
+    const panier = await this.envoyer(
+      this.http.delete<Panier>(`/api/panier/packs/${ligneId}`, { params: this.parametres() }),
+    );
+    if (panier) this.suivreRetraitPack(avant, panier, ligneId);
+  }
+
+  private suivreRetraitPack(avant: Panier | null, apres: Panier, ligneId: number): void {
+    const ancien = avant?.packs.find((p) => p.id === ligneId);
+    if (!ancien) return;
+    const retiree = ancien.quantite - (apres.packs.find((p) => p.id === ligneId)?.quantite ?? 0);
+    if (retiree > 0) this.suivi.retirerDuPanier(articlePack(ancien, ancien.prixUnitaire, retiree));
+  }
+
   async modifierQuantite(ligneId: number, quantite: number): Promise<void> {
     const avant = this.panier();
     const panier = await this.envoyer(
@@ -139,7 +184,7 @@ export class PanierService {
     const quantiteApres = apres.lignes.find((l) => l.id === ligneId)?.quantite ?? 0;
     const retiree = ancienne.quantite - quantiteApres;
     if (retiree <= 0) return;
-    const article = articlesSuivis({ ...avant!, lignes: [ancienne] })[0];
+    const article = articlesSuivis({ ...avant!, lignes: [ancienne], packs: [] })[0];
     if (article) this.suivi.retirerDuPanier({ ...article, quantite: retiree });
   }
 
@@ -226,7 +271,7 @@ export class PanierService {
   private recevoir(panier: Panier): void {
     this.panier.set(panier);
     if (!this.navigateur) return;
-    if (panier.lignes.length) localStorage.setItem(CLE_PANIER_ACTIF, '1');
+    if (!panierVide(panier)) localStorage.setItem(CLE_PANIER_ACTIF, '1');
     else localStorage.removeItem(CLE_PANIER_ACTIF);
   }
 }

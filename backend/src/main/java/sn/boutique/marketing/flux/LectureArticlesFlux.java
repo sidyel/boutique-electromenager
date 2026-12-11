@@ -1,5 +1,10 @@
 package sn.boutique.marketing.flux;
 
+import java.time.Clock;
+import sn.boutique.contenu.depot.ParametresSiteDepot;
+import sn.boutique.pack.depot.PackDepot;
+import sn.boutique.pack.modele.Pack;
+import sn.boutique.pack.service.EtatPack;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -31,6 +36,9 @@ class LectureArticlesFlux {
 
     private final JdbcClient jdbc;
     private final ProprietesBoutique proprietes;
+    private final PackDepot packDepot;
+    private final ParametresSiteDepot parametresDepot;
+    private final Clock horloge;
 
     private record Categorie(Long parent, String nom, String google) {
     }
@@ -87,6 +95,30 @@ class LectureArticlesFlux {
             }
             articles.add(article(v, adresses, categories));
         }
+        articles.addAll(packs());
+        return articles;
+    }
+
+    /** Les packs en vente, avec leur référence et leur prix ; jamais de prix barré (docs/decisions/0018 §7). */
+    private List<ArticleFlux> packs() {
+        String marque = parametresDepot.lire().getNomSite();
+        List<ArticleFlux> articles = new ArrayList<>();
+        for (Pack pack : packDepot.findByActifTrueOrderByNomAsc()) {
+            EtatPack etat = EtatPack.de(pack, horloge.instant());
+            List<String> images = EtatPack.images(pack).stream().map(i -> TransformationsImages.flux(i.url()))
+                    .filter(Objects::nonNull).distinct().limit(1 + IMAGES_SUPPLEMENTAIRES_MAX).toList();
+            if (!etat.visible() || images.isEmpty()) {
+                continue;
+            }
+            String description = TexteFlux.texteBrut(pack.getDescription());
+            if (description.isEmpty()) {
+                description = TexteFlux.texteBrut(pack.getDescriptionCourte());
+            }
+            articles.add(new ArticleFlux(pack.getSku(), "pack-" + pack.getId(), TexteFlux.borner(pack.getNom(), TITRE_MAX),
+                    TexteFlux.borner(description.isEmpty() ? pack.getNom() : description, DESCRIPTION_MAX),
+                    proprietes.urlSiteSansBarre() + "/pack/" + pack.getSlug(), images, etat.disponible() ? etat.stock() : 0,
+                    "new", pack.getPrix(), null, TexteFlux.borner(marque, MARQUE_MAX), null, null, null, "Packs", true));
+        }
         return articles;
     }
 
@@ -137,6 +169,6 @@ class LectureArticlesFlux {
                 promo ? v.prixBarre() : v.prix(), promo ? v.prix() : null,
                 TexteFlux.borner(v.marque(), MARQUE_MAX), TexteFlux.gtinValide(v.gtin()),
                 v.mpn() == null || v.mpn().isBlank() ? null : v.mpn().strip(), google,
-                TexteFlux.borner(String.join(" > ", chemin), TYPE_PRODUIT_MAX));
+                TexteFlux.borner(String.join(" > ", chemin), TYPE_PRODUIT_MAX), false);
     }
 }

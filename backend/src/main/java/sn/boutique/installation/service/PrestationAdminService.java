@@ -97,6 +97,12 @@ public class PrestationAdminService {
                     "%d produit(s) proposent encore cette prestation : retirez-la de ces produits, ou désactivez-la."
                             .formatted(produits));
         }
+        long packs = jdbc.sql("select count(distinct pack_id) from element_pack where prestation_id = :id").param("id", id)
+                .query(Long.class).single();
+        if (packs > 0) {
+            throw new ConflitException("PRESTATION_UTILISEE",
+                    "%d pack(s) comprennent cette prestation : retirez-la de ces packs, ou désactivez-la.".formatted(packs));
+        }
         Map<String, Object> avant = valeurs(p);
         depot.delete(p);
         depot.flush();

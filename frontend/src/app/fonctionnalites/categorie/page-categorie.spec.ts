@@ -85,7 +85,7 @@ class FauxBackend {
   repondre(): number {
     const enAttente = this.http.match(() => true);
     for (const requete of enAttente) {
-      requete.flush(this.reponse(requete.request));
+      requete.flush(requete.request.url.startsWith('/api/packs') ? [] : this.reponse(requete.request));
     }
     return enAttente.length;
   }

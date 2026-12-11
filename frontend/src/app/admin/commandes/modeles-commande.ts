@@ -90,7 +90,7 @@ export interface DetailCommande {
   codePromo: string | null;
   motifAnnulation: string | null;
   precisionAnnulation: string | null;
-  lignes: { nom: string; variante: string; sku: string; quantite: number; prixUnitaire: number; total: number }[];
+  lignes: { nom: string; variante: string; sku: string; quantite: number; prixUnitaire: number; total: number; pack?: string | null }[];
   historique: { date: string; ancienStatut: StatutCommande | null; nouveauStatut: StatutCommande; auteur: string; commentaire: string | null }[];
   client: HistoriqueClient;
   contact: { telephone: string; lienAppel: string; lienWhatsapp: string; messageWhatsapp: string };

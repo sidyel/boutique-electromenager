@@ -171,6 +171,8 @@ public class VarianteAdminService {
         return Boolean.TRUE.equals(jdbc.sql("""
                         select exists (select 1 from variante_produit
                                         where lower(sku) = lower(:sku) and (cast(:sauf as bigint) is null or id <> :sauf))
+                            -- un pack a sa propre référence : jamais celle d'une variante (mêmes flux, mêmes événements)
+                            or exists (select 1 from pack where lower(sku) = lower(:sku))
                         """).param("sku", sku).param("sauf", sauf).query(Boolean.class).single());
     }
 

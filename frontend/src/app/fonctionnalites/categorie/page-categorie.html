@@ -39,6 +39,8 @@
       </div>
     }
 
+    <bi-bloc-packs [filtre]="{ categorie: slug() }" />
+
     <bi-liste-produits
       [produits]="produits.valeur()"
       [filtres]="filtres.valeur()"

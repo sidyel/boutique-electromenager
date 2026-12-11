@@ -19,7 +19,7 @@
   }
 
   @let p = panier.panier();
-  @if (p && !p.lignes.length) {
+  @if (p && !p.lignes.length && !p.packs.length) {
     <div class="vide">
       <bi-icone nom="panier" taille="3rem" />
       <p class="vide__titre">Votre panier est vide.</p>
@@ -34,6 +34,9 @@
     <div class="page-panier__grille" [attr.aria-busy]="p ? null : true">
       <section class="page-panier__lignes" aria-label="Articles du panier">
         @if (p) {
+          @for (pack of p.packs; track pack.id) {
+            <bi-ligne-pack [pack]="pack" />
+          }
           @for (ligne of p.lignes; track ligne.id) {
             <bi-ligne-panier [ligne]="ligne" />
           }

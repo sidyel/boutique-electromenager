@@ -141,7 +141,7 @@ public class AvoirService {
             LigneArchivee origine = lignesFacture.stream().filter(x -> x.id() == l.ligneFactureId()).findFirst()
                     .orElseThrow();
             lignesImprimees.add(new PieceImprimable.Ligne(origine.sku(), origine.designation(), l.quantite(),
-                    origine.prixUnitaireTtc(), 0, l.totalTtc(), l.totalHt(), l.montantTva()));
+                    origine.prixUnitaireTtc(), 0, l.totalTtc(), l.totalHt(), l.montantTva(), origine.groupe()));
         }
         var piece = new PieceImprimable("Avoir", numero, maintenant, numeroCommande, numeroFacture, motif, vendeur,
                 client, EmissionFactureService.libelleMode(ModePaiement.valueOf(facture.modePaiement()), null),

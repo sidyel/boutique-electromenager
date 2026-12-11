@@ -24,6 +24,7 @@ import sn.boutique.noyau.limitation.CleReseau;
 import sn.boutique.noyau.limitation.LimiteurDebit;
 import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.panier.dto.AjoutLigneRequete;
+import sn.boutique.panier.dto.AjoutPackRequete;
 import sn.boutique.panier.dto.CodePromoRequete;
 import sn.boutique.panier.dto.InstallationRequete;
 import sn.boutique.panier.dto.PanierReponse;
@@ -95,6 +96,28 @@ public class PanierControleur {
                                                         @PathVariable long ligneId,
                                                         @RequestParam(required = false) Long zone) {
         return repondre(panierService.supprimerLigne(demandeur(jwt, http), ligneId, zone));
+    }
+
+    @PostMapping("/packs")
+    public ResponseEntity<PanierReponse> ajouterPack(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                     @RequestParam(required = false) Long zone,
+                                                     @Valid @RequestBody AjoutPackRequete requete) {
+        return repondre(panierService.ajouterPack(demandeur(jwt, http), requete.packId(), requete.quantite(), zone));
+    }
+
+    @PatchMapping("/packs/{ligneId}")
+    public ResponseEntity<PanierReponse> modifierQuantitePack(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                              @PathVariable long ligneId,
+                                                              @RequestParam(required = false) Long zone,
+                                                              @Valid @RequestBody QuantiteRequete requete) {
+        return repondre(panierService.modifierQuantitePack(demandeur(jwt, http), ligneId, requete.quantite(), zone));
+    }
+
+    @DeleteMapping("/packs/{ligneId}")
+    public ResponseEntity<PanierReponse> supprimerPack(@AuthenticationPrincipal Jwt jwt, HttpServletRequest http,
+                                                       @PathVariable long ligneId,
+                                                       @RequestParam(required = false) Long zone) {
+        return repondre(panierService.supprimerPack(demandeur(jwt, http), ligneId, zone));
     }
 
     /** Essais limités par IP (anti-énumération des codes). */

@@ -17,6 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 import sn.boutique.catalogue.modele.VarianteProduit;
+import sn.boutique.pack.modele.Pack;
 import sn.boutique.compte.modele.Utilisateur;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
@@ -45,6 +46,33 @@ public class Panier extends EntiteAuditee {
     @OneToMany(mappedBy = "panier", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("dateCreation ASC")
     private List<LignePanier> lignes = new ArrayList<>();
+
+    @OneToMany(mappedBy = "panier", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("dateCreation ASC")
+    private List<LignePanierPack> packs = new ArrayList<>();
+
+    public Optional<LignePanierPack> lignePack(Pack pack) {
+        return packs.stream().filter(ligne -> ligne.getPack().equals(pack)).findFirst();
+    }
+
+    /** Comme {@link #ajouter} : le client vient de voir le prix actuel du pack. */
+    public LignePanierPack ajouterPack(Pack pack, int quantite) {
+        return lignePack(pack)
+                .map(existante -> {
+                    existante.setQuantite(existante.getQuantite() + quantite);
+                    existante.accepterPrixActuel();
+                    return existante;
+                })
+                .orElseGet(() -> {
+                    LignePanierPack nouvelle = new LignePanierPack(this, pack, quantite);
+                    packs.add(nouvelle);
+                    return nouvelle;
+                });
+    }
+
+    public boolean estVide() {
+        return lignes.isEmpty() && packs.isEmpty();
+    }
 
     public static Panier pourUtilisateur(Utilisateur utilisateur) {
         Panier panier = new Panier();

@@ -140,6 +140,36 @@ class ConversionsServeurTest extends CommandeTestBase {
 
     @Test
     @SuppressWarnings("unchecked")
+    void unPackPartCommeUnSeulArticleAvecSonSkuEtLaValeurResteLeTotal() throws Exception {
+        var a = variante(10_000, 10);
+        var b = variante(5_000, 10);
+        var pack = pack(12_000, (e, k) -> {
+            k.ajouter(e.getReference(a.getClass(), a.getId()), 1);
+            k.ajouter(e.getReference(b.getClass(), b.getId()), 1);
+        });
+        String jeton = envoyer(post("/api/panier/packs"), null, null,
+                "{\"packId\":%d,\"quantite\":2}".formatted(pack.getId()))
+                .andReturn().getResponse().getCookie(COOKIE).getValue();
+        String numero = corps(commander(jeton, null, cle(),
+                requete("77%07d".formatted(COMPTEUR.incrementAndGet() % 10_000_000), "MOBILE_MONEY", 26_000))
+                .andExpect(status().isCreated())).path("numero").asString();
+        jdbc.sql("update commande set consentement_publicitaire = true, user_agent = 'Mozilla/5.0' where numero = :n")
+                .param("n", numero).update();
+        payer(numero);
+        conversions.inscrireDues();
+        conversions.envoyerDues();
+
+        Map<String, Object> achat = (Map<String, Object>) envois().getFirst().get("custom_data");
+        assertThat((List<String>) achat.get("content_ids")).containsExactly(pack.getSku());
+        assertThat((List<Map<String, Object>>) achat.get("contents")).singleElement()
+                .satisfies(c -> assertThat(c).containsEntry("id", pack.getSku()).containsEntry("quantity", 2)
+                        .containsEntry("item_price", 12_000L));
+        assertThat(achat).containsEntry("value", 26_000L);
+        jdbc.sql("update pack set actif = false where id = :i").param("i", pack.getId()).update();
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
     void paiementEnLigne_unSeulPurchaseALaConfirmationAvecLeMemeIdentifiantQueLeNavigateur(CapturedOutput journaux)
             throws Exception {
         String numero = commander("MOBILE_MONEY");

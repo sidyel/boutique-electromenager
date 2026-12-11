@@ -48,6 +48,7 @@ async function rendre<T>(composant: Type<T>, parametres: Partial<ParametresPubli
   const http = TestBed.inject(HttpTestingController);
   http.match('/api/parametres').forEach((r) => r.flush(parametres));
   http.match('/api/categories').forEach((r) => r.flush(CATEGORIES));
+  http.match('/api/packs').forEach((r) => r.flush([]));
   http.match('/api/marques').forEach((r) =>
     r.flush([{ nom: 'Haier', slug: 'haier', logoUrl: null, nombreProduits: 5 }]),
   );

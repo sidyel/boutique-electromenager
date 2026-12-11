@@ -298,7 +298,12 @@ export class SuiviService {
 
   /** Fiche produit affichée (view_item / ViewContent). */
   voirProduit(produit: ProduitResume): void {
-    const article = this.retenir(produit);
+    this.voirArticle(this.retenir(produit));
+  }
+
+  /** Article consulté décrit directement (pack : sa propre référence). */
+  voirArticle(article: ArticleSuivi): void {
+    this.connus.set(article.sku, article);
     const idEvenement = nouvelId();
     this.pousser(
       'view_item',

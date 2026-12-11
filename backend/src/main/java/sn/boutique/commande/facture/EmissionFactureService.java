@@ -161,15 +161,15 @@ public class EmissionFactureService {
     private static List<Montants> montants(Commande commande, int tauxBp) {
         // type-ligne: tous — toutes les lignes sont facturées ; seule la remise est réservée aux produits
         List<LigneCommande> articles = commande.getLignes();
-        long totalProduits = articles.stream().filter(LigneCommande::estProduit).mapToLong(LigneCommande::getTotalLigne).sum();
+        long totalProduits = articles.stream().filter(EmissionFactureService::remisable).mapToLong(LigneCommande::getTotalLigne).sum();
         long frais = commande.getFraisLivraison();
-        // La remise (code promo) ne porte que sur les lignes de produit, au prorata ; l'excédent éventuel sur la livraison
+        // La remise (code promo) ne porte que sur les lignes qui y ont droit, au prorata ; l'excédent sur la livraison
         long remiseTotale = Math.min(commande.getRemise(), totalProduits + frais);
         long remiseArticles = Math.min(remiseTotale, totalProduits);
         long remiseLivraison = remiseTotale - remiseArticles;
 
         long[] remises = CalculFacture.repartir(remiseArticles,
-                articles.stream().map(l -> l.estProduit() ? l.getTotalLigne() : 0L).toList());
+                articles.stream().map(l -> remisable(l) ? l.getTotalLigne() : 0L).toList());
         List<Long> bruts = new ArrayList<>();
         List<Long> remisesLignes = new ArrayList<>();
         List<Long> ttc = new ArrayList<>();
@@ -192,6 +192,14 @@ public class EmissionFactureService {
         return resultat;
     }
 
+    /**
+     * Hors pack, les produits seulement. Un composant de pack n'a de remise que si le code l'autorisait à la commande,
+     * prestations comprises : la remise a été calculée sur le prix entier du pack.
+     */
+    private static boolean remisable(LigneCommande ligne) {
+        return ligne.getPackCommande() == null ? ligne.estProduit() : ligne.getPackCommande().isRemiseAutorisee();
+    }
+
     private static List<NouvelleLigne> lignes(Commande commande, List<Montants> montants) {
         List<NouvelleLigne> lignes = new ArrayList<>();
         // type-ligne: tous
@@ -203,7 +211,8 @@ public class EmissionFactureService {
                 String designation = a.getLibelleVariante() == null || a.getLibelleVariante().isBlank()
                         ? a.getNomProduit() : a.getNomProduit() + " – " + a.getLibelleVariante();
                 lignes.add(new NouvelleLigne(typeFacture(a), a.getId(), a.getSku(), designation, a.getQuantite(),
-                        a.getPrixUnitaire(), m.brut(), m.remise(), m.ttc(), m.ttc() - m.tva(), m.tva()));
+                        a.getPrixUnitaire(), m.brut(), m.remise(), m.ttc(), m.ttc() - m.tva(), m.tva(),
+                        a.getPackCommande() == null ? null : a.getPackCommande().intitule()));
             } else {
                 String zone = commande.getZoneLivraison() == null ? "" : " – " + commande.getZoneLivraison().getNom();
                 lignes.add(new NouvelleLigne(TypeLigne.LIVRAISON, null, null, "Livraison" + zone, 1, m.brut(),
@@ -233,7 +242,7 @@ public class EmissionFactureService {
 
     private static PieceImprimable.Ligne versLigneImprimee(NouvelleLigne l) {
         return new PieceImprimable.Ligne(l.sku(), l.designation(), l.quantite(), l.prixUnitaireTtc(), l.remiseTtc(),
-                l.totalTtc(), l.totalHt(), l.montantTva());
+                l.totalTtc(), l.totalHt(), l.montantTva(), l.groupe());
     }
 
     private static String nomClient(Commande commande) {

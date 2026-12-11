@@ -1,5 +1,8 @@
 package sn.boutique.tableaudebord.service;
 
+import sn.boutique.pack.depot.PackDepot;
+import sn.boutique.pack.service.EtatPack;
+import sn.boutique.tableaudebord.dto.TableauDeBord.VentePack;
 import java.net.URI;
 import java.time.Clock;
 import java.time.DayOfWeek;
@@ -88,6 +91,7 @@ public class TableauDeBordService {
     private final ProprietesBoutique proprietesBoutique;
     private final SuiviQuotaEmail quotaEmails;
     private final PlanningTechniciensService planning;
+    private final PackDepot packDepot;
 
     // ------------------------------------------------------------------------------------------------ actions
 
@@ -106,6 +110,7 @@ public class TableauDeBordService {
             actions.add(paiementsAVerifier(maintenant));
             actions.add(conversionsEnEchec(maintenant));
             quotaEmails().ifPresent(actions::add);
+            packsSansEconomie().ifPresent(actions::add);
         }
         if (RELATION_CLIENT.contains(role)) {
             planningTechniciens(maintenant).forEach(actions::add);
@@ -235,6 +240,16 @@ public class TableauDeBordService {
         return new Action("AVIS_EN_ATTENTE", "Avis à modérer", l[0], null, ancienneteOuNull(l), null, null, "/admin/avis");
     }
 
+    /** Un pack en vente qui ne coûte pas moins que ses éléments séparés : l'économie n'est plus affichée. */
+    private Optional<Action> packsSansEconomie() {
+        long nombre = packDepot.findByActifTrueOrderByNomAsc().stream()
+                .map(p -> EtatPack.de(p, horloge.instant()))
+                .filter(e -> e.visible() && e.economie() <= 0)
+                .count();
+        return nombre == 0 ? Optional.empty() : Optional.of(new Action("PACKS_SANS_ECONOMIE",
+                "Packs en vente sans économie pour le client", nombre, null, null, null, null, "/admin/packs"));
+    }
+
     private List<Action> stocks() {
         long[] l = jdbc.sql("""
                 select count(*) filter (where v.stock = 0) as ruptures,
@@ -275,7 +290,8 @@ public class TableauDeBordService {
         Commandes commandes = commandes(de, jusqua);
         Encaissements encaissements = encaissements(de, jusqua);
         return new Chiffres(debut, fin, commandes, encaissements, meilleuresVentes(de, jusqua), sources(de, jusqua),
-                annulationsLivraison(de, jusqua), paniers(de, jusqua, commandes.passees()), serie(debut, fin, de, jusqua));
+                annulationsLivraison(de, jusqua), paniers(de, jusqua, commandes.passees()), serie(debut, fin, de, jusqua),
+                ventesPacks(de, jusqua));
     }
 
     private static long jours(LocalDate debut, LocalDate fin) {
@@ -309,12 +325,23 @@ public class TableauDeBordService {
     private List<VenteProduit> meilleuresVentes(Instant de, Instant jusqua) {
         return jdbc.sql("""
                 -- type-ligne: produit (le classement porte sur les produits, pas sur les prestations)
+                -- packs: composants (unités et montant ventilé)
                 select l.sku, max(l.nom_produit) as nom, sum(l.quantite) as quantite, sum(l.total_ligne) as ca
                   from ligne_commande l join commande c on c.id = l.commande_id
                  where l.type = 'PRODUIT' and %s and c.date_creation >= :de and c.date_creation < :jusqua
                  group by l.sku order by ca desc, quantite desc, l.sku limit %d
                 """.formatted(RETENUE, MEILLEURES_VENTES)).param("de", java.sql.Timestamp.from(de)).param("jusqua", java.sql.Timestamp.from(jusqua))
                 .query((rs, i) -> new VenteProduit(rs.getString("sku"), rs.getString("nom"), rs.getLong("quantite"), rs.getLong("ca"))).list();
+    }
+
+    private List<VentePack> ventesPacks(Instant de, Instant jusqua) {
+        return jdbc.sql("""
+                select k.sku, max(k.nom) as nom, sum(k.quantite) as quantite, sum(k.total) as ca
+                  from pack_commande k join commande c on c.id = k.commande_id
+                 where %s and c.date_creation >= :de and c.date_creation < :jusqua
+                 group by k.sku order by ca desc, quantite desc, k.sku limit %d
+                """.formatted(RETENUE, MEILLEURES_VENTES)).param("de", java.sql.Timestamp.from(de)).param("jusqua", java.sql.Timestamp.from(jusqua))
+                .query((rs, i) -> new VentePack(rs.getString("sku"), rs.getString("nom"), rs.getLong("quantite"), rs.getLong("ca"))).list();
     }
 
     private List<VenteSource> sources(Instant de, Instant jusqua) {
