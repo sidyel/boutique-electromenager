@@ -44,6 +44,15 @@ dans ce dépôt.
   et sur `prod-*` (ni suppression ni modification), détection de secrets, protection des push, Dependabot ; recalibrer
   les seuils Lighthouse d'après les premières mesures (machines publiques plus puissantes) ; vérifier que les images
   GHCR restent privées ; `consommation.yml` n'a alors plus d'objet.
+- [x] **Seuils Lighthouse selon la machine** (2026-12-11, premières mesures sur exécuteurs publics, indice ≈ 2 900 contre
+  ≈ 1 900 en dépôt privé) : avertissement à 95 de score et 200 ms de TBT au-dessus de l'indice 2 500, 90 et 300 ms en
+  dessous ; LCP, CLS et poids inchangés. À reprendre après quelques passages de plus : l'indice des exécuteurs varie.
+- [ ] **Suivi de commande : LCP 2,74 s** sur exécuteur public (seuil 2,5 s, échec du job Lighthouse), 2,47 s en dépôt
+  privé la veille ; l'accueil est passé de 1,66 s à 2,33 s sur la même comparaison. Chercher l'élément LCP et la cause.
+- [ ] Alertes Dependabot : 27 ouvertes au passage en public (dont 1 critique, `cross-spawn`, 20 élevées, surtout `tar`),
+  toutes dans `frontend/package-lock.json` : mettre à jour les dépendances de développement concernées.
+- [ ] Les contrôles obligatoires de `main` ne se lancent pas pour un push de documentation seule (`paths-ignore`) : une
+  pull request de documentation ne pourrait pas être fusionnée. Retirer l'exclusion sur `pull_request` (gratuit en public).
 - [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
 
 - [x] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
