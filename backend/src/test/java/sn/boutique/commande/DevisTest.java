@@ -300,9 +300,9 @@ class DevisTest extends CommandeTestBase {
                 .andExpect(jsonPath("$.rendezVous.peutChoisir").value(true));
     }
 
+    /** Le lien du rendez-vous se signe avec l'identifiant de la COMMANDE (pas celui du rendez-vous). */
     private long rendezVous(String numero) {
-        return jdbc.sql("select r.id from rendez_vous r join commande c on c.id = r.commande_id where c.numero = :n")
-                .param("n", numero).query(Long.class).single();
+        return jdbc.sql("select id from commande where numero = :n").param("n", numero).query(Long.class).single();
     }
 
     @Test
