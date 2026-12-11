@@ -117,8 +117,12 @@ public class PanierService {
     @Transactional
     public Resultat ajouter(Demandeur demandeur, long varianteId, int quantite, Long zoneId, boolean avecInstallation) {
         VarianteProduit variante = varianteDepot.findById(varianteId)
-                .filter(PanierService::publiee)
+                .filter(v -> publiee(v) || v.getProduit().isSurDevis())
                 .orElseThrow(() -> new RessourceIntrouvableException("Variante", varianteId));
+        if (variante.getProduit().isSurDevis()) {
+            throw new RegleMetierException("PRODUIT_SUR_DEVIS",
+                    "« %s » se commande sur devis.".formatted(variante.getProduit().getNom()));
+        }
         Courant courant = resoudre(demandeur, true);
         int max = quantiteCommandable(variante, limiteParLigne(variante));
         int deja = courant.panier().ligne(variante).map(LignePanier::getQuantite).orElse(0);
@@ -590,7 +594,7 @@ public class PanierService {
 
     static boolean publiee(VarianteProduit variante) {
         Produit produit = variante.getProduit();
-        return variante.isActif() && produit.isActif() && !produit.estRetire();
+        return variante.isActif() && produit.isActif() && !produit.estRetire() && !produit.isSurDevis();
     }
 
     private int limiteParLigne(VarianteProduit variante) {

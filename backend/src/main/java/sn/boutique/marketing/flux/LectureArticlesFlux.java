@@ -77,7 +77,7 @@ class LectureArticlesFlux {
                           from variante_produit v
                           join produit p on p.id = v.produit_id
                           join marque m on m.id = p.marque_id
-                         where p.actif and p.date_retrait is null and v.actif
+                         where p.actif and p.date_retrait is null and v.actif and not p.sur_devis
                          order by p.id, v.id
                         """)
                 .query((rs, i) -> new Variante(rs.getLong("id"), rs.getString("sku"), rs.getString("libelle"),

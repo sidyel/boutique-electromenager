@@ -1,5 +1,6 @@
 package sn.boutique.devis;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -128,6 +129,11 @@ public final class DevisControleurs {
         @PostMapping("/api/admin/demandes-devis/{id}/visite")
         VisiteService.Visite planifier(@PathVariable long id, @Valid @RequestBody VisiteService.Planification corps) {
             return visites.planifier(id, corps);
+        }
+
+        @GetMapping("/api/admin/visites")
+        ResponseEntity<List<VisiteService.Visite>> visites(@RequestParam LocalDate du, @RequestParam LocalDate au) {
+            return prive(visites.entre(du, au));
         }
 
         @DeleteMapping("/api/admin/visites/{id}")

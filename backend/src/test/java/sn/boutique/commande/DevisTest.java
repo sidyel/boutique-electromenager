@@ -336,6 +336,17 @@ class DevisTest extends CommandeTestBase {
         assertThat(new String(pdf, 0, 4, java.nio.charset.StandardCharsets.US_ASCII)).isEqualTo("%PDF");
     }
 
+    @Test
+    void unProduitSurDevisNeVaPasAuPanier() throws Exception {
+        VarianteProduit variante = variante(2_000_000, 3);
+        jdbc.sql("update produit set sur_devis = true where id = :p").param("p", variante.getProduit().getId()).update();
+
+        envoyer(post("/api/panier/lignes"), null, null, "{\"varianteId\":%d,\"quantite\":1}".formatted(variante.getId()))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PRODUIT_SUR_DEVIS"));
+        envoyer(get("/api/produits/" + variante.getProduit().getSlug()), null, null, null).andExpect(status().isOk())
+                .andExpect(jsonPath("$.surDevis").value(true));
+    }
+
     // ------------------------------------------------------------------ visite technique, longue pose
 
     @Test

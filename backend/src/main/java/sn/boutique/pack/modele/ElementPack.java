@@ -58,6 +58,7 @@ public class ElementPack extends EntiteAuditee {
         if (!estProduit()) {
             return prestation.isActif();
         }
-        return variante.isActif() && variante.getProduit().isActif() && !variante.getProduit().estRetire();
+        return variante.isActif() && variante.getProduit().isActif() && !variante.getProduit().estRetire()
+                && !variante.getProduit().isSurDevis();
     }
 }

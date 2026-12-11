@@ -41,7 +41,7 @@ public class ResumesProduits {
         List<Long> variantes = selections.stream().map(Selection::varianteId).toList();
         Map<Long, ProduitResumeReponse> parVariante = new HashMap<>();
         jdbc.sql("""
-                        select p.id, p.slug, p.nom, p.etat, p.note_moyenne, p.nombre_avis,
+                        select p.id, p.slug, p.nom, p.etat, p.note_moyenne, p.nombre_avis, p.sur_devis,
                                m.nom as marque_nom, m.slug as marque_slug, c.nom as categorie_nom, c.slug as categorie_slug,
                                v.id as variante_id, v.sku, v.prix, v.prix_barre, v.stock, v.seuil_alerte,
                                img.url as image_url, img.texte_alternatif as image_texte,
@@ -85,7 +85,8 @@ public class ResumesProduits {
                             Disponibilite.depuisStock(ligne.getInt("stock"), ligne.getInt("seuil_alerte")),
                             ligne.getBigDecimal("note_moyenne"), ligne.getInt("nombre_avis"),
                             ligne.getInt("nombre_variantes"),
-                            caracteristiques(ligne.getString("caracteristiques")));
+                            caracteristiques(ligne.getString("caracteristiques")),
+                            ligne.getBoolean("sur_devis"));
                 })
                 .list()
                 .forEach(resume -> parVariante.put(resume.varianteId(), resume));

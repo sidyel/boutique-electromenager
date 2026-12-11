@@ -51,7 +51,8 @@ public final class ProduitAdmin {
             Long version,
             ClasseLivraison classeLivraison,
             Long prestationId,
-            Boolean installationObligatoire) {
+            Boolean installationObligatoire,
+            Boolean surDevis) {
     }
 
     /** Variante à dupliquer : son nouveau SKU (obligatoire, jamais repris de l'original). */
@@ -98,7 +99,7 @@ public final class ProduitAdmin {
                          Long prixMinimum, Integer stockTotal, List<VarianteDetail> variantes,
                          List<ValeurDetail> caracteristiques, int nombreImages, List<String> manques,
                          boolean dejaCommande, ClasseLivraison classeLivraison, Long prestationId,
-                         boolean installationObligatoire) {
+                         boolean installationObligatoire, boolean surDevis) {
     }
 
     /** Ligne de la liste des produits. */

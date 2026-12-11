@@ -88,6 +88,10 @@ public class Produit extends EntiteAuditee {
     @Column(nullable = false)
     private boolean installationObligatoire;
 
+    /** « Sur devis » : ni prix affiché ni ajout au panier, le client demande un devis (E4). */
+    @Column(name = "sur_devis", nullable = false)
+    private boolean surDevis;
+
     @Column(nullable = false)
     private boolean actif = true;
 

@@ -100,7 +100,7 @@ public class FicheProduitService {
                         produit.getMarque().getLogoUrl()),
                 categorie, filAriane, produit.getPrixMinimum(), disponibilite, produit.getNoteMoyenne(),
                 produit.getNombreAvis(), reponsesVariantes, medias(produit.getId(), variantesActives),
-                tableau(valeurs, variantes), produit.getDateModification(), installation(produit));
+                tableau(valeurs, variantes), produit.getDateModification(), installation(produit), produit.isSurDevis());
     }
 
     private static FicheProduitReponse.Installation installation(Produit produit) {

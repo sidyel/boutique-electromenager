@@ -41,7 +41,8 @@ public record FicheProduitReponse(
         List<Media> medias,
         List<GroupeCaracteristiques> caracteristiques,
         Instant dateModification,
-        Installation installation) {
+        Installation installation,
+        boolean surDevis) {
 
     /**
      * Installation par nos techniciens, proposée avec ce produit (null si aucune) : case « Ajouter l'installation
