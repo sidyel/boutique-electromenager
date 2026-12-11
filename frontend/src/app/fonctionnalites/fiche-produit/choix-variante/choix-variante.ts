@@ -38,7 +38,7 @@ export interface ChoixVariante {
               {{ option.valeur }}
               @if (!option.exacte) {
                 <span class="visuellement-masque"> (pas dans cette configuration : version la plus proche)</span>
-              } @else if (option.rupture && !option.courante) {
+              } @else if (option.rupture && !option.courante && !sansStock()) {
                 <span class="option__rupture">Rupture</span>
               }
             </button>
@@ -114,6 +114,8 @@ export interface ChoixVariante {
 })
 export class ChoixVarianteFiche {
   readonly variantes = input.required<VarianteFiche[]>();
+  /** Produit sur devis : le stock ne se montre pas. */
+  readonly sansStock = input(false);
   readonly courante = input.required<VarianteFiche>();
 
   readonly choisi = output<ChoixVariante>();

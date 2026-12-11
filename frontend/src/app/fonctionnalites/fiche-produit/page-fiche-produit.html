@@ -35,7 +35,7 @@
           </header>
 
           @if (f.variantes.length > 1) {
-            <bi-choix-variante [variantes]="f.variantes" [courante]="v" (choisi)="choisirVariante($event)" />
+            <bi-choix-variante [variantes]="f.variantes" [courante]="v" [sansStock]="!!f.surDevis" (choisi)="choisirVariante($event)" />
             <p class="message-variante" aria-live="polite">{{ messageVariante() }}</p>
           }
 
