@@ -2,6 +2,7 @@
 // consentement, rattachement des commandes invité ; captures à 360, 390 et 1440 px.
 //
 // Prérequis et variables : voir parcours-auth.mjs (BASE, MAILPIT, CHROME, SORTIE).
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
@@ -14,8 +15,10 @@ mkdirSync(SORTIE, { recursive: true });
 const suffixe = Date.now().toString(36);
 const EMAIL = `client-${suffixe}@exemple.sn`;
 const NOUVEL_EMAIL = `nouveau-${suffixe}@exemple.sn`;
-const MDP1 = 'Un-mot-de-passe-solide-1';
-const MDP2 = 'Un-autre-mot-de-passe-2';
+// Mot de passe d'un compte d'essai créé par ce script : variable d'environnement, sinon tiré au hasard à chaque exécution.
+const motDePasseEssai = (variable) => process.env[variable] ?? `Aa1-${randomBytes(9).toString('hex')}`;
+const MDP1 = motDePasseEssai('MOT_DE_PASSE_ESSAI');
+const MDP2 = motDePasseEssai('MOT_DE_PASSE_ESSAI_2');
 let echecs = 0;
 const ok = (condition, nom) => {
   console.log(`${condition ? 'OK ' : 'KO '} ${nom}`);

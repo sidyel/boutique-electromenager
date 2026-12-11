@@ -1,6 +1,7 @@
 // Parcours « Mes commandes » (partie 5c) contre la pile locale : une commande passée en invité est rattachée au compte
 // à la vérification de l'e-mail, puis consultée dans la liste et le détail ; captures à 360, 390 et 1440 px.
 // Variables : voir parcours-auth.mjs.
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import { mkdirSync } from 'node:fs';
 
@@ -11,7 +12,9 @@ const CHROME = process.env.CHROME ?? 'C:/Program Files/Google/Chrome/Application
 mkdirSync(SORTIE, { recursive: true });
 
 const EMAIL = `client-${Date.now().toString(36)}@exemple.sn`;
-const MDP = 'Un-mot-de-passe-solide-1';
+// Mot de passe d'un compte d'essai créé par ce script : variable d'environnement, sinon tiré au hasard à chaque exécution.
+const motDePasseEssai = (variable) => process.env[variable] ?? `Aa1-${randomBytes(9).toString('hex')}`;
+const MDP = motDePasseEssai('MOT_DE_PASSE_ESSAI');
 let echecs = 0;
 const ok = (condition, nom) => {
   console.log(`${condition ? 'OK ' : 'KO '} ${nom}`);

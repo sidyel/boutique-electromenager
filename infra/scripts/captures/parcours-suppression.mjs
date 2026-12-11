@@ -2,6 +2,7 @@
 //  1. compte de démonstration (a des commandes en cours) : téléchargement des données, refus de la suppression, avis ;
 //  2. compte neuf : suppression réelle, page de confirmation, e-mail, impossible de se reconnecter.
 // Captures à 360, 390 et 1440 px. Variables : DEMO_CLIENT_EMAIL, DEMO_CLIENT_MOT_DE_PASSE (voir .env).
+import { randomBytes } from 'node:crypto';
 import { chromium } from 'playwright-core';
 import { mkdirSync, readFileSync } from 'node:fs';
 
@@ -15,7 +16,9 @@ if (!DEMO_MDP) throw new Error('DEMO_CLIENT_MOT_DE_PASSE est requis (valeur du .
 mkdirSync(SORTIE, { recursive: true });
 
 const EMAIL = `suppression-${Date.now().toString(36)}@exemple.sn`;
-const MDP = 'Un-mot-de-passe-solide-1';
+// Mot de passe d'un compte d'essai créé par ce script : variable d'environnement, sinon tiré au hasard à chaque exécution.
+const motDePasseEssai = (variable) => process.env[variable] ?? `Aa1-${randomBytes(9).toString('hex')}`;
+const MDP = motDePasseEssai('MOT_DE_PASSE_ESSAI');
 let echecs = 0;
 const ok = (condition, nom) => {
   console.log(`${condition ? 'OK ' : 'KO '} ${nom}`);

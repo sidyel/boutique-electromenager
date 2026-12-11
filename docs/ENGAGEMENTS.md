@@ -33,6 +33,17 @@ dans ce dépôt.
 - [ ] **Le quota de minutes GitHub Actions est partagé** avec le dépôt `boutique-informatique` (et tout autre dépôt
   privé du compte) ; `consommation.yml` et son alerte à 70 % **ne voient qu'un seul dépôt** : additionner les deux, ou
   consulter la page de facturation du compte.
+- [ ] **Boutique informatique, à la reprise : changer `DEMO_CLIENT_MOT_DE_PASSE` et le mot de passe du compte de démo**
+  (l'ancienne valeur est lisible dans l'historique des deux dépôts, qui vont devenir publics). — *audit du 2026-12-11*
+- [x] Audit avant passage en dépôt public (2026-12-11) : aucun secret réel dans l'historique, les journaux ni les
+  artefacts ; mots de passe de capture remplacés par des variables (`MOT_DE_PASSE_ESSAI`, sinon tirés au hasard) ;
+  artefacts d'Actions supprimés ; production qui refuse les mots de passe d'exemple. Adresse des commits : noreply
+  GitHub à partir de cette date, l'historique antérieur est conservé tel quel (décision du propriétaire).
+- [ ] **Dépôts publics** (le propriétaire les rend publics) : puis réglages `gh` — approbation des workflows pour tous les
+  contributeurs externes, ruleset sur `main` (pull request sans approbation, CI obligatoire, ni push forcé ni suppression)
+  et sur `prod-*` (ni suppression ni modification), détection de secrets, protection des push, Dependabot ; recalibrer
+  les seuils Lighthouse d'après les premières mesures (machines publiques plus puissantes) ; vérifier que les images
+  GHCR restent privées ; `consommation.yml` n'a alors plus d'objet.
 - [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
 
 - [x] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
@@ -213,7 +224,7 @@ dans ce dépôt.
 - [ ] Une installation de pack déjà faite n'est pas remboursée automatiquement : l'avoir est une décision de l'équipe.
 - [ ] Photos propres aux packs à ajouter avant les campagnes (à défaut : celles des produits). Le flux Google ne contient
   un pack que si sa photo est hébergée sur Cloudinary, comme pour les produits.
-- [ ] **Quota CI** : le dépôt `parkimarket` consomme aussi le quota partagé et `consommation.yml` ne voit qu'un dépôt.
+- [ ] **Quota CI** : un autre dépôt privé du compte consomme aussi le quota partagé et `consommation.yml` ne voit qu'un dépôt.
 
 ### E4 — devis (fait le 2026-12-11, sur `phase-e4`)
 - [x] Demande publique (photos privées, anti-spam), visite technique sur les créneaux d'E2, devis `DEV-2026-000001`
