@@ -45,6 +45,7 @@ interface Formulaire {
   classeLivraison: ClasseLivraison | '';
   prestationId: number | null;
   installationObligatoire: boolean;
+  surDevis: boolean;
 }
 
 /** Variante en cours d'édition : les nombres restent des textes tant que la personne tape. */
@@ -83,6 +84,7 @@ const VIDE: Formulaire = {
   classeLivraison: '',
   prestationId: null,
   installationObligatoire: false,
+  surDevis: false,
 };
 
 function entierOuNull(texte: string): number | null {
@@ -213,6 +215,9 @@ function entierOuNull(texte: string): number | null {
                 <span><input type="checkbox" name="installationObligatoire" [ngModel]="f().installationObligatoire" (ngModelChange)="maj('installationObligatoire', $event)" /> Installation obligatoire pour ce produit</span>
               </label>
             }
+            <label class="adm-etiquette">
+              <span><input type="checkbox" name="surDevis" [ngModel]="f().surDevis" (ngModelChange)="maj('surDevis', $event)" /> Vendu sur devis (ni prix ni panier)</span>
+            </label>
             <label class="adm-etiquette">Garantie (mois)
               <input class="adm-saisie" name="garantie" inputmode="numeric" autocomplete="off" [ngModel]="f().garantieMois" (ngModelChange)="maj('garantieMois', $event)" />
             </label>
@@ -574,6 +579,7 @@ export class FicheProduitAdmin {
       classeLivraison: p.classeLivraison ?? '',
       prestationId: p.prestationId ?? null,
       installationObligatoire: p.installationObligatoire ?? false,
+      surDevis: p.surDevis ?? false,
     });
     const valeurs: Record<number, string | undefined> = {};
     for (const v of p.caracteristiques) valeurs[v.definitionId] = v.valeur;
@@ -663,6 +669,7 @@ export class FicheProduitAdmin {
       classeLivraison: f.classeLivraison || null,
       prestationId: f.prestationId,
       installationObligatoire: f.prestationId !== null && f.installationObligatoire,
+      surDevis: f.surDevis,
       caracteristiques: valeursPourEnvoi(this.valeurs(), this.definitions()),
       version: p ? p.version : null,
     };

@@ -170,6 +170,14 @@ export const routes: Routes = [
         loadComponent: () => import('./fonctionnalites/rendez-vous/page-rendez-vous').then((m) => m.PageRendezVous),
       },
       {
+        path: 'demande-de-devis',
+        loadComponent: () => import('./fonctionnalites/devis/page-demande-devis').then((m) => m.PageDemandeDevis),
+      },
+      {
+        path: 'mon-devis/:jeton',
+        loadComponent: () => import('./fonctionnalites/devis/page-mon-devis').then((m) => m.PageMonDevis),
+      },
+      {
         path: 'quelle-puissance-climatiseur',
         loadComponent: () =>
           import('./fonctionnalites/calculateur/page-calculateur').then((m) => m.PageCalculateur),

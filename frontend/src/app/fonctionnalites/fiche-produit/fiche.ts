@@ -220,6 +220,9 @@ export function titreProduit(nom: string, nomSite: string, metaTitre: string | n
 
 /** Meta description : celle de l'admin, sinon la description courte, sinon un texte construit. */
 export function descriptionProduit(fiche: FicheProduit, nom: string, prix: string): string {
+  if (fiche.surDevis && !fiche.metaDescription?.trim() && !fiche.descriptionCourte?.trim()) {
+    return `${nom} au Sénégal : étude, fourniture et installation sur devis.`;
+  }
   return (
     fiche.metaDescription?.trim() ||
     fiche.descriptionCourte?.trim() ||
@@ -241,7 +244,9 @@ export function messageWhatsAppProduit(
     variante.disponibilite === 'RUPTURE'
       ? 'Il est indiqué en rupture de stock : sera-t-il bientôt disponible ?'
       : 'Est-il disponible ? Je souhaite le commander.';
-  return `Bonjour, je suis intéressé par ${nom}${version}, réf. ${variante.sku}, à ${prix}. ${demande}\n${url}`;
+  // Prix vide : produit vendu sur devis
+  const montant = prix ? `, à ${prix}` : '';
+  return `Bonjour, je suis intéressé par ${nom}${version}, réf. ${variante.sku}${montant}. ${demande}\n${url}`;
 }
 
 /** Éléments de confiance repris sous le bloc d'achat (la livraison a déjà sa propre ligne). */
@@ -264,6 +269,7 @@ export function resumeProduit(fiche: FicheProduit, variante: VarianteFiche, medi
     skuParDefaut: variante.sku,
     prix: variante.prix,
     prixBarre: variante.prixBarre,
+    surDevis: fiche.surDevis,
     reduction: variante.reduction,
     etat: fiche.etat,
     disponibilite: variante.disponibilite,

@@ -26,6 +26,8 @@ export interface CaracteristiqueCarte {
 
 /** Carte produit : prix, disponibilité et SKU de la variante retenue par l'API. */
 export interface ProduitResume {
+  /** Vendu sur devis : ni prix ni panier. */
+  surDevis?: boolean;
   id: number;
   slug: string;
   nom: string;
@@ -243,6 +245,7 @@ export interface GroupeCaracteristiques {
 
 /** Fiche produit complète (`/api/produits/{slug}`). */
 export interface FicheProduit {
+  surDevis?: boolean;
   id: number;
   slug: string;
   nom: string;

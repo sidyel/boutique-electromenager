@@ -11,6 +11,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 import { FicheProduit, VarianteFiche } from '../../../noyau/api/modeles';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
@@ -35,7 +36,7 @@ import { ZonesLivraison } from '../zones-livraison/zones-livraison';
  */
 @Component({
   selector: 'bi-bloc-achat',
-  imports: [Bouton, Icone, Prix, PrixFcfaPipe, ZonesLivraison],
+  imports: [Bouton, Icone, Prix, PrixFcfaPipe, RouterLink, ZonesLivraison],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './bloc-achat.html',
   styleUrl: './bloc-achat.scss',
@@ -51,7 +52,7 @@ export class BlocAchat {
   /** Nom complet affiché (marque + nom). */
   readonly nom = input.required<string>();
 
-  private readonly actions = viewChild.required<ElementRef<HTMLElement>>('actions');
+  private readonly actions = viewChild<ElementRef<HTMLElement>>('actions');
 
   protected readonly rupture = computed(() => this.variante().disponibilite === 'RUPTURE');
   protected readonly afficherTtc = computed(() => this.site.parametres()?.afficherTtc === true);
@@ -76,7 +77,7 @@ export class BlocAchat {
     const message = messageWhatsAppProduit(
       this.nom(),
       variante,
-      formaterPrixFcfa(variante.prix),
+      fiche.surDevis ? '' : formaterPrixFcfa(variante.prix),
       url,
       fiche.variantes.length > 1,
     );
@@ -109,7 +110,8 @@ export class BlocAchat {
     afterNextRender(() => {
       if (typeof IntersectionObserver === 'undefined') return;
       const observateur = new IntersectionObserver(([entree]) => this.actionsVisibles.set(entree.isIntersecting));
-      observateur.observe(this.actions().nativeElement);
+      const actions = this.actions();
+      if (actions) observateur.observe(actions.nativeElement);
       destruction.onDestroy(() => observateur.disconnect());
     });
   }

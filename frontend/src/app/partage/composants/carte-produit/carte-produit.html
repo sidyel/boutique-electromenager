@@ -43,7 +43,11 @@
     }
 
     <div class="carte__bas">
-      <bi-prix [montant]="p.prix" [montantBarre]="p.prixBarre" taille="sm" />
+      @if (p.surDevis) {
+          <strong class="carte__devis">Sur devis</strong>
+        } @else {
+          <bi-prix [montant]="p.prix" [montantBarre]="p.prixBarre" taille="sm" />
+        }
       <p class="carte__dispo">
         @switch (p.disponibilite) {
           @case ('EN_STOCK') {

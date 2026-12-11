@@ -148,7 +148,7 @@ export class PageFicheProduit {
         canonique: `/produit/${fiche.slug}`,
         type: 'product',
         image: this.medias().find((m) => m.type === 'IMAGE')?.url ?? null,
-        prix: variante.prix,
+        prix: fiche.surDevis ? null : variante.prix,
         donneesStructurees: (url) => [
           produitLd(fiche, nom, (v) => imagesVariante(fiche, v.id), this.avis(), url),
           filAriane(this.ariane(), url),

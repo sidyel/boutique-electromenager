@@ -1,0 +1,105 @@
+.page {
+  display: grid;
+  gap: var(--espace-4);
+  max-width: 40rem;
+  padding-block: var(--espace-5);
+}
+
+header {
+  display: grid;
+  gap: var(--espace-1);
+}
+
+h1 {
+  margin: 0;
+  font-size: var(--taille-xl);
+  overflow-wrap: anywhere;
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--taille-lg);
+}
+
+p {
+  margin: 0;
+}
+
+.secondaire {
+  color: var(--couleur-texte-secondaire);
+  font-size: var(--taille-sm);
+}
+
+.lignes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block-start: var(--epaisseur-bordure) solid var(--couleur-bordure);
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espace-3);
+    padding-block: var(--espace-3);
+    border-block-end: var(--epaisseur-bordure) solid var(--couleur-bordure);
+  }
+
+  .designation {
+    display: grid;
+    min-width: 0;
+  }
+
+  strong {
+    white-space: nowrap;
+  }
+}
+
+.totaux {
+  display: grid;
+  gap: var(--espace-2);
+  margin: 0;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espace-3);
+  }
+
+  dd {
+    margin: 0;
+    white-space: nowrap;
+  }
+
+  .total {
+    font-size: var(--taille-lg);
+    font-weight: var(--graisse-semi-gras);
+  }
+}
+
+.conditions {
+  white-space: pre-line;
+  color: var(--couleur-texte-secondaire);
+}
+
+.accord,
+.reponse {
+  display: grid;
+  gap: var(--espace-3);
+  padding: var(--espace-4);
+  background: var(--couleur-surface);
+  border: var(--epaisseur-bordure) solid var(--couleur-bordure);
+  border-radius: var(--rayon-2);
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-3);
+  min-height: var(--cible-tactile);
+
+  input {
+    width: var(--espace-5);
+    height: var(--espace-5);
+    flex: none;
+  }
+}

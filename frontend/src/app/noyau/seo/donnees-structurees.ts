@@ -354,7 +354,8 @@ export function produit(
       mpn: v.mpn,
       brand: marque,
       category: fiche.categorie.nom,
-      offers: offre(fiche, v, urlSite, false),
+      // Sur devis : aucun prix annoncé aux moteurs
+      offers: fiche.surDevis ? null : offre(fiche, v, urlSite, false),
       ...notes(fiche, avis),
     });
   }
@@ -380,7 +381,7 @@ export function produit(
         mpn: v.mpn,
         image: imagesAbsolues(v),
         color: couleurVarie ? v.attributs?.[CLE_COULEUR] : null,
-        offers: offre(fiche, v, urlSite, true),
+        offers: fiche.surDevis ? null : offre(fiche, v, urlSite, true),
       }),
     ),
     ...notes(fiche, avis),
