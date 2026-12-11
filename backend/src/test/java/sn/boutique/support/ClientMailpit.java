@@ -81,6 +81,25 @@ public class ClientMailpit {
         }
     }
 
+    /**
+     * Pour une adresse partagée entre les tests : attend l'e-mail qui porte ce texte (un numéro propre au test), au lieu
+     * de prendre le premier arrivé.
+     */
+    public Email attendreContenant(String destinataire, String texteAttendu) {
+        Instant limite = Instant.now().plus(ATTENTE_MAX);
+        while (true) {
+            for (Email e : attendre(destinataire, 1)) {
+                if ((e.sujet() + e.html() + e.texte()).contains(texteAttendu)) {
+                    return e;
+                }
+            }
+            if (Instant.now().isAfter(limite)) {
+                throw new AssertionError("Aucun e-mail contenant « %s » pour %s".formatted(texteAttendu, destinataire));
+            }
+            pause(Duration.ofMillis(150));
+        }
+    }
+
     public Email dernier(String destinataire) {
         return attendre(destinataire, 1).getFirst();
     }

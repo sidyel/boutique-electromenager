@@ -327,7 +327,8 @@ class InterventionTest extends CommandeTestBase {
         envoyer(get(base + "/factures/" + numero), null, compte, null).andExpect(status().isOk());
         envoyer(get(base + "/factures/" + principale), null, compte, null).andExpect(status().isNotFound());
         envoyer(get(base + "/factures/" + numero), null, acces(utilisateur(Role.CLIENT)), null).andExpect(status().isNotFound());
-        assertThat(new ClientMailpit(urlMailpit).attendre("awa@exemple.sn", 1)).isNotEmpty();
+        // le récapitulatif de CETTE intervention (l'adresse reçoit les e-mails de nombreux tests)
+        assertThat(new ClientMailpit(urlMailpit).attendreContenant("awa@exemple.sn", numero).sujet()).isNotBlank();
 
         // premier retour : couvert par les 6 000 jamais payés, rien à rendre
         String admin = acces(utilisateur(Role.ADMIN));
@@ -428,7 +429,8 @@ class InterventionTest extends CommandeTestBase {
         String jeton = acces(admin);
 
         JsonNode caisse = corps(envoyer(get("/api/admin/caisse"), null, jeton, null).andExpect(status().isOk()));
-        assertThat(caisse.path("totalNonRemis").asLong()).isEqualTo(c.total());
+        assertThat(caisseDe(caisse, t).path("attendu").asLong()).isEqualTo(c.total());
+        assertThat(caisse.path("totalNonRemis").asLong()).isGreaterThanOrEqualTo(c.total());
         JsonNode actions = corps(envoyer(get("/api/admin/tableau-de-bord/actions"), null, jeton, null));
         assertThat(actions.toString()).contains("ARGENT_NON_REMIS");
 
@@ -446,7 +448,7 @@ class InterventionTest extends CommandeTestBase {
 
         assertThat(jdbc.sql("select ecart from remise_technicien where technicien_id = :t").param("t", t.getId())
                 .query(Long.class).list()).containsExactly(2_000L);
-        assertThat(corps(envoyer(get("/api/admin/caisse"), null, jeton, null)).path("totalNonRemis").asLong()).isZero();
+        assertThat(caisseDe(corps(envoyer(get("/api/admin/caisse"), null, jeton, null)), t).isMissingNode()).isTrue();
         assertThat(compter("select count(*) from journal_administration where action = 'CAISSE_TECHNICIEN_REMISE' "
                 + "and utilisateur_id = ?", admin.getId())).isEqualTo(1);
         envoyer(get("/api/admin/caisse"), null, acces(utilisateur(Role.SERVICE_CLIENT)), null).andExpect(status().isForbidden());
@@ -513,10 +515,9 @@ class InterventionTest extends CommandeTestBase {
         agir(jeton, c.rdv(), UUID.randomUUID(), "TERMINER", wave).andExpect(status().isOk());
 
         JsonNode caisse = corps(envoyer(get("/api/admin/caisse"), null, jetonAdmin, null));
-        assertThat(caisse.path("totalNonRemis").asLong()).isZero();
-        assertThat(caisse.path("caisses").size()).isZero();
-        assertThat(caisse.path("aVerifier").size()).isEqualTo(1);
-        long id = caisse.path("aVerifier").get(0).path("id").asLong();
+        assertThat(caisseDe(caisse, t).isMissingNode()).as("rien à remettre pour un paiement mobile").isTrue();
+        assertThat(aVerifier(caisse, c.numero())).hasSize(1);
+        long id = aVerifier(caisse, c.numero()).getFirst().path("id").asLong();
         assertThat(corps(envoyer(get("/api/admin/tableau-de-bord/actions"), null, jetonAdmin, null)).toString())
                 .contains("PAIEMENTS_A_VERIFIER");
         envoyer(post("/api/admin/caisse/" + t.getId() + "/remises"), null, jetonAdmin,
@@ -528,7 +529,7 @@ class InterventionTest extends CommandeTestBase {
         envoyer(post(rapprochement), null, jetonAdmin, "{\"reference\":\" \"}").andExpect(status().isBadRequest());
         envoyer(post(rapprochement), null, jetonAdmin, "{\"reference\":\"TX-1\"}").andExpect(status().isNoContent());
         envoyer(post(rapprochement), null, jetonAdmin, "{\"reference\":\"TX-1\"}").andExpect(status().isConflict());
-        assertThat(corps(envoyer(get("/api/admin/caisse"), null, jetonAdmin, null)).path("aVerifier").size()).isZero();
+        assertThat(aVerifier(corps(envoyer(get("/api/admin/caisse"), null, jetonAdmin, null)), c.numero())).isEmpty();
         assertThat(compter("select count(*) from journal_administration where action = 'PAIEMENT_TECHNICIEN_RAPPROCHE' "
                 + "and utilisateur_id = ?", admin.getId())).isEqualTo(1);
     }
@@ -562,10 +563,10 @@ class InterventionTest extends CommandeTestBase {
 
         // le stockage refuse : la ligne reste, pour un nouvel essai
         stockage.provoquerEchecs(1);
-        assertThat(purge.purger()).isZero();
+        purge.purger();
         assertThat(compter("select count(*) from photo_intervention where rendez_vous_id = ?", c.rdv())).isEqualTo(3);
 
-        assertThat(purge.purger()).isEqualTo(1);
+        assertThat(purge.purger()).isPositive();
         assertThat(stockage.suppressions()).contains(idPublic);
         assertThat(jdbc.sql("select cle from photo_intervention where rendez_vous_id = :r").param("r", c.rdv())
                 .query(UUID.class).list()).containsExactlyInAnyOrder(recente, ailleurs);
@@ -592,5 +593,24 @@ class InterventionTest extends CommandeTestBase {
         } finally {
             ReflectionTestUtils.setField(equipe, "repliMigration", "");
         }
+    }
+
+    private static JsonNode caisseDe(JsonNode vue, Utilisateur technicien) {
+        for (JsonNode caisse : vue.path("caisses")) {
+            if (caisse.path("technicienId").asLong() == technicien.getId()) {
+                return caisse;
+            }
+        }
+        return tools.jackson.databind.node.MissingNode.getInstance();
+    }
+
+    private static List<JsonNode> aVerifier(JsonNode vue, String numero) {
+        List<JsonNode> lignes = new java.util.ArrayList<>();
+        vue.path("aVerifier").forEach(ligne -> {
+            if (ligne.path("numero").asString().equals(numero)) {
+                lignes.add(ligne);
+            }
+        });
+        return lignes;
     }
 }

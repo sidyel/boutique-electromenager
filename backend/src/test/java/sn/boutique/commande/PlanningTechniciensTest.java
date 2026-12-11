@@ -60,6 +60,17 @@ class PlanningTechniciensTest extends CommandeTestBase {
     private record Passee(String numero, long id, long rdv, long prestation) {
     }
 
+    /** Les surcharges du jour du test : le planning couvre aussi des jours que d'autres tests peuvent remplir. */
+    private java.util.List<JsonNode> surchargesDuJour(JsonNode planning) {
+        java.util.List<JsonNode> lignes = new java.util.ArrayList<>();
+        planning.path("surcharges").forEach(s -> {
+            if (s.path("date").asString().equals(jour().toString())) {
+                lignes.add(s);
+            }
+        });
+        return lignes;
+    }
+
     private LocalDate jour() {
         return LocalDate.ofInstant(horloge.instant(), Creneau.DAKAR).plusDays(5);
     }
@@ -196,8 +207,10 @@ class PlanningTechniciensTest extends CommandeTestBase {
 
         JsonNode p = planning();
         assertThat(p.path("aReaffecter").toString()).contains(c.numero()).contains("ABSENT");
-        assertThat(p.path("surcharges").get(0).path("creneau").asString()).isEqualTo("MATIN");
-        assertThat(p.path("surcharges").get(0).path("disponibles").asInt()).isZero();
+        assertThat(surchargesDuJour(p)).hasSize(1).allSatisfy(s -> {
+            assertThat(s.path("creneau").asString()).isEqualTo("MATIN");
+            assertThat(s.path("disponibles").asInt()).isZero();
+        });
         assertThat(corps(envoyer(get("/api/admin/tableau-de-bord/actions"), null, equipe(), null)).toString())
                 .contains("INTERVENTIONS_A_REAFFECTER").contains("CRENEAUX_SURCHARGES");
 
@@ -207,7 +220,7 @@ class PlanningTechniciensTest extends CommandeTestBase {
                 .andExpect(status().isNoContent());
         p = planning();
         assertThat(p.path("aReaffecter").toString()).doesNotContain(c.numero());
-        assertThat(p.path("surcharges").size()).isZero();
+        assertThat(surchargesDuJour(p)).isEmpty();
     }
 
     @Test

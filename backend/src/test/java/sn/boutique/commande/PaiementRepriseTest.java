@@ -148,7 +148,7 @@ class PaiementRepriseTest extends CommandeTestBase {
         assertThat(reception.enregistrerPaiementRecu(premier)).isEqualTo(Issue.DEJA_ENREGISTRE);
 
         // Alerte envoyée à l'équipe et paiement visible dans la liste du service financier
-        ClientMailpit.Email alerte = new ClientMailpit(urlMailpit).attendre("alertes@boutique.test", 1).getFirst();
+        ClientMailpit.Email alerte = new ClientMailpit(urlMailpit).attendreContenant("alertes@boutique.test", numero);
         assertThat(alerte.sujet()).contains("Paiement à rembourser", numero);
         String acces = acces(utilisateur(Role.SERVICE_CLIENT));
         mockMvc.perform(get("/api/admin/paiements").header("Authorization", acces))
