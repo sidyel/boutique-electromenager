@@ -133,6 +133,7 @@ public class SavClientService {
         return jdbc.sql("""
                         select s.id, c.numero, coalesce(l.nom_produit, ''), s.objet, s.statut, s.payante, s.date_creation, s.date_modification
                           from demande_sav s join commande c on c.id = s.commande_id
+                          -- type-ligne: produit — une demande ne vise qu'un appareil
                           left join ligne_commande l on l.id = s.ligne_commande_id
                          where c.utilisateur_id = :u order by s.date_creation desc, s.id desc limit 50
                         """).param("u", utilisateurId)
