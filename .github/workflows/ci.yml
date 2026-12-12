@@ -90,6 +90,17 @@ jobs:
               - 'infra/scripts/verifier_image_sans_demo.sh'
               - '.github/workflows/ci.yml'
 
+  # Le ruleset de main exige le contrôle « Backend (compilation et tests) (20261127) » (nom de la matrice, graine fixe). Quand
+  # le backend n'a pas changé, le vrai job est ignoré et ce nom ne serait jamais rendu : la fusion resterait bloquée.
+  # Ce job porte le même nom et rend toujours un statut dans ce cas ; les deux ne tournent jamais ensemble.
+  backend-inchange:
+    name: Backend (compilation et tests) (20261127)
+    needs: changements
+    if: needs.changements.outputs.backend != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Aucun changement du backend : tests non nécessaires."
+
   backend:
     name: Backend (compilation et tests)
     needs: changements
