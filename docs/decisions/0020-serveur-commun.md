@@ -56,8 +56,10 @@ seul déploiement à la fois sur le serveur.
 - **Principe** : `proxy_cache` de 5 s sur une liste blanche de pages publiques (accueil, catégories, fiches produit,
   packs, marques, FAQ, installation, blog), clé = adresse sans les paramètres de suivi publicitaire (`utm_*`, `fbclid`,
   `gclid`…), `proxy_cache_lock` (un seul rendu par entrée expirée) et `proxy_cache_use_stale updating`.
-- **Règles de sécurité** : jamais de cache dès qu'il y a **un cookie quelconque** ou un en-tête `Authorization` (ni
-  lecture, ni écriture) ; jamais pour `/api`, `/compte`, `/admin`, `/technicien`, pages à jeton (`/suivi`, `/commande/
+- **Règles de sécurité** : jamais de cache dès qu'il y a un cookie **hors liste blanche** ou un en-tête `Authorization`
+  (ni lecture, ni écriture). Liste blanche des cookies **sans effet** : consentement et attribution (`em_consentement`,
+  `em_attribution`, `em_identifiants`) et cookies des régies (`_ga`, `_ga_*`, `_gid`, `_gcl_*`, `_gac_*`, `_fbp`, `_fbc`).
+  Panier, session, administration, accès protégé et tout cookie inconnu désactivent le cache ; jamais pour `/api`, `/compte`, `/admin`, `/technicien`, pages à jeton (`/suivi`, `/commande/
   retour`, `/rendez-vous`, `/mes-versements`, `/mon-devis`), `/commande`, `/panier`, recherche, sitemap, flux ; seules
   les réponses 200 sont gardées, jamais une réponse qui pose un cookie. Interrupteur `NGINX_MICRO_CACHE_ACTIF=0`.
 - **Contrôle** : `infra/scripts/verifier_micro_cache.sh` (CI) ; `suivi-evenements.mjs` et `tunnel-installation.mjs`
@@ -70,12 +72,19 @@ seul déploiement à la fois sur le serveur.
   | Avec micro-cache | 375 | 29 ms | 125 ms |
   | Visiteurs avec cookie (cache actif, non servis du cache) | 9 | 2 263 ms | 2 989 ms |
 
-- **Limite à connaître** : un visiteur qui a répondu à la bannière de consentement porte le cookie `em_consentement` et
-  n'est plus servi du cache. Le gain concerne donc surtout la **première page** d'un visiteur venu d'une publicité,
-  c'est-à-dire l'afflux visé ; les pages suivantes retombent à la capacité du SSR (≈ 14 pages/s). Pour absorber aussi la
-  navigation, il faudrait autoriser certains cookies de consentement dans la clé de cache (non fait : risque de servir
-  une page d'un autre état de consentement). Les prix et le stock peuvent avoir jusqu'à 5 s de retard sur une page vue
-  sans cookie ; le panier et la commande revérifient toujours côté serveur.
+- **Consentement (étude du 12/12/2026)** : le serveur de rendu ne lit aucun cookie (il n'utilise que l'adresse demandée ;
+  `ConsentementService.lireCookie` renvoie `null` côté serveur ; le bandeau n'apparaît qu'après l'hydratation). Le HTML d'une
+  page publique ne dépend donc d'aucun cookie : comparé avec et sans cookies de consentement, de panier, de session et de
+  régies, il est identique (seul l'ordre des balises `<style>` et du JSON-LD varie, y compris entre deux requêtes sans cookie).
+  Les cookies de consentement et de publicité ne désactivent donc plus le cache : l'état du consentement n'est pas dans la clé.
+- **Mesure, visiteurs ayant accepté le bandeau** (cookies de consentement, `_ga`, `_gcl_au`, `_fbp`, `_fbc` ; accueil, catégorie,
+  fiche produit ; 20 visiteurs, 20 s) : sans cache 5 pages/s, p50 4 105 ms ; avec cache 325 pages/s, p50 41 ms, p95 164 ms.
+  La mesure sans cache a varié d'une exécution à l'autre sur ce poste (5 à 10 pages/s) : retenir l'ordre de grandeur.
+- **Mise en page** : CLS 0,0000 sur accueil, catégorie et fiche produit, au premier passage et après acceptation du bandeau, cache
+  actif comme coupé (`captures/mesure-cls-public.mjs`). `parcours-consentement.mjs` et `suivi-evenements.mjs` conformes.
+- **Limite à connaître** : un visiteur connecté ou avec un panier n'est pas servi du cache (capacité du SSR, ≈ 14 pages/s). Les prix
+  et le stock peuvent avoir jusqu'à 5 s de retard sur une page vue par un visiteur sans panier ; le panier et la commande
+  revérifient toujours côté serveur.
 
 ## Changements à faire plus tard dans la boutique informatique (LISTE, non appliquée)
 1. `boutique.sh` : racine (`BOUTIQUE_RACINE`), préfixe de projet et ports configurables ; ports 8081/8082.
