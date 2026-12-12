@@ -143,6 +143,7 @@ public class EcheancierService {
     @Transactional(readOnly = true)
     public List<Long> produitsDeLaCommande(long commandeId) {
         return jdbc.sql("""
+                        -- type-ligne: tous
                         select distinct v.produit_id from ligne_commande l join variante_produit v on v.id = l.variante_id
                          where l.commande_id = :c and l.variante_id is not null
                         """).param("c", commandeId).query(Long.class).list();
