@@ -64,8 +64,9 @@ public class EcheancierService {
     public record LignePrevue(int rang, String libelle, long montant, LocalDate date) {
     }
 
+    /** @param creditPrevu interface seulement : le crédit après livraison n'est pas disponible (juriste, partenaire) */
     public record Propositions(boolean acompteObligatoire, boolean paiementManuel, String numeroWave,
-                               String numeroOrangeMoney, List<Offre> offres) {
+                               String numeroOrangeMoney, List<Offre> offres, boolean creditPrevu) {
     }
 
     private final JdbcClient jdbc;
@@ -90,7 +91,7 @@ public class EcheancierService {
         boolean enLigne = paiementService.enLigneDisponible();
         boolean manuel = marchand(site) != null;
         if ((!enLigne && !manuel) || !tousEligibles(produitIds)) {
-            return new Propositions(false, manuel && !enLigne, null, null, List.of());
+            return new Propositions(false, manuel && !enLigne, null, null, List.of(), false);
         }
         LocalDate aujourdhui = aujourdhui();
         List<Offre> offres = new java.util.ArrayList<>();
@@ -108,7 +109,7 @@ public class EcheancierService {
         }
         boolean obligatoire = r.acompteActif() && total >= r.acompteObligatoireDes();
         return new Propositions(obligatoire, manuel && !enLigne, enLigne ? null : site.getNumeroMarchandWave(),
-                enLigne ? null : site.getNumeroMarchandOrangeMoney(), offres);
+                enLigne ? null : site.getNumeroMarchandOrangeMoney(), offres, r.creditPrevu());
     }
 
     private static Offre offre(ModePaiement mode, long total, List<Versement> versements, long frais) {

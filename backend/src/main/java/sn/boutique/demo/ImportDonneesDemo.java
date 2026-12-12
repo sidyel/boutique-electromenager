@@ -334,6 +334,13 @@ public class ImportDonneesDemo {
             parametres.setIdPixelMeta(proprietes.idPixelMeta());
             compteurs.autres++;
         }
+        // Paiement en plusieurs fois : un numéro marchand fictif pour pouvoir tester l'encaissement à la main, et les
+        // deux modes ouverts, seulement tant que rien n'a été réglé dans l'admin (version 0)
+        if (parametres.getNumeroMarchandWave() == null && parametres.getNumeroMarchandOrangeMoney() == null) {
+            parametres.setNumeroMarchandWave("77 000 00 00");
+        }
+        jdbc.sql("update reglage_echeancier set acompte_actif = true, echelonne_actif = true, credit_prevu = true "
+                + "where id = 1 and version = 0").update();
         // Promesses commerciales (V13) : seulement si l'équipe n'en a saisi aucune
         if (parametres.getMessageBarreSuperieure() == null && parametres.getElementsConfiance().isEmpty()) {
             parametres.setMessageBarreSuperieure(site.parametres().messageBarreSuperieure());

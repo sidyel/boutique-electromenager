@@ -26,7 +26,7 @@ public class ApercuEcheancier {
     public EcheancierService.Propositions pour(Demandeur demandeur, Long zoneId) {
         var panier = panierService.panierPourCommande(demandeur).orElse(null);
         if (panier == null || panier.estVide()) {
-            return new EcheancierService.Propositions(false, false, null, null, java.util.List.of());
+            return new EcheancierService.Propositions(false, false, null, null, java.util.List.of(), false);
         }
         ZoneLivraison zone = zoneId == null ? null : zoneDepot.findById(zoneId).filter(ZoneLivraison::isActif).orElse(null);
         long total = panierService.calculer(panier, zone).total();

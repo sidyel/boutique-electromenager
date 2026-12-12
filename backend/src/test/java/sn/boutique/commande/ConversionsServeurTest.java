@@ -1,5 +1,6 @@
 package sn.boutique.commande;
 
+import tools.jackson.databind.JsonNode;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -510,6 +511,51 @@ class ConversionsServeurTest extends CommandeTestBase {
                 .containsEntry("fbp", "fb.1.1700000000000.222");
         assertThat((Map<String, Object>) lead.get("custom_data")).containsEntry("content_category", "devis")
                 .doesNotContainKey("value");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void unPaiementEnPlusieursFoisNeDeclareQuUnSeulAchatSurToutLEcheancier() throws Exception {
+        jdbc.sql("update reglage_echeancier set echelonne_actif = true where id = 1").update();
+        try {
+            String jeton = panierAvec(variante(300_000, 5), 1);
+            long total = totalDuPanier(jeton) + 2_000;
+            String corps = requete("77%07d".formatted(COMPTEUR.incrementAndGet() % 10_000_000), "ECHELONNE", total)
+                    .replace("\"totalAttendu\"", "\"nombreEcheances\":3,\"totalAttendu\"");
+            JsonNode creee = corps(commander(jeton, null, cle(), corps).andExpect(status().isCreated()));
+            String numero = creee.path("numero").asString();
+            String jetonSuivi = creee.path("jetonSuivi").asString();
+            jdbc.sql("""
+                    update commande set consentement_publicitaire = true, user_agent = 'Mozilla/5.0 (Android)',
+                           adresse_ip = '41.82.0.10', fbp = 'fb.1.1700000000000.111', gclid = 'GCL-echeances' where numero = :n
+                    """).param("n", numero).update();
+            numeros.add(numero);
+            assertThat(conversions.inscrireDues()).as("rien avant le premier versement").isZero();
+
+            payer(numero);
+            long heurePremierVersement = horloge.instant().getEpochSecond();
+            horloge.avancer(Duration.ofHours(3));
+            assertThat(conversions.inscrireDues()).isEqualTo(1);
+            assertThat(conversions.envoyerDues()).isEqualTo(1);
+            assertThat(String.join("\n", exporterAujourdhui())).contains(numero);
+
+            // les versements suivants ne déclarent rien de plus, ni à Meta ni à Google
+            for (int i = 0; i < 2; i++) {
+                horloge.avancer(Duration.ofDays(15));
+                envoyer(post("/api/commandes/suivi/{j}/reprise-paiement", jetonSuivi), null, null, null).andExpect(status().isOk());
+                payer(numero);
+                assertThat(conversions.inscrireDues()).isZero();
+            }
+            assertThat(conversions.envoyerDues()).isZero();
+            assertThat(envois()).hasSize(1);
+            assertThat(envois().getFirst()).containsEntry("event_name", "Purchase").containsEntry("event_id", "achat-" + numero)
+                    .containsEntry("event_time", heurePremierVersement);
+            assertThat((Map<String, Object>) envois().getFirst().get("custom_data")).containsEntry("value", total);
+            assertThat(java.util.Arrays.stream(exporterAujourdhui()).filter(l -> l.contains(numero)).count()).isLessThanOrEqualTo(1);
+            assertThat(compter("select count(*) from journal_conversion where id_evenement = ?", "achat-" + numero)).isEqualTo(1);
+        } finally {
+            jdbc.sql("update reglage_echeancier set echelonne_actif = false where id = 1").update();
+        }
     }
 
     @Test
