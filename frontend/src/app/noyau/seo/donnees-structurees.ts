@@ -388,6 +388,81 @@ export function produit(
   });
 }
 
+// --- Installation locale et questions fréquentes -----------------------------------------------------
+
+/**
+ * Entreprise locale (LocalBusiness) : téléphone, horaires d'ouverture (ceux de la boutique physique, s'ils sont
+ * renseignés) et zones desservies. Rattachée à l'organisation.
+ */
+export function entrepriseLocale(
+  parametres: ParametresPublics,
+  nomSite: string,
+  urlSite: string,
+  zonesDesservies: string[],
+): ObjetLd {
+  const horaires = parametres.boutiquePhysique?.horaires ?? [];
+  return compact({
+    '@type': 'LocalBusiness',
+    '@id': `${urlSite}/#entreprise-locale`,
+    name: nomSite,
+    url: `${urlSite}/`,
+    image: parametres.logoUrl ? absolue(urlSite, parametres.logoUrl) : null,
+    telephone: parametres.telephone,
+    address: adressePostale(parametres),
+    areaServed: zonesDesservies.map((nom) => ({ '@type': 'AdministrativeArea', name: nom })),
+    openingHoursSpecification: horaires.map((h) => ({
+      '@type': 'OpeningHoursSpecification',
+      dayOfWeek: h.jours.map((j) => JOURS[j]),
+      opens: h.ouverture,
+      closes: h.fermeture,
+    })),
+    currenciesAccepted: DEVISE,
+    parentOrganization: { '@id': idOrganisation(urlSite) },
+  });
+}
+
+/** Service d'installation dans une zone : prix de départ en FCFA, zone desservie, fournisseur. */
+export function serviceInstallation(
+  s: { nom: string; description: string; prix: number },
+  zone: string,
+  chemin: string,
+  urlSite: string,
+): ObjetLd {
+  return compact({
+    '@type': 'Service',
+    '@id': `${absolue(urlSite, chemin)}#service`,
+    name: `${s.nom} à ${zone}`,
+    serviceType: s.nom,
+    description: s.description,
+    url: absolue(urlSite, chemin),
+    provider: { '@id': idOrganisation(urlSite) },
+    areaServed: { '@type': 'AdministrativeArea', name: zone },
+    offers: {
+      '@type': 'Offer',
+      price: s.prix,
+      priceCurrency: DEVISE,
+      availability: `${SCHEMA}/InStock`,
+      url: absolue(urlSite, chemin),
+    },
+  });
+}
+
+/**
+ * FAQPage. À n'utiliser que si les questions ET les réponses sont visibles sur la page (règle de Google) : l'appelant
+ * passe exactement les textes affichés.
+ */
+export function pageQuestions(questions: { question: string; reponse: string }[]): ObjetLd | null {
+  if (questions.length === 0) return null;
+  return {
+    '@type': 'FAQPage',
+    mainEntity: questions.map((q) => ({
+      '@type': 'Question',
+      name: q.question,
+      acceptedAnswer: { '@type': 'Answer', text: q.reponse },
+    })),
+  };
+}
+
 /** Regroupe les blocs d'une page dans un seul `@graph` (références `@id` résolues entre eux). */
 export function graphe(blocs: (ObjetLd | null)[]): ObjetLd {
   return { '@context': SCHEMA, '@graph': blocs.filter((b): b is ObjetLd => b !== null) };

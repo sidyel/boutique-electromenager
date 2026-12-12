@@ -28,6 +28,8 @@ import sn.boutique.noyau.config.ProprietesBoutique;
  *   <li>Produits publiés ({@code actif}) : les produits masqués ou retirés en sont exclus ; {@code lastmod} tient
  *   compte des variantes (un changement de prix modifie la page) ; photo principale en {@code image:image}.</li>
  *   <li>Catégories actives, marques ayant au moins un produit publié, accueil.</li>
+ *   <li>Pages publiques : packs, FAQ, installation par service et par zone. Jamais une page à jeton (suivi, versements, devis,
+ *   rendez-vous), l'espace client, l'administration ni l'espace technicien.</li>
  * </ul>
  * Les fichiers de produits sont découpés par {@value #URL_PAR_FICHIER} URL (limite du protocole : 50 000).
  * Mis en cache, vidé avec le catalogue.
@@ -46,6 +48,7 @@ public class SitemapService {
     private final JdbcClient jdbc;
     private final ProprietesBoutique proprietes;
     private final Clock horloge;
+    private final sn.boutique.installation.service.InstallationPublicService installationPublique;
 
     private record Url(String chemin, Instant modification, String image) {
     }
@@ -104,7 +107,13 @@ public class SitemapService {
     /** Les pages fixes, puis la liste des packs et leurs fiches tant qu'il y en a en vente. */
     private List<Url> pages() {
         List<Url> urls = new ArrayList<>(List.of(new Url("/", null, null),
-                new Url(CalculateurService.CHEMIN_PUBLIC, null, null)));
+                new Url(CalculateurService.CHEMIN_PUBLIC, null, null), new Url("/faq", null, null)));
+        // Installation : la rubrique, puis une page par service et par zone couverte
+        List<String[]> installation = installationPublique.paires();
+        if (!installation.isEmpty()) {
+            urls.add(new Url("/installation", null, null));
+            installation.forEach(p -> urls.add(new Url("/installation/" + p[0] + "/" + p[1], null, null)));
+        }
         OffsetDateTime maintenant = OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC);
         List<Url> packs = jdbc.sql("""
                         select k.slug, k.date_modification,

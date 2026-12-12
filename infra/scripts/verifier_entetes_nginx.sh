@@ -67,8 +67,11 @@ for chemin in / /commande; do
   lire "$chemin"
   verifier "$chemin : fenêtre non isolée (Tag Assistant)" '[ -z "$(valeur Cross-Origin-Opener-Policy)" ]'
 done
-lire /suivi/jeton
-verifier "/suivi : aucun Referer" '[ "$(valeur Referrer-Policy)" = no-referrer ]'
+for chemin in /suivi/jeton /mes-versements/jeton /mon-devis/jeton /rendez-vous/jeton /technicien; do
+  lire "$chemin"
+  verifier "$chemin : aucun Referer" '[ "$(valeur Referrer-Policy)" = no-referrer ]'
+  verifier "$chemin : jamais indexée" '[[ "$(valeur X-Robots-Tag)" == *noindex* ]]'
+done
 
 [ "$echecs" = 0 ] || { echo "En-têtes nginx non conformes." >&2; exit 1; }
 echo "En-têtes conformes."

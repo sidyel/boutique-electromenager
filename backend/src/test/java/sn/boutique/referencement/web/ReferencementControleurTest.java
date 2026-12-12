@@ -29,6 +29,9 @@ class ReferencementControleurTest {
                 Disallow: /api/
                 Disallow: /recherche
                 Disallow: /technicien
+                Disallow: /mes-versements
+                Disallow: /mon-devis
+                Disallow: /rendez-vous
 
                 Sitemap: https://boutique.sn/sitemap.xml
                 """);

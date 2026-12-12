@@ -195,6 +195,16 @@ export const routes: Routes = [
         loadComponent: () =>
           import('./fonctionnalites/calculateur/page-calculateur').then((m) => m.PageCalculateur),
       },
+      { path: 'faq', loadComponent: () => import('./fonctionnalites/faq/page-faq').then((m) => m.PageFaq) },
+      {
+        path: 'installation',
+        loadComponent: () => import('./fonctionnalites/installation/page-installation').then((m) => m.PageInstallation),
+      },
+      {
+        path: 'installation/:service/:zone',
+        loadComponent: () =>
+          import('./fonctionnalites/installation/page-installation-zone').then((m) => m.PageInstallationZone),
+      },
       {
         path: 'blog/:slug',
         loadComponent: () => import('./fonctionnalites/contenu/page-article').then((m) => m.PageArticle),
