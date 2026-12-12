@@ -32,7 +32,8 @@ public record PieceImprimable(
         long totalTtc,
         long totalHt,
         long totalTva,
-        Offre offre) {
+        Offre offre,
+        Reglements reglements) {
 
     /** Ce qu'un devis ajoute à une pièce : validité, acompte, conditions. Absent des factures et des avoirs. */
     public record Offre(String objet, java.time.LocalDate valableJusqua, int acomptePourcent, long acompte, long remise, String conditions) {
@@ -42,11 +43,30 @@ public record PieceImprimable(
         }
     }
 
+    /**
+     * Ce qu'une facture finale rappelle d'une commande payée en plusieurs fois : chaque versement déjà reçu avec son
+     * numéro de reçu, le total versé et le reste dû. Absent des autres pièces.
+     */
+    public record Reglements(List<Versement> versements, long verse, long resteDu) {
+    }
+
+    /** @param date jour du versement (jj/mm/aaaa) ; @param recu numéro du reçu délivré */
+    public record Versement(String libelle, String date, String moyen, String recu, long montant) {
+    }
+
+    public PieceImprimable(String titre, String numero, Instant dateEmission, String numeroCommande, String factureOrigine,
+                           String motif, Vendeur vendeur, Client client, String modePaiement, RegimeTva regimeTva,
+                           int tauxTvaBp, String mentionTva, List<Ligne> lignes, long totalTtc, long totalHt, long totalTva,
+                           Offre offre) {
+        this(titre, numero, dateEmission, numeroCommande, factureOrigine, motif, vendeur, client, modePaiement, regimeTva,
+                tauxTvaBp, mentionTva, lignes, totalTtc, totalHt, totalTva, offre, null);
+    }
+
     public PieceImprimable(String titre, String numero, Instant dateEmission, String numeroCommande, String factureOrigine,
                            String motif, Vendeur vendeur, Client client, String modePaiement, RegimeTva regimeTva,
                            int tauxTvaBp, String mentionTva, List<Ligne> lignes, long totalTtc, long totalHt, long totalTva) {
         this(titre, numero, dateEmission, numeroCommande, factureOrigine, motif, vendeur, client, modePaiement, regimeTva,
-                tauxTvaBp, mentionTva, lignes, totalTtc, totalHt, totalTva, null);
+                tauxTvaBp, mentionTva, lignes, totalTtc, totalHt, totalTva, null, null);
     }
 
     public record Vendeur(String raisonSociale, String ninea, String rccm, String adresse) {
