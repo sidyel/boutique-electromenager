@@ -160,8 +160,6 @@ boutique:
       jour: ${EMAIL_QUOTA_JOUR:0}
       mois: ${EMAIL_QUOTA_MOIS:0}
       seuil-pourcent: 80
-      # Compte du fournisseur partagé avec une autre boutique : son nom, repris dans l'alerte (vide : compte à cette boutique seule)
-      partage: ${EMAIL_QUOTA_PARTAGE:}
   # Alertes à l'équipe (paiement à rembourser…) : adresse facultative ; sans elle, l'alerte reste dans les journaux
   alertes:
     destinataire: ${EMAIL_ALERTES:}

@@ -197,7 +197,7 @@ dans ce dépôt.
 - [x] **E2d** : facture complémentaire visible dans le compte client et sur le suivi, citée dans les e-mails ; avoir sur
   elle depuis l'admin (seul l'argent réellement encaissé est à remettre).
 - [ ] Serveur : le dossier `/srv/boutique`, les projets `boutique-preprod` / `boutique-prod` et la base `boutique` sont
-  hérités de l'autre boutique : à renommer avant toute installation sur un serveur partagé avec elle. Le dossier
+  hérités de l'autre boutique : sans conséquence, chaque boutique a son propre serveur (ADR 0021). Le dossier
   Cloudinary de production, lui, est corrigé (`electromenager`).
 - [ ] Supplément non encaissé : alerte à l'administrateur seulement, aucune ligne dans « Écarts ».
 - [ ] Hors réseau : la page doit avoir été ouverte avec du réseau (pas de service worker) ; la liste des interventions
@@ -334,7 +334,7 @@ dans ce dépôt.
 - [ ] **Idée pour plus tard** : contrats d'entretien (nettoyage annuel des climatiseurs) comme prestation récurrente.
 
 ### E8 — recette et mise en ligne
-- [ ] **Prévoir que les deux boutiques partagent un même VPS** : chemins `/srv` distincts (aujourd'hui `/srv/boutique`,
+- [x] ~~**Prévoir que les deux boutiques partagent un même VPS**~~ — **abandonné** (ADR 0021 : projets indépendants, un serveur chacun, rien à renommer ni à router en commun). Texte d'origine : chemins `/srv` distincts (aujourd'hui `/srv/boutique`,
   `boutique.sh` et les unités `boutique-*` sont identiques dans les deux dépôts), minuteries distinctes, ports internes
   distincts et **frontal nginx commun avec routage par domaine**, sauvegardes (compartiments, clés, rétention) et
   surveillance (contrôles, alertes) séparées. **Ne pas installer cette boutique sur le serveur de l'autre avant cela.**

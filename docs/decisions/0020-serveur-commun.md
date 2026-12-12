@@ -1,6 +1,7 @@
 # 0020 — Serveur commun aux deux boutiques (E8)
 
-Statut : **décidé** (plan validé par le propriétaire). Préparation locale seulement : aucune action sur un serveur,
+Statut : **REMPLACÉE par l'ADR 0021** (serveur commun abandonné : les deux boutiques sont des projets indépendants). Conservée
+pour l'historique ; ce qui reste valable est repris dans l'ADR 0021. Ancien statut : décidé (plan validé par le propriétaire). Préparation locale seulement : aucune action sur un serveur,
 aucun achat, aucune inscription, **rien de modifié dans la boutique informatique** (les changements qui la touchent sont
 listés plus bas et attendent l'accord du propriétaire).
 
