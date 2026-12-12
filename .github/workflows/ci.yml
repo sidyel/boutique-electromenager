@@ -10,7 +10,8 @@ on:
   # N'ouvrir la pull request qu'à la fin d'une phase : chacun de ses push relance tout.
   pull_request:
     branches: [main]
-    paths-ignore: ['docs/**', '**.md']
+    # Pas de paths-ignore ici : une pull request de documentation seule doit aussi rendre les contrôles obligatoires du
+    # ruleset (sinon elle reste bloquée). Le filtre « changements » ignore les jobs inutiles ; ils rendent alors « skipping ».
   workflow_dispatch:
 
 # Hors de main, un nouveau push annule le run précédent de la même branche. Rien n'est perdu : le filtre ci-dessous
