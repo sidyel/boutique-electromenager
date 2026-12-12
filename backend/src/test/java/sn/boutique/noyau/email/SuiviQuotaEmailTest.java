@@ -45,7 +45,8 @@ class SuiviQuotaEmailTest {
     }
 
     private SuiviQuotaEmail suivi(int jour, int mois) {
-        return new SuiviQuotaEmail(jdbc, horloge, new ProprietesQuotaEmail(jour, mois, 80), alertes, gestionnaire);
+        return new SuiviQuotaEmail(jdbc, horloge, new ProprietesQuotaEmail(jour, mois, 80),
+                new ProprietesEmail("a@exemple.sn", "Boutique Froid", 3), alertes, gestionnaire);
     }
 
     private static void envoyer(SuiviQuotaEmail suivi, int nombre) {

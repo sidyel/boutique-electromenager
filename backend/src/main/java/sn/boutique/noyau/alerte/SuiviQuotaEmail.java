@@ -13,6 +13,7 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.support.TransactionTemplate;
 import sn.boutique.noyau.email.EmailEnvoye;
+import sn.boutique.noyau.email.ProprietesEmail;
 import sn.boutique.noyau.email.ProprietesQuotaEmail;
 
 /**
@@ -33,14 +34,16 @@ public class SuiviQuotaEmail {
     private final JdbcClient jdbc;
     private final Clock horloge;
     private final ProprietesQuotaEmail quota;
+    private final ProprietesEmail email;
     private final AlerteAdminService alertes;
     private final TransactionTemplate transaction;
 
-    public SuiviQuotaEmail(JdbcClient jdbc, Clock horloge, ProprietesQuotaEmail quota, AlerteAdminService alertes,
-                           PlatformTransactionManager gestionnaire) {
+    public SuiviQuotaEmail(JdbcClient jdbc, Clock horloge, ProprietesQuotaEmail quota, ProprietesEmail email,
+                           AlerteAdminService alertes, PlatformTransactionManager gestionnaire) {
         this.jdbc = jdbc;
         this.horloge = horloge;
         this.quota = quota;
+        this.email = email;
         this.alertes = alertes;
         // Transaction à part : le compteur du jour n'est jamais verrouillé par la transaction de l'appelant
         this.transaction = new TransactionTemplate(gestionnaire);
@@ -81,13 +84,14 @@ public class SuiviQuotaEmail {
         if (maximum <= 0) {
             return;
         }
-        String contexte = envoyes + " e-mails envoyés sur " + maximum + " autorisés par " + periode
-                + ". Au-delà du quota, les confirmations de commande ne partent plus : voir le guide « e-mails » "
-                + "pour passer à l'offre payante.";
+        String contexte = envoyes + " e-mails envoyés sur " + maximum + " autorisés par " + periode + " pour " + email.nomSite()
+                + ". Au-delà du quota, les messages ne partent plus ; ceux qui concernent un client (commande, reçu, versement) "
+                + "sont mis dans la liste « Messages à appeler ». Voir le guide « e-mails » pour passer à l'offre payante.";
+        String boutique = " — " + email.nomSite();
         if (envoyes == maximum) {
-            alertes.signaler("Quota d'e-mails du " + periode + " atteint", contexte);
+            alertes.signaler("Quota d'e-mails du " + periode + " atteint" + boutique, contexte);
         } else if (envoyes == quota.seuil(maximum)) {
-            alertes.signaler("Quota d'e-mails du " + periode + " bientôt atteint", contexte);
+            alertes.signaler("Quota d'e-mails du " + periode + " bientôt atteint" + boutique, contexte);
         }
     }
 

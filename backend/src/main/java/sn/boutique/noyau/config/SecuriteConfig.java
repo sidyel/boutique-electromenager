@@ -87,7 +87,8 @@ public class SecuriteConfig {
                                 "/api/admin/caisse", "/api/admin/caisse/**")
                         .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers("/api/admin/clients/**", "/api/admin/clients", "/api/admin/avis/**", "/api/admin/avis",
-                                "/api/admin/sav/**", "/api/admin/sav", "/api/admin/blocages-telephone/**",
+                                "/api/admin/sav/**", "/api/admin/sav", "/api/admin/messages-a-appeler", "/api/admin/messages-a-appeler/**",
+                                "/api/admin/blocages-telephone/**",
                                 "/api/admin/blocages-telephone", "/api/admin/rendez-vous", "/api/admin/rendez-vous/**")
                         .hasAnyRole(ROLES_RELATION_CLIENT)
                         // Comptes de l'équipe et journal des actions : super-administrateur seulement (ADR 0009 §6)

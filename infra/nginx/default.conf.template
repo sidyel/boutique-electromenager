@@ -105,7 +105,47 @@ map $http_referer $referer_journal {
 }
 log_format confidentiel '$remote_addr [$time_local] "$request_method $chemin_journal$args_journal" '
                         '$status $body_bytes_sent "$referer_journal" "$http_user_agent" rt=$request_time '
-                        'amont=$upstream_status';
+                        'amont=$upstream_status cache=$upstream_cache_status';
+
+# --- Micro-cache des pages publiques (quelques secondes) ----------------------
+# But : absorber un afflux venu d'une publicité (des centaines de visiteurs sur la même page en quelques secondes) sans
+# faire rendre la page autant de fois par le SSR. Une page vue par un visiteur SANS cookie est gardée NGINX_MICRO_CACHE_DUREE
+# (5 s) et servie à tous les visiteurs sans cookie OU dont les seuls cookies sont sans effet (consentement, publicité) ; un visiteur
+# qui a un autre cookie (panier, session, accès protégé, administration…) ou un en-tête Authorization n'est JAMAIS servi du cache.
+# Liste blanche : seules les pages publiques ci-dessous sont concernées ; tout le reste (API, compte, administration,
+# technicien, pages à jeton, tunnel de commande, panier, recherche) passe toujours par le SSR. Seules les réponses 200
+# sont gardées ; une réponse qui pose un cookie n'est jamais gardée (règle de nginx).
+# Interrupteur : NGINX_MICRO_CACHE_ACTIF=0. Contrôlé par infra/scripts/verifier_micro_cache.sh.
+proxy_cache_path /var/cache/nginx/pages levels=1:2 keys_zone=pages_publiques:10m max_size=64m inactive=1m use_temp_path=off;
+map $uri $page_publique_cachable {
+    default  0;
+    ~^/$     ${NGINX_MICRO_CACHE_ACTIF};
+    ~^/(?:categorie|produit|pack|marque)/[a-z0-9][a-z0-9-]*/?$  ${NGINX_MICRO_CACHE_ACTIF};
+    ~^/(?:packs|faq|installation|blog)/?$  ${NGINX_MICRO_CACHE_ACTIF};
+    ~^/(?:installation|blog)/[a-z0-9][a-z0-9-]*(?:/[a-z0-9][a-z0-9-]*)?/?$  ${NGINX_MICRO_CACHE_ACTIF};
+}
+# Cookies SANS effet sur la page : le serveur de rendu ne lit aucun cookie (il n'utilise que l'adresse demandée), le HTML d'une
+# page publique est donc le même pour tous. Consentement, attribution publicitaire et cookies des régies (Google : _ga, _ga_*,
+# _gid, _gcl_*, _gac_* ; Meta : _fbp, _fbc) n'empêchent pas le cache. Liste BLANCHE : tout autre cookie (session, panier,
+# administration, accès protégé, cookie inconnu) désactive le cache, ni lecture ni écriture.
+map $http_cookie $cookies_sans_effet {
+    default  0;
+    ""       1;
+    "~^(?:(?:em_consentement|em_attribution|em_identifiants|_ga|_ga_[A-Za-z0-9]+|_gid|_gcl_[a-z]+|_gac_[A-Za-z0-9_]+|_fbp|_fbc)=[^;]*(?:;\s*|$))+$"  1;
+}
+# 1 : pas de cache pour cette requête (ni lecture ni écriture)
+map "$page_publique_cachable:$cookies_sans_effet:$http_authorization" $micro_cache_non {
+    "1:1:"   0;
+    default  1;
+}
+# Paramètres de suivi publicitaire seuls (utm_*, fbclid, gclid…) : la page est la même, la clé de cache les ignore, sinon
+# chaque clic d'une publicité aurait sa propre entrée et le cache ne servirait à rien. Tout autre paramètre (filtre, page,
+# tri) fait partie de la clé.
+map $args $arguments_cache {
+    ""  "";
+    "~^(?:(?:utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|ttclid|msclkid|_ga|_gl)=[^&]*&?)+$"  "";
+    default  "?$args";
+}
 
 # Serveurs du mode choisi (HTTPS ou HTTP simple), qui incluent les routes communes
 include /etc/nginx/conf.d/mode/serveurs.conf;

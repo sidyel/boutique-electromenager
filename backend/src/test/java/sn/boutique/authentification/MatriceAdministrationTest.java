@@ -70,7 +70,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
                 || (methode == HttpMethod.DELETE && chemin.matches("/api/admin/produits/[^/]+"))) {
             return ADMINISTRATION;
         }
-        if (chemin.startsWith("/api/admin/clients") || chemin.startsWith("/api/admin/avis") || chemin.startsWith("/api/admin/sav")
+        if (chemin.startsWith("/api/admin/clients") || chemin.startsWith("/api/admin/avis") || chemin.startsWith("/api/admin/sav") || chemin.startsWith("/api/admin/messages-a-appeler")
                 || chemin.startsWith("/api/admin/blocages-telephone") || chemin.startsWith("/api/admin/rendez-vous")
                 || chemin.startsWith("/api/admin/techniciens") || chemin.startsWith("/api/admin/devis")
                 || chemin.startsWith("/api/admin/demandes-devis") || chemin.startsWith("/api/admin/visites")

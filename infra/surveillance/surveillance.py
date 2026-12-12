@@ -144,6 +144,21 @@ def age_heures(horodatage: str, maintenant: float) -> float:
     return (maintenant - instant.timestamp()) / 3600
 
 
+def credits_cloudinary(reponse: dict) -> tuple[float, float, float] | None:
+    """(crédits utilisés, plafond, pourcentage) d'après la réponse de l'API « usage » ; None si elle n'en donne pas."""
+    credits = reponse.get("credits") if isinstance(reponse, dict) else None
+    if not isinstance(credits, dict):
+        return None
+    try:
+        utilises, plafond = float(credits["usage"]), float(credits["limit"])
+    except (KeyError, TypeError, ValueError):
+        return None
+    if plafond <= 0:
+        return None
+    pourcent = credits.get("used_percent")
+    return utilises, plafond, float(pourcent) if isinstance(pourcent, (int, float)) else 100 * utilises / plafond
+
+
 def lire_env(fichier: Path) -> dict:
     if not fichier.is_file():
         return {}
@@ -284,6 +299,54 @@ class Surveillance:
                                           f"{jours:.0f} jour(s) restant(s) : le renouvellement automatique ne fonctionne pas"))
         return problemes
 
+    def interroger_cloudinary(self, url: str) -> dict:
+        """API d'administration « usage » du compte (lecture seule). `url` : cloudinary://clé:secret@nom-du-compte."""
+        m = re.fullmatch(r"cloudinary://([^:@/]+):([^@/]+)@([A-Za-z0-9_-]+)", url.strip())
+        if not m:
+            raise ValueError("CLOUDINARY_URL illisible")
+        cle, secret, compte = m.groups()
+        requete = urllib.request.Request(f"https://api.cloudinary.com/v1_1/{compte}/usage")
+        import base64
+        requete.add_header("Authorization", "Basic " + base64.b64encode(f"{cle}:{secret}".encode()).decode())
+        with urllib.request.urlopen(requete, timeout=20) as reponse:
+            return json.loads(reponse.read().decode("utf-8"))
+
+    def controler_credits_cloudinary(self) -> list[Probleme]:
+        """Crédits du mois du compte Cloudinary, PARTAGÉ par les deux boutiques (dossiers séparés) : alerte à 80 %.
+
+        Interrogé au plus toutes les 6 h (l'API est limitée et la valeur bouge lentement) ; en cas d'échec, la dernière
+        valeur connue sert, et seule une valeur vieille de plus de 48 h devient un problème.
+        """
+        url = ""
+        for env in ("prod", "preprod"):
+            url = lire_env(self.racine / "config" / f"{env}.env").get("CLOUDINARY_URL", "")
+            if url:
+                break
+        if not url:
+            return []
+        etat = self.lire_json("cloudinary.json")
+        if self.maintenant - float(etat.get("releve", 0)) >= 6 * 3600:
+            try:
+                lu = credits_cloudinary(self.interroger_cloudinary(url))
+                if lu is None:
+                    raise ValueError("réponse sans crédits")
+                etat = {"releve": self.maintenant, "utilises": lu[0], "plafond": lu[1], "pourcent": lu[2]}
+                self.ecrire_json("cloudinary.json", etat)
+            except Exception as e:
+                # Sans valeur connue, l'attente de 48 h court depuis le premier échec
+                if not etat.get("depuis"):
+                    etat = {**etat, "depuis": self.maintenant}
+                    self.ecrire_json("cloudinary.json", etat)
+                if self.maintenant - float(etat.get("releve") or etat["depuis"]) > 48 * 3600:
+                    return [Probleme("cloudinary:lecture", "Crédits Cloudinary illisibles depuis plus de 48 h", str(e)[:200])]
+        if not etat.get("releve"):
+            return []
+        if float(etat["pourcent"]) < self.seuil("SEUIL_CLOUDINARY_POURCENT", 80):
+            return []
+        return [Probleme("cloudinary:credits", "Crédits Cloudinary du mois presque épuisés",
+                         f"{etat['pourcent']:.0f} % ({etat['utilises']:.1f} sur {etat['plafond']:.0f} crédits) : "
+                         "passer à l'offre payante ou réduire les transformations avant la fin du mois")]
+
     def sauvegardes_configurees(self) -> bool:
         return (self.racine / "config" / "sauvegarde.env").is_file()
 
@@ -318,7 +381,8 @@ class Surveillance:
     def relever(self) -> tuple[list[Probleme], tuple[str, ...]]:
         controles = [("disque", self.controler_disque), ("memoire", self.controler_memoire),
                      ("sauvegarde", self.controler_sauvegarde), ("minuteries", self.controler_minuteries),
-                     ("application", self.controler_application), ("certificats", self.controler_certificats)]
+                     ("application", self.controler_application), ("certificats", self.controler_certificats),
+                     ("cloudinary", self.controler_credits_cloudinary)]
         non_verifies: tuple[str, ...] = ()
         if self.deploiement_en_cours():
             non_verifies = ("arret:", "boucle:", "sante:", "site:", "erreurs:")

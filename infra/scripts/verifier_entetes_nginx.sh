@@ -25,7 +25,7 @@ docker run -d --name "$nom" --network "$reseau" -p 127.0.0.1::80 \
   -v "$nginx/modes/http.conf.template:/etc/nginx/templates/mode/serveurs.conf.template:ro" \
   -e NGINX_DEBIT_API=1000r/s -e NGINX_RAFALE_API=1000 -e NGINX_DEBIT_RECHERCHE=1000r/s -e NGINX_RAFALE_RECHERCHE=1000 \
   -e NGINX_DEBIT_PAGES=1000r/s -e NGINX_RAFALE_PAGES=1000 -e NGINX_TAILLE_MAX_IMPORT=6m \
-  -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only \
+  -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only -e NGINX_MICRO_CACHE_ACTIF=1 -e NGINX_MICRO_CACHE_DUREE=5s \
   nginx:1.29-alpine >/dev/null
 port="$(docker port "$nom" 80/tcp | head -n1 | sed 's/.*://')"
 base="http://127.0.0.1:$port"

@@ -103,5 +103,60 @@ class LecturesTest(unittest.TestCase):
             "Dec  7 18:00:00 2026 GMT")), 8)
 
 
+class CloudinaryTest(unittest.TestCase):
+    def test_lecture_des_credits(self):
+        self.assertEqual(S.credits_cloudinary({"credits": {"usage": 21.0, "limit": 25, "used_percent": 84.0}}), (21.0, 25.0, 84.0))
+        self.assertAlmostEqual(S.credits_cloudinary({"credits": {"usage": 5, "limit": 25}})[2], 20.0)
+        self.assertIsNone(S.credits_cloudinary({}))
+        self.assertIsNone(S.credits_cloudinary({"credits": {"usage": "x", "limit": 25}}))
+        self.assertIsNone(S.credits_cloudinary({"credits": {"usage": 1, "limit": 0}}))
+
+    def surveillance(self, racine, maintenant, reponse):
+        (racine / "config").mkdir(parents=True, exist_ok=True)
+        (racine / "config" / "prod.env").write_text("CLOUDINARY_URL=cloudinary://cle:secret@compte\n", encoding="utf-8")
+        s = S.Surveillance(racine, maintenant)
+        s.interroger_cloudinary = reponse
+        return s
+
+    def test_alerte_a_80_pour_cent_une_lecture_toutes_les_6_heures(self):
+        import tempfile
+        appels = []
+        with tempfile.TemporaryDirectory() as dossier:
+            racine = Path(dossier)
+
+            def haut(url):
+                appels.append(url)
+                return {"credits": {"usage": 21, "limit": 25, "used_percent": 84}}
+
+            problemes = self.surveillance(racine, 1_000_000, haut).controler_credits_cloudinary()
+            self.assertEqual([p.cle for p in problemes], ["cloudinary:credits"])
+            self.assertIn("84 %", problemes[0].detail)
+            # Deux heures plus tard : la valeur gardée sert, sans nouvel appel
+            self.surveillance(racine, 1_000_000 + 2 * HEURE, haut).controler_credits_cloudinary()
+            self.assertEqual(len(appels), 1)
+            # Sous le seuil : rien
+            bas = lambda url: {"credits": {"usage": 5, "limit": 25, "used_percent": 20}}
+            self.assertEqual(self.surveillance(racine, 1_000_000 + 7 * HEURE, bas).controler_credits_cloudinary(), [])
+
+    def test_une_panne_de_l_api_ne_declenche_rien_avant_48_heures(self):
+        import tempfile
+
+        def panne(url):
+            raise OSError("réseau")
+
+        with tempfile.TemporaryDirectory() as dossier:
+            racine = Path(dossier)
+            self.assertEqual(self.surveillance(racine, 1_000_000, panne).controler_credits_cloudinary(), [])
+            self.assertEqual(self.surveillance(racine, 1_000_000 + 40 * HEURE, panne).controler_credits_cloudinary(), [])
+            # Plus de 48 h sans pouvoir lire : le problème est signalé
+            self.assertEqual(self.surveillance(racine, 1_000_000 + 50 * HEURE, panne).controler_credits_cloudinary()[0].cle,
+                             "cloudinary:lecture")
+
+    def test_sans_url_cloudinary_rien_n_est_controle(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as dossier:
+            self.assertEqual(S.Surveillance(Path(dossier), 1_000_000).controler_credits_cloudinary(), [])
+
+
 if __name__ == "__main__":
     unittest.main()

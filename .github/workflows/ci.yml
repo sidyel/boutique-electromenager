@@ -90,6 +90,17 @@ jobs:
               - 'infra/scripts/verifier_image_sans_demo.sh'
               - '.github/workflows/ci.yml'
 
+  # Le ruleset de main exige le contrôle « Backend (compilation et tests) (20261127) » (nom de la matrice, graine fixe). Quand
+  # le backend n'a pas changé, le vrai job est ignoré et ce nom ne serait jamais rendu : la fusion resterait bloquée.
+  # Ce job porte le même nom et rend toujours un statut dans ce cas ; les deux ne tournent jamais ensemble.
+  backend-inchange:
+    name: Backend (compilation et tests) (20261127)
+    needs: changements
+    if: needs.changements.outputs.backend != 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Aucun changement du backend, tests non nécessaires."
+
   backend:
     name: Backend (compilation et tests)
     needs: changements
@@ -187,8 +198,13 @@ jobs:
               -e NGINX_CERTIFICAT=/etc/nginx/certificats/fullchain.pem -e NGINX_CLE_CERTIFICAT=/etc/nginx/certificats/privkey.pem \
               -e NGINX_DEBIT_API=20r/s -e NGINX_RAFALE_API=100 -e NGINX_DEBIT_RECHERCHE=5r/s -e NGINX_RAFALE_RECHERCHE=40 \
               -e NGINX_DEBIT_PAGES=10r/s -e NGINX_RAFALE_PAGES=80 -e NGINX_TAILLE_MAX_IMPORT=6m \
-              -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only nginx:1.29-alpine nginx -t
+              -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only \
+              -e NGINX_MICRO_CACHE_ACTIF=1 -e NGINX_MICRO_CACHE_DUREE=5s nginx:1.29-alpine nginx -t
           done
+
+      - name: Aucun secret suivi par Git (.env, clés, certificats, mots de passe nginx)
+        run: |
+          ! git ls-files | grep -E '(^|/)\.env($|\.)|\.(pem|key|htpasswd|p12|pfx)$' | grep -v '\.env\.exemple$'
 
       - name: Frontal du serveur et scripts d'exploitation valides
         run: |
@@ -208,6 +224,9 @@ jobs:
 
       - name: En-têtes de sécurité de nginx (caméra, CSP, isolation) selon l'adresse
         run: bash infra/scripts/verifier_entetes_nginx.sh
+
+      - name: Micro-cache des pages publiques (cookie, pages à jeton, suivi publicitaire)
+        run: bash infra/scripts/verifier_micro_cache.sh
 
       - name: La limitation de nginx compte un /64 IPv6 comme un seul client
         run: bash infra/scripts/verifier_limite_ipv6.sh

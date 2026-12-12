@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
@@ -33,6 +34,13 @@ import sn.boutique.noyau.config.ProprietesBoutique;
 public class EmailService {
 
     private static final Locale FRANCAIS = Locale.FRENCH;
+    /**
+     * E-mails dont l'absence laisse un client dans l'incertitude (commande, reçu, versement, devis, rendez-vous,
+     * remboursement) : s'ils ne partent pas, le client est ajouté à la liste « à appeler ».
+     */
+    static final Set<String> MODELES_IMPORTANTS = Set.of("commande-recue", "commande-statut", "lien-suivi", "facture-emise",
+            "avoir-emis", "echeancier-message", "devis-envoye", "devis-demande-recue", "rendez-vous", "rendez-vous-rappel",
+            "paiement-a-rembourser", "intervention-terminee", "sav-statut");
 
     private final JavaMailSender expediteurMail;
     private final ITemplateEngine moteurModeles;
@@ -68,9 +76,14 @@ public class EmailService {
                 evenements.publishEvent(new EmailEnvoye(modele));
                 return true;
             } catch (MailException | MessagingException e) {
-                if (tentative == proprietes.tentatives()) {
-                    log.error("Échec définitif de l'envoi de l'e-mail (modèle {}) après {} tentatives : {}",
-                            modele, tentative, e.getMessage());
+                // Quota refusé : réessayer ne sert à rien (la limite ne bouge pas dans la minute) et ferait attendre
+                boolean quota = refusePourQuota(e);
+                if (quota || tentative == proprietes.tentatives()) {
+                    log.error("Échec définitif de l'envoi de l'e-mail (modèle {}) après {} tentative(s){} : {}",
+                            modele, tentative, quota ? " (quota du fournisseur)" : "", e.getMessage());
+                    if (MODELES_IMPORTANTS.contains(modele)) {
+                        evenements.publishEvent(new EmailAbandonne(modele, sujet, destinataire, quota));
+                    }
                     return false;
                 }
                 log.warn("Échec de l'envoi de l'e-mail (modèle {}), tentative {} : {}", modele, tentative, e.getMessage());
@@ -78,6 +91,12 @@ public class EmailService {
             }
         }
         return false;
+    }
+
+    /** Le fournisseur refuse pour dépassement de quota ou de débit (Resend : « daily_quota_exceeded », « 429 »). */
+    static boolean refusePourQuota(Exception e) {
+        String texte = String.valueOf(e.getMessage()).toLowerCase(Locale.ROOT);
+        return texte.contains("quota") || texte.contains("429") || texte.contains("rate limit") || texte.contains("too many");
     }
 
     String rendre(String modele, String sujet, Map<String, Object> variables) {
