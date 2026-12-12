@@ -2,7 +2,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import { DevisClient } from '../../noyau/devis/modeles-devis';
 import { PageMonDevis } from './page-mon-devis';
@@ -43,6 +43,14 @@ async function monter(devis: DevisClient = DEVIS) {
   };
   return { element, http, rendu, valider };
 }
+
+// Les cookies du navigateur de test survivent d'un fichier à l'autre dans un même processus : un cookie
+// d'attribution posé ailleurs ferait partir des identifiants dans la requête (tests indépendants de l'ordre).
+beforeEach(() => {
+  for (const cookie of document.cookie.split('; ').filter(Boolean)) {
+    document.cookie = `${cookie.split('=')[0]}=; Max-Age=0; Path=/`;
+  }
+});
 
 describe('Mon devis', () => {
   it('n’envoie l’acceptation qu’avec le nom et la case cochée', async () => {

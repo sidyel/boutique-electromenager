@@ -47,10 +47,21 @@ dans ce dépôt.
 - [x] **Seuils Lighthouse selon la machine** (2026-12-11, premières mesures sur exécuteurs publics, indice ≈ 2 900 contre
   ≈ 1 900 en dépôt privé) : avertissement à 95 de score et 200 ms de TBT au-dessus de l'indice 2 500, 90 et 300 ms en
   dessous ; LCP, CLS et poids inchangés. À reprendre après quelques passages de plus : l'indice des exécuteurs varie.
-- [ ] **Suivi de commande : LCP 2,74 s** sur exécuteur public (seuil 2,5 s, échec du job Lighthouse), 2,47 s en dépôt
-  privé la veille ; l'accueil est passé de 1,66 s à 2,33 s sur la même comparaison. Chercher l'élément LCP et la cause.
-- [ ] Alertes Dependabot : 27 ouvertes au passage en public (dont 1 critique, `cross-spawn`, 20 élevées, surtout `tar`),
-  toutes dans `frontend/package-lock.json` : mettre à jour les dépendances de développement concernées.
+- [x] **Suivi de commande : LCP et CLS** (2026-12-12). Le LCP de 2,74 s n'était pas une régression d'E4 (2,26 s sur `main`
+  à machine comparable) mais le message n'arrivait qu'après le JavaScript puis l'appel à l'API. La commande et le bloc
+  rendez-vous sont maintenant lus au rendu serveur et transmis par `TransferState` (le transfer cache d'Angular refuse les
+  réponses `no-store`, `private`, `no-cache` ou avec `Set-Cookie` : `noyau/api/transfert-rendu-serveur.ts`). Résultat sur
+  exécuteur public : LCP 0,92 s, CLS 0,003. Le contenu affiché par le serveur se recoupait au chargement d'Inter
+  (paragraphe de 4 à 3 lignes, dépend de la date affichée) : Inter est en `font-display: optional` (préchargée), plus de
+  basculement. **Règle** : toute page publique ou privée rendue par le serveur dont les données viennent d'une réponse
+  `no-store` doit passer par `transmettre()`, sinon le navigateur refait l'appel et redessine la page.
+- [x] **Alertes Dependabot** (2026-12-12) : 27 ouvertes (dont 1 critique) toutes dans l'outillage `@angular/cli` /
+  `@angular/build`, aucune dans le code livré. `npm audit fix` (cross-spawn, tar, glob) puis des `overrides` dans
+  `frontend/package.json` (tar ^8, glob ^15, minimatch ^11, css-what ^8) : 0 vulnérabilité. **À reprendre à chaque mise à
+  jour d'Angular** : retirer les `overrides` devenus inutiles (`npm audit` sans eux). `tar` 8 demande Node 22 ou plus (Docker
+  et CI en 24) ; il ne sert qu'à `ng add` / `ng update`, qu'on ne lance pas sur un poste en Node 20.
+- [x] Test `page-mon-devis.spec.ts` instable : un cookie d'attribution posé par un autre fichier de tests restait dans le
+  navigateur de test (règle 11). Les cookies sont effacés avant chaque test de ce fichier.
 - [ ] Les contrôles obligatoires de `main` ne se lancent pas pour un push de documentation seule (`paths-ignore`) : une
   pull request de documentation ne pourrait pas être fusionnée. Retirer l'exclusion sur `pull_request` (gratuit en public).
 - [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
