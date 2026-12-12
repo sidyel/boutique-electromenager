@@ -161,7 +161,10 @@ public class EmissionFactureService {
     private static List<Montants> montants(Commande commande, int tauxBp) {
         // type-ligne: tous — toutes les lignes sont facturées ; seule la remise est réservée aux produits
         List<LigneCommande> articles = commande.getLignes();
-        long totalProduits = articles.stream().filter(EmissionFactureService::remisable).mapToLong(LigneCommande::getTotalLigne).sum();
+        // La remise d'un devis porte sur l'ensemble de ses lignes (pose et fournitures comprises)
+        java.util.function.Predicate<LigneCommande> eligible = commande.getModePaiement() == ModePaiement.SUR_DEVIS
+                ? l -> true : EmissionFactureService::remisable;
+        long totalProduits = articles.stream().filter(eligible).mapToLong(LigneCommande::getTotalLigne).sum();
         long frais = commande.getFraisLivraison();
         // La remise (code promo) ne porte que sur les lignes qui y ont droit, au prorata ; l'excédent sur la livraison
         long remiseTotale = Math.min(commande.getRemise(), totalProduits + frais);
@@ -169,7 +172,7 @@ public class EmissionFactureService {
         long remiseLivraison = remiseTotale - remiseArticles;
 
         long[] remises = CalculFacture.repartir(remiseArticles,
-                articles.stream().map(l -> remisable(l) ? l.getTotalLigne() : 0L).toList());
+                articles.stream().map(l -> eligible.test(l) ? l.getTotalLigne() : 0L).toList());
         List<Long> bruts = new ArrayList<>();
         List<Long> remisesLignes = new ArrayList<>();
         List<Long> ttc = new ArrayList<>();
@@ -268,6 +271,7 @@ public class EmissionFactureService {
             case MOBILE_MONEY -> "Paiement en ligne (mobile money)";
             case CARTE_BANCAIRE -> "Paiement en ligne (carte bancaire)";
             case A_LA_LIVRAISON -> "Paiement à la livraison";
+            case SUR_DEVIS -> "Sur devis (acompte puis solde)";
             case WAVE -> "Wave";
             case ORANGE_MONEY -> "Orange Money";
             default -> mode.name();

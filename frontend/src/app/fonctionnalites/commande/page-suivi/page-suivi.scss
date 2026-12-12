@@ -104,6 +104,15 @@
   border-inline-color: var(--couleur-danger);
 }
 
+// Message d'appel de confirmation : sur mobile, sa hauteur est réservée à 4 lignes. Selon la police affichée (repli
+// puis Inter) et la date limite, le texte fait 3 ou 4 lignes à 412 px : sans cette réserve, tout ce qui suit remontait
+// de 24 px quand Inter arrivait (CLS 0,16 mesuré en CI). Sur écran large le texte tient sur 2 lignes : pas de réserve.
+@media (max-width: 30rem) {
+  .message__appel {
+    min-height: 4lh;
+  }
+}
+
 .message__erreur {
   color: var(--couleur-promo-fonce);
   font-weight: var(--graisse-moyenne);

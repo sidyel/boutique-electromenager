@@ -30,14 +30,14 @@ export function parcours(
 ): EtapeSuivi[] {
   if (statut === 'ANNULEE' || statut === 'REMBOURSEE') return [];
   const debut: StatutCommande[] =
-    modePaiement === 'A_LA_LIVRAISON'
+    modePaiement === 'A_LA_LIVRAISON' || modePaiement === 'SUR_DEVIS'
       ? ['EN_ATTENTE_CONFIRMATION', 'CONFIRMEE']
       : ['EN_ATTENTE_PAIEMENT', 'PAYEE'];
   const ordre: StatutCommande[] = [...debut, 'EN_PREPARATION', 'EXPEDIEE', 'LIVREE'];
   const courant = ordre.indexOf(statut);
   return ordre.map((etape, i) => ({
     statut: etape,
-    libelle: libelleEtape(etape, modeLivraison),
+    libelle: modePaiement === 'SUR_DEVIS' && etape === 'EN_ATTENTE_CONFIRMATION' ? 'Acompte' : libelleEtape(etape, modeLivraison),
     // Livrée est l'aboutissement : une fois atteinte, plus rien n'est « en cours »
     etat: i < courant || statut === 'LIVREE' ? 'faite' : i === courant ? 'courante' : 'a-venir',
   }));
@@ -48,4 +48,9 @@ function libelleEtape(statut: StatutCommande, modeLivraison: ModeLivraison): str
   if (statut === 'LIVREE') return modeLivraison === 'RETRAIT_MAGASIN' ? 'Retirée' : 'Livrée';
   if (statut === 'EN_ATTENTE_CONFIRMATION') return 'Appel de confirmation';
   return LIBELLES_STATUT[statut];
+}
+
+/** Une commande sur devis n'attend pas un appel : elle attend son acompte. */
+export function libelleStatut(statut: StatutCommande, modePaiement: ModePaiement): string {
+  return modePaiement === 'SUR_DEVIS' && statut === 'EN_ATTENTE_CONFIRMATION' ? 'Acompte attendu' : LIBELLES_STATUT[statut];
 }

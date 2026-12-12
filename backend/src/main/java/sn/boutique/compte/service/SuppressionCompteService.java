@@ -79,7 +79,7 @@ public class SuppressionCompteService {
 
         // Commandes : tout le suivi publicitaire et technique part ; les coordonnées ne restent que si une facture existe
         jdbc.sql("""
-                update commande set adresse_ip = null, user_agent = null, fbp = null, fbc = null, gclid = null,
+                update commande set adresse_ip = null, user_agent = null, fbp = null, fbc = null, gclid = null, gbraid = null, wbraid = null,
                        fbclid = null, utm_source = null, utm_medium = null, utm_campagne = null, utm_contenu = null,
                        utm_terme = null, page_arrivee = null, referent = null, premiere_source = null,
                        premier_medium = null, premiere_campagne = null, premiere_page_arrivee = null,

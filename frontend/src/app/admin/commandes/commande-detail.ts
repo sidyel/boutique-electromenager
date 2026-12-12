@@ -6,6 +6,7 @@ import { RouterLink } from '@angular/router';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SessionService } from '../../noyau/auth/session.service';
 import { SeoService } from '../../noyau/seo/seo.service';
+import { ReglementsCommande } from '../devis/reglements-commande';
 import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
@@ -25,7 +26,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
  */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -58,7 +59,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           @if (c.emailClient) { <p>{{ c.emailClient }}</p> }
           @if (c.adresse) { <p>Livraison : {{ c.adresse }}</p> }
           <p>Passée le {{ c.dateCreation | date: 'dd/MM/yyyy HH:mm' }} ·
-            {{ c.modePaiement === 'A_LA_LIVRAISON' ? 'paiement à la livraison' : 'paiement en ligne' }}</p>
+            {{ c.modePaiement === 'A_LA_LIVRAISON' ? 'paiement à la livraison' : c.modePaiement === 'SUR_DEVIS' ? 'sur devis (acompte puis solde)' : 'paiement en ligne' }}</p>
           @if (c.motifAnnulation) {
             <p class="adm-alerte">Annulée : {{ c.motifAnnulation }}{{ c.precisionAnnulation ? ' — ' + c.precisionAnnulation : '' }}</p>
           }
@@ -114,7 +115,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
 
         <h2>Actions</h2>
         <div class="fiche__actions">
-          @if (c.statut === 'EN_ATTENTE_CONFIRMATION') {
+          @if (c.statut === 'EN_ATTENTE_CONFIRMATION' && !c.acompteAttendu) {
             <button biBouton type="button" [disabled]="envoi()" (click)="simple('confirmer', 'Commande confirmée.')">Confirmer</button>
           }
           @if (c.statut === 'CONFIRMEE' || c.statut === 'PAYEE') {
@@ -139,6 +140,10 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
         </div>
 
         <bi-rdv-commande [numero]="c.numero" />
+
+        @if (c.modePaiement === 'SUR_DEVIS') {
+          <bi-reglements-commande [numero]="c.numero" (modifie)="apresVersement()" />
+        }
 
         @if (formulaire() === 'retour' || formulaire() === 'ecart') {
           <bi-retour-client [detail]="c" [mode]="formulaire() === 'ecart' ? 'ecart' : 'retour'"
@@ -362,6 +367,11 @@ export class CommandeDetail implements OnInit {
   }
 
   /** Retour ou avoir de régularisation enregistré : on referme le formulaire et on relit la fiche. */
+  /** Un acompte confirme la commande : statut et actions se relisent. */
+  protected apresVersement(): Promise<void> {
+    return this.charger();
+  }
+
   protected async apresRetour(resume: string): Promise<void> {
     this.formulaire.set(null);
     this.complementaire.set(null);

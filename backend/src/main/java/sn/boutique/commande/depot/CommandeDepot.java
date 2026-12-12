@@ -12,6 +12,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import sn.boutique.commande.modele.Commande;
+import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.StatutCommande;
 
 public interface CommandeDepot extends JpaRepository<Commande, Long> {
@@ -36,7 +37,7 @@ public interface CommandeDepot extends JpaRepository<Commande, Long> {
     Optional<Commande> findByNumeroPourMiseAJour(String numero);
 
     /** Commandes à la livraison encore à confirmer pour ce numéro (plafond configurable). */
-    long countByTelephoneClientAndStatut(String telephoneClient, StatutCommande statut);
+    long countByTelephoneClientAndStatutAndModePaiement(String telephoneClient, StatutCommande statut, ModePaiement modePaiement);
 
     /** Utilisations d'un code promo par un invité, identifié par son numéro de téléphone. */
     long countByTelephoneClientAndCodePromoAndStatutNot(String telephoneClient, String codePromo,

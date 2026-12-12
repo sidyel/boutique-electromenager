@@ -1,0 +1,123 @@
+<div class="conteneur page">
+  @if (recue(); as r) {
+    <div class="merci" role="status">
+      <h1>Demande envoyée</h1>
+      <p>Référence <strong class="mono">{{ r.reference }}</strong>. Nous vous appelons pour préciser votre projet.</p>
+      @if (photosEchouees()) {
+        <p>{{ photosEchouees() }} photo(s) n’ont pas pu être envoyées : vous pourrez nous les montrer par WhatsApp.</p>
+      }
+    </div>
+  } @else {
+    <header>
+      <h1>Demander un devis</h1>
+      <p>Chambre froide, climatisation d’un local, équipement professionnel : décrivez le projet, nous vous rappelons.</p>
+      @if (nomProduit()) {
+        <p class="produit">Produit concerné : <strong>{{ nomProduit() }}</strong></p>
+      }
+      @if (visite(); as v) {
+        <p>
+          @if (v.prix === 0) {
+            La visite technique sur place est gratuite.
+          } @else {
+            Visite technique sur place : {{ v.prix | prixFcfa }}{{ v.deductible ? ', déduits du devis si vous l’acceptez.' : '.' }}
+          }
+        </p>
+      }
+    </header>
+
+    <form [formGroup]="formulaire" (ngSubmit)="envoyer()" novalidate>
+      <fieldset>
+        <legend>Votre projet</legend>
+        <label class="champ-natif">
+          <span class="champ-natif__libelle">Type de projet</span>
+          <select class="champ-natif__saisie" formControlName="typeProjet">
+            @for (t of types; track t.valeur) {
+              <option [value]="t.valeur">{{ t.libelle }}</option>
+            }
+          </select>
+        </label>
+        <div class="mesures">
+          <bi-champ libelle="Longueur" suffixe="m" modeSaisie="decimal" formControlName="longueur" />
+          <bi-champ libelle="Largeur" suffixe="m" modeSaisie="decimal" formControlName="largeur" />
+          <bi-champ libelle="Hauteur" suffixe="m" modeSaisie="decimal" formControlName="hauteur" />
+        </div>
+        <bi-champ libelle="Ou le volume, si vous le connaissez" suffixe="m³" modeSaisie="numeric" formControlName="volume" />
+        @if (chambreFroide()) {
+          <label class="champ-natif">
+            <span class="champ-natif__libelle">Température voulue</span>
+            <select class="champ-natif__saisie" formControlName="temperature">
+              <option value="">Je ne sais pas</option>
+              <option value="POSITIVE">Positive (conservation au frais)</option>
+              <option value="NEGATIVE">Négative (congélation)</option>
+            </select>
+          </label>
+          <bi-champ libelle="Température précise" suffixe="°C" formControlName="temperatureDegres" />
+          <bi-champ libelle="Produits à stocker" indication="Poisson, viande, légumes, médicaments…" formControlName="usage" />
+        }
+        <label class="champ-natif">
+          <span class="champ-natif__libelle">Pour quand ?</span>
+          <select class="champ-natif__saisie" formControlName="delaiSouhaite">
+            <option value="">Pas de date précise</option>
+            <option>Dès que possible</option>
+            <option>Dans le mois</option>
+            <option>Dans les 3 mois</option>
+          </select>
+        </label>
+        <label class="champ-natif">
+          <span class="champ-natif__libelle">Précisions</span>
+          <textarea class="champ-natif__saisie message" rows="4" formControlName="message"></textarea>
+        </label>
+        <div class="champ-natif">
+          <label class="champ-natif__libelle" for="photos-local">Photos du local (6 au plus)</label>
+          <input id="photos-local" class="fichiers" type="file" accept="image/*" multiple (change)="choisirPhotos($event)" />
+          <p class="champ-natif__aide">Elles restent privées : seule notre équipe les voit.</p>
+          @if (photos().length) {
+            <ul class="photos">
+              @for (p of photos(); track $index) {
+                <li>
+                  <span>{{ p.name }}</span>
+                  <button type="button" class="lien-bouton" (click)="retirerPhoto($index)">Retirer</button>
+                </li>
+              }
+            </ul>
+          }
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>Lieu</legend>
+        <label class="champ-natif">
+          <span class="champ-natif__libelle">Zone <span class="requis" aria-hidden="true">*</span></span>
+          <select class="champ-natif__saisie" formControlName="zoneId" [attr.aria-invalid]="!!erreurChamp('zoneId')">
+            <option [ngValue]="0">Choisir…</option>
+            @for (z of zones(); track z.id) {
+              <option [ngValue]="z.id">{{ z.nom }}</option>
+            }
+          </select>
+        </label>
+        @if (erreurChamp('zoneId'); as message) {
+          <p class="champ-natif__erreur">{{ message }}</p>
+        }
+        <bi-champ libelle="Quartier" formControlName="quartier" />
+        <bi-champ libelle="Adresse ou point de repère" autocomplete="street-address" formControlName="adresse" />
+      </fieldset>
+
+      <fieldset>
+        <legend>Vos coordonnées</legend>
+        <bi-champ libelle="Nom" autocomplete="name" requis formControlName="nom" [erreur]="erreurChamp('nom')" />
+        <bi-champ libelle="Téléphone" type="tel" modeSaisie="tel" autocomplete="tel" requis formControlName="telephone"
+          [erreur]="erreurChamp('telephone')" />
+        <bi-champ libelle="E-mail (pour recevoir le devis)" type="email" modeSaisie="email" autocomplete="email"
+          formControlName="email" [erreur]="erreurChamp('email')" />
+        <div class="piege" aria-hidden="true">
+          <label>Site web <input type="text" formControlName="siteWeb" tabindex="-1" autocomplete="off" /></label>
+        </div>
+      </fieldset>
+
+      @if (erreur()) {
+        <p class="champ-natif__erreur" role="alert">{{ erreur() }}</p>
+      }
+      <button biBouton type="submit" pleineLargeur [chargement]="envoi()">Envoyer ma demande</button>
+    </form>
+  }
+</div>

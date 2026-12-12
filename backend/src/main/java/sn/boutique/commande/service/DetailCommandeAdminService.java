@@ -92,7 +92,7 @@ public class DetailCommandeAdminService {
                          String precisionAnnulation, List<Ligne> lignes, List<EtapeHistorique> historique,
                          HistoriqueClient client, Contact contact, FactureFiche facture, List<AvoirFiche> avoirs,
                          EcartFiche ecart, List<PaiementFiche> paiements, List<RemiseFiche> remises,
-                         List<ComplementaireFiche> complementaires) {
+                         List<ComplementaireFiche> complementaires, boolean acompteAttendu) {
     }
 
     @Transactional(readOnly = true)
@@ -115,7 +115,15 @@ public class DetailCommandeAdminService {
                 c.getPaiements().stream().map(p -> new PaiementFiche(p.getId(), p.getFournisseur().name(),
                         p.getStatut().name(), p.getMontant(), p.getMontantARembourser())).toList(),
                 remises(c), factureDepot.complementaires(c.getId()).stream()
-                        .map(f -> new ComplementaireFiche(fiche(f), avoirsDe(f.id()))).toList());
+                        .map(f -> new ComplementaireFiche(fiche(f), avoirsDe(f.id()))).toList(),
+                acompteAttendu(c));
+    }
+
+    /** Devis avec acompte pas encore versé : la confirmation passe par le versement, pas par un appel. */
+    private boolean acompteAttendu(Commande c) {
+        return c.getStatut() == StatutCommande.EN_ATTENTE_CONFIRMATION && jdbc
+                .sql("select exists (select 1 from devis where commande_id = :c and acompte_pourcent > 0)")
+                .param("c", c.getId()).query(Boolean.class).single();
     }
 
     private FactureFiche factureFiche(Commande c) {

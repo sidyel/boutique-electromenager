@@ -62,6 +62,8 @@ class ConversionsServeurTest extends CommandeTestBase {
     ConfirmationPaiementService confirmation;
     @Autowired
     AlerteConversionsService alerte;
+    @Autowired
+    sn.boutique.commande.service.SuiviCommandeService suivi;
     @MockitoBean
     ClientApiConversionsMeta client;
     @MockitoBean
@@ -74,6 +76,7 @@ class ConversionsServeurTest extends CommandeTestBase {
         jdbc.sql("delete from journal_conversion").update();
         jdbc.sql("delete from etat_alerte").update();
         jdbc.sql("update commande set consentement_publicitaire = false").update();
+        jdbc.sql("update demande_devis set consentement_publicitaire = false").update();
         jdbc.sql("update parametres_site set id_pixel_meta = :p, nom_conversion_hors_ligne = 'Achat à la livraison' where id = 1")
                 .param("p", PIXEL).update();
         repondre(true, true);
@@ -84,6 +87,7 @@ class ConversionsServeurTest extends CommandeTestBase {
         jdbc.sql("delete from journal_conversion").update();
         jdbc.sql("delete from etat_alerte").update();
         jdbc.sql("update commande set consentement_publicitaire = false").update();
+        jdbc.sql("update demande_devis set consentement_publicitaire = false").update();
         jdbc.sql("update parametres_site set nom_conversion_hors_ligne = null where id = 1").update();
     }
 
@@ -428,5 +432,124 @@ class ConversionsServeurTest extends CommandeTestBase {
         LocalDate jour = LocalDate.of(2026, 1, 1);
         org.assertj.core.api.Assertions.assertThatThrownBy(() -> export.exporter(jour, jour))
                 .hasMessageContaining("nom de la conversion");
+    }
+
+    // ------------------------------------------------------------------ devis
+
+    private jakarta.servlet.http.Cookie accord(boolean publicite) {
+        return new jakarta.servlet.http.Cookie("em_consentement",
+                "v1.a1.p%d.%d".formatted(publicite ? 1 : 0, horloge.instant().getEpochSecond()));
+    }
+
+    /** Demande de devis publique, avec les identifiants publicitaires que le navigateur envoie. */
+    private String demanderUnDevis(boolean publicite, String identifiants) throws Exception {
+        long n = COMPTEUR.incrementAndGet();
+        String corps = """
+                {"typeProjet":"CHAMBRE_FROIDE","zoneId":%d,"ville":"Dakar","quartier":"Médina","nom":"Awa Diop",
+                 "telephone":"77%07d","email":"awa@exemple.sn","siteWeb":"",
+                 "attribution":{"utmSource":"google",%s,"fbp":"fb.1.1700000000000.222"}}
+                """.formatted(zoneId, n % 10_000_000, identifiants);
+        return corps(envoyer(post("/api/demandes-devis").cookie(accord(publicite))
+                .header(HttpHeaders.USER_AGENT, "Mozilla/5.0 (iPhone)").with(r -> {
+                    r.setRemoteAddr("10.77.%d.%d".formatted(n >> 8 & 255, n & 255));
+                    return r;
+                }), null, null, corps).andExpect(status().isCreated())).path("reference").asString();
+    }
+
+    /** Devis fait à partir de la demande, envoyé, accepté (sans réponse au bandeau sur cet appareil) : la commande. */
+    private String accepterLeDevisDe(String reference) throws Exception {
+        long demande = jdbc.sql("select id from demande_devis where reference = :r").param("r", reference)
+                .query(Long.class).single();
+        String saisie = """
+                {"demandeId":%d,"nom":"Awa Diop","telephone":"771234567","zoneId":%d,"ville":"Dakar","quartier":"Médina",
+                 "objet":"Chambre froide","remise":0,"dureeCreneaux":1,
+                 "lignes":[{"type":"LIBRE","designation":"Chambre froide posée","prixUnitaire":1200000,"quantite":1}]}
+                """.formatted(demande, zoneId);
+        String admin = acces(utilisateur(Role.ADMIN));
+        long id = corps(envoyer(post("/api/admin/devis"), null, admin, saisie).andExpect(status().isCreated()))
+                .path("id").asLong();
+        String lien = corps(envoyer(post("/api/admin/devis/{id}/envoi", id), null, admin, null).andExpect(status().isOk()))
+                .path("lien").asString();
+        String numero = corps(envoyer(post("/api/mon-devis/" + lien.substring(lien.lastIndexOf('/') + 1) + "/acceptation"),
+                null, null, "{\"nom\":\"Awa Diop\",\"accepte\":true}").andExpect(status().isOk()))
+                .path("commandeNumero").asString();
+        numeros.add(numero);
+        return numero;
+    }
+
+    private void recevoirLAcompte(String numero) throws Exception {
+        envoyer(post("/api/admin/commandes/{n}/reglements", numero), null, acces(utilisateur(Role.ADMIN)),
+                "{\"nature\":\"ACOMPTE\",\"montant\":600000,\"moyen\":\"ESPECES\"}").andExpect(status().isOk());
+    }
+
+    private String[] exporterAujourdhui() {
+        LocalDate jour = LocalDate.ofInstant(horloge.instant(), ZoneId.of("Africa/Dakar"));
+        return new String(export.exporter(jour.minusDays(1), jour).octets(), java.nio.charset.StandardCharsets.UTF_8)
+                .split("\r\n");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void laDemandeDeDevisPartUneSeuleFoisAvecLIdentifiantDuPixel() throws Exception {
+        String reference = demanderUnDevis(true, "\"gclid\":\"GCL-devis\"");
+
+        assertThat(conversions.inscrireDues()).isEqualTo(1);
+        assertThat(conversions.inscrireDues()).as("inscription idempotente").isZero();
+        assertThat(conversions.envoyerDues()).isEqualTo(1);
+        assertThat(conversions.envoyerDues()).as("jamais deux envois").isZero();
+
+        assertThat(envois()).hasSize(1);
+        // Meta ne compte qu'un Lead : même nom et même event_id que le pixel (SuiviService.demanderDevis)
+        Map<String, Object> lead = envois().getFirst();
+        assertThat(lead).containsEntry("event_name", "Lead").containsEntry("event_id", "devis-" + reference)
+                .containsEntry("action_source", "website");
+        assertThat((String) lead.get("event_source_url")).endsWith("/demande-de-devis");
+        assertThat((Map<String, Object>) lead.get("user_data"))
+                .containsEntry("em", List.of(HachageConversion.sha256("awa@exemple.sn")))
+                .containsEntry("client_user_agent", "Mozilla/5.0 (iPhone)")
+                .containsEntry("fbp", "fb.1.1700000000000.222");
+        assertThat((Map<String, Object>) lead.get("custom_data")).containsEntry("content_category", "devis")
+                .doesNotContainKey("value");
+    }
+
+    @Test
+    void sansConsentementNiLeadNiIdentifiantDeClicNiLigneDExport() throws Exception {
+        String reference = demanderUnDevis(false, "\"gclid\":\"GCL-refus\"");
+
+        assertThat(conversions.inscrireDues()).isZero();
+        assertThat(jdbc.sql("select origine::text from demande_devis where reference = :r").param("r", reference)
+                .query(String.class).single()).doesNotContain("GCL-refus").doesNotContain("fb.1.1700000000000.222");
+        String numero = accepterLeDevisDe(reference);
+        recevoirLAcompte(numero);
+        assertThat(String.join("\n", exporterAujourdhui())).doesNotContain(numero);
+    }
+
+    @Test
+    void leDevisConfirmePartDansLeFichierGoogleSansPasserParLaPageDeSuivi() throws Exception {
+        String numero = accepterLeDevisDe(demanderUnDevis(true, "\"gclid\":\"GCL-devis\""));
+        assertThat(String.join("\n", exporterAujourdhui())).as("acompte pas encore reçu").doesNotContain(numero);
+
+        recevoirLAcompte(numero);
+
+        String[] lignes = exporterAujourdhui();
+        assertThat(lignes[1]).doesNotContain("GBRAID");
+        assertThat(lignes).filteredOn(l -> l.contains(numero)).singleElement().asString()
+                .startsWith("GCL-devis,Achat à la livraison,").endsWith(",1200000,XOF," + numero + ",Granted,Granted");
+        // le navigateur n'a pas le droit d'émettre l'achat de cette commande : Google la compterait deux fois
+        String jeton = sn.boutique.authentification.securite.GenerateurJetons.generer();
+        jdbc.sql("update commande set empreinte_jeton_suivi = :e where numero = :n")
+                .param("e", sn.boutique.authentification.securite.GenerateurJetons.empreinte(jeton)).param("n", numero).update();
+        assertThat(suivi.revendiquerAchat(jeton)).isFalse();
+    }
+
+    @Test
+    void unClicDepuisUnAppareilAppleAjouteLesColonnesGbraidEtWbraid() throws Exception {
+        String numero = accepterLeDevisDe(demanderUnDevis(true, "\"wbraid\":\"WB-1\""));
+        recevoirLAcompte(numero);
+
+        String[] lignes = exporterAujourdhui();
+        assertThat(lignes[1]).endsWith(",Ad Personalization,GBRAID,WBRAID");
+        assertThat(lignes).filteredOn(l -> l.contains(numero)).singleElement().asString()
+                .startsWith(",Achat à la livraison,").endsWith(",Granted,Granted,,WB-1");
     }
 }

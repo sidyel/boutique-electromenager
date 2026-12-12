@@ -1,9 +1,13 @@
-import { DOCUMENT, DatePipe } from '@angular/common';
+import { DOCUMENT, DatePipe, isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  OnInit,
+  PLATFORM_ID,
+  PendingTasks,
+  TransferState,
   afterNextRender,
   computed,
   inject,
@@ -14,6 +18,7 @@ import { Meta } from '@angular/platform-browser';
 import { RouterLink } from '@angular/router';
 
 import { SuiviCommande } from '../../../noyau/api/modeles';
+import { transmettre } from '../../../noyau/api/transfert-rendu-serveur';
 import { CommandeService, ErreurCommande } from '../../../noyau/commande/commande.service';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
@@ -23,7 +28,7 @@ import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
-import { EtapeSuivi, LIBELLES_STATUT, parcours } from './suivi-statuts';
+import { EtapeSuivi, libelleStatut, parcours } from './suivi-statuts';
 import { articlesDeSuivi } from './articles-achat';
 
 /** Après le retour de la page de paiement : on relit l'état toutes les 3 s, pendant 90 s au plus. */
@@ -44,13 +49,16 @@ const VERIFICATIONS_MAX = 30;
   templateUrl: './page-suivi.html',
   styleUrl: './page-suivi.scss',
 })
-export class PageSuivi {
+export class PageSuivi implements OnInit {
   private readonly commandes = inject(CommandeService);
   private readonly suivi = inject(SuiviService);
   private readonly site = inject(ParametresSiteService);
   private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
   private readonly destruction = inject(DestroyRef);
+  private readonly tachesEnCours = inject(PendingTasks);
+  private readonly etatTransfere = inject(TransferState);
+  private readonly enNavigateur = isPlatformBrowser(inject(PLATFORM_ID));
 
   /** Jeton du lien (paramètre de l'URL). */
   readonly jeton = input.required<string>();
@@ -67,7 +75,7 @@ export class PageSuivi {
   protected readonly erreurReprise = signal<string | null>(null);
   protected readonly lienCopie = signal(false);
 
-  protected readonly libelles = LIBELLES_STATUT;
+  protected readonly libelle = libelleStatut;
   protected readonly etapes = computed<EtapeSuivi[]>(() => {
     const c = this.commande();
     return c ? parcours(c.statut, c.modePaiement, c.modeLivraison) : [];
@@ -104,8 +112,35 @@ export class PageSuivi {
     afterNextRender(() => void this.demarrer());
   }
 
+  /**
+   * La commande est lue dès le rendu serveur : le message « ce qui se passe maintenant » est alors dans le premier
+   * HTML (sinon il n'apparaît qu'après le JavaScript puis l'appel à l'API, ce qui retarde le LCP). La page n'est
+   * jamais mise en cache (nginx : no-store) et ne contient que des données masquées. Le navigateur réutilise cette
+   * réponse (transfer cache) puis reprend la main : suivi publicitaire, relectures du retour de paiement.
+   */
+  ngOnInit(): void {
+    const fin = this.tachesEnCours.add();
+    transmettre(this.etatTransfere, this.enNavigateur, `suivi:${this.jeton()}`, () => this.commandes.suivi$(this.jeton())).subscribe({
+      next: (commande) => {
+        this.commande.set(commande);
+        this.erreurReseau.set(false);
+      },
+      error: (e: unknown) => {
+        this.traiterErreur(e);
+        fin();
+      },
+      complete: fin,
+    });
+  }
+
   private async demarrer(): Promise<void> {
-    await this.charger();
+    const deja = this.commande();
+    if (deja) {
+      // Déjà lue pendant le rendu serveur : pas de second appel, seulement le suivi publicitaire
+      if (deja.achatASuivre) void this.suivreAchat(deja);
+    } else {
+      await this.charger();
+    }
     if (this.retour() !== 'paiement') return;
     // Retour de la page de paiement : l'état vient du prestataire, pas du navigateur. On attend sa confirmation.
     this.verification.set(this.commande()?.statut === 'EN_ATTENTE_PAIEMENT');
@@ -121,11 +156,15 @@ export class PageSuivi {
       const commande = await this.commandes.suivi(this.jeton());
       this.commande.set(commande);
       this.erreurReseau.set(false);
-      if (commande.achatASuivre) void this.suivreAchat(commande);
+      if (commande.achatASuivre && this.enNavigateur) void this.suivreAchat(commande);
     } catch (e) {
-      if (e instanceof HttpErrorResponse && e.status === 404) this.introuvable.set(true);
-      else this.erreurReseau.set(true);
+      this.traiterErreur(e);
     }
+  }
+
+  private traiterErreur(e: unknown): void {
+    if (e instanceof HttpErrorResponse && e.status === 404) this.introuvable.set(true);
+    else this.erreurReseau.set(true);
   }
 
   /**

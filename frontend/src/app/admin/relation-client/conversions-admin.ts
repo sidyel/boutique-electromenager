@@ -55,7 +55,7 @@ const URL = '/api/admin/conversions';
 
       <section class="adm-carte adm-formulaire" aria-labelledby="titre-export">
         <h2 id="titre-export">Import dans Google Ads</h2>
-        <p class="adm-info">Ventes payées à la livraison, livrées sur la période, venues d'une annonce Google, avec accord publicitaire. Dans Google Ads : Objectifs, Conversions, Importations.</p>
+        <p class="adm-info">Ventes payées à la livraison et livrées, et commandes sur devis confirmées (acompte reçu), sur la période, venues d'une annonce Google, avec accord publicitaire. Dans Google Ads : Objectifs, Conversions, Importations.</p>
         <form class="filtres" (ngSubmit)="exporter()">
           <label class="adm-etiquette">Livrées du <input class="adm-saisie" type="date" name="du" required [(ngModel)]="du" /></label>
           <label class="adm-etiquette">au <input class="adm-saisie" type="date" name="au" required [(ngModel)]="au" /></label>
@@ -83,7 +83,7 @@ const URL = '/api/admin/conversions';
         @for (c of donnees()?.elements ?? []; track c.id) {
           <li class="adm-carte entree">
             <div class="entree__tete"><span>{{ c.evenement }} · {{ c.plateforme === 'META' ? 'Meta' : 'Google Ads' }}</span><span class="etat--{{ c.statut }}">{{ libelles[c.statut] }}</span></div>
-            <span class="meta">Commande {{ c.commandeNumero }} · {{ c.dateCreation | date: 'd MMM y, HH:mm' : undefined : 'fr' }} · {{ c.nombreTentatives }} tentative(s)</span>
+            <span class="meta">{{ c.evenement === 'Lead' ? 'Demande de devis' : 'Commande' }} {{ c.commandeNumero }} · {{ c.dateCreation | date: 'd MMM y, HH:mm' : undefined : 'fr' }} · {{ c.nombreTentatives }} tentative(s)</span>
             <span class="meta">Identifiant de l'événement : {{ c.idEvenement }}</span>
             @if (c.prochaineTentative) { <span class="meta">Prochaine tentative : {{ c.prochaineTentative | date: 'd MMM y, HH:mm' : undefined : 'fr' }}</span> }
             @if (c.reponse) { <pre class="reponse">{{ c.reponse }}</pre> }

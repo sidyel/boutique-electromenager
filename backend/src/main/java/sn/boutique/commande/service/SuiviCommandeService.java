@@ -100,7 +100,8 @@ public class SuiviCommandeService {
      * </ul>
      */
     private static boolean evenementDu(Commande commande) {
-        if (commande.getAchatSuiviLe() != null) {
+        // Sur devis : Meta par le serveur, Google par le fichier d'import ; le navigateur la compterait deux fois
+        if (commande.getAchatSuiviLe() != null || commande.getModePaiement() == ModePaiement.SUR_DEVIS) {
             return false;
         }
         return commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
@@ -163,7 +164,7 @@ public class SuiviCommandeService {
                         update commande set achat_suivi_le = :maintenant
                          where empreinte_jeton_suivi = :empreinte and achat_suivi_le is null
                            and ((mode_paiement = 'A_LA_LIVRAISON' and statut not in ('ANNULEE', 'REMBOURSEE'))
-                                or (mode_paiement <> 'A_LA_LIVRAISON'
+                                or (mode_paiement not in ('A_LA_LIVRAISON', 'SUR_DEVIS')
                                     and statut in ('PAYEE', 'CONFIRMEE', 'EN_PREPARATION', 'EXPEDIEE', 'LIVREE')))
                         """)
                 .param("maintenant", OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC))

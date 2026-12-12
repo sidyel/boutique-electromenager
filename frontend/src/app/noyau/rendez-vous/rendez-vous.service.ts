@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
-import { firstValueFrom } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 
 import { ChoixCreneau, CreneauxPanier, FicheRendezVous } from './modeles-rendez-vous';
 
@@ -14,6 +14,11 @@ export class RendezVousService {
 
   creneauxPanier(zoneId: number): Promise<CreneauxPanier> {
     return firstValueFrom(this.http.get<CreneauxPanier>(`/api/panier/creneaux?zone=${zoneId}`));
+  }
+
+  /** Lecture en flux : voir `CommandeService.suivi$`. */
+  lire$(base: string): Observable<FicheRendezVous | null> {
+    return this.http.get<FicheRendezVous | null>(base);
   }
 
   lire(base: string): Promise<FicheRendezVous | null> {

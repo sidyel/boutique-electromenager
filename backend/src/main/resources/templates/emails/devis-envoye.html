@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p th:text="${message}">Votre devis est prêt.</p>
+    <p>Devis <strong th:text="${numero}">DEV-2026-000001</strong> : <strong th:text="${total}">450 000 FCFA</strong>,
+        valable jusqu'au <span th:text="${validite}">31 décembre 2026</span>.</p>
+    <th:block th:replace="~{emails/bouton :: bouton(${lien}, 'Voir mon devis')}"></th:block>
+    <p style="font-size:13px;color:#5B6573;">Ce lien est personnel : ne le transférez qu'aux personnes concernées.</p>
+</div>
+</body>
+</html>

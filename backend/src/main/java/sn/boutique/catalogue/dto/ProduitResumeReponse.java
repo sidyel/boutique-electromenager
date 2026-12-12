@@ -35,5 +35,6 @@ public record ProduitResumeReponse(
         BigDecimal noteMoyenne,
         int nombreAvis,
         int nombreVariantes,
-        List<CaracteristiqueCarteReponse> caracteristiquesCles) {
+        List<CaracteristiqueCarteReponse> caracteristiquesCles,
+        boolean surDevis) {
 }

@@ -462,6 +462,7 @@ public class ProduitAdminService {
         copie.setClasseLivraison(source.getClasseLivraison());
         copie.setPrestation(source.getPrestation());
         copie.setInstallationObligatoire(source.isInstallationObligatoire());
+        copie.setSurDevis(source.isSurDevis());
         // GTIN : un code-barres identifie un produit réel, il ne se duplique pas
         Map<Long, VarianteProduit> nouvelles = new HashMap<>();
         for (VarianteProduit v : source.getVariantes()) {
@@ -574,6 +575,10 @@ public class ProduitAdminService {
         }
         produit.setPrestation(prestation);
         produit.setInstallationObligatoire(obligatoire);
+        // Absent de la requête : on ne touche pas au réglage
+        if (requete.surDevis() != null) {
+            produit.setSurDevis(requete.surDevis());
+        }
     }
 
     /** La catégorie du produit, ou l'une de ses parentes, figure parmi celles de la prestation. */
@@ -700,7 +705,7 @@ public class ProduitAdminService {
                 p.getEtat(), p.getGarantieMois(), p.getGtin(), p.getMpn(), p.isMisEnAvant(), p.getMetaTitre(),
                 p.getMetaDescription(), p.getPrixMinimum(), p.getStockTotal(), variantes, valeurs, images, manques(p),
                 dejaCommande(p.getId()), p.getClasseLivraison(),
-                p.getPrestation() == null ? null : p.getPrestation().getId(), p.isInstallationObligatoire());
+                p.getPrestation() == null ? null : p.getPrestation().getId(), p.isInstallationObligatoire(), p.isSurDevis());
     }
 
     /** Champs de la fiche pour le journal : « intitule » et non « nom », que le journal masque comme donnée personnelle. */
@@ -722,6 +727,7 @@ public class ProduitAdminService {
         m.put("classeLivraison", p.getClasseLivraison() == null ? null : p.getClasseLivraison().name());
         m.put("prestationId", p.getPrestation() == null ? null : p.getPrestation().getId());
         m.put("installationObligatoire", p.isInstallationObligatoire());
+        m.put("surDevis", p.isSurDevis());
         Map<Long, String> valeurs = new TreeMap<>();
         p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .forEach(v -> valeurs.put(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v)));

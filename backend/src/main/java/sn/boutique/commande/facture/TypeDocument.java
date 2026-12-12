@@ -3,7 +3,8 @@ package sn.boutique.commande.facture;
 /** Types de pièces numérotées, chacun avec son compteur annuel sans trou. */
 public enum TypeDocument {
     FACTURE("FAC"),
-    AVOIR("AV");
+    AVOIR("AV"),
+    DEVIS("DEV");
 
     private final String prefixe;
 

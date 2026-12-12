@@ -103,12 +103,14 @@ export class AttributionService {
   }
 
   /** gclid, fbclid, `_fbp` et `_fbc` : uniquement avec le consentement publicitaire, sinon rien. */
-  private identifiantsPublicitaires(): Pick<AttributionCommande, 'gclid' | 'fbclid' | 'fbp' | 'fbc'> {
-    const aucun = { gclid: null, fbclid: null, fbp: null, fbc: null };
+  private identifiantsPublicitaires(): Pick<AttributionCommande, 'gclid' | 'gbraid' | 'wbraid' | 'fbclid' | 'fbp' | 'fbc'> {
+    const aucun = { gclid: null, gbraid: null, wbraid: null, fbclid: null, fbp: null, fbc: null };
     if (!this.consentement.publicite()) return aucun;
     const ids = lireCookieIdentifiants(this.document) ?? this.enAttente;
     return {
       gclid: ids?.gclid ?? null,
+      gbraid: ids?.gbraid ?? null,
+      wbraid: ids?.wbraid ?? null,
       fbclid: ids?.fbclid ?? null,
       fbp: nettoyer(valeurCookie(this.document, '_fbp'), 100),
       // `_fbc` posé par le pixel d'abord ; sinon celui que le format de Meta permet de construire
@@ -119,7 +121,7 @@ export class AttributionService {
   /** Consentement publicitaire donné : les identifiants vus à l'arrivée sont gardés 90 jours. */
   private enregistrerIdentifiants(): void {
     const ids = this.enAttente;
-    if (!ids || (!ids.gclid && !ids.fbclid)) return;
+    if (!ids || !porteUnIdentifiant(ids)) return;
     try {
       const securise = this.document.location.protocol === 'https:';
       this.document.cookie =
@@ -143,16 +145,26 @@ export class AttributionService {
 /** Identifiants de clic d'une arrivée : date en millisecondes, utilisée par le format `_fbc` de Meta. */
 interface IdentifiantsClic {
   gclid: string | null;
+  /** Clic Google depuis un appareil Apple, à la place du gclid. */
+  gbraid: string | null;
+  wbraid: string | null;
   fbclid: string | null;
   date: number;
 }
 
-/** gclid et fbclid de l'adresse ; null s'il n'y en a aucun (fonction pure, testée). */
+function porteUnIdentifiant(ids: Partial<IdentifiantsClic>): boolean {
+  return !!(ids.gclid || ids.gbraid || ids.wbraid || ids.fbclid);
+}
+
+/** Identifiants de clic de l'adresse ; null s'il n'y en a aucun (fonction pure, testée). */
 export function lireIdentifiants(href: string, maintenant = Date.now()): IdentifiantsClic | null {
   const url = new URL(href);
   const gclid = nettoyer(url.searchParams.get('gclid'), 200);
+  const gbraid = nettoyer(url.searchParams.get('gbraid'), 200);
+  const wbraid = nettoyer(url.searchParams.get('wbraid'), 200);
   const fbclid = nettoyer(url.searchParams.get('fbclid'), 200);
-  return gclid || fbclid ? { gclid, fbclid, date: maintenant } : null;
+  const ids = { gclid, gbraid, wbraid, fbclid, date: maintenant };
+  return porteUnIdentifiant(ids) ? ids : null;
 }
 
 function valeurCookie(document: Document, nom: string): string | null {
@@ -170,8 +182,14 @@ function lireCookieIdentifiants(document: Document): IdentifiantsClic | null {
   if (!brut) return null;
   try {
     const valeur = JSON.parse(brut) as Partial<IdentifiantsClic>;
-    return valeur && (valeur.gclid || valeur.fbclid)
-      ? { gclid: valeur.gclid ?? null, fbclid: valeur.fbclid ?? null, date: Number(valeur.date) || Date.now() }
+    return valeur && porteUnIdentifiant(valeur)
+      ? {
+          gclid: valeur.gclid ?? null,
+          gbraid: valeur.gbraid ?? null,
+          wbraid: valeur.wbraid ?? null,
+          fbclid: valeur.fbclid ?? null,
+          date: Number(valeur.date) || Date.now(),
+        }
       : null;
   } catch {
     return null;

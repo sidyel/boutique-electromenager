@@ -165,6 +165,13 @@ class ImportDonneesDemoTest {
 
     /** Toute URL d'image enregistrée correspond à un fichier SVG servi par le frontend. */
     @Test
+    void laChambreFroideDeDemonstrationSeVendSurDevis() {
+        assertThat(produitDepot.findAll().stream()
+                .filter(p -> p.getSlug().equals("froid-pro-chambre-froide-positive")))
+                .singleElement().satisfies(p -> assertThat(p.isSurDevis()).isTrue());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void toutesLesImagesReferenceesExistent() throws Exception {
         assumeThat(Files.isDirectory(IMAGES_FRONTEND)).as("dossier frontend/public présent").isTrue();

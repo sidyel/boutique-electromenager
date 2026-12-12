@@ -1,0 +1,90 @@
+<div class="conteneur page">
+  @if (indisponible()) {
+    <h1>Mon devis</h1>
+    <p>{{ indisponible() }}</p>
+  } @else if (devis(); as d) {
+    <header>
+      <h1>Devis <span class="mono">{{ d.numero }}</span></h1>
+      <p>{{ d.objet }}</p>
+      <p class="secondaire">Pour {{ d.nom }}, valable jusqu’au {{ d.valableJusqua | date: 'dd/MM/yyyy' }}.</p>
+    </header>
+
+    <ul class="lignes">
+      @for (l of d.lignes; track l.rang) {
+        <li>
+          <span class="designation">
+            {{ l.designation }} {{ l.libelleVariante }}
+            <span class="secondaire">{{ l.quantite }} × {{ l.prixUnitaire | prixFcfa }}</span>
+          </span>
+          <strong class="chiffres-tabulaires">{{ l.total | prixFcfa }}</strong>
+        </li>
+      }
+    </ul>
+    <dl class="totaux">
+      @if (d.remise > 0) {
+        <div>
+          <dt>Remise</dt>
+          <dd>- {{ d.remise | prixFcfa }}</dd>
+        </div>
+      }
+      <div class="total">
+        <dt>Total</dt>
+        <dd>{{ d.total | prixFcfa }}</dd>
+      </div>
+      @if (d.acomptePourcent > 0) {
+        <div>
+          <dt>Acompte à la commande ({{ d.acomptePourcent }} %)</dt>
+          <dd>{{ d.acompte | prixFcfa }}</dd>
+        </div>
+        <div>
+          <dt>Solde</dt>
+          <dd>{{ d.total - d.acompte | prixFcfa }}</dd>
+        </div>
+      }
+    </dl>
+    @if (d.conditions) {
+      <p class="conditions">{{ d.conditions }}</p>
+    }
+    <a biBouton variante="contour" [href]="adressePdf()" target="_blank" rel="noopener">Télécharger le PDF</a>
+
+    @if (d.statut === 'ACCEPTE') {
+      <p class="reponse" role="status">
+        Devis accepté par {{ d.signataire }}. Votre commande {{ d.commandeNumero }} est enregistrée : nous vous contactons pour
+        l’acompte.
+      </p>
+    } @else if (d.statut === 'REFUSE') {
+      <p class="reponse" role="status">Vous avez refusé ce devis. Merci de nous l’avoir dit.</p>
+    } @else if (d.remplace) {
+      <p class="reponse">Ce devis a été remplacé par une version plus récente : consultez le dernier e-mail reçu.</p>
+    } @else if (d.peutRepondre) {
+      <form class="accord" [formGroup]="acceptation" (ngSubmit)="accepter()" novalidate>
+        <h2>Accepter ce devis</h2>
+        <bi-champ libelle="Votre nom" autocomplete="name" requis formControlName="nom"
+          [erreur]="acceptation.controls.nom.touched && acceptation.controls.nom.invalid ? 'Indiquez votre nom.' : null" />
+        <label class="case">
+          <input type="checkbox" formControlName="accepte" />
+          <span>J’accepte ce devis et ses conditions</span>
+        </label>
+        @if (acceptation.controls.accepte.touched && acceptation.controls.accepte.invalid) {
+          <p class="champ-natif__erreur">Cochez la case pour accepter le devis.</p>
+        }
+        <button biBouton type="submit" pleineLargeur [chargement]="envoi()">Accepter le devis</button>
+      </form>
+
+      @if (refusOuvert()) {
+        <div class="accord">
+          <label class="champ-natif">
+            <span class="champ-natif__libelle">Motif (facultatif)</span>
+            <textarea class="champ-natif__saisie" rows="3" [formControl]="motif"></textarea>
+          </label>
+          <button biBouton type="button" variante="danger" [chargement]="envoi()" (click)="refuser()">Confirmer le refus</button>
+        </div>
+      } @else {
+        <button type="button" class="lien-bouton" (click)="refusOuvert.set(true)">Refuser ce devis</button>
+      }
+    }
+    @if (erreur()) {
+      <p class="champ-natif__erreur" role="alert">{{ erreur() }}</p>
+    }
+  }
+</div>

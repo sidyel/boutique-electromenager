@@ -16,6 +16,7 @@ import sn.boutique.installation.modele.Creneau;
 class AgendaTechniciens {
 
     private final JdbcClient jdbc;
+    private final DisponibiliteService disponibilites;
 
     /** Un seul à la fois par technicien et par jour : à prendre avant de relire ses disponibilités. */
     void verrouiller(long technicienId, LocalDate date) {
@@ -35,26 +36,38 @@ class AgendaTechniciens {
     }
 
     boolean absent(long technicienId, LocalDate date) {
+        return absent(technicienId, date, date);
+    }
+
+    boolean absent(long technicienId, LocalDate debut, LocalDate fin) {
         return jdbc.sql("""
                         select count(*) from absence_technicien
-                         where technicien_id = :t and :d between date_debut and date_fin
-                        """).param("t", technicienId).param("d", Date.valueOf(date)).query(Long.class).single() > 0;
+                         where technicien_id = :t and date_debut <= :f and date_fin >= :d
+                        """).param("t", technicienId).param("d", Date.valueOf(debut)).param("f", Date.valueOf(fin))
+                .query(Long.class).single() > 0;
     }
 
     /** Numéro de la commande qui occupe déjà ce créneau ; une journée entière occupe les deux. */
     Optional<String> occupation(long technicienId, LocalDate date, Creneau creneau, int duree, long saufRendezVousId) {
+        // La fin d'une longue pose : celle des jours ouvrés qu'elle couvre
+        LocalDate fin = disponibilites.joursCouverts(date, duree).getLast();
         return jdbc.sql("""
                         select c.numero from rendez_vous r join commande c on c.id = r.commande_id
-                         where r.technicien_id = :t and r.statut = 'PREVU' and r.date_rdv = :d and r.id <> :r
+                         where r.technicien_id = :t and r.statut = 'PREVU' and r.id <> :r
+                           and r.date_rdv <= :f and coalesce(r.date_fin_rdv, r.date_rdv) >= :d
                            and (r.duree_creneaux > 1 or :duree > 1 or r.creneau = :c)
-                         limit 1
+                        union all
+                        select 'visite ' || d.reference from visite_technique v join demande_devis d on d.id = v.demande_id
+                         where v.technicien_id = :t and v.statut = 'PREVUE' and v.date_visite between :d and :f
+                           and (:duree > 1 or v.creneau = :c)
+                        limit 1
                         """)
-                .param("t", technicienId).param("d", Date.valueOf(date)).param("r", saufRendezVousId)
-                .param("duree", duree).param("c", creneau.name()).query(String.class).optional();
+                .param("t", technicienId).param("d", Date.valueOf(date)).param("f", Date.valueOf(fin))
+                .param("r", saufRendezVousId).param("duree", duree).param("c", creneau.name()).query(String.class).optional();
     }
 
     boolean disponible(long technicienId, LocalDate date, Creneau creneau, int duree, long saufRendezVousId) {
-        return actif(technicienId) && !absent(technicienId, date)
+        return actif(technicienId) && !absent(technicienId, date, disponibilites.joursCouverts(date, duree).getLast())
                 && occupation(technicienId, date, creneau, duree, saufRendezVousId).isEmpty();
     }
 

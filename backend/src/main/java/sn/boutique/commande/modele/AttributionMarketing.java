@@ -35,6 +35,13 @@ public class AttributionMarketing {
     @Column(length = 255)
     private String gclid;
 
+    /** Identifiants de clic Google des appareils Apple (sans gclid) : application et web. */
+    @Column(length = 255)
+    private String gbraid;
+
+    @Column(length = 255)
+    private String wbraid;
+
     /** Identifiant de clic Meta. */
     @Column(length = 255)
     private String fbclid;

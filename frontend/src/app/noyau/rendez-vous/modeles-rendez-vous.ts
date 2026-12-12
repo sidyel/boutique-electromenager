@@ -36,8 +36,13 @@ export interface FicheRendezVous {
   creneaux: JourCreneaux[];
 }
 
+/** « Journée entière » ou, au-delà d'une journée (pose de chambre froide), « 2 jours ». */
+export function libelleDuree(duree: number): string {
+  return duree > 2 ? `${Math.ceil(duree / 2)} jours` : 'Journée entière';
+}
+
 export function libelleCreneau(creneau: Creneau, duree: number): string {
-  if (duree > 1) return 'Journée · 8 h – 18 h';
+  if (duree > 1) return `${duree > 2 ? libelleDuree(duree) : 'Journée'} · 8 h – 18 h`;
   return creneau === 'MATIN' ? 'Matin · 8 h – 13 h' : 'Après-midi · 14 h – 18 h';
 }
 

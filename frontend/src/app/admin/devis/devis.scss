@@ -1,0 +1,124 @@
+.liste {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ligne {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-1);
+  width: 100%;
+  min-height: 2.75rem;
+  padding: var(--espace-3);
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+  color: inherit;
+  background: var(--couleur-surface);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-sm);
+  cursor: pointer;
+}
+
+.ligne__tete {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--espace-3);
+  font-weight: 600;
+}
+
+.meta {
+  margin: 0;
+  color: var(--couleur-texte-secondaire);
+  font-size: var(--taille-sm);
+  overflow-wrap: anywhere;
+}
+
+.grille {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--espace-3);
+
+  @media (min-width: 40rem) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+.element {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--espace-2);
+  align-items: end;
+  padding-block-end: var(--espace-3);
+  border-block-end: 1px solid var(--couleur-bordure);
+
+  > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+  }
+
+  @media (min-width: 48rem) {
+    grid-template-columns: minmax(0, 1fr) 9rem 6rem auto;
+
+    > :first-child {
+      grid-column: auto;
+    }
+  }
+}
+
+.case {
+  display: flex;
+  align-items: center;
+  gap: var(--espace-2);
+  min-height: 2.75rem;
+
+  input {
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+  }
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+  min-width: 0;
+  margin: 0;
+  padding: var(--espace-3);
+  border: 1px solid var(--couleur-bordure);
+  border-radius: var(--rayon-sm);
+}
+
+.photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--espace-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  img {
+    display: block;
+    object-fit: cover;
+  }
+}
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-4);
+}
+
+.lien-adresse {
+  overflow-wrap: anywhere;
+}

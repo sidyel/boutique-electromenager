@@ -17,7 +17,7 @@ public final class CachesPublics {
      * et la nouvelle version du backend partagent Redis sans jamais lire les entrées de l'autre. Les entrées
      * de l'ancien format expirent d'elles-mêmes (durée de vie du cache).
      */
-    public static final int VERSION_FORMAT = 6;
+    public static final int VERSION_FORMAT = 7;
     /** Préfixe des clés Redis : « electromenager:v1:fiche-produit::… ». */
     public static final String PREFIXE = "electromenager:v" + VERSION_FORMAT + ":";
 

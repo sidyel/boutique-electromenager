@@ -504,6 +504,13 @@ export class SuiviService {
     this.meta('CompleteRegistration', { status: true }, idEvenement);
   }
 
+  /** Demande de devis envoyée : une prise de contact commerciale (generate_lead / Lead), pas un achat. */
+  demanderDevis(reference: string): void {
+    const idEvenement = `devis-${reference}`;
+    this.pousser('generate_lead', { lead_source: 'devis' }, idEvenement);
+    this.meta('Lead', { content_category: 'devis' }, idEvenement);
+  }
+
   /** Bannière promotionnelle vue ou cliquée (view_promotion / select_promotion). */
   voirPromotion(idBanniere: number, titre: string | null): void {
     this.pousser('view_promotion', { ecommerce: SuiviService.promotion(idBanniere, titre) });

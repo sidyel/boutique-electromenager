@@ -28,6 +28,8 @@ export interface Intervention {
   motif: string | null;
   supplements: { nom: string; unite: string; quantite: number; prixUnitaire: number; total: number }[];
   photos: { cle: string; moment: Moment; url: string }[];
+  /** Les suppléments listés sont prévus au devis, déjà comptés dans son total. */
+  surDevis?: boolean;
 }
 
 export interface SupplementCatalogue {

@@ -43,8 +43,13 @@
     }
 
     <div class="carte__bas">
-      <bi-prix [montant]="p.prix" [montantBarre]="p.prixBarre" taille="sm" />
+      @if (p.surDevis) {
+          <strong class="carte__devis">Sur devis</strong>
+        } @else {
+          <bi-prix [montant]="p.prix" [montantBarre]="p.prixBarre" taille="sm" />
+        }
       <p class="carte__dispo">
+        @if (!p.surDevis) {
         @switch (p.disponibilite) {
           @case ('EN_STOCK') {
             <span class="dispo dispo--stock">En stock</span>
@@ -56,8 +61,9 @@
             <span class="dispo dispo--rupture">Rupture de stock</span>
           }
         }
+        }
         @if (p.nombreVariantes > 1) {
-          <span class="carte__variantes"> · {{ p.nombreVariantes }} configurations</span>
+          <span class="carte__variantes">@if (!p.surDevis) { · } {{ p.nombreVariantes }} configurations</span>
         }
       </p>
     </div>

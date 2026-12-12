@@ -6,7 +6,7 @@ name: Lighthouse
 # Le site est servi comme en production : nginx en mode HTTPS + HTTP/2 (infra/nginx/modes/https.conf.template),
 # avec un certificat autosigné généré pendant le job, jamais commité (ADR 0006).
 # Échec si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ; avertissement si performance < 90 ou
-# TBT > 300 ms (seuils et calcul : infra/scripts/lighthouse_mediane.py).
+# TBT > 300 ms, ou 200 ms sur une machine rapide (seuils et calcul : infra/scripts/lighthouse_mediane.py).
 # Lancements : pull request vers main qui modifie le frontend, et à la main. Aucun passage sur push (le contrôle du
 # retour arrière du navigateur en fait partie). Pas de passage hebdomadaire pour l'instant :
 # le quota de minutes est partagé avec la boutique informatique. Après une modification du backend ou de l'infra qui

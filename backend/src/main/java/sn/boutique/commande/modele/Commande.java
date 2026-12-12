@@ -217,6 +217,11 @@ public class Commande extends EntiteAuditee {
     }
 
     /** Recalcule sous-total et total à partir des lignes, des frais et de la remise. */
+    /** Un produit du devis attend encore son stock : la commande ne peut ni partir ni être livrée. */
+    public boolean stockAReserver() {
+        return lignesProduit().stream().anyMatch(LigneCommande::isStockAReserver);
+    }
+
     public void recalculerTotaux() {
         this.sousTotal = lignes.stream().mapToLong(LigneCommande::getTotalLigne).sum();
         this.total = Math.max(0, sousTotal + fraisLivraison - remise);

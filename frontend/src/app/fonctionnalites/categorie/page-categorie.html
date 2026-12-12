@@ -8,6 +8,9 @@
       <bi-fil-ariane [etapes]="ariane()" />
       <header class="entete">
         <h1 class="entete__titre">{{ c.nom }}</h1>
+        @if (slug().includes('chambre')) {
+          <p><a routerLink="/demande-de-devis">Chambre froide sur mesure : demandez un devis</a></p>
+        }
         @if (c.description) {
           <p class="entete__description">{{ c.description }}</p>
         }

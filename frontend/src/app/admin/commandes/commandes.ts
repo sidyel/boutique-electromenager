@@ -37,7 +37,7 @@ import { LIBELLES_STATUTS, PageCommandes, StatutCommande } from './modeles-comma
                 <td data-libelle="Commande"><a [routerLink]="['/admin/commandes', c.numero]" class="adm-mono">{{ c.numero }}</a></td>
                 <td data-libelle="Client">{{ c.nomClient || '—' }}<br /><span class="adm-mono">{{ c.telephone }}</span></td>
                 <td data-libelle="Date">{{ c.dateCreation | date: 'dd/MM/yyyy HH:mm' }}</td>
-                <td data-libelle="Paiement">{{ c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison' : 'En ligne' }}</td>
+                <td data-libelle="Paiement">{{ c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison' : c.modePaiement === 'SUR_DEVIS' ? 'Sur devis' : 'En ligne' }}</td>
                 <td data-libelle="Total">{{ c.total | prixFcfa }}</td>
               </tr>
             } @empty {

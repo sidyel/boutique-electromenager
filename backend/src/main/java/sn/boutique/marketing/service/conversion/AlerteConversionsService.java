@@ -50,9 +50,12 @@ public class AlerteConversionsService {
                             select coalesce(max(dernier_envoi), timestamptz '1970-01-01 00:00:00+00') as quand
                               from etat_alerte where code = :code),
                         probleme as (
-                            select j.id, j.statut, j.date_creation, c.numero,
+                            select j.id, j.statut, j.date_creation,
+                                   coalesce('commande ' || c.numero, 'demande de devis ' || d.reference) as numero,
                                    greatest(j.date_modification, j.date_creation + make_interval(hours => :heures)) as depuis
-                              from journal_conversion j join commande c on c.id = j.commande_id
+                              from journal_conversion j
+                              left join commande c on c.id = j.commande_id
+                              left join demande_devis d on d.id = j.demande_devis_id
                              where j.date_creation <= :seuil
                                and (j.statut in ('EN_ATTENTE', 'ECHOUEE')
                                     or (j.statut = 'ABANDONNEE' and j.nombre_tentatives > 0 and j.date_creation > :recent)))
@@ -74,7 +77,7 @@ public class AlerteConversionsService {
             return;
         }
         alertes.signaler("Conversions publicitaires en échec",
-                ("%d envoi(s) en attente et %d abandonné(s) depuis plus de %d h. Le plus ancien : commande %s, inscrite le %s. "
+                ("%d envoi(s) en attente et %d abandonné(s) depuis plus de %d h. Le plus ancien : %s, inscrit le %s. "
                         + "Détail dans l'administration, Conversions publicitaires. Meta refuse les ventes de plus de 7 jours.")
                         .formatted(etat.enAttente(), etat.abandonnees(), heures, etat.numero(),
                                 FORMAT.format(etat.plusAncien().toInstant())));

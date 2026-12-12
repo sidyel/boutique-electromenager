@@ -31,9 +31,7 @@ import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.depot.ZoneLivraisonDepot;
 import sn.boutique.commande.dto.CommandeCreeeReponse;
 import sn.boutique.commande.dto.CreationCommandeRequete;
-import sn.boutique.commande.dto.CreationCommandeRequete.AttributionRequete;
 import sn.boutique.commande.modele.AdresseLivraison;
-import sn.boutique.commande.modele.AttributionMarketing;
 import sn.boutique.commande.modele.Commande;
 import sn.boutique.commande.modele.LigneCommande;
 import sn.boutique.commande.modele.ModeLivraison;
@@ -54,8 +52,6 @@ import sn.boutique.contenu.modele.ParametresSite;
 import sn.boutique.marketing.depot.CodePromoDepot;
 import sn.boutique.marketing.modele.CodePromo;
 import sn.boutique.marketing.service.ReservationCodePromo;
-import sn.boutique.noyau.consentement.ConsentementService;
-import sn.boutique.noyau.consentement.ConsentementService.Finalite;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -101,7 +97,7 @@ public class CommandeService {
     private final CleIdempotenceService cles;
     private final PaiementService paiementService;
     private final TelephoneBloqueService telephonesBloques;
-    private final ConsentementService consentement;
+    private final FabriqueAttribution attributions;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
 
@@ -177,7 +173,7 @@ public class CommandeService {
         commande.setFraisLivraison(montants.fraisLivraison() == null ? 0 : montants.fraisLivraison());
         commande.setRemise(montants.remise());
         commande.setCodePromo(montants.codePromo() == null ? null : montants.codePromo().code());
-        commande.setAttribution(attribution(requete.attribution(), contexte));
+        commande.setAttribution(attributions.construire(requete.attribution(), contexte.adresseIp(), contexte.userAgent()));
         String jetonSuivi = commande.renouvelerJetonSuivi();
         // Taux de TVA figé sur chaque ligne : le réglage du site peut changer sans toucher cette commande
         int tauxTvaBp = parametres.getFactureRegimeTva() == RegimeTva.ASSUJETTI ? parametres.getFactureTauxTvaBp() : 0;
@@ -408,8 +404,8 @@ public class CommandeService {
         if (telephonesBloques.estBloque(telephoneNormalise)) {
             throw new RegleMetierException("PAIEMENT_LIVRAISON_INDISPONIBLE", TelephoneBloqueService.MESSAGE_CLIENT);
         }
-        long enAttente = commandeDepot.countByTelephoneClientAndStatut(telephoneNormalise,
-                StatutCommande.EN_ATTENTE_CONFIRMATION);
+        long enAttente = commandeDepot.countByTelephoneClientAndStatutAndModePaiement(telephoneNormalise,
+                StatutCommande.EN_ATTENTE_CONFIRMATION, ModePaiement.A_LA_LIVRAISON);
         if (enAttente >= parametres.getPaiementLivraisonMaxNonConfirmees()) {
             throw new RegleMetierException("PAIEMENT_LIVRAISON_LIMITE",
                     "Vous avez déjà %d commande(s) à la livraison en attente de confirmation : notre équipe vous "
@@ -462,40 +458,6 @@ public class CommandeService {
         return new AdresseLivraison(nettoyer(requete.nomComplet(), 120), telephoneLivraison,
                 nettoyer(requete.ville(), 80), nettoyer(requete.quartier(), 80),
                 nettoyer(requete.adresse(), 255), nettoyer(requete.pointDeRepere(), 255));
-    }
-
-    /**
-     * Les UTM, la page d'arrivée et le référent sont gardés (nettoyés, tronqués). Les identifiants de clic et
-     * cookies Meta ne le sont qu'avec le consentement publicitaire du visiteur (cookie du bandeau, lu par
-     * {@link ConsentementService}) ; ce consentement est aussi gardé sur la commande pour les envois différés.
-     */
-    private AttributionMarketing attribution(AttributionRequete saisie, ContexteRequete contexte) {
-        AttributionMarketing attribution = new AttributionMarketing();
-        attribution.setAdresseIp(nettoyer(contexte.adresseIp(), 45));
-        attribution.setUserAgent(nettoyer(contexte.userAgent(), 255));
-        boolean publicite = consentement.autorise(Finalite.MESURE_PUBLICITAIRE);
-        attribution.setConsentementPublicitaire(publicite);
-        if (saisie == null) {
-            return attribution;
-        }
-        attribution.setUtmSource(nettoyer(saisie.utmSource(), 100));
-        attribution.setUtmMedium(nettoyer(saisie.utmMedium(), 100));
-        attribution.setUtmCampagne(nettoyer(saisie.utmCampagne(), 150));
-        attribution.setUtmContenu(nettoyer(saisie.utmContenu(), 150));
-        attribution.setUtmTerme(nettoyer(saisie.utmTerme(), 150));
-        attribution.setPageArrivee(nettoyer(saisie.pageArrivee(), 500));
-        attribution.setReferent(nettoyer(saisie.referent(), 500));
-        attribution.setPremiereSource(nettoyer(saisie.premiereSource(), 100));
-        attribution.setPremierMedium(nettoyer(saisie.premierMedium(), 100));
-        attribution.setPremiereCampagne(nettoyer(saisie.premiereCampagne(), 150));
-        attribution.setPremierePageArrivee(nettoyer(saisie.premierePageArrivee(), 500));
-        if (publicite) {
-            attribution.setGclid(nettoyer(saisie.gclid(), 255));
-            attribution.setFbclid(nettoyer(saisie.fbclid(), 255));
-            attribution.setFbp(nettoyer(saisie.fbp(), 100));
-            attribution.setFbc(nettoyer(saisie.fbc(), 300));
-        }
-        return attribution;
     }
 
     private static String imagePrincipale(Produit produit) {

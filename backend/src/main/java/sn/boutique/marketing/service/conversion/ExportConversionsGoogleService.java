@@ -22,8 +22,13 @@ import sn.boutique.noyau.erreur.RegleMetierException;
 
 /**
  * Fichier d'import manuel des conversions dans Google Ads (Objectifs, Conversions, Importations), par identifiant de
- * clic : les ventes <strong>à la livraison</strong> livrées, que le navigateur n'a pas envoyées. Les paiements en
- * ligne n'y sont pas (la balise Google les compte déjà : ils seraient comptés deux fois).
+ * clic : les ventes <strong>à la livraison</strong> livrées et les commandes <strong>sur devis</strong> confirmées
+ * (acompte reçu), que le navigateur n'envoie pas. Les paiements en ligne n'y sont pas (la balise Google les compte déjà :
+ * ils seraient comptés deux fois).
+ * <p>
+ * Un clic venu d'un appareil Apple porte un {@code gbraid} ou un {@code wbraid} à la place du gclid : les colonnes
+ * {@code GBRAID} et {@code WBRAID} ne sont ajoutées que si une vente de la période en a besoin (leur nom n'est pas
+ * documenté par Google pour l'import par fichier : à vérifier au premier import réel, ADR 0019).
  * <p>
  * Colonnes et formats selon l'aide Google Ads « Import conversions from ad clicks » (ADR 0010) : ligne
  * {@code Parameters:TimeZone=Africa/Dakar}, puis l'en-tête, dates {@code yyyy-MM-dd HH:mm:ss}. Seulement les
@@ -44,7 +49,7 @@ public class ExportConversionsGoogleService {
     public record Export(byte[] octets, String nomFichier, int lignes) {
     }
 
-    private record Vente(String gclid, OffsetDateTime quand, long total, String numero) {
+    private record Vente(String gclid, String gbraid, String wbraid, OffsetDateTime quand, long total, String numero) {
     }
 
     private final JdbcClient jdbc;
@@ -64,38 +69,59 @@ public class ExportConversionsGoogleService {
                     + "Paramètres, Suivi publicitaire (exactement comme dans Google Ads).");
         }
         List<Vente> ventes = jdbc.sql("""
-                        select c.gclid, v.quand, c.total, c.numero
+                        select c.gclid, c.gbraid, c.wbraid, v.quand, c.total, c.numero
                           from commande c
                           join lateral (select min(h.date_creation) as quand from historique_statut_commande h
-                                         where h.commande_id = c.id and h.nouveau_statut = 'LIVREE') v on true
-                         where c.mode_paiement = 'A_LA_LIVRAISON' and c.consentement_publicitaire
-                           and c.gclid is not null and c.statut not in ('ANNULEE', 'REMBOURSEE')
-                           and v.quand >= :debut and v.quand < :fin and c.date_creation >= :limite
+                                         where h.commande_id = c.id and h.nouveau_statut =
+                                             case c.mode_paiement when 'SUR_DEVIS' then 'CONFIRMEE' else 'LIVREE' end) v on true
+                         where c.mode_paiement in ('A_LA_LIVRAISON', 'SUR_DEVIS') and c.consentement_publicitaire
+                           and coalesce(c.gclid, c.gbraid, c.wbraid) is not null and c.statut not in ('ANNULEE', 'REMBOURSEE')
+                           and v.quand >= :debut and v.quand < :fin
+                           -- l'âge du clic : la commande sur devis naît bien après lui, sa demande fait foi
+                           and coalesce((select min(d.date_creation) from devis q join demande_devis d on d.id = q.demande_id
+                                          where q.commande_id = c.id), c.date_creation) >= :limite
                          order by v.quand, c.id
                         """)
                 .param("debut", du.atStartOfDay(FUSEAU).toOffsetDateTime())
                 .param("fin", au.plusDays(1).atStartOfDay(FUSEAU).toOffsetDateTime())
                 .param("limite", OffsetDateTime.ofInstant(horloge.instant().minus(AGE_MAXIMAL_CLIC), ZoneOffset.UTC))
-                .query((rs, i) -> new Vente(rs.getString(1), rs.getObject(2, OffsetDateTime.class), rs.getLong(3),
-                        rs.getString(4)))
+                .query((rs, i) -> new Vente(rs.getString(1), rs.getString(2), rs.getString(3),
+                        rs.getObject(4, OffsetDateTime.class), rs.getLong(5), rs.getString(6)))
                 .list();
+        // L'identifiant vient du navigateur : une forme inattendue (formule de tableur, séparateur) est écartée.
+        // Un seul identifiant par ligne, le gclid d'abord.
+        ventes = ventes.stream()
+                .map(v -> propre(v.gclid()) != null
+                        ? new Vente(v.gclid(), null, null, v.quand(), v.total(), v.numero())
+                        : new Vente(null, propre(v.gbraid()), propre(v.gbraid()) != null ? null : propre(v.wbraid()),
+                                v.quand(), v.total(), v.numero()))
+                .filter(v -> v.gclid() != null || v.gbraid() != null || v.wbraid() != null)
+                .toList();
+        boolean sansGclid = ventes.stream().anyMatch(v -> v.gclid() == null);
         StringBuilder csv = new StringBuilder("Parameters:TimeZone=").append(FUSEAU.getId()).append("\r\n")
-                .append(EN_TETE).append("\r\n");
-        int lignes = 0;
+                .append(EN_TETE).append(sansGclid ? ",GBRAID,WBRAID" : "").append("\r\n");
         for (Vente vente : ventes) {
-            // L'identifiant vient du navigateur : une forme inattendue (formule de tableur, séparateur) est écartée
-            if (!GCLID.matcher(vente.gclid()).matches()) {
-                continue;
-            }
-            csv.append(vente.gclid()).append(',')
+            csv.append(vide(vente.gclid())).append(',')
                     .append(cellule(nom.strip())).append(',')
                     .append(FORMAT.format(vente.quand().atZoneSameInstant(FUSEAU))).append(',')
                     .append(devise.convertir(vente.total())).append(',').append(devise.name()).append(',')
-                    .append(vente.numero()).append(",Granted,Granted\r\n");
-            lignes++;
+                    .append(vente.numero()).append(",Granted,Granted");
+            if (sansGclid) {
+                csv.append(',').append(vide(vente.gbraid())).append(',').append(vide(vente.wbraid()));
+            }
+            csv.append("\r\n");
         }
+        int lignes = ventes.size();
         return new Export(csv.toString().getBytes(StandardCharsets.UTF_8),
                 "conversions-google-ads-" + du + "-" + au + ".csv", lignes);
+    }
+
+    private static String propre(String identifiant) {
+        return identifiant != null && GCLID.matcher(identifiant).matches() ? identifiant : null;
+    }
+
+    private static String vide(String valeur) {
+        return valeur == null ? "" : valeur;
     }
 
     private static String cellule(String texte) {

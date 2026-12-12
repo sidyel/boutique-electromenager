@@ -15,7 +15,7 @@
         </p>
       }
       <h1 class="suivi__titre">Commande <span class="suivi__numero">{{ c.numero }}</span></h1>
-      <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelles[c.statut] }}</p>
+      <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelle(c.statut, c.modePaiement) }}</p>
     </header>
 
     @if (c.remboursementEnCours) {
@@ -57,17 +57,29 @@
         }
       }
       @case ('EN_ATTENTE_CONFIRMATION') {
+        @if (c.modePaiement === 'SUR_DEVIS') {
+          <section class="message message--info">
+            <p><strong>Devis accepté : nous attendons votre acompte.</strong></p>
+            <p>Notre équipe vous indique comment le régler (espèces, virement, Wave ou Orange Money). La commande est
+               confirmée dès sa réception.</p>
+          </section>
+        } @else {
         <section class="message message--alerte">
           <p><strong>Nous allons vous appeler pour confirmer votre commande.</strong></p>
-          <p>Nous appelons le <span class="mono">{{ c.telephoneMasque }}</span>. Merci de décrocher : sans confirmation
+          <p class="message__appel">Nous appelons le <span class="mono">{{ c.telephoneMasque }}</span>. Merci de décrocher : sans confirmation
              @if (echeance(); as e) { avant le <time [attr.datetime]="e">{{ e | date: 'd MMMM à HH:mm' }}</time>, }
              la commande est annulée.</p>
         </section>
+        }
       }
       @case ('CONFIRMEE') {
         <section class="message message--succes">
           <p><strong>Commande confirmée.</strong></p>
-          <p>Vous payez {{ retrait() ? 'au retrait' : 'à la livraison' }}. Nous préparons votre commande.</p>
+          @if (c.modePaiement === 'SUR_DEVIS') {
+            <p>Acompte reçu. Le solde se règle à la fin des travaux.</p>
+          } @else {
+            <p>Vous payez {{ retrait() ? 'au retrait' : 'à la livraison' }}. Nous préparons votre commande.</p>
+          }
         </section>
       }
       @case ('PAYEE') {
@@ -166,7 +178,7 @@
         @if (c.adresseMasquee) { <div><dt>Adresse</dt><dd>{{ c.adresseMasquee }}</dd></div> }
         <div><dt>Téléphone</dt><dd class="mono">{{ c.telephoneMasque }}</dd></div>
         <div><dt>Paiement</dt>
-          <dd>{{ c.modePaiement === 'A_LA_LIVRAISON' ? (retrait() ? 'Au retrait' : 'À la livraison') : 'Mobile money' }}</dd>
+          <dd>{{ c.modePaiement === 'SUR_DEVIS' ? 'Acompte puis solde (devis)' : c.modePaiement === 'A_LA_LIVRAISON' ? (retrait() ? 'Au retrait' : 'À la livraison') : 'Mobile money' }}</dd>
         </div>
       </dl>
     </section>

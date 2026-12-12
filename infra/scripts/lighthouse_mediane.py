@@ -6,7 +6,10 @@ rien. Ce script lance N passages par page, garde la médiane de chaque métrique
 passage médian (score de performance), puis applique les seuils du projet (CLAUDE.md, « Mobile d'abord ») :
 
   - ÉCHEC si LCP > 2,5 s, CLS > 0,1 ou poids du premier chargement > 1 Mo ;
-  - simple AVERTISSEMENT si le score de performance est < 90 ou le TBT médian > 300 ms.
+  - simple AVERTISSEMENT si le score de performance ou le TBT médian passe le seuil de la machine de mesure :
+    90 et 300 ms sur une machine lente (indice < 2500 : exécuteurs privés à 2 cœurs, ≈ 1 900), 95 et 200 ms sur une
+    machine rapide (indice ≥ 2500 : exécuteurs des dépôts publics, ≈ 2 900). LCP, CLS et poids ne dépendent pas de la
+    machine (réseau et processeur simulés) : leurs seuils ne bougent pas.
 
 La colonne « Machine » est l'indice de vitesse mesuré par Lighthouse (benchmarkIndex) : le TBT en dépend fortement,
 deux passages ne se comparent qu'à indice proche.
@@ -51,8 +54,16 @@ from pathlib import Path
 SEUIL_LCP_MS = 2500
 SEUIL_CLS = 0.1
 SEUIL_POIDS_OCTETS = 1_000_000  # 1 Mo
-SEUIL_PERFORMANCE = 90
-SEUIL_TBT_MS = 300  # avertissement seulement : le TBT varie avec la machine de mesure
+# Avertissements seulement : le TBT et le score varient avec la machine de mesure (indice de vitesse de Lighthouse).
+# Mesures du 2026-12-11, même code, 15 pages : indice ≈ 1 900 → TBT 232 à 519 ms, score 87 à 96 ;
+# indice ≈ 2 900 → TBT 5 à 150 ms, score 96 à 100.
+INDICE_MACHINE_RAPIDE = 2500
+SEUILS_MACHINE_LENTE = {"performance": 90, "tbt_ms": 300}
+SEUILS_MACHINE_RAPIDE = {"performance": 95, "tbt_ms": 200}
+
+
+def seuils_avertissement(machine: float) -> dict[str, int]:
+    return SEUILS_MACHINE_RAPIDE if machine >= INDICE_MACHINE_RAPIDE else SEUILS_MACHINE_LENTE
 
 CATEGORIES = "performance,accessibility,best-practices,seo"
 # Pages publiques destinées à être indexées : un défaut SEO autre que le noindex de la CI y est signalé.
@@ -306,13 +317,15 @@ def verdicts(page: dict) -> tuple[list[str], list[str]]:
         echecs.append(f"{page['nom']} : CLS {m['cls']:.3f} > {SEUIL_CLS}")
     if m["poids_octets"] > SEUIL_POIDS_OCTETS:
         echecs.append(f"{page['nom']} : poids {m['poids_octets'] / 1000:.0f} Ko > 1 Mo")
-    if m["performance"] < SEUIL_PERFORMANCE:
-        avertissements.append(f"{page['nom']} : performance {m['performance']:.0f} < {SEUIL_PERFORMANCE}")
+    seuils = seuils_avertissement(m["machine"])
+    if m["performance"] < seuils["performance"]:
+        avertissements.append(f"{page['nom']} : performance {m['performance']:.0f} < {seuils['performance']} "
+                              f"(indice de la machine : {m['machine']:.0f})")
     if m.get("seo_hors_indexation", 100) < 100 and page["nom"] in PAGES_PUBLIQUES_INDEXABLES:
         avertissements.append(f"{page['nom']} : SEO hors indexation {m['seo_hors_indexation']:.0f} < 100 "
                               "(voir l'audit SEO du rapport)")
-    if m["tbt_ms"] > SEUIL_TBT_MS:
-        avertissements.append(f"{page['nom']} : TBT {m['tbt_ms']:.0f} ms > {SEUIL_TBT_MS} ms "
+    if m["tbt_ms"] > seuils["tbt_ms"]:
+        avertissements.append(f"{page['nom']} : TBT {m['tbt_ms']:.0f} ms > {seuils['tbt_ms']} ms "
                               f"(indice de la machine : {m['machine']:.0f})")
     return echecs, avertissements
 
@@ -335,7 +348,9 @@ def tableau(pages: list[dict], passages: int) -> str:
     lignes += [
         "",
         f"Seuils : échec si LCP > {SEUIL_LCP_MS / 1000} s, CLS > {SEUIL_CLS} ou poids > 1 Mo ; "
-        f"avertissement si performance < {SEUIL_PERFORMANCE} ou TBT > {SEUIL_TBT_MS} ms. "
+        f"avertissement si performance < {SEUILS_MACHINE_LENTE['performance']} ou TBT > {SEUILS_MACHINE_LENTE['tbt_ms']} ms "
+        f"(machine d'indice < {INDICE_MACHINE_RAPIDE}), < {SEUILS_MACHINE_RAPIDE['performance']} ou > "
+        f"{SEUILS_MACHINE_RAPIDE['tbt_ms']} ms (machine plus rapide). "
         "Machine : indice de vitesse (plus haut = plus rapide) ; le TBT baisse quand il monte. "
         "SEO : la CI est en noindex, d'où un plafond de 69 ; le second chiffre ignore ce seul audit.",
     ]

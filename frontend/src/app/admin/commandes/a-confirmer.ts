@@ -125,8 +125,13 @@ const INTERVALLE_MS = 30_000;
           </ul>
           @if (d.adresse) { <p><strong>Livraison :</strong> {{ d.adresse }}</p> }
           <bi-rdv-commande [numero]="d.numero" />
+          @if (d.acompteAttendu) {
+            <p class="adm-alerte"><strong>Devis accepté : acompte attendu.</strong> La commande se confirme en
+              <a [routerLink]="['/admin/commandes', d.numero]">enregistrant le versement</a>. Total {{ d.total | prixFcfa }}.</p>
+          } @else {
           <p>Total à encaisser à la livraison : <strong>{{ d.total | prixFcfa }}</strong>
             (dont livraison {{ d.fraisLivraison | prixFcfa }}).</p>
+          }
         } @else {
           <p>Chargement de la fiche…</p>
         }
@@ -140,7 +145,9 @@ const INTERVALLE_MS = 30_000;
           }
           <div class="conf__ligne">
             <button biBouton type="button" variante="danger" taille="lg" [disabled]="envoi()" (click)="ouvrirAnnulation()">Annuler</button>
-            <button biBouton type="button" taille="lg" [chargement]="envoi()" (click)="confirmer()">Confirmer</button>
+            @if (detail() && !detail()!.acompteAttendu) {
+              <button biBouton type="button" taille="lg" [chargement]="envoi()" (click)="confirmer()">Confirmer</button>
+            }
           </div>
         </div>
       }

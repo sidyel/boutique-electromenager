@@ -55,6 +55,19 @@ public class ConsentementService {
         return finalite == Finalite.MESURE_PUBLICITAIRE ? choix.publicite() : choix.audience();
     }
 
+    /** Le visiteur a répondu au bandeau et refuse cette finalité (à distinguer de l'absence de réponse). */
+    public boolean refusExprime(Finalite finalite) {
+        return RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributs
+                && cookieValable(attributs.getRequest())
+                && !autorise(finalite);
+    }
+
+    private boolean cookieValable(HttpServletRequest requete) {
+        Cookie[] cookies = requete.getCookies();
+        // lire() rend l'instance REFUSE elle-même quand il n'y a aucun choix valable
+        return cookies != null && lire(requete) != Choix.REFUSE;
+    }
+
     /** Choix lu dans les cookies de la requête en cours ; tout refusé hors requête. */
     public Choix choixDeLaRequeteEnCours() {
         if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attributs) {

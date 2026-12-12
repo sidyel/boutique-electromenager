@@ -85,7 +85,10 @@ public record CreationCommandeRequete(
             @Size(max = 500) String gclid,
             @Size(max = 500) String fbclid,
             @Size(max = 200) String fbp,
-            @Size(max = 500) String fbc) {
+            @Size(max = 500) String fbc,
+            /** Identifiants de clic Google des appareils Apple, à la place du gclid. */
+            @Size(max = 500) String gbraid,
+            @Size(max = 500) String wbraid) {
     }
 
     /** Empreinte du contenu métier : la même clé d'idempotence avec une autre demande est refusée. */

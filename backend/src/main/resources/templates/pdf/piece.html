@@ -119,6 +119,17 @@
     </tr>
 </table>
 
+<div class="mentions" th:if="${p.offre != null}">
+    <p th:if="${p.offre.objet != null}">Objet : <strong th:text="${p.offre.objet}">Chambre froide</strong></p>
+    <p>Devis valable jusqu'au <strong th:text="${p.offre.validite()}">31/12/2026</strong>.</p>
+    <p th:if="${p.offre.acomptePourcent > 0}">Acompte de <span th:text="${p.offre.acomptePourcent}">50</span> % à la
+        commande : <strong th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(p.offre.acompte)}">225 000 FCFA</strong>.
+        Solde : <strong th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(p.totalTtc - p.offre.acompte)}">225 000 FCFA</strong>.</p>
+    <p th:if="${p.offre.remise > 0}">Remise déjà déduite :
+        <span th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(p.offre.remise)}">10 000 FCFA</span>.</p>
+    <p th:text="${p.offre.conditions}">Conditions</p>
+</div>
+
 <div class="mentions">
     <p th:if="${!p.assujetti()}" th:text="${p.mentionTva}">TVA non applicable</p>
     <p th:if="${p.estAvoir()}">Cet avoir réduit d'autant la facture d'origine.</p>

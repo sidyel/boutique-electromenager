@@ -1,6 +1,8 @@
+import { isPlatformBrowser } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, PLATFORM_ID, PendingTasks, TransferState, computed, inject, input, output, signal } from '@angular/core';
 
+import { transmettre } from '../../../noyau/api/transfert-rendu-serveur';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import {
   ChoixCreneau,
@@ -28,7 +30,7 @@ import { SelecteurCreneau } from '../selecteur-creneau/selecteur-creneau';
         @if (f.rendezVous.statut === 'PREVU') {
           <p class="rdv__date">{{ prevu(f.rendezVous) }}</p>
           <p class="rdv__aide">Prévoyez une prise électrique près de l’appareil et un accès dégagé au mur.</p>
-        } @else {
+        } @else if (f.rendezVous.blocage !== 'ACOMPTE_ATTENDU') {
           <p>Choisissez la date de passage de nos techniciens.</p>
         }
 
@@ -58,6 +60,8 @@ import { SelecteurCreneau } from '../selecteur-creneau/selecteur-creneau';
             </div>
             <p class="rdv__aide">Vous pouvez encore le modifier {{ f.rendezVous.reportsRestants }} fois en ligne, jusqu’à 24 h avant.</p>
           }
+        } @else if (f.rendezVous.blocage === 'ACOMPTE_ATTENDU') {
+          <p class="rdv__blocage">{{ f.rendezVous.message }}</p>
         } @else if (f.rendezVous.message) {
           <p class="rdv__blocage">{{ f.rendezVous.message }}</p>
           <div class="rdv__actions">
@@ -100,6 +104,9 @@ export class BlocRendezVous implements OnInit {
 
   protected readonly site = inject(ParametresSiteService);
   private readonly service = inject(RendezVousService);
+  private readonly tachesEnCours = inject(PendingTasks);
+  private readonly etatTransfere = inject(TransferState);
+  private readonly enNavigateur = isPlatformBrowser(inject(PLATFORM_ID));
 
   protected readonly fiche = signal<FicheRendezVous | null>(null);
   protected readonly choix = signal<ChoixCreneau | null>(null);
@@ -113,7 +120,19 @@ export class BlocRendezVous implements OnInit {
   protected readonly libelle = libelleRendezVous;
 
   ngOnInit(): void {
-    void this.charger();
+    // Le rendu serveur attend la réponse : le bloc est dans le premier HTML, sans décalage de la page à son arrivée
+    const fin = this.tachesEnCours.add();
+    transmettre(this.etatTransfere, this.enNavigateur, `rdv:${this.base()}`, () => this.service.lire$(this.base())).subscribe({
+      next: (fiche) => {
+        this.fiche.set(fiche);
+        if (!fiche) this.absent.emit();
+      },
+      error: () => {
+        this.absent.emit();
+        fin();
+      },
+      complete: fin,
+    });
   }
 
   protected prevu(r: RendezVous): string {

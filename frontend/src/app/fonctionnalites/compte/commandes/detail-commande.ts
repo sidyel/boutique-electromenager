@@ -11,7 +11,7 @@ import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/blo
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
-import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi/suivi-statuts';
+import { EtapeSuivi, libelleStatut, parcours } from '../../commande/page-suivi/suivi-statuts';
 
 /**
  * Détail d'une commande du compte : historique des statuts, lignes, totaux, facture et avoirs (téléchargés avec le jeton
@@ -32,7 +32,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
       <div class="suivi suivi--compte">
       <header class="suivi__entete">
         <h1 class="suivi__titre">Commande <span class="suivi__numero">{{ c.numero }}</span></h1>
-        <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelles[c.statut] }}</p>
+        <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelle(c.statut, c.modePaiement) }}</p>
         <p class="espace__aide">Passée le {{ dateLisible(c.dateCreation) }}</p>
       </header>
 
@@ -86,7 +86,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
         <h2 class="bloc__titre">Historique</h2>
         <ul class="historique">
           @for (e of c.etapes; track $index) {
-            <li><span>{{ libelles[e.statut] }}</span> <time [attr.datetime]="e.date">{{ dateHeure(e.date) }}</time></li>
+            <li><span>{{ libelle(e.statut, c.modePaiement) }}</span> <time [attr.datetime]="e.date">{{ dateHeure(e.date) }}</time></li>
           }
         </ul>
       </section>
@@ -154,7 +154,7 @@ import { EtapeSuivi, LIBELLES_STATUT, parcours } from '../../commande/page-suivi
           </div>
           @if (c.adresseMasquee) { <div><dt>Adresse</dt><dd>{{ c.adresseMasquee }}</dd></div> }
           <div><dt>Paiement</dt>
-            <dd>{{ c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
+            <dd>{{ c.modePaiement === 'SUR_DEVIS' ? 'Acompte puis solde (devis)' : c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
           </div>
         </dl>
       </section>
@@ -187,7 +187,7 @@ export class DetailCommande implements OnInit {
   private readonly document = inject(DOCUMENT);
   private readonly seo = inject(SeoService);
 
-  protected readonly libelles = LIBELLES_STATUT;
+  protected readonly libelle = libelleStatut;
   protected readonly commande = signal<SuiviCommande | null>(null);
   protected readonly introuvable = signal(false);
   protected readonly erreur = signal<string | null>(null);

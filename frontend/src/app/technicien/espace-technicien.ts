@@ -20,6 +20,7 @@ import {
 } from './modeles-technicien';
 import { ElementFile } from './stockage-file';
 import { TourneeService } from './tournee.service';
+import { VisitesTechnicien } from './visites-technicien';
 
 /**
  * Espace du technicien. La liste et la fiche sont dans le même écran chargé d'un seul bloc : une fois la page ouverte,
@@ -27,7 +28,7 @@ import { TourneeService } from './tournee.service';
  */
 @Component({
   selector: 'bi-espace-technicien',
-  imports: [FormsModule, Bouton, PrixFcfaPipe, FinIntervention],
+  imports: [FormsModule, Bouton, PrixFcfaPipe, FinIntervention, VisitesTechnicien],
   providers: [TourneeService],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: './technicien.scss',
@@ -97,7 +98,7 @@ import { TourneeService } from './tournee.service';
             <p class="tec-bandeau">À encaisser sur place : <strong>{{ i.aEncaisser | prixFcfa }}</strong></p>
           }
           @if (i.supplements.length) {
-            <h2 class="tec-sous-titre">Suppléments facturés</h2>
+            <h2 class="tec-sous-titre">{{ i.surDevis ? 'Prévus au devis (déjà comptés)' : 'Suppléments facturés' }}</h2>
             <ul class="tec-liste">
               @for (s of i.supplements; track $index) { <li>{{ s.quantite }} × {{ s.nom }} : {{ s.total | prixFcfa }}</li> }
             </ul>
@@ -175,6 +176,7 @@ import { TourneeService } from './tournee.service';
         } @empty {
           <p>Aucune intervention d'hier à dans sept jours.</p>
         }
+        <bi-visites-technicien />
         <p><button biBouton type="button" variante="contour" (click)="service.synchroniser()">Actualiser</button></p>
       }
     </main>

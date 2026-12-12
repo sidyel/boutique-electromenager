@@ -75,5 +75,32 @@ class RepriseTest(unittest.TestCase):
         execution.assert_not_called()
 
 
+class SeuilsSelonLaMachineTest(unittest.TestCase):
+    @staticmethod
+    def page(machine, tbt_ms, performance):
+        return {"nom": "accueil", "mediane": {"lcp_ms": 1000, "cls": 0, "poids_octets": 1, "performance": performance,
+                                              "tbt_ms": tbt_ms, "machine": machine}}
+
+    def test_machine_lente_garde_les_seuils_d_origine(self):
+        self.assertEqual(MODULE.verdicts(self.page(1900, 290, 91)), ([], []))
+        _, avertissements = MODULE.verdicts(self.page(1900, 310, 89))
+        self.assertEqual(len(avertissements), 2)
+
+    def test_machine_rapide_exige_davantage(self):
+        self.assertEqual(MODULE.verdicts(self.page(2900, 150, 96)), ([], []))
+        _, avertissements = MODULE.verdicts(self.page(2900, 250, 93))
+        self.assertEqual(len(avertissements), 2)
+
+    def test_la_limite_de_l_indice_est_incluse_dans_les_machines_rapides(self):
+        self.assertEqual(MODULE.seuils_avertissement(2500), MODULE.SEUILS_MACHINE_RAPIDE)
+        self.assertEqual(MODULE.seuils_avertissement(2499), MODULE.SEUILS_MACHINE_LENTE)
+
+    def test_le_lcp_ne_depend_pas_de_la_machine(self):
+        page = self.page(2900, 10, 100)
+        page["mediane"]["lcp_ms"] = 2740
+        echecs, _ = MODULE.verdicts(page)
+        self.assertEqual(len(echecs), 1)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -42,7 +42,8 @@ class FormatCachesTest {
             3, "76add00af2bd0288e0c4f967",
             4, "0cfb7a5223808c5c2981aacc",
             5, "11ea99b329aaa721a4af9974",
-            6, "0712ed3da7f2facdbfd49722");
+            6, "0712ed3da7f2facdbfd49722",
+            7, "bc330462e0a652a038dd34fd");
 
     @Test
     void laVersionDuFormatSuitLaFormeDesDtoMisEnCache() {

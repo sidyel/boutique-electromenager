@@ -1,0 +1,118 @@
+<main class="conteneur adm-page page">
+  <h1 class="adm-titre">{{ vue() ? 'Devis ' + vue()!.numero : 'Nouveau devis' }}</h1>
+  <div aria-live="polite">
+    @if (erreur(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+    @if (info(); as i) { <p class="adm-info" role="status">{{ i }}</p> }
+  </div>
+
+  @if (vue(); as v) {
+    <section class="adm-carte adm-formulaire">
+      <p>
+        <strong>{{ statuts[v.statut] }}</strong>{{ v.remplace ? ' (remplacé par une version plus récente)' : '' }}
+        @if (v.valableJusqua) { · valable jusqu’au {{ v.valableJusqua | date: 'dd/MM/yyyy' }} }
+        @if (v.signataire) { · accepté par {{ v.signataire }} }
+        @if (v.motifRefus) { · motif du refus : {{ v.motifRefus }} }
+      </p>
+      @if (v.commandeNumero) {
+        <p><a [routerLink]="['/admin/commandes', v.commandeNumero]">Commande {{ v.commandeNumero }}</a></p>
+      }
+      @if (v.lien && v.statut === 'ENVOYE' && !v.remplace) {
+        <p class="meta">Lien du client : <a class="lien-adresse" [href]="v.lien" target="_blank" rel="noopener">{{ v.lien }}</a></p>
+      }
+      <div class="adm-actions">
+        @if (v.statut === 'BROUILLON') {
+          <button biBouton type="button" [chargement]="envoi()" (click)="envoyer()">Envoyer au client</button>
+        }
+        <button biBouton type="button" variante="contour" (click)="telecharger()">PDF</button>
+        <button biBouton type="button" variante="fantome" (click)="dupliquer()">Dupliquer</button>
+      </div>
+      @if (v.versions.length > 1) {
+        <ul class="liste" aria-label="Versions">
+          @for (x of v.versions; track x.id) {
+            <li><a class="ligne" [routerLink]="['/admin/devis', x.id]" [attr.aria-current]="x.id === v.id ? 'page' : null">
+              <span class="ligne__tete"><span>{{ x.numero }}</span><span>{{ x.total | prixFcfa }}</span></span>
+              <span class="meta">{{ statuts[x.statut] }}{{ x.remplace ? ' (remplacé)' : '' }}</span>
+            </a></li>
+          }
+        </ul>
+      }
+    </section>
+  }
+
+  <form class="adm-carte adm-formulaire" (ngSubmit)="enregistrer()">
+    <div class="grille">
+      <label class="adm-etiquette">Client<input class="adm-saisie" name="nom" required maxlength="120" [(ngModel)]="f.nom" /></label>
+      <label class="adm-etiquette">Téléphone<input class="adm-saisie" name="telephone" type="tel" inputmode="tel" required [(ngModel)]="f.telephone" /></label>
+      <label class="adm-etiquette">E-mail<input class="adm-saisie" name="email" type="email" [(ngModel)]="f.email" /></label>
+      <label class="adm-etiquette">Zone
+        <select class="adm-saisie" name="zoneId" required [(ngModel)]="f.zoneId">
+          @for (z of zones(); track z.id) { <option [ngValue]="z.id">{{ z.nom }}</option> }
+        </select>
+      </label>
+      <label class="adm-etiquette">Ville<input class="adm-saisie" name="ville" required maxlength="80" [(ngModel)]="f.ville" /></label>
+      <label class="adm-etiquette">Quartier<input class="adm-saisie" name="quartier" required maxlength="80" [(ngModel)]="f.quartier" /></label>
+      <label class="adm-etiquette">Adresse<input class="adm-saisie" name="adresse" maxlength="255" [(ngModel)]="f.adresse" /></label>
+      <label class="adm-etiquette">Objet<input class="adm-saisie" name="objet" required maxlength="200" [(ngModel)]="f.objet" /></label>
+    </div>
+
+    <fieldset>
+      <legend>Lignes</legend>
+      @for (l of f.lignes; track l; let i = $index) {
+        <div class="element">
+          @if (l.type === 'LIBRE' || l.type === 'FRAIS') {
+            <label class="adm-etiquette">{{ l.type === 'FRAIS' ? 'Frais' : 'Ligne libre' }}
+              <input class="adm-saisie" [name]="'d' + i" required maxlength="200" [(ngModel)]="l.designation" />
+            </label>
+          } @else {
+            <span>{{ l.designation }}</span>
+          }
+          <label class="adm-etiquette">Prix unitaire
+            <input class="adm-saisie" [name]="'p' + i" type="number" inputmode="numeric" min="0" [(ngModel)]="l.prixUnitaire" />
+          </label>
+          <label class="adm-etiquette">Quantité
+            <input class="adm-saisie" [name]="'q' + i" type="number" inputmode="numeric" min="1" [(ngModel)]="l.quantite" />
+          </label>
+          <button biBouton type="button" variante="fantome" (click)="retirer(l)">Retirer</button>
+        </div>
+      } @empty {
+        <p class="meta">Ajoutez au moins une ligne.</p>
+      }
+      <label class="adm-etiquette">Ajouter un produit, une prestation ou un supplément
+        <input class="adm-saisie" type="search" name="recherche" autocomplete="off" [ngModel]="recherche()" (ngModelChange)="chercher($event)" />
+      </label>
+      @if (choix().length) {
+        <ul class="liste" aria-label="Résultats">
+          @for (c of choix(); track c.type + c.id) {
+            <li><button type="button" class="ligne" (click)="ajouter(c)">
+              <span class="ligne__tete"><span>{{ c.nom }}</span><span>{{ c.prix | prixFcfa }}</span></span>
+              <span class="meta">{{ c.code }} · {{ c.type === 'PRODUIT' ? 'stock ' + c.stock : c.type === 'PRESTATION' ? 'prestation' : 'supplément' }}</span>
+            </button></li>
+          }
+        </ul>
+      }
+      <div class="adm-actions">
+        <button biBouton type="button" variante="contour" (click)="ajouterLibre('LIBRE')">Ligne libre</button>
+        <button biBouton type="button" variante="contour" (click)="ajouterLibre('FRAIS')">Frais</button>
+      </div>
+    </fieldset>
+
+    <div class="grille">
+      <label class="adm-etiquette">Remise (FCFA)<input class="adm-saisie" name="remise" type="number" inputmode="numeric" min="0" [(ngModel)]="f.remise" /></label>
+      <label class="adm-etiquette">Acompte (%, vide : réglage)<input class="adm-saisie" name="acompte" type="number" inputmode="numeric" min="0" max="100" [(ngModel)]="f.acomptePourcent" /></label>
+      <label class="adm-etiquette">Validité (jours, vide : réglage)<input class="adm-saisie" name="validite" type="number" inputmode="numeric" min="1" max="365" [(ngModel)]="f.validiteJours" /></label>
+      <label class="adm-etiquette">Durée de la pose (demi-journées)<input class="adm-saisie" name="duree" type="number" inputmode="numeric" min="1" max="20" [(ngModel)]="f.dureeCreneaux" /></label>
+    </div>
+    <label class="adm-etiquette">Conditions (vide : réglage)
+      <textarea class="adm-saisie" name="conditions" rows="3" maxlength="2000" [(ngModel)]="f.conditions"></textarea>
+    </label>
+
+    <p><strong>Total : {{ total() | prixFcfa }}</strong></p>
+    @if (!figee()) {
+      <div class="adm-actions">
+        <button biBouton type="submit" [chargement]="envoi()">
+          {{ vue() && vue()!.statut !== 'BROUILLON' ? 'Créer une nouvelle version' : 'Enregistrer' }}
+        </button>
+      </div>
+    }
+  </form>
+</main>

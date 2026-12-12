@@ -101,6 +101,8 @@ export interface DetailCommande {
   paiements: { id: number; fournisseur: string; statut: string; montant: number; montantARembourser: number | null }[];
   remises: { id: number; avoir: string; montant: number; statut: string }[];
   /** Factures complémentaires (suppléments sur place), chacune avec ses avoirs. */
+  /** Devis avec acompte : seul le versement confirme la commande. */
+  acompteAttendu?: boolean;
   complementaires?: { facture: FactureFiche; avoirs: { numero: string; date: string; motif: string; totalTtc: number }[] }[];
 }
 

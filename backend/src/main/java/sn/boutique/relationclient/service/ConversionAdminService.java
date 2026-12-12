@@ -44,9 +44,11 @@ public class ConversionAdminService {
         String where = " where (cast(:s as varchar) is null or j.statut = :s) and (cast(:p as varchar) is null or j.plateforme = :p)";
         long total = jdbc.sql("select count(*) from journal_conversion j" + where).param("s", s).param("p", p).query(Long.class).single();
         List<ConversionLigne> lignes = jdbc.sql("""
-                        select j.id, c.numero, j.plateforme, j.evenement, j.id_evenement, j.statut, j.nombre_tentatives,
+                        select j.id, coalesce(c.numero, d.reference) as numero, j.plateforme, j.evenement, j.id_evenement, j.statut, j.nombre_tentatives,
                                j.prochaine_tentative, j.reponse, j.date_creation, j.date_modification
-                          from journal_conversion j join commande c on c.id = j.commande_id
+                          from journal_conversion j
+                          left join commande c on c.id = j.commande_id
+                          left join demande_devis d on d.id = j.demande_devis_id
                         """ + where + " order by j.date_creation desc, j.id desc limit :taille offset :decalage")
                 .param("s", s).param("p", p).param("taille", taille).param("decalage", (long) (page - 1) * taille)
                 .query((rs, i) -> {

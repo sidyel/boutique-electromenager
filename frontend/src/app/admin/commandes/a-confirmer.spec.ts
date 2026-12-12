@@ -101,6 +101,16 @@ describe('AConfirmer', () => {
     expect(api.appels).toContain('POST /api/admin/commandes/CMD-1/annuler {"motif":"AUTRE","precision":"Adresse hors zone"}');
   });
 
+  it('devis avec acompte : pas de bouton « Confirmer », renvoi vers le versement', async () => {
+    const api = new ApiFausse();
+    api.get = async (url: string) => ({ ...detail(url.split('/').pop() as string), acompteAttendu: true });
+    const racine = (await ouvrir(api)).nativeElement as HTMLElement;
+    const boutons = Array.from(racine.querySelectorAll('button')).map((b) => b.textContent?.trim());
+    expect(boutons).toContain('Annuler');
+    expect(boutons).not.toContain('Confirmer');
+    expect(racine.textContent).toContain('acompte attendu');
+  });
+
   it('une file vide affiche le message de fin', async () => {
     const api = new ApiFausse();
     api.file = [];

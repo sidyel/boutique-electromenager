@@ -11,6 +11,13 @@ Mis à jour à la fin de la phase E1 (2026-12-09).
 Les points à traiter avant l'ouverture sont regroupés, avec leur responsable, dans
 [exploitation/liste-de-lancement.md](exploitation/liste-de-lancement.md) : la cocher, puis reporter ici.
 
+## Liste de contrôle avant chaque push
+
+- Tests serveur ciblés, **et toujours `FormatCachesTest` dès qu'un DTO mis en cache change** (produits, catégories,
+  paramètres publics) : sinon incrémenter `CachesPublics.VERSION_FORMAT`. — *CI d'E4 en échec, 2026-12-11*
+- Frontend : `npx ng test --watch=false` **et** `npm run build` (les tests ne vérifient pas tous les gabarits).
+- Migrations : `python -I infra/scripts/verifier_migrations.py --base main`.
+
 ## Seconde boutique : électroménager, climatisation et froid (E0, 2026-12-08)
 
 Ce dépôt est une copie de la boutique informatique. Les phases 0 à 9 ci-dessous ont été réalisées là-bas : leurs
@@ -26,6 +33,42 @@ dans ce dépôt.
 - [ ] **Le quota de minutes GitHub Actions est partagé** avec le dépôt `boutique-informatique` (et tout autre dépôt
   privé du compte) ; `consommation.yml` et son alerte à 70 % **ne voient qu'un seul dépôt** : additionner les deux, ou
   consulter la page de facturation du compte.
+- [ ] **Boutique informatique, à la reprise : changer `DEMO_CLIENT_MOT_DE_PASSE` et le mot de passe du compte de démo**
+  (l'ancienne valeur est lisible dans l'historique des deux dépôts, qui vont devenir publics). — *audit du 2026-12-11*
+- [x] Audit avant passage en dépôt public (2026-12-11) : aucun secret réel dans l'historique, les journaux ni les
+  artefacts ; mots de passe de capture remplacés par des variables (`MOT_DE_PASSE_ESSAI`, sinon tirés au hasard) ;
+  artefacts d'Actions supprimés ; production qui refuse les mots de passe d'exemple. Adresse des commits : noreply
+  GitHub à partir de cette date, l'historique antérieur est conservé tel quel (décision du propriétaire).
+- [ ] **Dépôts publics** (le propriétaire les rend publics) : puis réglages `gh` — approbation des workflows pour tous les
+  contributeurs externes, ruleset sur `main` (pull request sans approbation, CI obligatoire, ni push forcé ni suppression)
+  et sur `prod-*` (ni suppression ni modification), détection de secrets, protection des push, Dependabot ; recalibrer
+  les seuils Lighthouse d'après les premières mesures (machines publiques plus puissantes) ; vérifier que les images
+  GHCR restent privées ; `consommation.yml` n'a alors plus d'objet.
+- [x] **Seuils Lighthouse selon la machine** (2026-12-11, premières mesures sur exécuteurs publics, indice ≈ 2 900 contre
+  ≈ 1 900 en dépôt privé) : avertissement à 95 de score et 200 ms de TBT au-dessus de l'indice 2 500, 90 et 300 ms en
+  dessous ; LCP, CLS et poids inchangés. À reprendre après quelques passages de plus : l'indice des exécuteurs varie.
+- [x] **Suivi de commande : LCP et CLS** (2026-12-12). Le LCP de 2,74 s n'était pas une régression d'E4 (2,26 s sur `main`
+  à machine comparable) mais le message n'arrivait qu'après le JavaScript puis l'appel à l'API. La commande et le bloc
+  rendez-vous sont maintenant lus au rendu serveur et transmis par `TransferState` (le transfer cache d'Angular refuse les
+  réponses `no-store`, `private`, `no-cache` ou avec `Set-Cookie` : `noyau/api/transfert-rendu-serveur.ts`). Résultat sur
+  exécuteur public : LCP 0,92 s. Le CLS (0,164 sur machine rapide) venait d'un paragraphe de 3 lignes avec Inter et de 4 avec
+  n'importe quel repli à 412 px (texte sur la limite d'un retour à la ligne, qui dépend de la date affichée) : 24 px de
+  décalage quand Inter arrive. Aucun repli ne peut l'empêcher (mesuré en CI : sous Linux le repli est DejaVu Sans, car
+  `local('Arial')` n'y existe pas ; même avec Liberation Sans l'écart reste). `blocking="render"` sur le préchargement
+  n'est pas honoré par Chrome, `font-display: optional` priverait d'Inter la première visite sur réseau lent. Réponse
+  retenue : réserver la hauteur du message d'appel (4 lignes, mobile). **À surveiller** : tout autre texte SSR placé sur
+  la limite d'un retour à la ligne peut faire pareil ; le CLS de Lighthouse le montre page par page.
+  **Règle** : toute page publique ou privée rendue par le serveur dont les données viennent d'une réponse
+  `no-store` doit passer par `transmettre()`, sinon le navigateur refait l'appel et redessine la page.
+- [x] **Alertes Dependabot** (2026-12-12) : 27 ouvertes (dont 1 critique) toutes dans l'outillage `@angular/cli` /
+  `@angular/build`, aucune dans le code livré. `npm audit fix` (cross-spawn, tar, glob) puis des `overrides` dans
+  `frontend/package.json` (tar ^8, glob ^15, minimatch ^11, css-what ^8) : 0 vulnérabilité. **À reprendre à chaque mise à
+  jour d'Angular** : retirer les `overrides` devenus inutiles (`npm audit` sans eux). `tar` 8 demande Node 22 ou plus (Docker
+  et CI en 24) ; il ne sert qu'à `ng add` / `ng update`, qu'on ne lance pas sur un poste en Node 20.
+- [x] Test `page-mon-devis.spec.ts` instable : un cookie d'attribution posé par un autre fichier de tests restait dans le
+  navigateur de test (règle 11). Les cookies sont effacés avant chaque test de ce fichier.
+- [ ] Les contrôles obligatoires de `main` ne se lancent pas pour un push de documentation seule (`paths-ignore`) : une
+  pull request de documentation ne pourrait pas être fusionnée. Retirer l'exclusion sur `pull_request` (gratuit en public).
 - [ ] Remettre un passage Lighthouse hebdomadaire quand la boutique sera proche de l'ouverture, si le quota le permet.
 
 - [x] E0 — Contrastes sous 4,5 relevés dans le navigateur, antérieurs au changement de couleur : pastille « Publié » de la
@@ -200,19 +243,35 @@ dans ce dépôt.
 - [x] Packs à prix fixe (V53, ADR 0018) : composition de variantes et de prestations, ventilation au prorata sur les lignes
   de commande et de facture, stock par composant, panier, un seul rendez-vous, économie réelle seulement, codes promo
   exclus par défaut, retour au prix ventilé, flux et achat sous la référence du pack, statistiques, administration.
-- [ ] **Fusion d'E3 dans `main` : seulement avec l'accord du propriétaire.**
+- [x] **Fusion d'E3 dans `main`** : faite avec l'accord du propriétaire (PR #2, 77 min de CI), sans déploiement.
 - [ ] **Comptable** : valider la ventilation du prix d'un pack entre appareil et prestation (elle fixe le montant de chaque
   avoir et, plus tard, la TVA par ligne).
 - [ ] Une installation de pack déjà faite n'est pas remboursée automatiquement : l'avoir est une décision de l'équipe.
 - [ ] Photos propres aux packs à ajouter avant les campagnes (à défaut : celles des produits). Le flux Google ne contient
   un pack que si sa photo est hébergée sur Cloudinary, comme pour les produits.
-- [ ] **Quota CI** : le dépôt `parkimarket` consomme aussi le quota partagé et `consommation.yml` ne voit qu'un dépôt.
+- [ ] **Quota CI** : un autre dépôt privé du compte consomme aussi le quota partagé et `consommation.yml` ne voit qu'un dépôt.
 
-### E4 — devis
-- [ ] Quantités de suppléments **prévues** (mètres de liaison, percements…) saisies dans le devis, reprises sur la
-  feuille de route du technicien et à la fin de l'intervention. — *décision du 2026-12-10*
-- [ ] Demande de devis, visite technique, éditeur, `DEV-2026-000001`, PDF aux couleurs du site, acceptation par lien à
-  jeton (masqué dans les journaux), devis accepté transformé en commande, événement Lead. — *cahier §6*
+### E4 — devis (fait le 2026-12-11, sur `phase-e4`)
+- [x] Demande publique (photos privées, anti-spam), visite technique sur les créneaux d'E2, devis `DEV-2026-000001`
+  versionnés avec PDF, lien signé, acceptation et refus, commande « sur devis » avec réservation du stock, versements saisis
+  à la main (TOTP, journal), encaissement du solde par le technicien, poses sur plusieurs jours, expiration et relance à J-5,
+  produits « sur devis », événement Lead (V54, ADR 0019).
+- [x] Quantités de suppléments **prévues** saisies dans le devis, reprises sur la feuille de route et signalées à la fin de
+  l'intervention (« déjà comptées »). — *décision du 2026-12-10*
+- [ ] **Fusion d'E4 dans `main`** : sur accord du propriétaire (prévue en janvier, après la remise à zéro du quota CI).
+- [ ] **Comptable** : facture d'une visite technique payante **non déductible** (aujourd'hui : encaissement journalisé, sans
+  facture) et facture d'**acompte** (la facture est émise à la livraison, pour le total).
+- [ ] **Juriste** : conditions imprimées sur le devis, valeur de l'acceptation en ligne, remboursement de l'acompte.
+- [x] Lead envoyé aussi par l'API Conversions (même `event_id` que le pixel) ; commandes sur devis dans le fichier Google
+  des conversions hors ligne, sans dépendre de la page de suivi (V55). — *décision du 2026-12-11*
+- [ ] **Premier import Google réel** : vérifier les colonnes `GBRAID`/`WBRAID` (non documentées pour l'import par fichier ;
+  Google pousse vers Data Manager). Le nom de conversion « hors ligne » couvre aussi les devis.
+- [x] Date de pose choisie par le client seulement après l'acompte (sauf devis sans acompte) ; l'équipe peut la fixer
+  avant. — *décision du 2026-12-11*
+- [ ] Aucun e-mail au client quand son acompte confirme la commande : il n'est donc pas prévenu qu'il peut choisir sa date
+  (seule la page de suivi le montre).
+- [ ] Sur la base de démonstration existante, cocher « Vendu sur devis » sur les chambres froides (le chargeur de démo ne
+  réécrit pas les produits déjà créés).
 
 ### E5 — paiement en plusieurs fois
 - [ ] Acompte + solde et échéancier avant livraison ; crédit après livraison : interface seulement. — *cahier §7*

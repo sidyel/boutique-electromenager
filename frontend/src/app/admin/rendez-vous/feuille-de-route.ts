@@ -8,6 +8,7 @@ import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { FeuilleRoute } from './modeles-admin-rdv';
+import { libelleDuree } from '../../noyau/rendez-vous/modeles-rendez-vous';
 
 /**
  * Journée d'un technicien à imprimer ou enregistrer en PDF (fonction « Imprimer » du navigateur, sans dépendance) :
@@ -44,7 +45,7 @@ import { FeuilleRoute } from './modeles-admin-rdv';
 
         @for (i of f.interventions; track i.numero; let rang = $index) {
           <section class="intervention">
-            <h2>{{ rang + 1 }}. {{ i.dureeCreneaux > 1 ? 'Journée entière' : i.creneau === 'MATIN' ? 'Matin' : 'Après-midi' }} · {{ i.numero }}</h2>
+            <h2>{{ rang + 1 }}. {{ i.dureeCreneaux > 1 ? duree(i.dureeCreneaux) : i.creneau === 'MATIN' ? 'Matin' : 'Après-midi' }} · {{ i.numero }}</h2>
             <p><strong>{{ i.client }}</strong>@if (i.telephone) { · <a class="telephone" [href]="'tel:' + i.telephone">{{ i.telephone }}</a> }</p>
             <p>{{ i.adresse }} ({{ i.zone }})</p>
             <h3>Appareils</h3>
@@ -52,7 +53,7 @@ import { FeuilleRoute } from './modeles-admin-rdv';
             <h3>Prestations</h3>
             <ul>@for (p of i.prestations; track $index) { <li>{{ p.quantite }} × {{ p.nom }}@if (p.inclus) { — inclus : {{ p.inclus }} }</li> }</ul>
             @if (i.supplements.length) {
-              <h3>Suppléments déjà notés</h3>
+              <h3>{{ i.surDevis ? 'Suppléments prévus au devis' : 'Suppléments déjà notés' }}</h3>
               <ul>@for (s of i.supplements; track $index) { <li>{{ s.quantite }} × {{ s.nom }} : {{ s.total | prixFcfa }}</li> }</ul>
             }
             <p><strong>À encaisser : {{ i.aEncaisser | prixFcfa }}</strong>@if (!i.confirmee) { · commande à confirmer avant de partir }</p>
@@ -75,6 +76,7 @@ import { FeuilleRoute } from './modeles-admin-rdv';
   `,
 })
 export class FeuilleDeRoute implements OnInit {
+  protected readonly duree = libelleDuree;
   /** Paramètres `?technicien=&date=`. */
   readonly technicien = input.required<string>();
   readonly date = input.required<string>();

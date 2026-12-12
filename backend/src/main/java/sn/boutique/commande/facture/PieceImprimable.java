@@ -31,7 +31,23 @@ public record PieceImprimable(
         List<Ligne> lignes,
         long totalTtc,
         long totalHt,
-        long totalTva) {
+        long totalTva,
+        Offre offre) {
+
+    /** Ce qu'un devis ajoute à une pièce : validité, acompte, conditions. Absent des factures et des avoirs. */
+    public record Offre(String objet, java.time.LocalDate valableJusqua, int acomptePourcent, long acompte, long remise, String conditions) {
+
+        public String validite() {
+            return valableJusqua.format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        }
+    }
+
+    public PieceImprimable(String titre, String numero, Instant dateEmission, String numeroCommande, String factureOrigine,
+                           String motif, Vendeur vendeur, Client client, String modePaiement, RegimeTva regimeTva,
+                           int tauxTvaBp, String mentionTva, List<Ligne> lignes, long totalTtc, long totalHt, long totalTva) {
+        this(titre, numero, dateEmission, numeroCommande, factureOrigine, motif, vendeur, client, modePaiement, regimeTva,
+                tauxTvaBp, mentionTva, lignes, totalTtc, totalHt, totalTva, null);
+    }
 
     public record Vendeur(String raisonSociale, String ninea, String rccm, String adresse) {
     }

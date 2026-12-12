@@ -434,17 +434,22 @@ class RendezVousTest extends CommandeTestBase {
     void leRappelPartLaVeilleUneSeuleFoisEtSansEmailLeClientEstAAppeler() throws Exception {
         Passee avecEmail = commande(1, "awa@exemple.sn", dans(5), Creneau.MATIN);
         Passee sansEmail = commande(1, null, dans(5), Creneau.MATIN);
-        assertThat(taches.rappeler()).as("pas encore la veille").isZero();
+        // La tâche traite tous les rendez-vous de la base : on ne vérifie que les deux nôtres
+        taches.rappeler();
+        assertThat(rappele(avecEmail.id())).as("pas encore la veille").isFalse();
 
         horloge.avancer(Duration.ofDays(4));
-        assertThat(taches.rappeler()).isEqualTo(2);
+        assertThat(taches.rappeler()).isGreaterThanOrEqualTo(2);
+        assertThat(rappele(avecEmail.id())).isTrue();
+        assertThat(rappele(sansEmail.id())).isTrue();
         assertThat(taches.rappeler()).as("une seule fois").isZero();
         assertThat(etat(avecEmail.id())).endsWith(" -");
         assertThat(etat(sansEmail.id())).endsWith(" RAPPEL");
 
         String serviceClient = acces(utilisateur(Role.SERVICE_CLIENT));
         envoyer(get("/api/admin/rendez-vous/a-appeler"), null, serviceClient, null).andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].numero").value(sansEmail.numero()));
+                .andExpect(jsonPath("$[?(@.numero == '" + sansEmail.numero() + "')]").exists())
+                .andExpect(jsonPath("$[?(@.numero == '" + avecEmail.numero() + "')]").doesNotExist());
         envoyer(post("/api/admin/rendez-vous/" + sansEmail.numero() + "/appele"), null, serviceClient, null)
                 .andExpect(status().isNoContent());
         assertThat(etat(sansEmail.id())).endsWith(" -");
@@ -458,12 +463,25 @@ class RendezVousTest extends CommandeTestBase {
                         + "values (:c, 'LIVREE', 'test', :m, :m)").param("c", c.id())
                 .param("m", horloge.instant().atOffset(java.time.ZoneOffset.UTC)).update();
 
+        // La tâche traite toutes les commandes livrées, y compris celles d'autres tests : on ne vérifie que la nôtre
         horloge.avancer(Duration.ofDays(2));
-        assertThat(taches.relancer()).isZero();
+        taches.relancer();
+        assertThat(relancee(c.id())).isFalse();
         horloge.avancer(Duration.ofDays(2));
-        assertThat(taches.relancer()).isEqualTo(1);
+        assertThat(taches.relancer()).isPositive();
+        assertThat(relancee(c.id())).isTrue();
         assertThat(taches.relancer()).isZero();
         assertThat(etat(c.id())).isEqualTo("A_FIXER - - SANS_RENDEZ_VOUS");
+    }
+
+    private boolean rappele(long commandeId) {
+        return jdbc.sql("select rappel_envoye_le is not null from rendez_vous where commande_id = :c")
+                .param("c", commandeId).query(Boolean.class).single();
+    }
+
+    private boolean relancee(long commandeId) {
+        return jdbc.sql("select relance_envoyee_le is not null from rendez_vous where commande_id = :c")
+                .param("c", commandeId).query(Boolean.class).single();
     }
 
     @Test

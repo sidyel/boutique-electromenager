@@ -1,5 +1,27 @@
 @let v = variante();
 
+@if (fiche().surDevis) {
+  <div class="achat">
+    <p class="achat__sur-devis"><strong>Vendu sur devis</strong></p>
+    <p class="achat__ligne">Les dimensions, la pose et les accessoires dépendent de votre local : nous établissons le prix après étude.</p>
+    <div class="achat__actions" #actions>
+      <a biBouton class="action" taille="lg" pleineLargeur routerLink="/demande-de-devis"
+        [queryParams]="{ produit: fiche().id, nomProduit: nom() }">Demander un devis</a>
+      @if (lienWhatsApp(); as lien) {
+        <a class="action action--whatsapp" [href]="lien" target="_blank" rel="noopener" (click)="contacterWhatsApp()">
+          <bi-icone nom="message" taille="1.25rem" />
+          Nous écrire sur WhatsApp
+        </a>
+      }
+    </div>
+    @if (telephone().lien; as lienTel) {
+      <p class="achat__ligne achat__ligne--discrete">
+        <bi-icone nom="telephone" taille="1rem" />
+        <span>Une question ? Appelez le <a [href]="lienTel">{{ telephone().affiche }}</a></span>
+      </p>
+    }
+  </div>
+} @else {
 <div class="achat">
   <div class="achat__prix">
     <bi-prix [montant]="v.prix" [montantBarre]="v.prixBarre" taille="lg" />
@@ -176,4 +198,5 @@
 
 @defer (on interaction(declencheurZones); prefetch on idle) {
   <bi-zones-livraison [demandes]="demandesZones()" />
+}
 }

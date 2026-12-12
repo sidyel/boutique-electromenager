@@ -73,6 +73,7 @@ public class InterventionService {
     private final SupplementDepot supplements;
     private final ParametresSiteDepot parametres;
     private final EncaissementService encaissement;
+    private final sn.boutique.devis.ReglementService reglements;
     private final EmissionFactureService emission;
     private final PhotosInterventionService photos;
     private final AlerteAdminService alertes;
@@ -158,10 +159,13 @@ public class InterventionService {
                 .map(l -> new SupplementPose(l.getNomProduit(), l.getSupplement() == null ? "" : l.getSupplement().getUnite(),
                         l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne()))
                 .toList();
-        boolean aLaLivraison = c.getModePaiement() == ModePaiement.A_LA_LIVRAISON && c.getStatut() != StatutCommande.LIVREE;
+        // Sur devis : le technicien encaisse le reste dû, même si l'appareil a été livré avant la pose
+        long aPercevoir = c.getModePaiement() == ModePaiement.SUR_DEVIS ? reglements.resteDu(c.getId())
+                : c.getModePaiement() == ModePaiement.A_LA_LIVRAISON && c.getStatut() != StatutCommande.LIVREE ? c.getTotal() : 0;
         return new Intervention(f.id(), f.numero(), f.date(), f.creneau(), f.duree(), c.getNomClient(),
-                c.getTelephoneClient(), texteAdresse, f.zone(), appareils, prestations, aLaLivraison ? c.getTotal() : 0,
-                confirmee(c.getStatut()), f.etape(), f.signataire(), f.motif(), poses, photos.lister(f.id()));
+                c.getTelephoneClient(), texteAdresse, f.zone(), appareils, prestations, aPercevoir,
+                confirmee(c.getStatut()), f.etape(), f.signataire(), f.motif(), poses, photos.lister(f.id()),
+                c.getModePaiement() == ModePaiement.SUR_DEVIS);
     }
 
     private static boolean confirmee(StatutCommande statut) {
@@ -299,7 +303,10 @@ public class InterventionService {
         // L'appareil installé est livré : c'est le même passage que la livraison (facture, encaissement). Une commande
         // déjà livrée garde sa facture, et son achat n'est pas redéclaré à la publicité.
         long aEncaisser = 0;
-        if (commande.getStatut() == StatutCommande.LIVREE && action.montantCommande() != null && action.montantCommande() > 0) {
+        boolean surDevis = commande.getModePaiement() == ModePaiement.SUR_DEVIS;
+        if (surDevis) {
+            aEncaisser = soldeDeclare(commande, technicien, action);
+        } else if (commande.getStatut() == StatutCommande.LIVREE && action.montantCommande() != null && action.montantCommande() > 0) {
             alertes.signaler("Encaissement à vérifier : commande " + numero,
                     "%s déclare %d FCFA pour la commande %s, déjà livrée avant son passage. Rien n'a été enregistré à ce titre."
                             .formatted(technicien, action.montantCommande(), numero));
@@ -329,6 +336,24 @@ public class InterventionService {
                 .param("s", action.signataire().strip()).update();
         jdbc.sql("update rendez_vous set a_appeler = null where id = :r").param("r", cible.rendezVousId()).update();
         evenements.publishEvent(new InterventionTerminee(cible.rendezVousId(), cible.commandeId(), technicienId));
+    }
+
+    /** Devis : le technicien encaisse tout ou partie du reste dû ; ce qui manque est signalé à l'équipe. */
+    private long soldeDeclare(Commande commande, String technicien, Action action) {
+        long reste = reglements.resteDu(commande.getId());
+        long recu = action.montantCommande() == null ? 0 : action.montantCommande();
+        if (recu < 0 || recu > reste) {
+            throw new RegleMetierException("MONTANT_SUPERIEUR_AU_TOTAL",
+                    "Le montant dépasse le reste à payer (%d FCFA).".formatted(reste));
+        }
+        if (recu > 0 && action.moyen() == null) {
+            throw new RegleMetierException("ENCAISSEMENT_REQUIS", "Indiquez le moyen de paiement.");
+        }
+        if (recu < reste) {
+            alertes.signaler("Solde à réclamer : commande " + commande.getNumero(),
+                    "Pose terminée par %s : %d FCFA encaissés sur %d FCFA dus.".formatted(technicien, recu, reste));
+        }
+        return recu;
     }
 
     /**

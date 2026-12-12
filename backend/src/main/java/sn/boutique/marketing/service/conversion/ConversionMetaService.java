@@ -30,9 +30,11 @@ import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.marketing.modele.DevisePublicite;
 import sn.boutique.marketing.service.HachageConversion;
 import sn.boutique.noyau.config.ProprietesBoutique;
+import tools.jackson.databind.ObjectMapper;
 
 /**
- * Événement {@code Purchase} envoyé à l'API Conversions de Meta (ADR 0008 §10, ADR 0010).
+ * Événements {@code Purchase} (commande) et {@code Lead} (demande de devis) envoyés à l'API Conversions de Meta
+ * (ADR 0008 §10, ADR 0010, ADR 0019).
  * <p>
  * Deux temps, par une tâche périodique, pour ne rien perdre si l'application s'arrête :
  * <ol>
@@ -42,7 +44,7 @@ import sn.boutique.noyau.config.ProprietesBoutique;
  *   <li><strong>envoi</strong> des lignes arrivées à échéance, réessais à délai croissant, abandon au refus
  *       définitif ou quand l'événement a plus de 7 jours (Meta rejetterait la requête).</li>
  * </ol>
- * {@code event_id = achat-{numero}}, le même que le pixel ; {@code event_time} = heure de la confirmation du
+ * {@code event_id = achat-{numero}} ou {@code devis-{reference}}, les mêmes que le pixel ; {@code event_time} = heure de la confirmation du
  * paiement ou de la livraison. Aucune donnée personnelle dans les journaux.
  */
 @Slf4j
@@ -69,11 +71,13 @@ public class ConversionMetaService {
     private final ClientApiConversionsMeta client;
     private final PlatformTransactionManager transactions;
     private final Clock horloge;
+    private final ObjectMapper json;
 
     private record Preparation(String idPixel, Map<String, Object> evenement, Instant dateEvenement, String abandon) {
     }
 
-    private record Ligne(long id, long commandeId, String numero, int essais) {
+    /** Ligne due : une commande (Purchase) ou une demande de devis (Lead) ; {@code numero} sert aux journaux. */
+    private record Ligne(long id, Long commandeId, Long demandeId, String numero, int essais) {
     }
 
     @PostConstruct
@@ -105,7 +109,19 @@ public class ConversionMetaService {
     /** Inscrit les ventes de moins de 7 jours pas encore au journal. @return le nombre de lignes créées */
     public int inscrireDues() {
         Instant maintenant = horloge.instant();
-        return jdbc.sql("""
+        int leads = jdbc.sql("""
+                        insert into journal_conversion
+                               (demande_devis_id, plateforme, evenement, id_evenement, statut, nombre_tentatives,
+                                date_creation, date_modification)
+                        select d.id, 'META', 'Lead', 'devis-' || d.reference, 'EN_ATTENTE', 0, :maintenant, :maintenant
+                          from demande_devis d
+                         where d.consentement_publicitaire and d.date_creation >= :limite
+                        on conflict (plateforme, id_evenement) do nothing
+                        """)
+                .param("maintenant", date(maintenant))
+                .param("limite", date(maintenant.minus(AGE_MAXIMAL)))
+                .update();
+        return leads + jdbc.sql("""
                         insert into journal_conversion
                                (commande_id, plateforme, evenement, id_evenement, statut, nombre_tentatives,
                                 date_creation, date_modification)
@@ -116,7 +132,7 @@ public class ConversionMetaService {
                            and (select min(h.date_creation) from historique_statut_commande h
                                  where h.commande_id = c.id
                                    and h.nouveau_statut =
-                                       case when c.mode_paiement = 'A_LA_LIVRAISON' then 'LIVREE' else 'PAYEE' end)
+                                       case c.mode_paiement when 'A_LA_LIVRAISON' then 'LIVREE' when 'SUR_DEVIS' then 'CONFIRMEE' else 'PAYEE' end)
                                >= :limite
                         on conflict (plateforme, id_evenement) do nothing
                         """)
@@ -132,15 +148,18 @@ public class ConversionMetaService {
             return 0;
         }
         List<Ligne> dues = jdbc.sql("""
-                        select j.id, j.commande_id, c.numero, j.nombre_tentatives
-                          from journal_conversion j join commande c on c.id = j.commande_id
+                        select j.id, j.commande_id, j.demande_devis_id, coalesce(c.numero, d.reference), j.nombre_tentatives
+                          from journal_conversion j
+                          left join commande c on c.id = j.commande_id
+                          left join demande_devis d on d.id = j.demande_devis_id
                          where j.plateforme = 'META' and j.statut in ('EN_ATTENTE', 'ECHOUEE')
                            and (j.prochaine_tentative is null or j.prochaine_tentative <= :maintenant)
                          order by j.id limit :lot
                         """)
                 .param("maintenant", date(horloge.instant()))
                 .param("lot", LOT)
-                .query((rs, i) -> new Ligne(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getInt(4)))
+                .query((rs, i) -> new Ligne(rs.getLong(1), rs.getObject(2, Long.class), rs.getObject(3, Long.class), rs.getString(4),
+                        rs.getInt(5)))
                 .list();
         int acceptes = 0;
         for (Ligne ligne : dues) {
@@ -153,7 +172,7 @@ public class ConversionMetaService {
                 }
             } catch (RuntimeException e) {
                 // Seul le type : le message pourrait contenir des données de la commande
-                log.error("Conversion Meta de la commande {} : erreur interne ({})", ligne.numero(),
+                log.error("Conversion Meta de {} : erreur interne ({})", ligne.numero(),
                         e.getClass().getSimpleName());
                 echec(ligne, true, "Erreur interne (" + e.getClass().getSimpleName() + ")");
             }
@@ -175,7 +194,8 @@ public class ConversionMetaService {
     }
 
     private boolean envoyer(Ligne ligne, String idPixel) {
-        Preparation preparation = transaction(() -> preparer(ligne.commandeId(), idPixel));
+        Preparation preparation = transaction(() -> ligne.commandeId() != null ? preparer(ligne.commandeId(), idPixel)
+                : preparerLead(ligne.demandeId(), idPixel));
         if (preparation.abandon() != null) {
             terminer(ligne.id(), "ABANDONNEE", preparation.abandon(), ligne.essais());
             return false;
@@ -183,7 +203,7 @@ public class ConversionMetaService {
         ClientApiConversionsMeta.Resultat resultat = client.envoyer(preparation.idPixel(), preparation.evenement());
         if (resultat.succes()) {
             terminer(ligne.id(), "ENVOYEE", resultat.resume(), ligne.essais() + 1);
-            log.info("Conversion Meta de la commande {} envoyée", ligne.numero());
+            log.info("Conversion Meta de {} envoyée", ligne.numero());
             return true;
         }
         echec(ligne, resultat.reessayable(), resultat.resume());
@@ -194,7 +214,7 @@ public class ConversionMetaService {
         int essais = ligne.essais() + 1;
         if (!reessayable || essais >= ESSAIS_MAX) {
             terminer(ligne.id(), "ABANDONNEE", resume, essais);
-            log.warn("Conversion Meta de la commande {} abandonnée après {} essai(s)", ligne.numero(), essais);
+            log.warn("Conversion Meta de {} abandonnée après {} essai(s)", ligne.numero(), essais);
             return;
         }
         Instant maintenant = horloge.instant();
@@ -205,7 +225,7 @@ public class ConversionMetaService {
                         """)
                 .param("reponse", resume).param("essais", essais).param("prochaine", date(maintenant.plus(delai)))
                 .param("maintenant", date(maintenant)).param("id", ligne.id()).update();
-        log.warn("Conversion Meta de la commande {} : essai {} en échec, nouvel essai dans {}", ligne.numero(), essais, delai);
+        log.warn("Conversion Meta de {} : essai {} en échec, nouvel essai dans {}", ligne.numero(), essais, delai);
     }
 
     private void terminer(long id, String statut, String resume, int essais) {
@@ -226,8 +246,12 @@ public class ConversionMetaService {
         if (!commande.getAttribution().isConsentementPublicitaire()) {
             return abandon("Pas de consentement publicitaire");
         }
-        StatutCommande attendu = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
-                ? StatutCommande.LIVREE : StatutCommande.PAYEE;
+        StatutCommande attendu = switch (commande.getModePaiement()) {
+            case A_LA_LIVRAISON -> StatutCommande.LIVREE;
+            // Un devis accepté n'est pas un achat : il le devient à la confirmation (acompte reçu)
+            case SUR_DEVIS -> StatutCommande.CONFIRMEE;
+            default -> StatutCommande.PAYEE;
+        };
         Instant quand = commande.getHistorique().stream()
                 .filter(h -> h.getNouveauStatut() == attendu)
                 .map(h -> h.getDateCreation())
@@ -242,30 +266,43 @@ public class ConversionMetaService {
         return new Preparation(idPixel, evenement(commande, quand, parametres.lire().getDeviseMeta()), quand, null);
     }
 
+    private Preparation preparerLead(long demandeId, String idPixel) {
+        return jdbc.sql("""
+                        select reference, nom_client, telephone_client, email_client, ville, origine::text, date_creation,
+                               consentement_publicitaire
+                          from demande_devis where id = :i
+                        """)
+                .param("i", demandeId)
+                .query((rs, i) -> {
+                    if (!rs.getBoolean("consentement_publicitaire")) {
+                        return abandon("Pas de consentement publicitaire");
+                    }
+                    Instant quand = rs.getObject("date_creation", OffsetDateTime.class).toInstant();
+                    if (quand.isBefore(horloge.instant().minus(AGE_MAXIMAL))) {
+                        return abandon("Événement de plus de 7 jours : Meta le refuserait");
+                    }
+                    String origine = rs.getString("origine");
+                    AttributionMarketing attribution = origine == null ? new AttributionMarketing()
+                            : json.readValue(origine, AttributionMarketing.class);
+                    Map<String, Object> donneesClient = donneesClient(rs.getString("email_client"),
+                            rs.getString("telephone_client"), rs.getString("nom_client"), rs.getString("ville"), null,
+                            attribution);
+                    Map<String, Object> evenement = enveloppe("Lead", quand, "devis-" + rs.getString("reference"),
+                            donneesClient, "/demande-de-devis", Map.of("content_category", "devis"));
+                    return new Preparation(idPixel, evenement, quand, null);
+                })
+                .single();
+    }
+
     private static Preparation abandon(String motif) {
         return new Preparation(null, null, null, motif);
     }
 
     Map<String, Object> evenement(Commande commande, Instant quand, DevisePublicite devise) {
-        AttributionMarketing attribution = commande.getAttribution();
-        Map<String, Object> donneesClient = new LinkedHashMap<>();
-        empreinte(donneesClient, "em", HachageConversion.emailMeta(commande.getEmailClient()));
-        empreinte(donneesClient, "ph", HachageConversion.telephoneMeta(commande.getTelephoneClient()));
-        String nomComplet = commande.getNomClient() == null ? "" : commande.getNomClient().strip();
-        int espace = nomComplet.indexOf(' ');
-        empreinte(donneesClient, "fn", HachageConversion.nomPropre(espace < 0 ? nomComplet : nomComplet.substring(0, espace)));
-        empreinte(donneesClient, "ln", HachageConversion.nomPropre(espace < 0 ? null : nomComplet.substring(espace + 1)));
-        empreinte(donneesClient, "ct", HachageConversion.villeMeta(
-                commande.getAdresseLivraison() == null ? null : commande.getAdresseLivraison().getVille()));
-        empreinte(donneesClient, "country", Optional.of("sn"));
-        if (commande.getUtilisateur() != null) {
-            empreinte(donneesClient, "external_id", Optional.of("client-" + commande.getUtilisateur().getId()));
-        }
-        // Jamais hachés
-        brut(donneesClient, "client_ip_address", attribution.getAdresseIp());
-        brut(donneesClient, "client_user_agent", attribution.getUserAgent());
-        brut(donneesClient, "fbp", attribution.getFbp());
-        brut(donneesClient, "fbc", attribution.getFbc());
+        Map<String, Object> donneesClient = donneesClient(commande.getEmailClient(), commande.getTelephoneClient(),
+                commande.getNomClient(),
+                commande.getAdresseLivraison() == null ? null : commande.getAdresseLivraison().getVille(),
+                commande.getUtilisateur() == null ? null : commande.getUtilisateur().getId(), commande.getAttribution());
 
         List<String> skus = new ArrayList<>();
         List<Map<String, Object>> contenus = new ArrayList<>();
@@ -292,16 +329,43 @@ public class ConversionMetaService {
         donnees.put("content_ids", skus);
         donnees.put("contents", contenus);
 
+        // Jamais l'adresse de suivi : elle porte un jeton
+        return enveloppe("Purchase", quand, "achat-" + commande.getNumero(), donneesClient, "/commande", donnees);
+    }
+
+    private static Map<String, Object> donneesClient(String email, String telephone, String nom, String ville, Long idClient,
+                                                     AttributionMarketing attribution) {
+        Map<String, Object> donnees = new LinkedHashMap<>();
+        empreinte(donnees, "em", HachageConversion.emailMeta(email));
+        empreinte(donnees, "ph", HachageConversion.telephoneMeta(telephone));
+        String nomComplet = nom == null ? "" : nom.strip();
+        int espace = nomComplet.indexOf(' ');
+        empreinte(donnees, "fn", HachageConversion.nomPropre(espace < 0 ? nomComplet : nomComplet.substring(0, espace)));
+        empreinte(donnees, "ln", HachageConversion.nomPropre(espace < 0 ? null : nomComplet.substring(espace + 1)));
+        empreinte(donnees, "ct", HachageConversion.villeMeta(ville));
+        empreinte(donnees, "country", Optional.of("sn"));
+        if (idClient != null) {
+            empreinte(donnees, "external_id", Optional.of("client-" + idClient));
+        }
+        // Jamais hachés
+        brut(donnees, "client_ip_address", attribution.getAdresseIp());
+        brut(donnees, "client_user_agent", attribution.getUserAgent());
+        brut(donnees, "fbp", attribution.getFbp());
+        brut(donnees, "fbc", attribution.getFbc());
+        return donnees;
+    }
+
+    private Map<String, Object> enveloppe(String nom, Instant quand, String idEvenement, Map<String, Object> donneesClient,
+                                          String page, Map<String, Object> donnees) {
         Map<String, Object> evenement = new LinkedHashMap<>();
-        evenement.put("event_name", "Purchase");
+        evenement.put("event_name", nom);
         evenement.put("event_time", quand.getEpochSecond());
-        evenement.put("event_id", "achat-" + commande.getNumero());
+        evenement.put("event_id", idEvenement);
         // « website » exige l'agent du navigateur ; sans lui, l'événement est déclaré comme produit par le système
         boolean duSite = donneesClient.containsKey("client_user_agent");
         evenement.put("action_source", duSite ? "website" : "system_generated");
         if (duSite) {
-            // Jamais l'adresse de suivi : elle porte un jeton
-            evenement.put("event_source_url", boutique.urlSiteSansBarre() + "/commande");
+            evenement.put("event_source_url", boutique.urlSiteSansBarre() + page);
         }
         evenement.put("user_data", donneesClient);
         evenement.put("custom_data", donnees);

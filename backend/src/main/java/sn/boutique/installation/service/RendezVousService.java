@@ -202,6 +202,9 @@ public class RendezVousService {
         if (etat.commandeClose() || etat.statut() == StatutRendezVous.ANNULE) {
             return "COMMANDE_CLOSE";
         }
+        if (attendLAcompte(etat.commandeId())) {
+            return "ACOMPTE_ATTENDU";
+        }
         if (interventionTerminee(etat.id())) {
             return "INTERVENTION_FAITE";
         }
@@ -212,8 +215,18 @@ public class RendezVousService {
         return etat.reportsClient() >= REPORTS_MAXIMUM ? "REPORTS_EPUISES" : null;
     }
 
+    /** Devis avec acompte pas encore versé : le client attend pour choisir sa date ; l'équipe peut toujours la fixer. */
+    @Transactional(readOnly = true)
+    public boolean attendLAcompte(long commandeId) {
+        return jdbc.sql("""
+                        select exists (select 1 from commande c join devis d on d.commande_id = c.id
+                         where c.id = :c and c.statut = 'EN_ATTENTE_CONFIRMATION' and d.acompte_pourcent > 0)
+                        """).param("c", commandeId).query(Boolean.class).single();
+    }
+
     private static String message(String blocage) {
         return switch (blocage) {
+            case "ACOMPTE_ATTENDU" -> "Vous pourrez choisir votre date dès réception de l'acompte.";
             case "RENDEZ_VOUS_TROP_PROCHE" -> "À moins de 24 heures du rendez-vous, appelez-nous pour le modifier.";
             case "REPORTS_EPUISES" -> "Ce rendez-vous a déjà été modifié deux fois : contactez notre service client.";
             default -> "Cette commande ne permet plus de prendre rendez-vous.";
@@ -419,10 +432,12 @@ public class RendezVousService {
             }
         }
         jdbc.sql("""
-                        update rendez_vous set statut = 'PREVU', date_rdv = :d, creneau = :c, rappel_envoye_le = null,
+                        update rendez_vous set statut = 'PREVU', date_rdv = :d, date_fin_rdv = :fin, creneau = :c, rappel_envoye_le = null,
                                technicien_id = :t, a_appeler = null, date_modification = :m, version = version + 1
                          where id = :i
                         """).param("d", Date.valueOf(date)).param("c", creneau.name()).param("m", maintenant())
+                .param("fin", etat.duree() > 2 ? Date.valueOf(disponibilites.joursCouverts(date, etat.duree()).getLast()) : null,
+                        java.sql.Types.DATE)
                 .param("t", garde, java.sql.Types.BIGINT).param("i", etat.id()).update();
         if (change) {
             evenements.publishEvent(garde != null

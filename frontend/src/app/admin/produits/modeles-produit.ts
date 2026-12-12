@@ -96,6 +96,7 @@ export interface ProduitDetail {
   /** Prestation d'installation proposée avec ce produit (null = aucune). */
   prestationId: number | null;
   installationObligatoire: boolean;
+  surDevis?: boolean;
 }
 
 export interface LigneProduit {

@@ -49,7 +49,8 @@ public final class InterventionDto {
     public record Intervention(long id, String numero, LocalDate date, Creneau creneau, int dureeCreneaux,
                                String client, String telephone, String adresse, String zone, List<Appareil> appareils,
                                List<Prestation> prestations, long aEncaisser, boolean confirmee, String etape,
-                               String signataire, String motif, List<SupplementPose> supplements, List<Photo> photos) {
+                               String signataire, String motif, List<SupplementPose> supplements, List<Photo> photos,
+                               boolean surDevis) {
     }
 
     public record SupplementCatalogue(long id, String nom, String unite, long prix) {
