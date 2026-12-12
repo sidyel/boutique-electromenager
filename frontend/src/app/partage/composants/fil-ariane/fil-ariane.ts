@@ -57,6 +57,7 @@ export interface EtapeAriane {
         display: inline-flex;
         align-items: center;
         min-height: var(--cible-tactile);
+        min-width: var(--cible-tactile);
         color: var(--couleur-texte-secondaire);
         text-decoration: none;
 

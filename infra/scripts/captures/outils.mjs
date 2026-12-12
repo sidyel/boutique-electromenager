@@ -42,13 +42,15 @@ export async function mesurer(page, nom, largeur) {
     const visible = (e) => {
       const b = e.getBoundingClientRect();
       const s = getComputedStyle(e);
+      // Hors de l'écran (leurre anti-robots du formulaire de devis) : personne ne peut le toucher
+      if (b.right <= 0 || b.left >= innerWidth) return false;
       return b.width > 0 && b.height > 0 && s.visibility !== 'hidden' && s.display !== 'none';
     };
     const petites = [];
     for (const e of document.querySelectorAll('button, a[href], input:not([type=hidden]), select, summary, [role=button]')) {
       if (!visible(e) || e.closest('footer, .lien-evitement, [class*=evitement]')) continue;
-      // Une case dans un libellé cliquable : la cible est le libellé
-      const cible = e.closest('label') ?? e;
+      // Une case dans un libellé cliquable (ou un champ dans sa zone bordée) : la cible est le libellé ou la zone
+      const cible = e.closest('label, .champ__zone') ?? e;
       const b = cible.getBoundingClientRect();
       const enLigne = e.tagName === 'A' && getComputedStyle(e).display === 'inline' && e.closest('p, li, span');
       if (!enLigne && (b.height < 43.5 || b.width < 43.5)) {

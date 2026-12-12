@@ -52,6 +52,8 @@ legend {
 }
 
 .fichiers {
+  display: block;
+  box-sizing: border-box;
   min-height: var(--cible-tactile);
   max-width: 100%;
   font-size: var(--taille-base);

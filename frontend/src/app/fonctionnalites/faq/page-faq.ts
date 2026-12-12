@@ -30,17 +30,21 @@ import { GROUPES_FAQ, TOUTES_LES_QUESTIONS } from './questions-faq';
           }
         </section>
       }
-      <p>
-        Une autre question ? Appelez-nous@if (telephone(); as t) { au <a [href]="lienTelephone()">{{ t }}</a> } ou écrivez-nous sur WhatsApp.
-        Une demande après-vente se fait depuis <a routerLink="/compte/sav">votre compte</a>.
-      </p>
+      <p>Une autre question ? Contactez-nous, ou faites une demande après-vente depuis votre compte.</p>
+      <ul class="contacts">
+        @if (telephone(); as t) {
+          <li><a [href]="lienTelephone()">Appeler le {{ t }}</a></li>
+        }
+        <li><a routerLink="/compte/sav">Demande après-vente (votre compte)</a></li>
+      </ul>
     </div>
   `,
   styles: `
     @use 'page-liste';
     section { margin-block: var(--espace-5); }
     h3 { margin-block: var(--espace-4) var(--espace-1); }
-    p a { display: inline-block; padding: var(--espace-2) 0; }
+    .contacts { margin: 0; padding: 0; list-style: none; }
+    .contacts a { display: inline-flex; align-items: center; min-height: var(--cible-tactile); }
   `,
 })
 export class PageFaq {
