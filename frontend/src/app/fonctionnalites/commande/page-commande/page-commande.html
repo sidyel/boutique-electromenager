@@ -269,6 +269,44 @@
                       </span>
                     </label>
                   }
+                  @if (propositions(); as pr) {
+                    @if (pr.offres.length) {
+                      <p class="choix__groupe">Payer en plusieurs fois</p>
+                      @for (o of pr.offres; track o.mode + o.nombre) {
+                        <label class="choix__option" [class.choix__option--active]="offreActive(o)">
+                          <input type="radio" name="paiement" [checked]="offreActive(o)" (change)="choisirOffre(o)" />
+                          <span class="choix__texte"><strong>{{ titre(o) }}</strong>
+                            <ol class="versements">
+                              @for (v of o.versements; track v.rang) {
+                                <li><span>{{ v.libelle }} · {{ jour(v.date) }}</span><strong>{{ v.montant | prixFcfa }}</strong></li>
+                              }
+                            </ol>
+                            <span class="choix__detail">Total {{ o.total | prixFcfa }}.
+                              @if (o.fraisDossier === 0) { Aucun frais supplémentaire. } @else {
+                                En cas d’annulation, {{ o.fraisDossier | prixFcfa }} de frais de dossier sont retenus sur les
+                                sommes à vous rendre.
+                              }
+                              @if (o.mode === 'ECHELONNE') { Nous livrons dès que tous les versements sont reçus. }
+                              @if (pr.paiementManuel) {
+                                Premier versement par Wave ou Orange Money au {{ pr.numeroWave || pr.numeroOrangeMoney }}, avec
+                                votre numéro de commande en référence : la commande est confirmée dès que nous le recevons
+                                (elle est annulée sans versement sous 24 h).
+                              } @else {
+                                Le premier versement se paie en ligne, tout de suite.
+                              }
+                            </span>
+                          </span>
+                        </label>
+                      }
+                    }
+                    @if (pr.creditPrevu) {
+                      <label class="choix__option choix__option--desactive">
+                        <input type="radio" name="paiement" disabled />
+                        <span class="choix__texte"><strong>Payer après la livraison (crédit)</strong>
+                          <span class="choix__detail">Bientôt disponible, avec un partenaire de financement.</span></span>
+                      </label>
+                    }
+                  }
                   @if (modesDisponibles().length === 0) {
                     <p class="etape__note">Aucun mode de paiement n’est disponible pour le moment. Contactez-nous sur
                       WhatsApp ou par téléphone pour commander.</p>
@@ -285,6 +323,8 @@
               <p class="etape__resume">
                 @if (brouillon().modePaiement === 'A_LA_LIVRAISON') {
                   Payer {{ retrait() ? 'au retrait' : 'à la livraison' }}
+                } @else if (offreChoisie(); as o) {
+                  {{ titre(o) }} · {{ o.versements[0].montant | prixFcfa }} {{ o.versements[0].date ? 'aujourd’hui' : '' }}
                 } @else {
                   Mobile money (Wave, Orange Money, Free Money)
                 }
@@ -302,7 +342,14 @@
             @if (etape() === 3) {
               <div class="etape__corps">
                 <p class="etape__note">Vérifiez votre commande, puis
-                  {{ brouillon().modePaiement === 'A_LA_LIVRAISON' ? 'confirmez-la' : 'passez au paiement' }}.</p>
+                  {{ libelleAction() === 'Confirmer la commande' ? 'confirmez-la' : 'passez au paiement' }}.</p>
+                @if (offreChoisie(); as o) {
+                  <ol class="versements versements--recap">
+                    @for (v of o.versements; track v.rang) {
+                      <li><span>{{ v.libelle }} · {{ jour(v.date) }}</span><strong>{{ v.montant | prixFcfa }}</strong></li>
+                    }
+                  </ol>
+                }
                 <button biBouton class="etape__suite" variante="principal" taille="lg" type="button"
                   [chargement]="envoi()" [disabled]="envoi()" (click)="continuer()">
                   {{ libelleAction() }} · {{ total() | prixFcfa }}

@@ -168,7 +168,8 @@
   "pages": [
     {
       "slug": "cgv",
-      "titre": "Conditions générales de vente"
+      "titre": "Conditions générales de vente",
+      "contenu": "<h2>Paiement en plusieurs fois</h2><p>Pour certains produits, vous pouvez payer en plusieurs versements : un acompte à la commande puis le solde à la livraison, ou 2 à 4 versements égaux dont le dernier intervient au plus tard 45 jours après la commande. Le détail de chaque versement (date et montant) vous est montré avant de commander, et leur somme est exactement le total de la commande.</p><p>La commande est confirmée à la réception du premier versement ; sans ce premier versement sous 24 h, elle est annulée. Un rappel vous est envoyé par e-mail 2 jours avant chaque échéance, puis le jour même. Chaque versement donne lieu à un reçu numéroté ; la facture est émise à la livraison et mentionne les sommes déjà versées. Les articles sont livrés une fois tous les versements reçus (paiement échelonné) ou le solde réglé à la livraison (acompte).</p><p>Si une échéance n’est pas payée, vous disposez de 5 jours de grâce. Sans aucun versement, la commande est annulée. Si vous avez déjà versé une somme, nous vous appelons pour convenir d’une nouvelle date ; à défaut, la commande peut être annulée et les sommes versées vous sont remboursées, déduction faite des éventuels frais de dossier (0 FCFA, sauf mention contraire affichée avant le paiement).</p><p><em>Section à faire valider par l’avocat avant publication : modalités d’annulation, de remboursement et de frais de dossier.</em></p>"
     },
     {
       "slug": "mentions-legales",

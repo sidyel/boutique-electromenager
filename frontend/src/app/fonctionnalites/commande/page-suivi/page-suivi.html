@@ -127,6 +127,11 @@
       </section>
     }
 
+    @if (versements(); as v) {
+      <bi-bloc-echeancier [etat]="v" [urlRecu]="urlRecu" [reference]="c.numero" [occupe]="reprise()"
+        (payer)="reprendrePaiement()" />
+    }
+
     <bi-bloc-rendez-vous [base]="urlRendezVous()" />
 
     <section class="bloc">

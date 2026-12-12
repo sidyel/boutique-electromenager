@@ -53,7 +53,7 @@ public class EcheancierService {
     }
 
     /** Ce que le client doit encore, et où verser quand l'encaissement se fait à la main. */
-    public record Etat(String mode, long total, long verse, long resteDu, List<Ligne> versements, Long prochainId,
+    public record Etat(String numero, String mode, long total, long verse, long resteDu, List<Ligne> versements, Long prochainId,
                        boolean retardATraiter, String numeroWave, String numeroOrangeMoney, long fraisDossier) {
     }
 
@@ -231,7 +231,7 @@ public class EcheancierService {
         ParametresSite site = site();
         boolean enLigne = paiementService.enLigneDisponible();
         boolean retard = commande.getRetardDepuis() != null;
-        return new Etat(commande.getModePaiement().name(), commande.getTotal(), verse,
+        return new Etat(commande.getNumero(), commande.getModePaiement().name(), commande.getTotal(), verse,
                 Math.max(0, commande.getTotal() - verse), versements, prochain, retard,
                 enLigne ? null : site.getNumeroMarchandWave(), enLigne ? null : site.getNumeroMarchandOrangeMoney(),
                 reglages.lire().fraisDossier());

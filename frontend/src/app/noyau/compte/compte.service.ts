@@ -139,6 +139,12 @@ export class CompteService {
     return r.urlPaiement;
   }
 
+  /** Reçu PDF d'un versement (paiement en plusieurs fois). */
+  recuPdf(numeroCommande: string, recu: string): Promise<Blob> {
+    const chemin = `/api/compte/commandes/${encodeURIComponent(numeroCommande)}/recus/${encodeURIComponent(recu)}`;
+    return firstValueFrom(this.http.get(chemin, { responseType: 'blob' }));
+  }
+
   /** PDF d'une facture ou d'un avoir : le jeton d'accès part dans l'en-tête (pas de lien direct), la réponse n'est jamais mise en cache. */
   documentPdf(numeroCommande: string, avoir?: string, complementaire?: string): Promise<Blob> {
     const base = `/api/compte/commandes/${encodeURIComponent(numeroCommande)}`;

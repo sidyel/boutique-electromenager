@@ -166,6 +166,10 @@ export const routes: Routes = [
           import('./fonctionnalites/commande/page-suivi/page-suivi').then((m) => m.PageSuivi),
       },
       {
+        path: 'mes-versements/:jeton',
+        loadComponent: () => import('./fonctionnalites/echeancier/page-mes-versements').then((m) => m.PageMesVersements),
+      },
+      {
         path: 'rendez-vous/:jeton',
         loadComponent: () => import('./fonctionnalites/rendez-vous/page-rendez-vous').then((m) => m.PageRendezVous),
       },

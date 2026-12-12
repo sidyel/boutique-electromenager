@@ -7,6 +7,9 @@ import { lireErreur } from '../../../noyau/auth/erreurs-api';
 import { CompteService } from '../../../noyau/compte/compte.service';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
+import { BlocEcheancier } from '../../../partage/composants/bloc-echeancier/bloc-echeancier';
+import { EcheancierService } from '../../../noyau/echeancier/echeancier.service';
+import { EtatEcheancier, estFractionne } from '../../../noyau/echeancier/modeles-echeancier';
 import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/bloc-rendez-vous';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
@@ -19,7 +22,7 @@ import { EtapeSuivi, libelleStatut, parcours } from '../../commande/page-suivi/s
  */
 @Component({
   selector: 'bi-detail-commande',
-  imports: [RouterLink, BlocRendezVous, Bouton, Squelette, PrixFcfaPipe],
+  imports: [RouterLink, BlocEcheancier, BlocRendezVous, Bouton, Squelette, PrixFcfaPipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrls: ['../../commande/page-suivi/page-suivi.scss', '../espace.scss'],
   template: `
@@ -78,6 +81,11 @@ import { EtapeSuivi, libelleStatut, parcours } from '../../commande/page-suivi/s
             </li>
           }
         </ol>
+      }
+
+      @if (versements(); as v) {
+        <bi-bloc-echeancier [etat]="v" [reference]="c.numero" [occupe]="reprise()" (payer)="reprendre(c.numero)"
+          (recu)="telechargerRecu(c.numero, $event)" />
       }
 
       <bi-bloc-rendez-vous [base]="'/api/compte/commandes/' + c.numero + '/rendez-vous'" />
@@ -154,7 +162,7 @@ import { EtapeSuivi, libelleStatut, parcours } from '../../commande/page-suivi/s
           </div>
           @if (c.adresseMasquee) { <div><dt>Adresse</dt><dd>{{ c.adresseMasquee }}</dd></div> }
           <div><dt>Paiement</dt>
-            <dd>{{ c.modePaiement === 'SUR_DEVIS' ? 'Acompte puis solde (devis)' : c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
+            <dd>{{ c.modePaiement === 'SUR_DEVIS' ? 'Acompte puis solde (devis)' : c.modePaiement === 'ACOMPTE_SOLDE' ? 'Acompte puis solde à la livraison' : c.modePaiement === 'ECHELONNE' ? 'Paiement en plusieurs fois' : c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
           </div>
         </dl>
       </section>
@@ -186,12 +194,14 @@ export class DetailCommande implements OnInit {
   private readonly site = inject(ParametresSiteService);
   private readonly document = inject(DOCUMENT);
   private readonly seo = inject(SeoService);
+  private readonly echeancier = inject(EcheancierService);
 
   protected readonly libelle = libelleStatut;
   protected readonly commande = signal<SuiviCommande | null>(null);
   protected readonly introuvable = signal(false);
   protected readonly erreur = signal<string | null>(null);
   protected readonly reprise = signal(false);
+  protected readonly versements = signal<EtatEcheancier | null>(null);
   protected readonly erreurReprise = signal<string | null>(null);
   protected readonly erreurDocument = signal<string | null>(null);
 
@@ -222,7 +232,11 @@ export class DetailCommande implements OnInit {
 
   private async charger(): Promise<void> {
     try {
-      this.commande.set(await this.compte.commande(this.numero()));
+      const commande = await this.compte.commande(this.numero());
+      this.commande.set(commande);
+      if (estFractionne(commande.modePaiement)) {
+        this.versements.set(await this.echeancier.parCompte(this.numero()).catch(() => null));
+      }
     } catch (e) {
       const lue = lireErreur(e);
       if (lue.statut === 404) this.introuvable.set(true);
@@ -239,6 +253,20 @@ export class DetailCommande implements OnInit {
     } catch (e) {
       this.erreurReprise.set(lireErreur(e).message);
       this.reprise.set(false);
+    }
+  }
+
+  protected async telechargerRecu(numero: string, recu: string): Promise<void> {
+    this.erreurDocument.set(null);
+    try {
+      const url = URL.createObjectURL(await this.compte.recuPdf(numero, recu));
+      const lien = this.document.createElement('a');
+      lien.href = url;
+      lien.download = `${recu}.pdf`;
+      lien.click();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    } catch (e) {
+      this.erreurDocument.set(lireErreur(e).message);
     }
   }
 

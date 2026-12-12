@@ -7,6 +7,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SessionService } from '../../noyau/auth/session.service';
 import { SeoService } from '../../noyau/seo/seo.service';
 import { ReglementsCommande } from '../devis/reglements-commande';
+import { VersementsCommande } from '../echeancier/versements-commande';
 import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
@@ -26,7 +27,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
  */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande, VersementsCommande],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -59,7 +60,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           @if (c.emailClient) { <p>{{ c.emailClient }}</p> }
           @if (c.adresse) { <p>Livraison : {{ c.adresse }}</p> }
           <p>Passée le {{ c.dateCreation | date: 'dd/MM/yyyy HH:mm' }} ·
-            {{ c.modePaiement === 'A_LA_LIVRAISON' ? 'paiement à la livraison' : c.modePaiement === 'SUR_DEVIS' ? 'sur devis (acompte puis solde)' : 'paiement en ligne' }}</p>
+            {{ c.modePaiement === 'A_LA_LIVRAISON' ? 'paiement à la livraison' : c.modePaiement === 'SUR_DEVIS' ? 'sur devis (acompte puis solde)' : c.modePaiement === 'ACOMPTE_SOLDE' ? 'acompte puis solde à la livraison' : c.modePaiement === 'ECHELONNE' ? 'paiement en plusieurs fois' : 'paiement en ligne' }}</p>
           @if (c.motifAnnulation) {
             <p class="adm-alerte">Annulée : {{ c.motifAnnulation }}{{ c.precisionAnnulation ? ' — ' + c.precisionAnnulation : '' }}</p>
           }
@@ -140,6 +141,10 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
         </div>
 
         <bi-rdv-commande [numero]="c.numero" />
+
+        @if (c.modePaiement === 'ACOMPTE_SOLDE' || c.modePaiement === 'ECHELONNE') {
+          <bi-versements-commande [numero]="c.numero" (modifie)="apresVersement()" />
+        }
 
         @if (c.modePaiement === 'SUR_DEVIS') {
           <bi-reglements-commande [numero]="c.numero" (modifie)="apresVersement()" />

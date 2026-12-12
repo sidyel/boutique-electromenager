@@ -278,8 +278,24 @@ dans ce dépôt.
   réécrit pas les produits déjà créés).
 
 ### E5 — paiement en plusieurs fois
-- [ ] Acompte + solde et échéancier avant livraison ; crédit après livraison : interface seulement. — *cahier §7*
-- [ ] **Comptable** : facturation des acomptes. **Juriste** : paiement échelonné, remboursements, crédit. — *§7*
+- [x] Acompte + solde et échéancier avant livraison ; crédit après livraison : interface seulement (réglage `credit_prevu`,
+  option grisée « bientôt disponible », aucune logique). — *cahier §7*
+- [x] Un seul mécanisme d'acompte : les acomptes/soldes de devis (`reglement_commande`) sont recopiés dans `echeance_commande`
+  par V57 (idempotent). Les lignes ACOMPTE/SOLDE de l'ancienne table restent lues en doublon de sécurité.
+- [ ] **Retrait en deuxième temps** (règle 12) : une version ultérieure cessera d'écrire dans `reglement_commande` (sauf
+  VISITE) puis retirera ses lignes ACOMPTE/SOLDE.
+- [ ] **Juriste** : section CGV « Paiement en plusieurs fois » (site de démonstration), annulation et remboursement après
+  retard, **frais de dossier (0 FCFA par défaut, à valider avant toute valeur non nulle)**, crédit après livraison. — *§7*
+- [ ] **Comptable** : pas de facture par acompte, un reçu numéroté non fiscal par versement (`REC-AAAA-NNNNNN`), facture
+  finale à la livraison pour le total ; traitement des sommes encaissées avant livraison. — *§7*
+- [x] Retard : sans somme versée, annulation automatique après le délai de grâce ; avec somme versée, liste « retards à
+  traiter » (rappel téléphonique) et décision de l'admin avec TOTP et journal. — *décision du 2026-12-12*
+- [ ] Remboursements d'un échéancier annulé : à effectuer à la main par l'équipe (liste « remboursements à faire »), aucun
+  remboursement automatique vers PayDunya.
+- [ ] Aucun SMS de rappel (e-mail seulement), pas de rappel par WhatsApp.
+- [ ] Facture finale : la mention des sommes déjà versées par versement reste à ajouter au PDF (le total y figure).
+- [ ] Piège corrigé : un compteur global (requêtes SQL) comptait les fils d'autres tests ; il est désormais limité au fil du
+  test. Toute nouvelle mesure globale doit l'être aussi.
 
 ### E6 — livraison et zones
 - [ ] Date de livraison prévue pour **toutes** les commandes (pas seulement celles avec installation), affichée au client
