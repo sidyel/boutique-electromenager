@@ -134,7 +134,7 @@ public class SavClientService {
                         select s.id, c.numero, coalesce(l.nom_produit, ''), s.objet, s.statut, s.payante, s.date_creation, s.date_modification
                           from demande_sav s join commande c on c.id = s.commande_id
                           -- type-ligne: produit — une demande ne vise qu'un appareil
-                          left join ligne_commande l on l.id = s.ligne_commande_id
+                          left join ligne_commande l on l.id = s.ligne_commande_id and l.type = 'PRODUIT'
                          where c.utilisateur_id = :u order by s.date_creation desc, s.id desc limit 50
                         """).param("u", utilisateurId)
                 .query((rs, i) -> new SavClient.Ligne(rs.getLong(1), rs.getString(2), rs.getString(3), ObjetSav.valueOf(rs.getString(4)),
