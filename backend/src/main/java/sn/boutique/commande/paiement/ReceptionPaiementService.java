@@ -143,6 +143,7 @@ public class ReceptionPaiementService {
             commande.setExpireLe(null);
             // Même transaction : jamais de commande payée sans facture, jamais de numéro perdu
             emissionFacture.emettre(commande, null);
+            evenements.publishEvent(new sn.boutique.commande.service.GestionCommandeService.CommandePayee(commande.getId()));
             log.info("Commande {} réglée", commande.getNumero());
             return Issue.COMMANDE_REGLEE;
         }
@@ -160,6 +161,7 @@ public class ReceptionPaiementService {
                     "Paiement reçu après l'expiration : commande réactivée, stock réservé de nouveau");
             commande.setExpireLe(null);
             emissionFacture.emettre(commande, null);
+            evenements.publishEvent(new sn.boutique.commande.service.GestionCommandeService.CommandePayee(commande.getId()));
             log.info("Commande {} réactivée par un paiement tardif", commande.getNumero());
             return Issue.COMMANDE_REACTIVEE;
         }

@@ -60,3 +60,16 @@ function libelleEtape(statut: StatutCommande, modeLivraison: ModeLivraison): str
 export function libelleStatut(statut: StatutCommande, modePaiement: ModePaiement): string {
   return modePaiement === 'SUR_DEVIS' && statut === 'EN_ATTENTE_CONFIRMATION' ? 'Acompte attendu' : LIBELLES_STATUT[statut];
 }
+
+const FORMAT_JOUR = new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+
+/** « mardi 15 décembre » pour un jour AAAA-MM-JJ (sans fuseau : c'est un jour du calendrier, pas un instant). */
+export function jourLisible(jourIso: string): string {
+  const [a, m, j] = jourIso.split('-').map(Number);
+  return FORMAT_JOUR.format(new Date(Date.UTC(a, m - 1, j, 12)));
+}
+
+/** Phrase de livraison prévue ; « confirmée » quand l'équipe l'a fixée, sinon « estimée ». */
+export function phraseLivraison(jourIso: string, fixee: boolean): string {
+  return `${jourLisible(jourIso)}${fixee ? '' : ' (date estimée)'}`;
+}

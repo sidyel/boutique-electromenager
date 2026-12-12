@@ -53,6 +53,7 @@ public class SuiviCommandeService {
     private final Clock horloge;
     private final DocumentsCommandeService documents;
     private final ConsentementService consentement;
+    private final sn.boutique.installation.service.LivraisonPrevueService livraisonPrevue;
 
     @Transactional(readOnly = true)
     public SuiviCommandeReponse lire(String jeton) {
@@ -73,6 +74,9 @@ public class SuiviCommandeService {
                         l.getPackCommande() == null ? null : l.getPackCommande().intitule()))
                 .toList();
         var pieces = documents.piecesDe(commande);
+        var livraison = commande.getModeLivraison() == ModeLivraison.RETRAIT_MAGASIN
+                ? java.util.Optional.<sn.boutique.installation.service.LivraisonPrevueService.Livraison>empty()
+                : livraisonPrevue.lire(commande.getId());
         List<Etape> etapes = commande.getHistorique().stream()
                 .map(h -> new Etape(h.getNouveauStatut(), h.getDateCreation()))
                 .toList();
@@ -87,7 +91,9 @@ public class SuiviCommandeService {
                 pieces.numeroFacture(), pieces.numerosAvoirs(), pieces.numerosComplementaires(),
                 conversionAmelioree(commande),
                 commande.getPacks().stream().map(k -> new SuiviCommandeReponse.Pack(k.getSku(), k.getNom(),
-                        k.getImageUrl(), k.getPrixUnitaire(), k.getQuantite(), k.getTotal())).toList());
+                        k.getImageUrl(), k.getPrixUnitaire(), k.getQuantite(), k.getTotal())).toList(),
+                livraison.map(sn.boutique.installation.service.LivraisonPrevueService.Livraison::date).orElse(null),
+                livraison.map(sn.boutique.installation.service.LivraisonPrevueService.Livraison::fixee).orElse(false));
     }
 
     /**

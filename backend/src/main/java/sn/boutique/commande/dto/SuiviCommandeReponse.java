@@ -1,6 +1,7 @@
 package sn.boutique.commande.dto;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 import sn.boutique.commande.modele.ModeLivraison;
@@ -24,6 +25,9 @@ import sn.boutique.commande.modele.StatutCommande;
  * @param numerosFacturesComplementaires suppléments constatés à l'installation
  * @param packs                packs commandés : un seul article chacun dans les événements de suivi (SKU du pack), à
  *                             la place de leurs composants
+ * @param dateLivraisonPrevue date de livraison prévue (fixée par l'équipe, sinon estimée depuis la confirmation) ;
+ *                            null tant que la commande n'est pas confirmée, en retrait ou terminée
+ * @param livraisonFixee      la date a été fixée par l'équipe (sinon estimée)
  * @param achatASuivre         un événement de conversion est dû et n'a pas encore été émis par le navigateur : pour
  *                             un paiement en ligne, la commande est payée (événement « achat ») ; pour un paiement à
  *                             la livraison, la commande est passée et non annulée (événement « commande_livraison »,
@@ -56,7 +60,9 @@ public record SuiviCommandeReponse(
         List<String> numerosAvoirs,
         List<String> numerosFacturesComplementaires,
         ConversionAmelioree conversionAmelioree,
-        List<Pack> packs) {
+        List<Pack> packs,
+        LocalDate dateLivraisonPrevue,
+        boolean livraisonFixee) {
 
     public record Pack(String sku, String nom, String imageUrl, long prixUnitaire, int quantite, long total) {
     }

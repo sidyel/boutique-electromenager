@@ -14,7 +14,7 @@ import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/blo
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
-import { EtapeSuivi, libelleStatut, parcours } from '../../commande/page-suivi/suivi-statuts';
+import { EtapeSuivi, libelleStatut, parcours, phraseLivraison } from '../../commande/page-suivi/suivi-statuts';
 
 /**
  * Détail d'une commande du compte : historique des statuts, lignes, totaux, facture et avoirs (téléchargés avec le jeton
@@ -160,6 +160,7 @@ import { EtapeSuivi, libelleStatut, parcours } from '../../commande/page-suivi/s
             <dt>Mode</dt>
             <dd>{{ c.modeLivraison === 'RETRAIT_MAGASIN' ? 'Retrait en boutique' : 'Livraison à domicile' + (c.zoneLivraison ? ' · ' + c.zoneLivraison : '') }}</dd>
           </div>
+          @if (c.dateLivraisonPrevue) { <div><dt>Livraison prévue</dt><dd>{{ livraison(c.dateLivraisonPrevue, !!c.livraisonFixee) }}</dd></div> }
           @if (c.adresseMasquee) { <div><dt>Adresse</dt><dd>{{ c.adresseMasquee }}</dd></div> }
           <div><dt>Paiement</dt>
             <dd>{{ c.modePaiement === 'SUR_DEVIS' ? 'Acompte puis solde (devis)' : c.modePaiement === 'ACOMPTE_SOLDE' ? 'Acompte puis solde à la livraison' : c.modePaiement === 'ECHELONNE' ? 'Paiement en plusieurs fois' : c.modePaiement === 'A_LA_LIVRAISON' ? 'À la livraison ou au retrait' : 'Mobile money' }}</dd>
@@ -197,6 +198,7 @@ export class DetailCommande implements OnInit {
   private readonly echeancier = inject(EcheancierService);
 
   protected readonly libelle = libelleStatut;
+  protected readonly livraison = phraseLivraison;
   protected readonly commande = signal<SuiviCommande | null>(null);
   protected readonly introuvable = signal(false);
   protected readonly erreur = signal<string | null>(null);

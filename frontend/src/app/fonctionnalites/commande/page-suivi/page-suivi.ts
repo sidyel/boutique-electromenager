@@ -31,7 +31,7 @@ import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
 import { Squelette } from '../../../partage/composants/squelette/squelette';
 import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
-import { EtapeSuivi, libelleStatut, parcours } from './suivi-statuts';
+import { EtapeSuivi, libelleStatut, parcours, phraseLivraison } from './suivi-statuts';
 import { articlesDeSuivi } from './articles-achat';
 
 /** Après le retour de la page de paiement : on relit l'état toutes les 3 s, pendant 90 s au plus. */
@@ -83,6 +83,7 @@ export class PageSuivi implements OnInit {
   protected readonly urlRecu = (recu: string): string => this.echeancier.urlRecuSuivi(this.jeton(), recu);
 
   protected readonly libelle = libelleStatut;
+  protected readonly livraison = phraseLivraison;
   protected readonly etapes = computed<EtapeSuivi[]>(() => {
     const c = this.commande();
     return c ? parcours(c.statut, c.modePaiement, c.modeLivraison) : [];

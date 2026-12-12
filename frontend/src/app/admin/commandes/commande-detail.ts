@@ -7,6 +7,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { SessionService } from '../../noyau/auth/session.service';
 import { SeoService } from '../../noyau/seo/seo.service';
 import { ReglementsCommande } from '../devis/reglements-commande';
+import { LivraisonPrevue } from './livraison-prevue';
 import { VersementsCommande } from '../echeancier/versements-commande';
 import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
@@ -27,7 +28,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
  */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande, VersementsCommande],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande, VersementsCommande, LivraisonPrevue],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -140,6 +141,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
           <button biBouton type="button" variante="fantome" [disabled]="envoi()" (click)="simple('renvoyer-lien-suivi', 'Nouveau lien de suivi envoyé au client.')">Renvoyer le lien de suivi</button>
         </div>
 
+        @if (c.modeLivraison === 'DOMICILE') { <bi-livraison-prevue [numero]="c.numero" /> }
         <bi-rdv-commande [numero]="c.numero" />
 
         @if (c.modePaiement === 'ACOMPTE_SOLDE' || c.modePaiement === 'ECHELONNE') {
