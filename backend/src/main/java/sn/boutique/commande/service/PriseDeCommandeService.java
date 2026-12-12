@@ -30,7 +30,9 @@ public class PriseDeCommandeService {
     public CommandeCreeeReponse commander(Demandeur demandeur, String cle, CreationCommandeRequete requete,
                                           ContexteRequete contexte) {
         CommandeCreeeReponse creee = commandeService.creer(demandeur, cle, requete, contexte);
-        if (creee.statut() != StatutCommande.EN_ATTENTE_PAIEMENT || !creee.modePaiement().enLigne()) {
+        boolean enLigne = creee.modePaiement().enLigne()
+                || (creee.modePaiement().avecEcheancier() && paiementService.enLigneDisponible());
+        if (creee.statut() != StatutCommande.EN_ATTENTE_PAIEMENT || !enLigne) {
             return creee;
         }
         try {

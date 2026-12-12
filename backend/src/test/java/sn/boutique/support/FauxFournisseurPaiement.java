@@ -25,11 +25,14 @@ public class FauxFournisseurPaiement implements FournisseurPaiement {
     private final java.util.Map<String, Statut> verifications = new java.util.concurrent.ConcurrentHashMap<>();
     private final java.util.Map<String, Long> montants = new java.util.concurrent.ConcurrentHashMap<>();
     private final List<String> references = new CopyOnWriteArrayList<>();
+    /** La demande qui a créé chaque facture : une commande en plusieurs fois en a une par versement. */
+    private final java.util.Map<String, DemandePaiement> demandesParReference = new java.util.concurrent.ConcurrentHashMap<>();
     private volatile Runnable surAppel;
     private final AtomicInteger appelsEnTransaction = new AtomicInteger();
 
     public void reinitialiser() {
         demandes.clear();
+        demandesParReference.clear();
         disponible = true;
         enPanne = false;
         delaiMs = 0;
@@ -100,6 +103,7 @@ public class FauxFournisseurPaiement implements FournisseurPaiement {
         }
         demandes.add(demande);
         String reference = "faux-" + compteur.incrementAndGet() + "-" + demande.numeroCommande();
+        demandesParReference.put(reference, demande);
         return new SessionPaiement(reference, "https://paiement.test/facture/" + reference);
     }
 
@@ -135,9 +139,11 @@ public class FauxFournisseurPaiement implements FournisseurPaiement {
             throw new PaiementIndisponibleException("Prestataire factice en panne (vérification)");
         }
         references.add(referenceExterne);
-        DemandePaiement demande = demandes.stream()
-                .filter(d -> referenceExterne.endsWith("-" + d.numeroCommande())).findFirst()
-                .orElseThrow(() -> new IllegalStateException("Facture inconnue du faux prestataire : " + referenceExterne));
+        DemandePaiement demande = demandesParReference.get(referenceExterne);
+        if (demande == null) {
+            demande = demandes.stream().filter(d -> referenceExterne.endsWith("-" + d.numeroCommande())).findFirst()
+                    .orElseThrow(() -> new IllegalStateException("Facture inconnue du faux prestataire : " + referenceExterne));
+        }
         return new ResultatVerification(verifications.getOrDefault(referenceExterne, Statut.EN_ATTENTE),
                 montants.getOrDefault(referenceExterne, demande.montant()), "XOF", demande.numeroCommande());
     }

@@ -62,11 +62,14 @@ public class PaiementService {
     private final ProprietesCommande proprietesCommande;
     private final Clock horloge;
     private final TransactionTemplate transaction;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     public PaiementService(List<FournisseurPaiement> fournisseurs, CommandeDepot commandeDepot,
                            PaiementDepot paiementDepot, ProprietesBoutique proprietesBoutique,
                            ProprietesCommande proprietesCommande, Clock horloge,
-                           PlatformTransactionManager gestionnaireTransactions) {
+                           PlatformTransactionManager gestionnaireTransactions,
+                           org.springframework.jdbc.core.simple.JdbcClient jdbc) {
+        this.jdbc = jdbc;
         this.fournisseurs = fournisseurs;
         this.commandeDepot = commandeDepot;
         this.paiementDepot = paiementDepot;
@@ -112,7 +115,7 @@ public class PaiementService {
     private record Existante(String url) implements Etape {
     }
 
-    private record Reservee(DemandePaiement demande, String jetonRetour) implements Etape {
+    private record Reservee(DemandePaiement demande, String jetonRetour, Long echeanceId) implements Etape {
     }
 
     private record Occupee() implements Etape {
@@ -143,15 +146,22 @@ public class PaiementService {
         Commande commande = commandeDepot.findByNumeroPourMiseAJour(numero)
                 .orElseThrow(() -> new RessourceIntrouvableException("Commande", numero));
         Instant maintenant = horloge.instant();
-        if (commande.getStatut() != StatutCommande.EN_ATTENTE_PAIEMENT || !commande.getModePaiement().enLigne()) {
+        // Plusieurs fois : un paiement par échéance, la prochaine à payer, même après la confirmation de la commande
+        EcheanceAPayer echeance = commande.getModePaiement().avecEcheancier() ? prochaineEcheance(commande) : null;
+        boolean reprenable = echeance != null
+                ? commande.getStatut() != StatutCommande.ANNULEE && commande.getStatut() != StatutCommande.REMBOURSEE
+                : commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT && commande.getModePaiement().enLigne();
+        if (!reprenable) {
             throw new ConflitException("PAIEMENT_NON_REPRENABLE", "Cette commande n'attend plus de paiement en ligne.");
         }
-        if (commande.getExpireLe() != null && !commande.getExpireLe().isAfter(maintenant)) {
+        if (commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT && commande.getExpireLe() != null
+                && !commande.getExpireLe().isAfter(maintenant)) {
             throw new ConflitException("COMMANDE_EXPIREE",
                     "Le délai de paiement est dépassé : la commande va être annulée. Passez une nouvelle commande.");
         }
         Instant limite = maintenant.minus(proprietesCommande.validiteFacture());
-        Optional<Paiement> valide = facturesEnAttente(commande).stream()
+        Long echeanceId = echeance == null ? null : echeance.id();
+        Optional<Paiement> valide = facturesEnAttente(commande, echeanceId).stream()
                 .filter(p -> p.getDateCreation().isAfter(limite)).findFirst();
         if (valide.isPresent()) {
             return new Existante(valide.get().getUrlPaiement());
@@ -161,7 +171,7 @@ public class PaiementService {
         }
         commande.setPaiementEnCoursJusqua(maintenant.plus(proprietesCommande.reservationPaiement()));
         String jetonRetour = GenerateurJetons.generer();
-        return new Reservee(demande(commande, jetonRetour), jetonRetour);
+        return new Reservee(demande(commande, jetonRetour, echeance), jetonRetour, echeanceId);
     }
 
     /** Temps 2 (appel réseau, hors transaction) puis temps 3 (enregistrement). */
@@ -176,12 +186,15 @@ public class PaiementService {
         String url = transaction.execute(statut -> {
             Commande commande = commandeDepot.findByNumeroPourMiseAJour(numero).orElseThrow();
             // Les factures précédentes sont expirées : elles ne doivent plus être proposées
-            facturesEnAttente(commande).forEach(p -> p.setStatut(StatutPaiement.ANNULE));
-            Paiement paiement = new Paiement(commande, fournisseur.type(), commande.getTotal());
+            facturesEnAttente(commande, reservee.echeanceId()).forEach(p -> p.setStatut(StatutPaiement.ANNULE));
+            Paiement paiement = new Paiement(commande, fournisseur.type(), reservee.demande().montant());
+            paiement.setEcheanceId(reservee.echeanceId());
             paiement.setReferenceExterne(session.referenceExterne());
             paiement.setUrlPaiement(session.urlPaiement());
             paiement.setEmpreinteJetonRetour(GenerateurJetons.empreinte(reservee.jetonRetour()));
-            boolean encoreEnAttente = commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT;
+            boolean encoreEnAttente = reservee.echeanceId() != null
+                    ? commande.getStatut() != StatutCommande.ANNULEE && commande.getStatut() != StatutCommande.REMBOURSEE
+                    : commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT;
             if (!encoreEnAttente) {
                 // Commande annulée pendant l'appel : la facture existe chez le prestataire, on la garde pour
                 // reconnaître un éventuel paiement tardif, mais on ne la propose pas
@@ -208,15 +221,38 @@ public class PaiementService {
         }
     }
 
-    private List<Paiement> facturesEnAttente(Commande commande) {
+    private List<Paiement> facturesEnAttente(Commande commande, Long echeanceId) {
         return paiementDepot.findByCommandeIdOrderByDateCreationDesc(commande.getId()).stream()
                 .filter(p -> p.getStatut() == StatutPaiement.EN_ATTENTE && p.getUrlPaiement() != null)
+                .filter(p -> java.util.Objects.equals(p.getEcheanceId(), echeanceId))
                 .toList();
     }
 
-    private DemandePaiement demande(Commande commande, String jetonRetour) {
+    private record EcheanceAPayer(long id, int rang, int sur, long montant) {
+    }
+
+    private EcheanceAPayer prochaineEcheance(Commande commande) {
+        return jdbc.sql("""
+                        select e.id, e.rang, (select count(*) from echeance_commande t where t.commande_id = e.commande_id
+                                               and t.statut <> 'ANNULEE'), e.montant
+                          from echeance_commande e where e.commande_id = :c and e.statut = 'A_PAYER'
+                         order by e.rang limit 1
+                        """)
+                .param("c", commande.getId())
+                .query((rs, i) -> new EcheanceAPayer(rs.getLong(1), rs.getInt(2), rs.getInt(3), rs.getLong(4)))
+                .optional().orElse(null);
+    }
+
+    private DemandePaiement demande(Commande commande, String jetonRetour, EcheanceAPayer echeance) {
         String base = proprietesBoutique.urlSiteSansBarre();
         String retour = base + "/commande/retour/" + jetonRetour;
+        if (echeance != null) {
+            return new DemandePaiement(commande.getNumero(), echeance.montant(), commande.getModePaiement(),
+                    commande.getNomClient(), commande.getTelephoneClient(), commande.getEmailClient(),
+                    List.of(new Article("Versement %d sur %d — commande %s".formatted(echeance.rang(), echeance.sur(),
+                            commande.getNumero()), 1, echeance.montant())),
+                    retour, retour + "?annule=1", base + "/api/paiements/paydunya/webhook");
+        }
         return new DemandePaiement(commande.getNumero(), commande.getTotal(), commande.getModePaiement(),
                 commande.getNomClient(), commande.getTelephoneClient(), commande.getEmailClient(),
                 // type-ligne: tous — le prestataire de paiement reçoit le détail complet du montant demandé
