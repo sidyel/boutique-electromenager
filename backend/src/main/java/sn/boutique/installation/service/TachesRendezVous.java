@@ -36,7 +36,7 @@ public class TachesRendezVous {
         LocalDate demain = LocalDate.ofInstant(horloge.instant(), Creneau.DAKAR).plusDays(1);
         List<Long> commandes = jdbc.sql("""
                         select commande_id from rendez_vous
-                         where statut = 'PREVU' and date_rdv = :d and rappel_envoye_le is null
+                         where type = 'INSTALLATION' and statut = 'PREVU' and date_rdv = :d and rappel_envoye_le is null
                          order by id
                         """).param("d", Date.valueOf(demain)).query(Long.class).list();
         int traites = 0;
@@ -57,7 +57,7 @@ public class TachesRendezVous {
         List<Long> commandes = jdbc.sql("""
                         select r.commande_id from rendez_vous r
                           join commande c on c.id = r.commande_id
-                         where r.statut = 'A_FIXER' and r.relance_envoyee_le is null and c.statut = 'LIVREE'
+                         where r.type = 'INSTALLATION' and r.statut = 'A_FIXER' and r.relance_envoyee_le is null and c.statut = 'LIVREE'
                            and exists (select 1 from historique_statut_commande h
                                         where h.commande_id = c.id and h.nouveau_statut = 'LIVREE' and h.date_creation <= :limite)
                          order by r.id
@@ -77,11 +77,11 @@ public class TachesRendezVous {
 
     private boolean revendiquer(String colonne, long commandeId) {
         // colonne : constante du code, jamais une saisie
-        return jdbc.sql("update rendez_vous set " + colonne + " = :m where commande_id = :c and " + colonne + " is null")
+        return jdbc.sql("update rendez_vous set " + colonne + " = :m where commande_id = :c and type = 'INSTALLATION' and " + colonne + " is null")
                 .param("m", OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC)).param("c", commandeId).update() == 1;
     }
 
     private void aAppeler(long commandeId, String motif) {
-        jdbc.sql("update rendez_vous set a_appeler = :a where commande_id = :c").param("a", motif).param("c", commandeId).update();
+        jdbc.sql("update rendez_vous set a_appeler = :a where commande_id = :c and type = 'INSTALLATION'").param("a", motif).param("c", commandeId).update();
     }
 }

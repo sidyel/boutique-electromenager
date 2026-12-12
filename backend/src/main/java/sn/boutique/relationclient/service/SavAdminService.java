@@ -74,7 +74,7 @@ public class SavAdminService {
 
     /** {@code statut} : ACTIVES (par défaut : ni résolue ni refusée), TOUS, ou un statut précis. */
     @Transactional(readOnly = true)
-    public PageReponse<SavLigne> lister(String statut, String q, int page, int taille) {
+    public PageReponse<SavLigne> lister(String statut, String q, String objet, Boolean payante, String garantie, int page, int taille) {
         if (taille < 1 || taille > TAILLE_MAX || page < 1) {
             throw new ParametreInvalideException("page", "Page ou taille hors limites.");
         }
@@ -87,6 +87,23 @@ public class SavAdminService {
                 yield " and s.statut = :statut";
             }
         };
+        if (objet != null && !objet.isBlank()) {
+            try {
+                sn.boutique.apresvente.modele.ObjetSav.valueOf(objet);
+            } catch (IllegalArgumentException e) {
+                throw new ParametreInvalideException("objet", "Objet inconnu : " + objet);
+            }
+            condition += " and s.objet = :objet";
+        }
+        if (payante != null) {
+            condition += " and s.payante = :payante";
+        }
+        if (garantie != null && !garantie.isBlank()) {
+            if (!Set.of("FABRICANT", "INSTALLATION", "HORS_GARANTIE").contains(garantie)) {
+                throw new ParametreInvalideException("garantie", "Garantie inconnue : " + garantie);
+            }
+            condition += " and s.garantie = :garantie";
+        }
         boolean recherche = q != null && !q.isBlank();
         if (recherche) {
             condition += " and unaccent(lower(concat_ws(' ', c.numero, c.nom_client, c.email_client, c.telephone_client)))"
@@ -96,13 +113,25 @@ public class SavAdminService {
         String base = " from demande_sav s join commande c on c.id = s.commande_id where true" + condition;
         JdbcClient.StatementSpec comptage = jdbc.sql("select count(*)" + base);
         JdbcClient.StatementSpec liste = jdbc.sql("""
-                select s.id, c.numero, c.nom_client, s.motif, s.statut, s.creee_par_equipe, s.date_creation, s.date_modification,
+                select s.id, c.numero, c.nom_client, s.motif, s.statut, s.creee_par_equipe, s.date_creation, s.date_modification, s.objet, s.payante, s.garantie,
                        (select count(*) from message_sav m where m.demande_id = s.id) as nb
                 """ + base + " order by (s.statut in ('RESOLUE', 'REFUSEE')) asc, s.date_creation asc, s.id asc limit :taille offset :decalage")
                 .param("taille", taille).param("decalage", (long) (page - 1) * taille);
         if (!filtre.equals("ACTIVES") && !filtre.equals("TOUS")) {
             comptage = comptage.param("statut", filtre);
             liste = liste.param("statut", filtre);
+        }
+        if (objet != null && !objet.isBlank()) {
+            comptage = comptage.param("objet", objet);
+            liste = liste.param("objet", objet);
+        }
+        if (payante != null) {
+            comptage = comptage.param("payante", payante);
+            liste = liste.param("payante", payante);
+        }
+        if (garantie != null && !garantie.isBlank()) {
+            comptage = comptage.param("garantie", garantie);
+            liste = liste.param("garantie", garantie);
         }
         if (recherche) {
             comptage = comptage.param("motif", motif);
@@ -112,7 +141,8 @@ public class SavAdminService {
         List<SavLigne> elements = liste.query((rs, i) -> new SavLigne(rs.getLong("id"), rs.getString("numero"),
                 rs.getString("nom_client"), MotifSav.valueOf(rs.getString("motif")), StatutSav.valueOf(rs.getString("statut")),
                 rs.getLong("nb"), rs.getBoolean("creee_par_equipe"), rs.getTimestamp("date_creation").toInstant(),
-                rs.getTimestamp("date_modification").toInstant())).list();
+                rs.getTimestamp("date_modification").toInstant(), sn.boutique.apresvente.modele.ObjetSav.valueOf(rs.getString("objet")),
+                rs.getBoolean("payante"), rs.getString("garantie"))).list();
         return PageReponse.de(elements, page, taille, total);
     }
 
@@ -163,14 +193,24 @@ public class SavAdminService {
     }
 
     @Transactional
-    public Resultat changerStatut(Long id, long version, StatutSav statut) {
+    public Resultat changerStatut(Long id, long version, StatutSav statut, String motif) {
         DemandeSav d = verrouiller(id, version);
         if (d.getStatut() == statut) {
             throw new ConflitException("STATUT_INCHANGE", "La demande a déjà ce statut.");
         }
+        if (statut == StatutSav.PLANIFIEE) {
+            throw new RegleMetierException("PLANIFICATION_REQUISE",
+                    "Une demande devient « planifiée » en fixant l'intervention (date, créneau, technicien).");
+        }
+        if (statut == StatutSav.REFUSEE && (motif == null || motif.isBlank())) {
+            throw new RegleMetierException("MOTIF_REQUIS", "Indiquez le motif du refus : il est communiqué au client.");
+        }
         Map<String, Object> avant = instantane(d);
         d.setStatut(statut);
-        return enregistrer(d, avant);
+        d.setMotifRefus(statut == StatutSav.REFUSEE ? motif.strip() : null);
+        Resultat resultat = enregistrer(d, avant);
+        evenements.publishEvent(new sn.boutique.apresvente.service.StatutSavChange(d.getId(), statut));
+        return resultat;
     }
 
     /** Photo ajoutée à la demande (10 au plus). Si l'enregistrement échoue, l'image envoyée est supprimée. */
@@ -305,7 +345,7 @@ public class SavAdminService {
         return u == null ? "Équipe" : (u.getPrenom() + " " + u.getNom()).strip();
     }
 
-    private static SavDetail detail(DemandeSav d) {
+    private SavDetail detail(DemandeSav d) {
         Commande c = d.getCommande();
         LigneCommande l = d.getLigneCommande();
         List<MessageSavAdmin> messages = d.getMessages().stream()
@@ -315,7 +355,20 @@ public class SavAdminService {
                 c.getUtilisateur() == null ? null : c.getUtilisateur().getId(), c.getNomClient(), c.getEmailClient(),
                 c.getTelephoneClient(), l == null ? null : new LigneSav(l.getId(), l.getNomProduit(), l.getSku(), l.getQuantite()),
                 d.getMotif(), d.getDescription(), List.copyOf(d.getPhotos()), d.getStatut(), d.isCreeeParEquipe(), messages,
-                d.getDateCreation(), d.getDateModification());
+                d.getDateCreation(), d.getDateModification(), d.getObjet(), d.getGarantie(), d.getGarantieJusquAu(), d.isPayante(),
+                d.getMontantEstime(), d.getMotifRefus(), d.getPhotosPrivees().size(), passage(d.getId()));
+    }
+
+    private sn.boutique.relationclient.dto.RelationClient.PassageSav passage(Long demandeId) {
+        return jdbc.sql("""
+                        select r.id, r.date_rdv, r.creneau, r.technicien_id, trim(u.prenom || ' ' || u.nom), i.etape
+                          from rendez_vous r left join utilisateur u on u.id = r.technicien_id
+                          left join intervention i on i.rendez_vous_id = r.id
+                         where r.demande_sav_id = :d and r.statut = 'PREVU'
+                        """).param("d", demandeId)
+                .query((rs, i) -> new sn.boutique.relationclient.dto.RelationClient.PassageSav(rs.getLong(1), rs.getDate(2).toLocalDate(),
+                        rs.getString(3), rs.getObject(4, Long.class), rs.getString(5), rs.getString(6)))
+                .optional().orElse(null);
     }
 
     private static Map<String, Object> instantane(DemandeSav d) {

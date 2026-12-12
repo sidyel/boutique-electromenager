@@ -72,7 +72,7 @@ public class LivraisonPrevueService {
 
     public Fiche fiche(long commandeId) {
         Optional<Livraison> l = lire(commandeId);
-        boolean rendezVous = jdbc.sql("select exists (select 1 from rendez_vous where commande_id = :c)")
+        boolean rendezVous = jdbc.sql("select exists (select 1 from rendez_vous where commande_id = :c and type = 'INSTALLATION')")
                 .param("c", commandeId).query(Boolean.class).single();
         return new Fiche(l.map(Livraison::date).orElse(null), l.map(Livraison::fixee).orElse(false), rendezVous);
     }

@@ -109,7 +109,7 @@ public class RendezVousService {
         jdbc.sql("""
                         update rendez_vous set statut = 'ANNULE', a_appeler = null, technicien_id = null, date_modification = :m,
                                version = version + 1
-                         where commande_id = :c and statut <> 'ANNULE'
+                         where commande_id = :c and type = 'INSTALLATION' and statut <> 'ANNULE'
                         """).param("c", commandeId).param("m", maintenant()).update();
     }
 
@@ -119,7 +119,7 @@ public class RendezVousService {
         jdbc.sql("""
                         update rendez_vous set statut = 'A_FIXER', date_rdv = null, creneau = null, rappel_envoye_le = null,
                                date_modification = :m, version = version + 1
-                         where commande_id = :c and statut = 'ANNULE'
+                         where commande_id = :c and type = 'INSTALLATION' and statut = 'ANNULE'
                         """).param("c", commandeId).param("m", maintenant()).update();
     }
 
@@ -520,7 +520,7 @@ public class RendezVousService {
                           from rendez_vous r
                           join commande c on c.id = r.commande_id
                           join zone_livraison z on z.id = r.zone_id
-                         where r.commande_id = :c
+                         where r.commande_id = :c and r.type = 'INSTALLATION'
                         """)
                 .param("c", commandeId)
                 .query((rs, i) -> new Etat(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getLong(4),

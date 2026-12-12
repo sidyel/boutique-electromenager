@@ -162,10 +162,24 @@ public class InterventionService {
         // Sur devis : le technicien encaisse le reste dû, même si l'appareil a été livré avant la pose
         long aPercevoir = c.getModePaiement().parVersements() ? reglements.resteDu(c.getId())
                 : c.getModePaiement() == ModePaiement.A_LA_LIVRAISON && c.getStatut() != StatutCommande.LIVREE ? c.getTotal() : 0;
+        var sav = jdbc.sql("""
+                        select s.objet, s.description, s.payante, s.montant_estime, l.nom_produit from demande_sav s
+                          join rendez_vous r on r.demande_sav_id = s.id left join ligne_commande l on l.id = s.ligne_commande_id
+                         where r.id = :r
+                        """).param("r", rendezVousId)
+                .query((rs, i) -> new Object[]{rs.getString(1), rs.getString(2), rs.getBoolean(3), rs.getLong(4), rs.getString(5)})
+                .optional();
+        if (sav.isPresent()) {
+            Object[] s = sav.get();
+            appareils = s[4] == null ? List.of() : List.of(new Appareil((String) s[4], null, 1));
+            prestations = List.of(new Prestation("Après-vente (" + ((String) s[0]).toLowerCase() + ")", (String) s[1], 1));
+            poses = List.of();
+            aPercevoir = (Boolean) s[2] ? (Long) s[3] : 0;
+        }
         return new Intervention(f.id(), f.numero(), f.date(), f.creneau(), f.duree(), c.getNomClient(),
                 c.getTelephoneClient(), texteAdresse, f.zone(), appareils, prestations, aPercevoir,
                 confirmee(c.getStatut()), f.etape(), f.signataire(), f.motif(), poses, photos.lister(f.id()),
-                c.getModePaiement().parVersements());
+                sav.isEmpty() && c.getModePaiement().parVersements());
     }
 
     private static boolean confirmee(StatutCommande statut) {
@@ -244,7 +258,14 @@ public class InterventionService {
         }
         jdbc.sql("insert into intervention (rendez_vous_id, technicien_id, etape, en_route_le) values (:r, :t, 'EN_ROUTE', :d)")
                 .param("r", cible.rendezVousId()).param("t", technicienId).param("d", utc(faiteLe)).update();
-        if (Duration.between(faiteLe, horloge.instant()).compareTo(FRAICHEUR_EN_ROUTE) <= 0) {
+        long demandeSav = jdbc.sql("update demande_sav set statut = 'EN_COURS', date_modification = :d, version = version + 1 where id = (select demande_sav_id from rendez_vous where id = :r) and statut = 'PLANIFIEE'")
+                .param("d", utc(faiteLe)).param("r", cible.rendezVousId()).update();
+        if (demandeSav > 0) {
+            evenements.publishEvent(new sn.boutique.apresvente.service.StatutSavChange(
+                    jdbc.sql("select demande_sav_id from rendez_vous where id = :r").param("r", cible.rendezVousId()).query(Long.class).single(),
+                    sn.boutique.apresvente.modele.StatutSav.EN_COURS));
+        } else if (Duration.between(faiteLe, horloge.instant()).compareTo(FRAICHEUR_EN_ROUTE) <= 0
+                && jdbc.sql("select demande_sav_id is null from rendez_vous where id = :r").param("r", cible.rendezVousId()).query(Boolean.class).single()) {
             evenements.publishEvent(new TechnicienEnRoute(cible.commandeId(), technicienId));
         }
     }
@@ -283,9 +304,14 @@ public class InterventionService {
             throw new ConflitException("DEJA_TERMINEE", "Cette intervention est déjà terminée.");
         }
         exigerLeJourVenu(cible);
+        boolean sav = jdbc.sql("select type = 'SAV' from rendez_vous where id = :r").param("r", cible.rendezVousId()).query(Boolean.class).single();
         if (!Boolean.TRUE.equals(action.atteste()) || action.signataire() == null || action.signataire().isBlank()) {
             throw new RegleMetierException("ATTESTATION_REQUISE",
                     "Le client doit donner son nom et attester que l'installation a été faite et fonctionne.");
+        }
+        if (sav) {
+            terminerSav(technicienId, cible, action, faiteLe);
+            return;
         }
         String technicien = jdbc.sql("select trim(prenom || ' ' || nom) from utilisateur where id = :i").param("i", technicienId)
                 .query(String.class).single();
@@ -336,6 +362,34 @@ public class InterventionService {
                 .param("s", action.signataire().strip()).update();
         jdbc.sql("update rendez_vous set a_appeler = null where id = :r").param("r", cible.rendezVousId()).update();
         evenements.publishEvent(new InterventionTerminee(cible.rendezVousId(), cible.commandeId(), technicienId));
+    }
+
+    /** Après-vente : le client atteste, la demande est résolue ; hors garantie, le technicien encaisse l'intervention. */
+    private void terminerSav(long technicienId, Cible cible, Action action, Instant faiteLe) {
+        var demande = jdbc.sql("select s.id, s.payante from demande_sav s join rendez_vous r on r.demande_sav_id = s.id where r.id = :r")
+                .param("r", cible.rendezVousId()).query((rs, i) -> new Object[]{rs.getLong(1), rs.getBoolean(2)}).single();
+        long recu = action.montantCommande() == null ? 0 : action.montantCommande();
+        if (!(Boolean) demande[1] && recu > 0) {
+            throw new RegleMetierException("SAV_SOUS_GARANTIE", "Cette intervention est couverte par la garantie : rien à encaisser.");
+        }
+        if (recu > 0 && action.moyen() == null) {
+            throw new RegleMetierException("MOYEN_REQUIS", "Indiquez le moyen de paiement de l'encaissement.");
+        }
+        verifierMoyen(action);
+        if (recu > 0) {
+            encaisser(technicienId, cible, "SAV", recu, action.moyen().name(), faiteLe);
+        }
+        jdbc.sql("""
+                        insert into intervention (rendez_vous_id, technicien_id, etape, terminee_le, signataire)
+                        values (:r, :t, 'TERMINEE', :d, :s)
+                        on conflict (rendez_vous_id) do update set etape = 'TERMINEE', terminee_le = excluded.terminee_le,
+                            signataire = excluded.signataire, motif = null
+                        """)
+                .param("r", cible.rendezVousId()).param("t", technicienId).param("d", utc(faiteLe))
+                .param("s", action.signataire().strip()).update();
+        jdbc.sql("update demande_sav set statut = 'RESOLUE', derniere_activite = :d, date_modification = :d, version = version + 1 where id = :s")
+                .param("d", utc(faiteLe)).param("s", demande[0]).update();
+        evenements.publishEvent(new sn.boutique.apresvente.service.StatutSavChange((Long) demande[0], sn.boutique.apresvente.modele.StatutSav.RESOLUE));
     }
 
     /** Devis : le technicien encaisse tout ou partie du reste dû ; ce qui manque est signalé à l'équipe. */
