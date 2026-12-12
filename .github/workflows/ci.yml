@@ -209,6 +209,9 @@ jobs:
       - name: En-têtes de sécurité de nginx (caméra, CSP, isolation) selon l'adresse
         run: bash infra/scripts/verifier_entetes_nginx.sh
 
+      - name: Micro-cache des pages publiques (cookie, pages à jeton, suivi publicitaire)
+        run: bash infra/scripts/verifier_micro_cache.sh
+
       - name: La limitation de nginx compte un /64 IPv6 comme un seul client
         run: bash infra/scripts/verifier_limite_ipv6.sh
 

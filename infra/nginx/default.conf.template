@@ -105,7 +105,38 @@ map $http_referer $referer_journal {
 }
 log_format confidentiel '$remote_addr [$time_local] "$request_method $chemin_journal$args_journal" '
                         '$status $body_bytes_sent "$referer_journal" "$http_user_agent" rt=$request_time '
-                        'amont=$upstream_status';
+                        'amont=$upstream_status cache=$upstream_cache_status';
+
+# --- Micro-cache des pages publiques (quelques secondes) ----------------------
+# But : absorber un afflux venu d'une publicité (des centaines de visiteurs sur la même page en quelques secondes) sans
+# faire rendre la page autant de fois par le SSR. Une page vue par un visiteur SANS cookie est gardée NGINX_MICRO_CACHE_DUREE
+# (5 s) et servie à tous les visiteurs sans cookie ; un visiteur qui a un cookie (consentement, panier, session, accès
+# protégé, administration…) ou un en-tête Authorization n'est JAMAIS servi depuis le cache et n'y écrit jamais.
+# Liste blanche : seules les pages publiques ci-dessous sont concernées ; tout le reste (API, compte, administration,
+# technicien, pages à jeton, tunnel de commande, panier, recherche) passe toujours par le SSR. Seules les réponses 200
+# sont gardées ; une réponse qui pose un cookie n'est jamais gardée (règle de nginx).
+# Interrupteur : NGINX_MICRO_CACHE_ACTIF=0. Contrôlé par infra/scripts/verifier_micro_cache.sh.
+proxy_cache_path /var/cache/nginx/pages levels=1:2 keys_zone=pages_publiques:10m max_size=64m inactive=1m use_temp_path=off;
+map $uri $page_publique_cachable {
+    default  0;
+    ~^/$     ${NGINX_MICRO_CACHE_ACTIF};
+    ~^/(?:categorie|produit|pack|marque)/[a-z0-9][a-z0-9-]*/?$  ${NGINX_MICRO_CACHE_ACTIF};
+    ~^/(?:packs|faq|installation|blog)/?$  ${NGINX_MICRO_CACHE_ACTIF};
+    ~^/(?:installation|blog)/[a-z0-9][a-z0-9-]*(?:/[a-z0-9][a-z0-9-]*)?/?$  ${NGINX_MICRO_CACHE_ACTIF};
+}
+# 1 : pas de cache pour cette requête (ni lecture ni écriture)
+map "$page_publique_cachable:$http_cookie:$http_authorization" $micro_cache_non {
+    "1::"    0;
+    default  1;
+}
+# Paramètres de suivi publicitaire seuls (utm_*, fbclid, gclid…) : la page est la même, la clé de cache les ignore, sinon
+# chaque clic d'une publicité aurait sa propre entrée et le cache ne servirait à rien. Tout autre paramètre (filtre, page,
+# tri) fait partie de la clé.
+map $args $arguments_cache {
+    ""  "";
+    "~^(?:(?:utm_[a-z_]+|fbclid|gclid|gbraid|wbraid|ttclid|msclkid|_ga|_gl)=[^&]*&?)+$"  "";
+    default  "?$args";
+}
 
 # Serveurs du mode choisi (HTTPS ou HTTP simple), qui incluent les routes communes
 include /etc/nginx/conf.d/mode/serveurs.conf;
