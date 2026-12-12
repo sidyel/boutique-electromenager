@@ -99,7 +99,7 @@ jobs:
     if: needs.changements.outputs.backend != 'true'
     runs-on: ubuntu-latest
     steps:
-      - run: echo "Aucun changement du backend : tests non nécessaires."
+      - run: echo "Aucun changement du backend, tests non nécessaires."
 
   backend:
     name: Backend (compilation et tests)
