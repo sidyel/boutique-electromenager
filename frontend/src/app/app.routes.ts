@@ -132,6 +132,15 @@ export const routes: Routes = [
             path: 'avis',
             loadComponent: () => import('./fonctionnalites/compte/avis/liste-avis').then((m) => m.ListeAvis),
           },
+          { path: 'sav', loadComponent: () => import('./fonctionnalites/compte/sav/liste-sav').then((m) => m.ListeSav) },
+          {
+            path: 'sav/nouvelle',
+            loadComponent: () => import('./fonctionnalites/compte/sav/nouvelle-demande-sav').then((m) => m.NouvelleDemandeSav),
+          },
+          {
+            path: 'sav/:id',
+            loadComponent: () => import('./fonctionnalites/compte/sav/detail-sav').then((m) => m.DetailSav),
+          },
           { path: 'profil', loadComponent: () => import('./fonctionnalites/compte/profil/profil').then((m) => m.Profil) },
           {
             path: 'adresses',

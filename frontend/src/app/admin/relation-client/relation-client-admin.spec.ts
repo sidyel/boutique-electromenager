@@ -206,6 +206,7 @@ describe('AvisAdminEcran', () => {
 const LIGNE_SAV: LigneSav = {
   id: 5, commandeNumero: 'CMD-9', clientNom: 'Awa Ndiaye', motif: 'DEFECTUEUX', statut: 'OUVERTE', nombreMessages: 1,
   creeeParEquipe: true, dateCreation: '2026-11-25T10:00:00Z', dateModification: '2026-11-25T10:00:00Z',
+  objet: 'APPAREIL', payante: false, garantie: null,
 };
 
 function detail(surcharge: Partial<DetailSav> = {}): DetailSav {
@@ -214,7 +215,9 @@ function detail(surcharge: Partial<DetailSav> = {}): DetailSav {
     clientEmail: 'awa@exemple.sn', clientTelephone: '+221771234567', ligne: null, motif: 'DEFECTUEUX', description: 'Appareil qui clignote',
     photos: [], statut: 'OUVERTE', creeeParEquipe: true,
     messages: [{ id: 1, nomAuteur: 'Service client', deLaBoutique: true, noteInterne: true, contenu: 'Saisie par téléphone', date: '2026-11-25T10:00:00Z' }],
-    dateCreation: '2026-11-25T10:00:00Z', dateModification: '2026-11-25T10:00:00Z', ...surcharge,
+    dateCreation: '2026-11-25T10:00:00Z', dateModification: '2026-11-25T10:00:00Z',
+    objet: 'APPAREIL', garantie: null, garantieJusquAu: null, payante: false, montantEstime: 0, motifRefus: null, photosClient: [], passage: null,
+    ...surcharge,
   };
 }
 
@@ -227,6 +230,7 @@ describe('SavAdmin', () => {
     const repondeur: Repondeur = (r) => {
       const { method, url } = r.request;
       if (url.startsWith('/api/parametres')) return { corps: { nomSite: 'Boutique' } };
+      if (method === 'GET' && url === '/api/admin/techniciens') return { corps: { techniciens: [{ id: 3, nom: 'Moussa Fall', actif: true }] } };
       if (method === 'GET' && url === '/api/admin/sav') return { corps: page([LIGNE_SAV]) };
       if (method === 'GET' && url === '/api/admin/sav/5') return { corps: detail() };
       if (method === 'POST' && url === '/api/admin/sav/5/messages') return { corps: detail({ version: 2, statut: 'EN_COURS' }) };
@@ -248,6 +252,25 @@ describe('SavAdmin', () => {
     await repos(fixture, http, repondeur, vus);
     return { fixture, http, vus, repondeur, el: fixture.nativeElement as HTMLElement };
   }
+
+  it('exige un motif pour refuser une demande et le transmet', async () => {
+    const { fixture, http, vus, repondeur, el } = await monter();
+    el.querySelector<HTMLButtonElement>('.ligne')!.click();
+    await repos(fixture, http, repondeur, vus);
+    const choix = el.querySelector<HTMLSelectElement>('[name=statutDemande]')!;
+    choix.value = 'REFUSEE';
+    choix.dispatchEvent(new Event('change'));
+    await repos(fixture, http, repondeur, vus);
+    expect(vus.some((r) => r.request.method === 'PUT')).toBe(false);
+    expect(bouton(el, 'Refuser la demande').disabled).toBe(true);
+    saisir(el, '[name=motifRefus]', 'Dommage esthétique non couvert');
+    fixture.detectChanges();
+    bouton(el, 'Refuser la demande').click();
+    await repos(fixture, http, repondeur, vus);
+    expect(vus.find((r) => r.request.method === 'PUT')!.request.body).toEqual({
+      version: 1, statut: 'REFUSEE', motif: 'Dommage esthétique non couvert',
+    });
+  });
 
   it('affiche les demandes actives et distingue la note interne dans le fil', async () => {
     const { fixture, http, vus, repondeur, el } = await monter();

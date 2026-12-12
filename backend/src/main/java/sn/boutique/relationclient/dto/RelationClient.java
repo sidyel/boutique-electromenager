@@ -95,7 +95,7 @@ public final class RelationClient {
                             String description, List<String> photos, StatutSav statut, boolean creeeParEquipe,
                             List<MessageSavAdmin> messages, Instant dateCreation, Instant dateModification,
                             sn.boutique.apresvente.modele.ObjetSav objet, String garantie, java.time.LocalDate garantieJusquAu,
-                            boolean payante, long montantEstime, String motifRefus, int photosPrivees, PassageSav passage) {
+                            boolean payante, long montantEstime, String motifRefus, List<String> photosClient, PassageSav passage) {
     }
 
     public record CreationSavRequete(@NotNull Long commandeId, Long ligneCommandeId, @NotNull MotifSav motif,

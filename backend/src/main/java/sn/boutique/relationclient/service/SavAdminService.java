@@ -71,6 +71,7 @@ public class SavAdminService {
     private final EnvoiImages envoiImages;
     private final Clock horloge;
     private final ApplicationEventPublisher evenements;
+    private final sn.boutique.media.StockageMedia stockage;
 
     /** {@code statut} : ACTIVES (par défaut : ni résolue ni refusée), TOUS, ou un statut précis. */
     @Transactional(readOnly = true)
@@ -356,7 +357,15 @@ public class SavAdminService {
                 c.getTelephoneClient(), l == null ? null : new LigneSav(l.getId(), l.getNomProduit(), l.getSku(), l.getQuantite()),
                 d.getMotif(), d.getDescription(), List.copyOf(d.getPhotos()), d.getStatut(), d.isCreeeParEquipe(), messages,
                 d.getDateCreation(), d.getDateModification(), d.getObjet(), d.getGarantie(), d.getGarantieJusquAu(), d.isPayante(),
-                d.getMontantEstime(), d.getMotifRefus(), d.getPhotosPrivees().size(), passage(d.getId()));
+                d.getMontantEstime(), d.getMotifRefus(), photosClient(d), passage(d.getId()));
+    }
+
+    /** Photos envoyées par le client : fichiers privés, lus par des adresses valables quinze minutes. */
+    private List<String> photosClient(DemandeSav d) {
+        java.time.Instant expiration = horloge.instant().plus(java.time.Duration.ofMinutes(15));
+        return d.getPhotosPrivees().stream()
+                .map(p -> stockage.lirePhotoPrivee(p).map(m -> stockage.urlPhotoPrivee(m, expiration)).orElse(null))
+                .filter(java.util.Objects::nonNull).toList();
     }
 
     private sn.boutique.relationclient.dto.RelationClient.PassageSav passage(Long demandeId) {

@@ -12,6 +12,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
       <nav class="espace__nav" aria-label="Mon compte">
         <a routerLink="/compte" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Aperçu</a>
         <a routerLink="/compte/commandes" routerLinkActive="actif">Commandes</a>
+        <a routerLink="/compte/sav" routerLinkActive="actif">Après-vente</a>
         <a routerLink="/compte/avis" routerLinkActive="actif">Avis</a>
         <a routerLink="/compte/profil" routerLinkActive="actif">Profil</a>
         <a routerLink="/compte/adresses" routerLinkActive="actif">Adresses</a>
