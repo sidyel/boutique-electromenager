@@ -51,11 +51,11 @@ Plafonds actuels (`docker-compose.environnement.yml`) : PostgreSQL 1 g, Redis 2 
 | **Total production + préproduction** | **≈ 7 250** | **≈ 3 100** |
 
 **VPS minimal raisonnable : 2 vCPU, 4 Go de mémoire, 40 Go NVMe**, production seule en régime normal (usage mesuré ≈ 2,1 Go :
-marge ≈ 1,9 Go ; au plafond, 4,25 Go dépasserait). La préproduction n'y tient qu'à l'usage (≈ 3,1 Go), sans marge de sécurité :
+marge ≈ 2,0 Go ; au plafond, 4,25 Go dépasserait). La préproduction n'y tient qu'à l'usage (≈ 3,1 Go), sans marge de sécurité :
 démarrée brièvement, puis arrêtée. Le processeur est le point faible : 2 cœurs ≈ 7 pages/s non mises en cache.
 
-**VPS recommandé : 4 vCPU, 8 Go, 80 Go NVMe.** Production + préproduction : plafonds 7,25 Go sur 8 (marge 0,75 Go aux
-plafonds, ≈ 4,9 Go à l'usage mesuré) ; la pointe de production (≈ 2,7 cœurs sans cache) laisse un cœur au reste. Avec le
+**VPS recommandé : 4 vCPU, 8 Go, 80 Go NVMe.** Production + préproduction : plafonds 7,25 Go sur 8 (marge 0,9 Go aux
+plafonds, ≈ 5,0 Go à l’usage mesuré) ; la pointe de production (≈ 2,7 cœurs sans cache) laisse un cœur au reste. Avec le
 micro-cache, un afflux de visiteurs sans panier coûte très peu de processeur (375 pages/s mesurées). Disque : images
 (plusieurs versions conservées), base, journaux et sauvegardes temporaires tiennent largement dans 40 Go ; 80 Go laissent de la
 marge pour les essais de restauration. Ces chiffres sont des mesures **sur PC avec données de démonstration** : les confirmer
