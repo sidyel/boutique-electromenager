@@ -23,6 +23,7 @@ import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.securite.ReauthentificationRequise;
 import sn.boutique.authentification.securite.GenerateurJetons;
 import sn.boutique.commande.depot.CommandeDepot;
+import sn.boutique.commande.paiement.PaiementService;
 import sn.boutique.commande.service.LimitesCommande;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.panier.service.ProprietesPanier;
@@ -38,6 +39,37 @@ public final class EcheancierControleurs {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(corps);
     }
 
+    static ResponseEntity<byte[]> pdf(RecuPaiementService.Recu recu) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).header("Pragma", "no-cache")
+                .header("X-Content-Type-Options", "nosniff")
+                .header("Content-Disposition", org.springframework.http.ContentDisposition.attachment()
+                        .filename(recu.nomFichier()).build().toString())
+                .contentType(org.springframework.http.MediaType.APPLICATION_PDF).body(recu.contenu());
+    }
+
+    /** Reçus et échéancier d'une commande depuis le compte du client. */
+    @RestController
+    @RequiredArgsConstructor
+    public static class CompteEcheancierControleur {
+
+        private final sn.boutique.commande.service.AccesCommandeClient acces;
+        private final EcheancierService echeancier;
+        private final RecuPaiementService recus;
+        private final CommandeDepot commandeDepot;
+
+        @GetMapping("/api/compte/commandes/{numero}/echeancier")
+        @Transactional(readOnly = true)
+        ResponseEntity<EcheancierService.Etat> echeancier(@AuthenticationPrincipal Jwt jwt, @PathVariable String numero) {
+            long id = acces.parCompte(numero, Long.parseLong(jwt.getSubject()));
+            return prive(echeancier.etat(commandeDepot.findById(id).orElseThrow()));
+        }
+
+        @GetMapping("/api/compte/commandes/{numero}/recus/{numeroRecu}")
+        ResponseEntity<byte[]> recu(@AuthenticationPrincipal Jwt jwt, @PathVariable String numero, @PathVariable String numeroRecu) {
+            return pdf(recus.recu(acces.parCompte(numero, Long.parseLong(jwt.getSubject())), numeroRecu));
+        }
+    }
+
     @RestController
     @RequiredArgsConstructor
     public static class ClientEcheancierControleur {
@@ -47,6 +79,9 @@ public final class EcheancierControleurs {
         private final CommandeDepot commandeDepot;
         private final LimitesCommande limites;
         private final ProprietesPanier proprietesPanier;
+        private final LienEcheancier liens;
+        private final PaiementService paiementService;
+        private final RecuPaiementService recus;
 
         /** Les versements proposés pour le panier du visiteur, avec le détail de chaque échéance. */
         @GetMapping("/api/commandes/echeanciers")
@@ -65,6 +100,40 @@ public final class EcheancierControleurs {
                     .filter(c -> c.getModePaiement().parVersements())
                     .orElseThrow(() -> new RessourceIntrouvableException("Commande", "suivi"));
             return prive(echeancier.etat(commande));
+        }
+
+        /** « Mes versements » depuis le lien des e-mails (rappels, reçus) : l'échéancier de cette seule commande. */
+        @GetMapping("/api/echeancier/{jeton}")
+        @Transactional(readOnly = true)
+        ResponseEntity<EcheancierService.Etat> parLien(HttpServletRequest http, @PathVariable String jeton) {
+            limites.suivi(http.getRemoteAddr());
+            var commande = commandeDepot.findById(liens.commandeDe(jeton))
+                    .filter(c -> c.getModePaiement().avecEcheancier())
+                    .orElseThrow(() -> new RessourceIntrouvableException("Versements", "lien"));
+            return prive(echeancier.etat(commande));
+        }
+
+        /** Page de paiement du prestataire pour le prochain versement. */
+        @PostMapping("/api/echeancier/{jeton}/paiement")
+        ResponseEntity<java.util.Map<String, String>> payer(HttpServletRequest http, @PathVariable String jeton) {
+            limites.suivi(http.getRemoteAddr());
+            String numero = commandeDepot.findById(liens.commandeDe(jeton)).map(c -> c.getNumero())
+                    .orElseThrow(() -> new RessourceIntrouvableException("Versements", "lien"));
+            return prive(java.util.Map.of("urlPaiement", paiementService.reprendre(numero)));
+        }
+
+        @GetMapping("/api/echeancier/{jeton}/recus/{numeroRecu}")
+        ResponseEntity<byte[]> recuParLien(HttpServletRequest http, @PathVariable String jeton, @PathVariable String numeroRecu) {
+            limites.suivi(http.getRemoteAddr());
+            return pdf(recus.recu(liens.commandeDe(jeton), numeroRecu));
+        }
+
+        @GetMapping("/api/commandes/suivi/{jeton}/recus/{numeroRecu}")
+        ResponseEntity<byte[]> recuParSuivi(HttpServletRequest http, @PathVariable String jeton, @PathVariable String numeroRecu) {
+            limites.suivi(http.getRemoteAddr());
+            long id = commandeDepot.findByEmpreinteJetonSuivi(GenerateurJetons.empreinte(jeton))
+                    .orElseThrow(() -> new RessourceIntrouvableException("Commande", "suivi")).getId();
+            return pdf(recus.recu(id, numeroRecu));
         }
 
         private String jetonPanier(HttpServletRequest http) {
@@ -86,6 +155,7 @@ public final class EcheancierControleurs {
         private final ReglageEcheancierService reglages;
         private final EcheancierService echeancier;
         private final EligibiliteEcheancier eligibilite;
+        private final RetardsEcheancier retards;
 
         @GetMapping("/api/admin/reglages-echeancier")
         ResponseEntity<ReglageEcheancierService.Reglages> lireReglages() {
@@ -107,6 +177,40 @@ public final class EcheancierControleurs {
         EcheancierService.Etat verser(@PathVariable String numero, @Valid @RequestBody EcheancierService.Saisie corps) {
             var acteur = JournalAdministration.acteurCourant();
             return echeancier.enregistrer(numero, corps, acteur.id(), acteur.email());
+        }
+
+        /** Commandes dont une échéance est impayée après le délai de grâce alors que le client a déjà versé : à appeler. */
+        @GetMapping("/api/admin/echeancier/retards")
+        ResponseEntity<List<RetardsEcheancier.Retard>> retards() {
+            return prive(retards.aTraiter());
+        }
+
+        @PostMapping("/api/admin/commandes/{numero}/echeancier/prolongation")
+        @ReauthentificationRequise
+        ResponseEntity<Void> prolonger(@PathVariable String numero, @RequestBody RetardsEcheancier.Prolongation corps) {
+            retards.prolonger(numero, corps, JournalAdministration.acteurCourant().email());
+            return ResponseEntity.noContent().build();
+        }
+
+        @PostMapping("/api/admin/commandes/{numero}/echeancier/annulation")
+        @ReauthentificationRequise
+        RetardsEcheancier.Remboursement annuler(@PathVariable String numero, @RequestBody RetardsEcheancier.Annulation corps) {
+            return retards.annulerEtRembourser(numero, corps, JournalAdministration.acteurCourant().email());
+        }
+
+        @GetMapping("/api/admin/echeancier/remboursements")
+        ResponseEntity<List<RetardsEcheancier.Remboursement>> remboursements() {
+            return prive(retards.remboursements());
+        }
+
+        public record Rembourse(String reference) {
+        }
+
+        @PostMapping("/api/admin/echeancier/remboursements/{id}/fait")
+        @ReauthentificationRequise
+        ResponseEntity<Void> rembourse(@PathVariable long id, @RequestBody Rembourse corps) {
+            retards.marquerRembourse(id, corps.reference(), JournalAdministration.acteurCourant().email());
+            return ResponseEntity.noContent().build();
         }
 
         @GetMapping("/api/admin/echeancier/eligibilite")

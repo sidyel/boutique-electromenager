@@ -215,15 +215,33 @@ public class EcheancierService {
                             rs.getString(7), paye == null ? null : paye.toInstant(), rs.getString(9), rs.getString(10),
                             rs.getString(11), retard);
                 }).list();
-        long verse = lignes.stream().filter(l -> "PAYEE".equals(l.statut())).mapToLong(Ligne::montant).sum();
+        long surPlace = jdbc.sql("""
+                        select coalesce(sum(montant), 0) from encaissement_technicien where commande_id = :c and nature = 'COMMANDE'
+                        """).param("c", commande.getId()).query(Long.class).single();
+        long verse = lignes.stream().filter(l -> "PAYEE".equals(l.statut())).mapToLong(Ligne::montant).sum() + surPlace;
+        if (verse >= commande.getTotal()) {
+            // le solde a été encaissé sur place par le technicien : il n'y a plus rien à payer en ligne
+            lignes = lignes.stream().map(l -> "A_PAYER".equals(l.statut())
+                    ? new Ligne(l.id(), l.rang(), l.nature(), l.libelle(), l.montant(), l.date(), "REGLEE_SUR_PLACE",
+                            l.datePaiement(), l.moyen(), l.reference(), l.recu(), false) : l).toList();
+        }
         Long prochain = lignes.stream().filter(l -> "A_PAYER".equals(l.statut())).map(Ligne::id).findFirst().orElse(null);
+        List<Ligne> versements = lignes;
         ParametresSite site = site();
         boolean enLigne = paiementService.enLigneDisponible();
         boolean retard = commande.getRetardDepuis() != null;
         return new Etat(commande.getModePaiement().name(), commande.getTotal(), verse,
-                Math.max(0, commande.getTotal() - verse), lignes, prochain, retard,
+                Math.max(0, commande.getTotal() - verse), versements, prochain, retard,
                 enLigne ? null : site.getNumeroMarchandWave(), enLigne ? null : site.getNumeroMarchandOrangeMoney(),
                 reglages.lire().fraisDossier());
+    }
+
+    /** Ce que le client doit encore : le total moins les versements reçus et ce que le technicien a encaissé sur place. */
+    @Transactional(readOnly = true)
+    public long resteDu(Commande commande) {
+        long surPlace = jdbc.sql("select coalesce(sum(montant), 0) from encaissement_technicien where commande_id = :c and nature = 'COMMANDE'")
+                .param("c", commande.getId()).query(Long.class).single();
+        return Math.max(0, commande.getTotal() - verse(commande.getId()) - surPlace);
     }
 
     /** Somme des versements reçus pour cette commande. */
