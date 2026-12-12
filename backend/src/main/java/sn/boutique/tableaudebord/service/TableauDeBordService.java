@@ -115,6 +115,7 @@ public class TableauDeBordService {
         if (RELATION_CLIENT.contains(role)) {
             planningTechniciens(maintenant).forEach(actions::add);
             actions.add(sav(maintenant));
+            actions.add(messagesAAppeler(maintenant));
             actions.add(avis(maintenant));
         }
         if (STOCK.contains(role)) {
@@ -232,6 +233,14 @@ public class TableauDeBordService {
                 """).query((rs, i) -> new long[] {rs.getLong("n"), rs.getLong("sans_reponse"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
         return new Action("SAV_OUVERTES", "Demandes après-vente ouvertes", l[0], null, l[0] == 0 ? null : l[2], l[1],
                 "sans première réponse", "/admin/sav");
+    }
+
+    /** Clients dont un message important n'est pas parti par e-mail (quota, panne) : l'équipe les appelle. */
+    private Action messagesAAppeler(Instant maintenant) {
+        long[] l = jdbc.sql("select count(*) as n, min(cree_le) as plus_ancien from message_a_appeler where traite_le is null")
+                .query((rs, i) -> new long[] {rs.getLong("n"), jours(rs.getTimestamp("plus_ancien"), maintenant)}).single();
+        return new Action("MESSAGES_A_APPELER", "Clients à appeler (e-mail non parti)", l[0], null, ancienneteOuNull(l), null, null,
+                "/admin/messages-a-appeler");
     }
 
     private Action avis(Instant maintenant) {

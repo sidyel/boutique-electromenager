@@ -67,11 +67,11 @@ class TableauDeBordTest extends CommandeTestBase {
 
     @Test
     void chaqueRoleNeVoitQueLesCompteursDesEcransQuIlPeutOuvrir() throws Exception {
-        assertThat(codes(actions(Role.SERVICE_CLIENT))).containsExactly("COMMANDES_A_CONFIRMER", "SAV_OUVERTES", "AVIS_EN_ATTENTE");
+        assertThat(codes(actions(Role.SERVICE_CLIENT))).containsExactly("COMMANDES_A_CONFIRMER", "SAV_OUVERTES", "MESSAGES_A_APPELER", "AVIS_EN_ATTENTE");
         assertThat(codes(actions(Role.GESTIONNAIRE_STOCK))).containsExactly("COMMANDES_A_CONFIRMER", "STOCK_RUPTURES", "STOCK_FAIBLE");
         for (Role administration : new Role[] {Role.ADMIN, Role.SUPER_ADMIN}) {
             assertThat(codes(actions(administration))).containsExactly("COMMANDES_A_CONFIRMER", "ECARTS", "REMBOURSEMENTS_EN_LIGNE",
-                    "REMBOURSEMENTS_EN_MAIN_PROPRE", "ARGENT_NON_REMIS", "PAIEMENTS_A_VERIFIER", "CONVERSIONS_EN_ECHEC", "SAV_OUVERTES", "AVIS_EN_ATTENTE", "STOCK_RUPTURES", "STOCK_FAIBLE");
+                    "REMBOURSEMENTS_EN_MAIN_PROPRE", "ARGENT_NON_REMIS", "PAIEMENTS_A_VERIFIER", "CONVERSIONS_EN_ECHEC", "SAV_OUVERTES", "MESSAGES_A_APPELER", "AVIS_EN_ATTENTE", "STOCK_RUPTURES", "STOCK_FAIBLE");
         }
         // Chaque compteur mène à un écran de l'administration
         for (JsonNode a : actions(Role.ADMIN).get("actions")) {
