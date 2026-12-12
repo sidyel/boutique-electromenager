@@ -65,6 +65,10 @@ dans ce dépôt.
   `frontend/package.json` (tar ^8, glob ^15, minimatch ^11, css-what ^8) : 0 vulnérabilité. **À reprendre à chaque mise à
   jour d'Angular** : retirer les `overrides` devenus inutiles (`npm audit` sans eux). `tar` 8 demande Node 22 ou plus (Docker
   et CI en 24) ; il ne sert qu'à `ng add` / `ng update`, qu'on ne lance pas sur un poste en Node 20.
+- [x] Test `LecturesCatalogueTest` instable sur `main` (2026-12-12, « 3 requêtes SQL au lieu de 1 ») : `CompteurRequetesSql`
+  était global à la JVM, et les tâches planifiées (expirations, rappels, flux…) qui tournent pendant les tests lui ajoutaient
+  leurs requêtes selon l'heure. Il ne compte plus que le fil du test (règle 11). Un test qui compte quelque chose de
+  partagé (requêtes, e-mails, appels) doit le filtrer par fil ou par identifiant, jamais supposer un compteur global.
 - [x] Test `page-mon-devis.spec.ts` instable : un cookie d'attribution posé par un autre fichier de tests restait dans le
   navigateur de test (règle 11). Les cookies sont effacés avant chaque test de ce fichier.
 - [ ] Les contrôles obligatoires de `main` ne se lancent pas pour un push de documentation seule (`paths-ignore`) : une

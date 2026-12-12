@@ -17,8 +17,9 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
  * <p>
  * Enveloppe la {@link DataSource} : chaque {@code prepareStatement}, {@code prepareCall} ou
  * {@code createStatement} compte pour une requête. Contrairement aux statistiques d'Hibernate, les
- * requêtes natives ({@code JdbcClient}) sont aussi comptées. Les tests tournent les uns après les autres :
- * un compteur global suffit.
+ * requêtes natives ({@code JdbcClient}) sont aussi comptées. Seules les requêtes du fil qui a appelé
+ * {@link #reinitialiser()} comptent : les tâches planifiées de l'application (expirations, rappels, flux…) tournent
+ * en parallèle des tests, et une requête de l'une d'elles pendant la mesure faussait le total au gré de l'heure.
  * <pre>
  * CompteurRequetesSql.reinitialiser();
  * mockMvc.perform(get("/api/categories"));
@@ -28,9 +29,12 @@ import org.springframework.beans.factory.config.BeanPostProcessor;
 public final class CompteurRequetesSql implements BeanPostProcessor {
 
     private static final AtomicInteger COMPTEUR = new AtomicInteger();
+    /** Fil du test qui mesure (MockMvc exécute la requête dans ce même fil). */
+    private static volatile Thread filSuivi;
     private static final Set<String> CREATIONS_DE_REQUETE = Set.of("prepareStatement", "prepareCall", "createStatement");
 
     public static void reinitialiser() {
+        filSuivi = Thread.currentThread();
         COMPTEUR.set(0);
     }
 
@@ -51,7 +55,7 @@ public final class CompteurRequetesSql implements BeanPostProcessor {
 
     private static Connection envelopperConnexion(Connection connexion) {
         return envelopper(connexion, Connection.class, (cible, methode, arguments) -> {
-            if (CREATIONS_DE_REQUETE.contains(methode.getName())) {
+            if (CREATIONS_DE_REQUETE.contains(methode.getName()) && Thread.currentThread() == filSuivi) {
                 COMPTEUR.incrementAndGet();
             }
             return appeler(cible, methode, arguments);
