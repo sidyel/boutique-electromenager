@@ -16,7 +16,10 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import sn.boutique.catalogue.modele.VarianteProduit;
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.text.PDFTextStripper;
 import sn.boutique.commande.facture.EncaissementService;
+import sn.boutique.commande.facture.FactureDepot;
 import sn.boutique.compte.modele.Role;
 import sn.boutique.echeancier.LienEcheancier;
 import sn.boutique.echeancier.RetardsEcheancier;
@@ -38,6 +41,8 @@ class EcheancierRetardTest extends CommandeTestBase {
     private LienEcheancier liens;
     @Autowired
     private EncaissementService encaissement;
+    @Autowired
+    private FactureDepot factures;
 
     /** Les échéances laissées par les autres tests ne doivent ni être rappelées ni être comptées en retard ici. */
     @BeforeEach
@@ -244,5 +249,16 @@ class EcheancierRetardTest extends CommandeTestBase {
         var resultat = encaissement.livrer(p.numero(), "equipe", null, null);
         assertThat(resultat.numeroFacture()).startsWith("FAC-");
         assertThat(statut(p.numero())).isEqualTo("LIVREE");
+
+        // la facture finale rappelle chaque versement avec son reçu, et le reste dû
+        byte[] pdf = factures.pdf(resultat.numeroFacture()).orElseThrow();
+        String texte;
+        try (var document = Loader.loadPDF(pdf)) {
+            texte = new PDFTextStripper().getText(document).replaceAll("\s+", " ");
+        }
+        assertThat(texte).contains("Versements déjà reçus").contains("Total déjà versé").contains("facture soldée");
+        var recus = jdbc.sql("select e.recu_numero from echeance_commande e join commande c on c.id = e.commande_id where c.numero = :n order by e.rang")
+                .param("n", p.numero()).query(String.class).list();
+        assertThat(recus).hasSize(3).allSatisfy(r -> assertThat(texte).contains(r));
     }
 }

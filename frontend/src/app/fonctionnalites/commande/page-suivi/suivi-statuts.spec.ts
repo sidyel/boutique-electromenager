@@ -1,4 +1,4 @@
-import { libelleStatut, parcours } from './suivi-statuts';
+import { jourLisible, libelleStatut, parcours, phraseLivraison } from './suivi-statuts';
 
 describe('parcours', () => {
   it('paiement en ligne : attente de paiement, paiement reçu, préparation, livraison', () => {
@@ -43,5 +43,16 @@ describe('parcours', () => {
   it('commande sur devis en attente : « Acompte attendu », pas un appel de confirmation', () => {
     expect(libelleStatut('EN_ATTENTE_CONFIRMATION', 'SUR_DEVIS')).toBe('Acompte attendu');
     expect(libelleStatut('EN_ATTENTE_CONFIRMATION', 'A_LA_LIVRAISON')).toBe('À confirmer par téléphone');
+  });
+});
+
+describe('date de livraison prévue', () => {
+  it('écrit un jour du calendrier en français, sans décalage de fuseau', () => {
+    expect(jourLisible('2026-12-15')).toBe('mardi 15 décembre');
+  });
+
+  it('signale une date estimée, pas une date fixée par l’équipe', () => {
+    expect(phraseLivraison('2026-12-15', false)).toBe('mardi 15 décembre (date estimée)');
+    expect(phraseLivraison('2026-12-15', true)).toBe('mardi 15 décembre');
   });
 });

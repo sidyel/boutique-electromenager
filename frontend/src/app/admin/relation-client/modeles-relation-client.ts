@@ -92,7 +92,9 @@ export const LIBELLES_STATUT_AVIS: Record<StatutAvis, string> = {
 // ------------------------------------------------------------------------------------------------ SAV
 
 export type MotifSav = 'DEFECTUEUX' | 'NON_CONFORME' | 'RETRACTATION' | 'GARANTIE';
-export type StatutSav = 'OUVERTE' | 'EN_COURS' | 'EN_ATTENTE_CLIENT' | 'RESOLUE' | 'REFUSEE';
+export type ObjetSav = 'APPAREIL' | 'INSTALLATION' | 'ENTRETIEN';
+export type GarantieSav = 'FABRICANT' | 'INSTALLATION' | 'HORS_GARANTIE';
+export type StatutSav = 'OUVERTE' | 'PLANIFIEE' | 'EN_COURS' | 'EN_ATTENTE_CLIENT' | 'RESOLUE' | 'REFUSEE';
 
 export const LIBELLES_MOTIF_SAV: Record<MotifSav, string> = {
   DEFECTUEUX: 'Produit défectueux',
@@ -101,8 +103,21 @@ export const LIBELLES_MOTIF_SAV: Record<MotifSav, string> = {
   GARANTIE: 'Garantie',
 };
 
+export const LIBELLES_OBJET_SAV: Record<ObjetSav, string> = {
+  APPAREIL: 'Appareil',
+  INSTALLATION: 'Installation',
+  ENTRETIEN: 'Entretien',
+};
+
+export const LIBELLES_GARANTIE_SAV: Record<GarantieSav, string> = {
+  FABRICANT: 'Garantie fabricant',
+  INSTALLATION: 'Garantie installation',
+  HORS_GARANTIE: 'Hors garantie',
+};
+
 export const LIBELLES_STATUT_SAV: Record<StatutSav, string> = {
-  OUVERTE: 'Ouverte',
+  OUVERTE: 'Reçue',
+  PLANIFIEE: 'Planifiée',
   EN_COURS: 'En cours',
   EN_ATTENTE_CLIENT: 'Attente du client',
   RESOLUE: 'Résolue',
@@ -131,6 +146,9 @@ export interface LigneSav {
   creeeParEquipe: boolean;
   dateCreation: string;
   dateModification: string;
+  objet: ObjetSav;
+  payante: boolean;
+  garantie: GarantieSav | null;
 }
 
 export interface MessageSav {
@@ -161,6 +179,14 @@ export interface DetailSav {
   messages: MessageSav[];
   dateCreation: string;
   dateModification: string;
+  objet: ObjetSav;
+  garantie: GarantieSav | null;
+  garantieJusquAu: string | null;
+  payante: boolean;
+  montantEstime: number;
+  motifRefus: string | null;
+  photosClient: string[];
+  passage: { rendezVousId: number; date: string; creneau: string; technicienId: number | null; technicien: string | null; etape: string | null } | null;
 }
 
 // ------------------------------------------------------------------------------------------------ conversions

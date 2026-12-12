@@ -40,7 +40,9 @@ import { SeoService } from '../../../noyau/seo/seo.service';
     }
 
     .lien-retour {
-      display: inline-block;
+      display: inline-flex;
+      align-items: center;
+      min-height: var(--cible-tactile);
       margin-block-start: var(--espace-6);
       font-weight: var(--graisse-semi-gras);
     }

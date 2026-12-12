@@ -85,12 +85,16 @@ map $uri $chemin_journal {
     ~^(?<debut>/commande/retour/)[^/]+(?<fin>.*)$         "${debut}[jeton]${fin}";
     ~^(?<debut>/rendez-vous/)[^/]+(?<fin>.*)$             "${debut}[jeton]${fin}";
     ~^(?<debut>/api/rendez-vous/)[^/]+(?<fin>.*)$         "${debut}[jeton]${fin}";
+    ~^(?<debut>/mes-versements/)[^/]+(?<fin>.*)$          "${debut}[jeton]${fin}";
+    ~^(?<debut>/api/echeancier/)[^/]+(?<fin>.*)$          "${debut}[jeton]${fin}";
+    ~^(?<debut>/mon-devis/)[^/]+(?<fin>.*)$               "${debut}[jeton]${fin}";
+    ~^(?<debut>/api/mon-devis/)[^/]+(?<fin>.*)$           "${debut}[jeton]${fin}";
     ~^(?<debut>/api/commandes/retour/)[^/]+(?<fin>.*)$    "${debut}[jeton]${fin}";
     default                                               $uri;
 }
 map "$uri?$args" $args_journal {
     "~^/compte/(?:verifier-email|nouveau-mot-de-passe|deverrouiller)\?"   "";
-    "~^/(?:suivi|api/commandes/suivi|commande/retour|api/commandes/retour|rendez-vous|api/rendez-vous)/"  "";
+    "~^/(?:suivi|api/commandes/suivi|commande/retour|api/commandes/retour|rendez-vous|api/rendez-vous|mes-versements|api/echeancier|mon-devis|api/mon-devis)/"  "";
     "~*[?&;](?:jeton|token)(?:=|&|;|$)"                                    "?[parametres masques]";
     "~\?$"                                                                 "";
     "~\?(?<reste>.+)$"                                                     "?$reste";

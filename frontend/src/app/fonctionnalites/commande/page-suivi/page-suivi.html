@@ -180,6 +180,7 @@
           <dt>Mode</dt>
           <dd>{{ retrait() ? 'Retrait en boutique' : 'Livraison à domicile' + (c.zoneLivraison ? ' · ' + c.zoneLivraison : '') }}</dd>
         </div>
+        @if (c.dateLivraisonPrevue) { <div><dt>Livraison prévue</dt><dd>{{ livraison(c.dateLivraisonPrevue, !!c.livraisonFixee) }}</dd></div> }
         @if (c.adresseMasquee) { <div><dt>Adresse</dt><dd>{{ c.adresseMasquee }}</dd></div> }
         <div><dt>Téléphone</dt><dd class="mono">{{ c.telephoneMasque }}</dd></div>
         <div><dt>Paiement</dt>

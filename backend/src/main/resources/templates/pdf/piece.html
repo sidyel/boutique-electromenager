@@ -28,6 +28,11 @@
         table.totaux { width: 46%; margin-left: 54%; border-collapse: collapse; margin-top: 8pt; }
         table.totaux td { padding: 3pt 4pt; }
         table.totaux tr.total td { border-top: 1pt solid #1c2128; font-weight: bold; font-size: 11pt; padding-top: 5pt; }
+        table.reglements { width: 100%; border-collapse: collapse; margin-top: 12pt; font-size: 9pt; }
+        table.reglements td { padding: 3pt 4pt; }
+        table.reglements td.num { text-align: right; white-space: nowrap; }
+        table.reglements td.recu { white-space: nowrap; }
+        table.reglements tr.total td { border-top: 1pt solid #1c2128; font-weight: bold; }
         .mentions { margin-top: 18pt; font-size: 8.5pt; color: #5b6573; }
         .mentions p { margin: 0 0 3pt 0; }
     </style>
@@ -116,6 +121,25 @@
     <tr class="total">
         <td th:text="${p.assujetti() ? 'Total TTC' : 'Total à payer'}">Total TTC</td>
         <td class="num" th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(p.totalTtc)}">450 000 FCFA</td>
+    </tr>
+</table>
+
+<table class="reglements" th:if="${p.reglements != null}">
+    <tr><td colspan="5"><strong>Versements déjà reçus</strong></td></tr>
+    <tr th:each="v : ${p.reglements.versements}">
+        <td th:text="${v.libelle}">Acompte</td>
+        <td th:text="${v.date}">12/12/2026</td>
+        <td th:text="${v.moyen}">Wave</td>
+        <td class="recu" th:text="${'Reçu ' + v.recu}">Reçu REC-2026-000001</td>
+        <td class="num" th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(v.montant)}">100 000 FCFA</td>
+    </tr>
+    <tr class="total">
+        <td colspan="4">Total déjà versé</td>
+        <td class="num" th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(p.reglements.verse)}">100 000 FCFA</td>
+    </tr>
+    <tr class="total">
+        <td colspan="4" th:text="${p.reglements.resteDu > 0 ? 'Reste dû' : 'Reste dû : néant (facture soldée)'}">Reste dû</td>
+        <td class="num" th:text="${T(sn.boutique.commande.facture.RenduPdfService).montant(p.reglements.resteDu)}">0 FCFA</td>
     </tr>
 </table>
 

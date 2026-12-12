@@ -635,6 +635,9 @@ export interface SuiviCommande {
   zoneLivraison: string | null;
   adresseMasquee: string | null;
   modePaiement: ModePaiement;
+  /** Livraison prévue (AAAA-MM-JJ) : fixée par l'équipe, sinon estimée depuis la confirmation ; null avant la confirmation ou en retrait. */
+  dateLivraisonPrevue?: string | null;
+  livraisonFixee?: boolean;
   lignes: {
     sku: string;
     nomProduit: string;

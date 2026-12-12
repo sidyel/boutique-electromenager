@@ -117,9 +117,10 @@ location /actuator/ {
 # --- Suivi d'une commande par son lien, retour de paiement ----------------
 # Le jeton (de suivi, ou de retour du prestataire de paiement) est dans l'URL : la page ne doit le transmettre dans aucun en-tête Referer (liens sortants,
 # WhatsApp, réseaux). Un add_header dans un location remplace ceux du niveau supérieur : ils sont répétés ici.
-location ~ ^/(suivi|commande/retour|rendez-vous)/ {
+location ~ ^/(suivi|commande/retour|rendez-vous|mes-versements|mon-devis)/ {
     limit_req zone=pages burst=${NGINX_RAFALE_PAGES} nodelay;
     add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
     add_header Referrer-Policy "no-referrer" always;
     add_header X-Frame-Options "SAMEORIGIN" always;
     add_header Permissions-Policy $politique_permissions always;
@@ -151,6 +152,21 @@ location ^~ /compte {
 # Rendue dans le navigateur seulement. Jamais en cache ni indexée ; le lien d'invitation porte un jeton dans l'URL
 # (aucun Referer ne doit en sortir, ADR 0009). add_header du niveau supérieur répétés comme pour /compte.
 location ^~ /admin {
+    limit_req zone=pages burst=${NGINX_RAFALE_PAGES} nodelay;
+    proxy_hide_header Cache-Control;
+    add_header Cache-Control "no-store" always;
+    add_header X-Robots-Tag "noindex, nofollow" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "no-referrer" always;
+    add_header X-Frame-Options "DENY" always;
+    add_header Permissions-Policy $politique_permissions always;
+    add_header Cross-Origin-Opener-Policy $politique_ouvreur always;
+    add_header ${NGINX_CSP_ENTETE} $politique_contenu always;
+    proxy_pass http://$frontend;
+}
+
+# --- Espace technicien (/technicien/…) : mêmes règles que l'administration (privé, jamais indexé, jamais en cache).
+location ^~ /technicien {
     limit_req zone=pages burst=${NGINX_RAFALE_PAGES} nodelay;
     proxy_hide_header Cache-Control;
     add_header Cache-Control "no-store" always;

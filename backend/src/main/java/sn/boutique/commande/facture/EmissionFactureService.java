@@ -51,6 +51,7 @@ public class EmissionFactureService {
     private final VentesProduitService ventes;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
 
     /** Publié à l'émission (dans la transaction) : l'envoi par e-mail se fait après validation. */
     public record FactureEmise(long factureId, long commandeId, String numero) {
@@ -96,7 +97,8 @@ public class EmissionFactureService {
                 adresseClient);
         var piece = new PieceImprimable("Facture", numero, maintenant, commande.getNumero(), null, null, vendeur,
                 client, libelleMode, regime, site.getFactureTauxTvaBp(), site.getFactureMentionTva(),
-                lignes.stream().map(EmissionFactureService::versLigneImprimee).toList(), totalTtc, totalHt, totalTva);
+                lignes.stream().map(EmissionFactureService::versLigneImprimee).toList(), totalTtc, totalHt, totalTva,
+                null, reglements(commande, totalTtc));
         byte[] pdf = rendu.rendre(piece);
 
         long id = factureDepot.inserer(new NouvelleFacture(numero, commande.getId(), maintenant,
@@ -152,6 +154,43 @@ public class EmissionFactureService {
         evenements.publishEvent(new FactureEmise(id, commande.getId(), numero));
         log.info("Facture complémentaire {} émise pour la commande {} ({} FCFA)", numero, commande.getNumero(), totalTtc);
         return factureDepot.trouverParNumero(numero).orElseThrow();
+    }
+
+    /**
+     * Versements déjà reçus d'une commande payée en plusieurs fois (acompte et solde d'un devis compris), avec leur
+     * numéro de reçu ; {@code null} pour les autres commandes. Le total à payer reste celui de la facture : le reste dû
+     * est ce qui n'a pas encore été versé au moment de l'émission.
+     */
+    private PieceImprimable.Reglements reglements(Commande commande, long totalTtc) {
+        if (!commande.getModePaiement().parVersements()) {
+            return null;
+        }
+        var versements = jdbc.sql("""
+                        select libelle, (date_paiement at time zone 'Africa/Dakar')::date, moyen, recu_numero, montant
+                          from echeance_commande
+                         where commande_id = :c and statut = 'PAYEE' and recu_numero is not null
+                         order by rang
+                        """).param("c", commande.getId())
+                .query((rs, i) -> new PieceImprimable.Versement(rs.getString(1),
+                        rs.getDate(2).toLocalDate().format(java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")),
+                        moyenLisible(rs.getString(3)), rs.getString(4), rs.getLong(5)))
+                .list();
+        if (versements.isEmpty()) {
+            return null;
+        }
+        long verse = versements.stream().mapToLong(PieceImprimable.Versement::montant).sum();
+        return new PieceImprimable.Reglements(versements, verse, Math.max(0, totalTtc - verse));
+    }
+
+    private static String moyenLisible(String moyen) {
+        return switch (moyen) {
+            case "ESPECES" -> "espèces";
+            case "VIREMENT" -> "virement";
+            case "WAVE" -> "Wave";
+            case "ORANGE_MONEY" -> "Orange Money";
+            case "PAYDUNYA" -> "paiement en ligne";
+            default -> moyen;
+        };
     }
 
     /** TTC net et TVA de chaque ligne : les articles puis, s'il y en a, la livraison. */

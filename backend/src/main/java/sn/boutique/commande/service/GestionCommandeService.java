@@ -176,6 +176,10 @@ public class GestionCommandeService {
     }
 
     /** Le service client a confirmé une commande à la livraison : le client en est informé. */
+    /** Paiement en ligne reçu : la commande est payée (sert à annoncer la date de livraison prévue). */
+    public record CommandePayee(long commandeId) {
+    }
+
     public record CommandeConfirmee(long commandeId) {
     }
 

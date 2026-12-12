@@ -234,8 +234,8 @@ class DocumentsFactureTest extends CommandeTestBase {
 
         payer(numero);
         String facture = numeroFacture(numero);
-        ClientMailpit.Email emailFacture = mailpit.attendre(email, 2).stream()
-                .filter(e -> e.sujet().equals("Votre facture " + facture)).findFirst().orElseThrow();
+        // Par le sujet, pas par le nombre : d'autres e-mails de la commande (date de livraison prévue…) arrivent aussi
+        ClientMailpit.Email emailFacture = mailpit.attendreContenant(email, "Votre facture " + facture);
 
         assertThat(emailFacture.expediteur()).isNotBlank();
         assertThat(emailFacture.brut()).contains("multipart/alternative", "text/plain", "text/html");
@@ -249,8 +249,7 @@ class DocumentsFactureTest extends CommandeTestBase {
                 .isLessThan(100 * 1024);
 
         avoirTotal(facture);
-        ClientMailpit.Email emailAvoir = mailpit.attendre(email, 3).stream()
-                .filter(e -> e.sujet().startsWith("Votre avoir AV-")).findFirst().orElseThrow();
+        ClientMailpit.Email emailAvoir = mailpit.attendreContenant(email, "Votre avoir AV-");
         assertThat(emailAvoir.texte()).contains("Retour d'un article", facture);
         assertThat(emailAvoir.pieces()).hasSize(1);
         assertThat(emailAvoir.pieces().getFirst().nom()).startsWith("AV-").endsWith(".pdf");

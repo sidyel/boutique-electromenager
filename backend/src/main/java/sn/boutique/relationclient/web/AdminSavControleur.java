@@ -40,15 +40,19 @@ public class AdminSavControleur {
     private static final int TAILLE_MAX = 100;
 
     private final SavAdminService sav;
+    private final sn.boutique.installation.service.SavInterventionService interventions;
     private final JournalAdministration journal;
 
     /** {@code statut} : ACTIVES (par défaut), TOUS ou un statut précis. */
     @GetMapping
     public ResponseEntity<PageReponse<SavLigne>> lister(@RequestParam(defaultValue = "ACTIVES") String statut,
                                                         @RequestParam(required = false) String q,
+                                                        @RequestParam(required = false) String objet,
+                                                        @RequestParam(required = false) Boolean payante,
+                                                        @RequestParam(required = false) String garantie,
                                                         @RequestParam(defaultValue = "1") int page,
                                                         @RequestParam(defaultValue = "20") int taille) {
-        return sansCache(sav.lister(statut, q, Math.max(page, 1), Math.clamp(taille, 1, TAILLE_MAX)));
+        return sansCache(sav.lister(statut, q, objet, payante, garantie, Math.max(page, 1), Math.clamp(taille, 1, TAILLE_MAX)));
     }
 
     /** Commandes à proposer pour saisir une demande : recherche par numéro (CMD-…), téléphone ou nom. */
@@ -81,7 +85,22 @@ public class AdminSavControleur {
     @Transactional
     @PutMapping("/{id}/statut")
     public ResponseEntity<SavDetail> changerStatut(@PathVariable Long id, @Valid @RequestBody StatutSavRequete requete) {
-        return journaliser("SAV_STATUT", id, sav.changerStatut(id, requete.version(), requete.statut()));
+        return journaliser("SAV_STATUT", id, sav.changerStatut(id, requete.version(), requete.statut(), requete.motif()));
+    }
+
+    /** Fixe l'intervention (date, créneau, technicien) : la demande devient « planifiée » et le client en est prévenu. */
+    @Transactional
+    @PostMapping("/{id}/intervention")
+    public ResponseEntity<SavDetail> planifier(@PathVariable Long id, @Valid @RequestBody sn.boutique.relationclient.dto.RelationClient.InterventionSavRequete requete) {
+        interventions.planifier(id, requete.date(), requete.creneau(), requete.technicienId());
+        return sansCache(sav.lire(id));
+    }
+
+    @Transactional
+    @DeleteMapping("/{id}/intervention")
+    public ResponseEntity<SavDetail> annulerIntervention(@PathVariable Long id) {
+        interventions.annuler(id);
+        return sansCache(sav.lire(id));
     }
 
     /** Multipart : {@code fichier}. */

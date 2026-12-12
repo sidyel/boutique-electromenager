@@ -63,6 +63,24 @@ public class DemandeSav extends EntiteAuditee {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private StatutSav statut = StatutSav.OUVERTE;
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 12)
+    private ObjetSav objet = ObjetSav.APPAREIL;
+    /** Garantie constatée à l'ouverture : FABRICANT, INSTALLATION ou HORS_GARANTIE ; null pour une demande ancienne. */
+    @Column(length = 14)
+    private String garantie;
+    private java.time.LocalDate garantieJusquAu;
+    /** Intervention à régler sur place (hors garantie) ; {@code montantEstime} : le déplacement annoncé au client. */
+    @Column(nullable = false)
+    private boolean payante;
+    @Column(nullable = false)
+    private long montantEstime;
+    @Column(columnDefinition = "text")
+    private String motifRefus;
+    /** Photos du client : identifiants de fichiers privés, lus avec des adresses temporaires (jamais publiques). */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false)
+    private List<String> photosPrivees = new ArrayList<>();
     /** Demande saisie par l'équipe au nom d'un client (appel, WhatsApp). */
     @Column(nullable = false)
     private boolean creeeParEquipe;

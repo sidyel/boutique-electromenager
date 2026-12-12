@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.installation.modele.Creneau;
 import sn.boutique.installation.service.AffectationService;
+import sn.boutique.installation.service.LivraisonPrevueService;
 import sn.boutique.installation.service.PlanningService;
 import sn.boutique.installation.service.RendezVousService;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -36,6 +37,7 @@ public class AdminRendezVousControleur {
     private final AffectationService affectation;
     private final RendezVousService service;
     private final CommandeDepot commandes;
+    private final LivraisonPrevueService livraisonPrevue;
 
     /** @param forcer confirmation explicite d'un créneau complet ou sous le délai habituel */
     public record FixationRequete(@NotNull(message = "La date est obligatoire") LocalDate date,
@@ -91,6 +93,12 @@ public class AdminRendezVousControleur {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void affecter(@PathVariable String numero, @Valid @RequestBody AffectationRequete r) {
         affectation.affecter(id(numero), r.technicienId(), Boolean.TRUE.equals(r.forcer()));
+    }
+
+    /** Date de livraison prévue d'une commande (fixée ou estimée), avec ou sans rendez-vous d'installation. */
+    @GetMapping("/{numero}/livraison")
+    public LivraisonPrevueService.Fiche livraisonPrevue(@PathVariable String numero) {
+        return livraisonPrevue.fiche(id(numero));
     }
 
     @PutMapping("/{numero}/livraison")

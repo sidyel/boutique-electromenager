@@ -45,7 +45,7 @@ Exemples de caractéristiques par catégorie :
 - **Chambres froides** : dimensions intérieures, volume, température (positive ou négative), épaisseur des panneaux, groupe frigorifique.
 
 ### 3.2 Classe de livraison
-Chaque produit (ou variante) a une **classe de livraison** : `PETIT`, `MOYEN`, `VOLUMINEUX`, `TRES_VOLUMINEUX`. Les frais de livraison dépendent de la **zone** et de la **classe** (voir section 8).
+Chaque produit (ou variante) a une **classe de livraison** : `PETIT`, `MOYEN`, `VOLUMINEUX`, `TRES_VOLUMINEUX`. Elle est saisie mais **n'entre pas dans le calcul des frais** (décision du 2026-12-12 : phase E6 supprimée, voir section 8).
 
 ### 3.3 Calculateur de puissance de climatisation
 Outil public « Quelle puissance de climatiseur pour ma pièce ? » :
@@ -139,9 +139,10 @@ Les paiements en ligne restent soumis aux mêmes règles que la boutique informa
 ## 8. Livraison et zones
 
 - Zones : Dakar (par secteurs) et **régions**, comme aujourd'hui.
-- **Tarif de livraison = zone × classe de livraison** (grille éditable dans l'admin) ; le tarif d'une commande est celui de l'article le plus volumineux, plus des suppléments éventuels configurables pour plusieurs gros articles.
+- **Tarif de livraison : un tarif par zone**, comme aujourd'hui (décision du 2026-12-12). Pas de grille zone × classe de livraison, pas de supplément pour plusieurs gros articles. Les zones des régions existent déjà et restent telles quelles.
+- **Date de livraison prévue pour toutes les commandes** : délai de la zone à la confirmation, affichée au client, e-mail quand elle est fixée ou change, modifiable par l'équipe (reprise en E7).
 - **Installation par zone** : disponible ou non, supplément de déplacement éventuel, délai minimum, capacité par créneau.
-- Livraison et installation peuvent être **le même jour** (un seul rendez-vous) ou séparées.
+- Livraison et installation peuvent être **le même jour** (un seul rendez-vous) ou séparées ; la date de pose garde son circuit de rendez-vous.
 - Les promesses (délais, zones couvertes) viennent toujours des paramètres, jamais du code.
 
 ---
@@ -180,6 +181,6 @@ Les paiements en ligne restent soumis aux mêmes règles que la boutique informa
 | **E3** | Packs |
 | **E4** | Devis (chambres froides et projets), modèles standard |
 | **E5** | Paiement en plusieurs fois (acompte + solde, échéancier avant livraison ; crédit après livraison préparé seulement) |
-| **E6** | Livraison volumineux par zone, installation par zone, régions |
-| **E7** | Après-vente et interventions, contenus SEO, adaptations du suivi publicitaire et des flux |
+| ~~E6~~ | **Supprimée** (décision du 2026-12-12) : livraison par zone inchangée ; la date de livraison prévue passe en E7 |
+| **E7** | Date de livraison prévue, facture finale avec versements, après-vente et garanties, SEO (pages d'installation par zone, FAQ, JSON-LD, sitemap, noindex), contrôle du suivi publicitaire, accessibilité tactile |
 | **E8** | Recette complète et mise en ligne (en réutilisant les outils de la phase 9) |

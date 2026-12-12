@@ -145,7 +145,10 @@ public class RenduPdfService {
                 texte(complet, p.modePaiement()), p.regimeTva(), p.tauxTvaBp(), texte(complet, p.mentionTva()), lignes,
                 p.totalTtc(), p.totalHt(), p.totalTva(), p.offre() == null ? null
                         : new PieceImprimable.Offre(texte(complet, p.offre().objet()), p.offre().valableJusqua(), p.offre().acomptePourcent(), p.offre().acompte(),
-                                p.offre().remise(), texte(complet, p.offre().conditions())));
+                                p.offre().remise(), texte(complet, p.offre().conditions())),
+                p.reglements() == null ? null : new PieceImprimable.Reglements(p.reglements().versements().stream()
+                        .map(r -> new PieceImprimable.Versement(texte(complet, r.libelle()), r.date(), texte(complet, r.moyen()),
+                                texte(complet, r.recu()), r.montant())).toList(), p.reglements().verse(), p.reglements().resteDu()));
     }
 
     private static String texte(boolean complet, String valeur) {

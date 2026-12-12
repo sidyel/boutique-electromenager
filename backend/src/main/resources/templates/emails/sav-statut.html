@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p><strong th:text="${titre}">Votre demande est planifiée</strong> (commande <span th:text="${numero}">CMD-2026-000001</span>).</p>
+    <p style="white-space: pre-line;" th:text="${message}">Message</p>
+    <p>Pour nous écrire ou nous appeler, rappelez le numéro de commande. Vous pouvez aussi suivre la demande dans « Mon compte », rubrique Après-vente.</p>
+</div>
+</body>
+</html>

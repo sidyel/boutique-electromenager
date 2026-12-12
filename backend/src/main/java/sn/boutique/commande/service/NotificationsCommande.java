@@ -51,11 +51,14 @@ public class NotificationsCommande {
     private final TransactionTemplate transaction;
     private final RendezVousService rendezVous;
     private final LienRendezVous liensRendezVous;
+    private final sn.boutique.installation.service.LivraisonPrevueService livraisonPrevue;
 
     public NotificationsCommande(CommandeDepot commandeDepot, ParametresSiteDepot parametresDepot, EmailService emailService,
                                  NotificationClient notificationClient, ProprietesBoutique proprietesBoutique,
                                  ProprietesEmail proprietesEmail, PlatformTransactionManager gestionnaireTransactions,
-                                 RendezVousService rendezVous, LienRendezVous liensRendezVous) {
+                                 RendezVousService rendezVous, LienRendezVous liensRendezVous,
+                                 sn.boutique.installation.service.LivraisonPrevueService livraisonPrevue) {
+        this.livraisonPrevue = livraisonPrevue;
         this.rendezVous = rendezVous;
         this.liensRendezVous = liensRendezVous;
         this.commandeDepot = commandeDepot;
@@ -144,8 +147,18 @@ public class NotificationsCommande {
     @Async
     @TransactionalEventListener
     void surCommandeConfirmee(GestionCommandeService.CommandeConfirmee evenement) {
-        informerStatut(evenement.commandeId(), "confirmée",
-                "Nous vous avons joint et votre commande est confirmée. Nous préparons sa livraison.", true);
+        // Paiement à la livraison : la date de livraison prévue est annoncée dans ce même message (les autres modes la
+        // reçoivent par NotificationsLivraison)
+        boolean aLaLivraison = Boolean.TRUE.equals(transaction.execute(s -> commandeDepot.findById(evenement.commandeId())
+                .map(c -> c.getModePaiement() == ModePaiement.A_LA_LIVRAISON).orElse(false)));
+        String detail = "Nous vous avons joint et votre commande est confirmée. Nous préparons sa livraison.";
+        if (aLaLivraison) {
+            var annonce = livraisonPrevue.annoncer(evenement.commandeId());
+            if (annonce.isPresent()) {
+                detail += " Livraison prévue le " + NotificationsLivraison.jour(annonce.get().date()) + ".";
+            }
+        }
+        informerStatut(evenement.commandeId(), "confirmée", detail, true);
     }
 
     @Async

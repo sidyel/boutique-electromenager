@@ -109,7 +109,7 @@ public class RendezVousService {
         jdbc.sql("""
                         update rendez_vous set statut = 'ANNULE', a_appeler = null, technicien_id = null, date_modification = :m,
                                version = version + 1
-                         where commande_id = :c and statut <> 'ANNULE'
+                         where commande_id = :c and type = 'INSTALLATION' and statut <> 'ANNULE'
                         """).param("c", commandeId).param("m", maintenant()).update();
     }
 
@@ -119,7 +119,7 @@ public class RendezVousService {
         jdbc.sql("""
                         update rendez_vous set statut = 'A_FIXER', date_rdv = null, creneau = null, rappel_envoye_le = null,
                                date_modification = :m, version = version + 1
-                         where commande_id = :c and statut = 'ANNULE'
+                         where commande_id = :c and type = 'INSTALLATION' and statut = 'ANNULE'
                         """).param("c", commandeId).param("m", maintenant()).update();
     }
 
@@ -276,9 +276,18 @@ public class RendezVousService {
      * Fixer ou retirer la date de livraison. Un rendez-vous prévu avant elle n'est pas annulé en silence : le client
      * passe dans la liste « à appeler ».
      */
+    /** Le client doit être prévenu de la nouvelle date de livraison (après validation de la transaction). */
+    public record LivraisonModifiee(long commandeId) {
+    }
+
     @Transactional
     public void fixerLivraison(long commandeId, LocalDate date) {
-        Etat etat = exiger(commandeId);
+        Optional<Etat> existant = trouver(commandeId);
+        if (existant.isEmpty()) {
+            fixerLivraisonSansRendezVous(commandeId, date);
+            return;
+        }
+        Etat etat = existant.get();
         if (etat.commandeClose()) {
             throw new ConflitException("COMMANDE_CLOSE", "La commande est annulée ou remboursée.");
         }
@@ -300,6 +309,32 @@ public class RendezVousService {
         Map<String, Object> apres = new LinkedHashMap<>();
         apres.put("dateLivraison", date == null ? null : date.toString());
         journal.enregistrer("DATE_LIVRAISON_MODIFIEE", "RendezVous", etat.numero(), avant, apres);
+        evenements.publishEvent(new LivraisonModifiee(commandeId));
+    }
+
+    /** Commande sans installation : seule la date de la commande est mise à jour. */
+    private void fixerLivraisonSansRendezVous(long commandeId, LocalDate date) {
+        var ligne = jdbc.sql("select numero, statut, (date_creation at time zone 'Africa/Dakar')::date, date_livraison_prevue "
+                        + "from commande where id = :c").param("c", commandeId)
+                .query((rs, i) -> new Object[]{rs.getString(1), rs.getString(2), rs.getDate(3).toLocalDate(), rs.getDate(4)})
+                .optional().orElseThrow(() -> new RessourceIntrouvableException("Commande", commandeId));
+        String statut = (String) ligne[1];
+        LocalDate commande = (LocalDate) ligne[2];
+        if ("ANNULEE".equals(statut) || "REMBOURSEE".equals(statut)) {
+            throw new ConflitException("COMMANDE_CLOSE", "La commande est annulée ou remboursée.");
+        }
+        if (date != null && (date.isBefore(commande) || date.isAfter(commande.plusYears(1)))) {
+            throw new RegleMetierException("DATE_LIVRAISON_INVALIDE",
+                    "La livraison doit être prévue après la commande, dans l'année.");
+        }
+        jdbc.sql("update commande set date_livraison_prevue = :d where id = :c")
+                .param("d", date == null ? null : Date.valueOf(date), java.sql.Types.DATE).param("c", commandeId).update();
+        Map<String, Object> avant = new LinkedHashMap<>();
+        avant.put("dateLivraison", ligne[3] == null ? null : ((Date) ligne[3]).toLocalDate().toString());
+        Map<String, Object> apres = new LinkedHashMap<>();
+        apres.put("dateLivraison", date == null ? null : date.toString());
+        journal.enregistrer("DATE_LIVRAISON_MODIFIEE", "Commande", (String) ligne[0], avant, apres);
+        evenements.publishEvent(new LivraisonModifiee(commandeId));
     }
 
     /**
@@ -485,7 +520,7 @@ public class RendezVousService {
                           from rendez_vous r
                           join commande c on c.id = r.commande_id
                           join zone_livraison z on z.id = r.zone_id
-                         where r.commande_id = :c
+                         where r.commande_id = :c and r.type = 'INSTALLATION'
                         """)
                 .param("c", commandeId)
                 .query((rs, i) -> new Etat(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getLong(4),

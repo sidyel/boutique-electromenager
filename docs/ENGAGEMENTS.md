@@ -297,14 +297,40 @@ dans ce dépôt.
 - [ ] Piège corrigé : un compteur global (requêtes SQL) comptait les fils d'autres tests ; il est désormais limité au fil du
   test. Toute nouvelle mesure globale doit l'être aussi.
 
-### E6 — livraison et zones
-- [ ] Date de livraison prévue pour **toutes** les commandes (pas seulement celles avec installation), affichée au client
-  (compte, suivi), avec un e-mail quand elle est fixée ou change. La colonne `commande.date_livraison_prevue` existe (V49).
-- [ ] Tarif = zone × classe de livraison ; installation par zone (disponibilité, supplément, délai, capacité). — *cahier §8*
+### E6 — supprimée (décision du 2026-12-12)
+- [x] Livraison par zone inchangée : un tarif par zone, pas de grille zone × classe, pas de supplément multi-articles. La
+  classe de livraison saisie sur les produits reste **inutilisée** dans le calcul. Les zones des régions restent telles quelles.
+- [x] Date de livraison prévue pour toutes les commandes : reprise en **E7**.
 
-### E7 — après-vente, SEO, suivi
-- [ ] Demande d'intervention depuis le SAV ; guides SEO ; événements propres au commerce sans donnée personnelle ; flux
-  sans les prestations seules. Contrats d'entretien : plus tard. — *cahier §9, §10*
+### E7 — date de livraison, facture, après-vente, SEO, suivi
+- [x] Date de livraison prévue pour **toutes** les commandes (délai de zone à la confirmation, affichage, e-mail, modifiable).
+- [x] Facture finale : sommes déjà versées, reste dû, numéros de reçus.
+- [x] SAV depuis le compte (V60) : commande, appareil, description, photos privées (envoi signé, dossier `sav` non public),
+  garantie calculée avant l'envoi (couvert / payant), intervention SAV dans le circuit E2 (rendez-vous de type `SAV`,
+  affectation, technicien, photos, attestation, caisse si payant), statuts reçue / planifiée / en cours / résolue / refusée
+  (motif obligatoire), e-mail à chaque changement, liste d'administration filtrable.
+  - **Garantie fabricant** : le champ existant `produit.garantie_mois` est réutilisé (pas de nouveau champ). Garantie
+    d'installation : `prestation.garantie_mois` (12 par défaut) à partir de la fin de l'intervention. Un entretien est
+    toujours payant ; le montant estimé d'une visite payante est le supplément de déplacement de la zone.
+- [x] SEO : pages d'installation par service et par zone (`/installation`, `/installation/{service}/{zone}`), page FAQ,
+  JSON-LD (LocalBusiness, Service, FAQPage sur questions visibles), sitemap (packs, services, zones, FAQ), `noindex` +
+  `Referrer-Policy: no-referrer` des pages à jeton et de `/technicien` (nginx, test `PagesAJetonNonIndexeesTest`).
+  - [ ] **Contenus à relire par le propriétaire** : textes et questions des pages d'installation (`questions-installation.ts`,
+    description de service et de zone) et de la FAQ (`questions-faq.ts`) ; délais, prix et garanties annoncés.
+  - **Adresses** : les adresses des pages d'installation sont tirées des noms du service et de la zone. Renommer l'un
+    change l'adresse, **sans redirection 301** (à ajouter si le renommage devient courant). Seules les zones où
+    l'installation est proposée ont une page.
+- [x] Suivi publicitaire contrôlé de bout en bout (`suivi-evenements.mjs`, ajouté au job `parcours`) : après consentement,
+  `view_item`, `add_to_cart` (produit avec installation et pack, référence du flux), `begin_checkout`, `commande_livraison`
+  et `generate_lead` partent **une seule fois** ; aucun `purchase` du navigateur (livraison, acompte, échéances, devis : le
+  vrai achat part du serveur, API Conversions et fichier Google) ; rien sans consentement. Les packs sont dans les flux
+  Meta et Google (`FluxProduitsTest`). Même `event_id` pixel / dataLayer : contrôlé avec `PIXEL=1` (pixel configuré) ; le
+  contrôle sans pixel porte sur le dataLayer.
+- [x] Cibles tactiles : champs mesurés par leur zone bordée (44 px), fichiers de devis, fil d'Ariane, page 404 et liens de
+  la FAQ corrigés ; plus aucune cible < 44 px à 360 px sur les pages publiques (`cibles-publiques.mjs`). Reste, à 1280 px
+  seulement, des boutons de 32 px (≥ 24 px, toléré).
+- [x] Captures du tunnel « Payer en plusieurs fois » à 360 et 1280 px : `captures-e7-plusieurs-fois.mjs`.
+- [ ] **Idée pour plus tard** : contrats d'entretien (nettoyage annuel des climatiseurs) comme prestation récurrente.
 
 ### E8 — recette et mise en ligne
 - [ ] **Prévoir que les deux boutiques partagent un même VPS** : chemins `/srv` distincts (aujourd'hui `/srv/boutique`,

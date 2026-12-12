@@ -79,7 +79,8 @@ public final class RelationClient {
     // ------------------------------------------------------------------------------------------------ SAV
 
     public record SavLigne(Long id, String commandeNumero, String clientNom, MotifSav motif, StatutSav statut, long nombreMessages,
-                           boolean creeeParEquipe, Instant dateCreation, Instant dateModification) {
+                           boolean creeeParEquipe, Instant dateCreation, Instant dateModification, sn.boutique.apresvente.modele.ObjetSav objet,
+                           boolean payante, String garantie) {
     }
 
     public record MessageSavAdmin(Long id, String nomAuteur, boolean deLaBoutique, boolean noteInterne, String contenu,
@@ -92,7 +93,9 @@ public final class RelationClient {
     public record SavDetail(Long id, long version, Long commandeId, String commandeNumero, String commandeStatut, Long clientId,
                             String clientNom, String clientEmail, String clientTelephone, LigneSav ligne, MotifSav motif,
                             String description, List<String> photos, StatutSav statut, boolean creeeParEquipe,
-                            List<MessageSavAdmin> messages, Instant dateCreation, Instant dateModification) {
+                            List<MessageSavAdmin> messages, Instant dateCreation, Instant dateModification,
+                            sn.boutique.apresvente.modele.ObjetSav objet, String garantie, java.time.LocalDate garantieJusquAu,
+                            boolean payante, long montantEstime, String motifRefus, List<String> photosClient, PassageSav passage) {
     }
 
     public record CreationSavRequete(@NotNull Long commandeId, Long ligneCommandeId, @NotNull MotifSav motif,
@@ -102,7 +105,17 @@ public final class RelationClient {
     public record MessageSavRequete(@NotNull Long version, @NotBlank @Size(max = 4000) String contenu, boolean noteInterne) {
     }
 
-    public record StatutSavRequete(@NotNull Long version, @NotNull StatutSav statut) {
+    /** @param motif obligatoire pour refuser une demande : il est communiqué au client */
+    public record StatutSavRequete(@NotNull Long version, @NotNull StatutSav statut, @Size(max = 1000) String motif) {
+    }
+
+    /** Intervention prévue pour la demande. */
+    public record PassageSav(Long rendezVousId, java.time.LocalDate date, String creneau, Long technicienId, String technicien,
+                             String etape) {
+    }
+
+    public record InterventionSavRequete(@NotNull java.time.LocalDate date, @NotNull sn.boutique.installation.modele.Creneau creneau,
+                                         @NotNull Long technicienId) {
     }
 
     /** Commande proposée à la saisie d'une demande : {@code eligible} faux si elle n'est pas expédiée ni livrée. */
