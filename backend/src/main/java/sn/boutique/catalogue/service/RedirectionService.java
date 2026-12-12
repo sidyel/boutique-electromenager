@@ -10,6 +10,7 @@ import java.util.regex.Pattern;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.catalogue.depot.CategorieDepot;
 import sn.boutique.catalogue.depot.HistoriqueSlugDepot;
@@ -45,6 +46,9 @@ public class RedirectionService {
 
     private static final Pattern CHEMIN =
             Pattern.compile("^/(produit|categorie|marque|blog|pack)/([a-z0-9][a-z0-9-]{0,219})/?$");
+    /** Page d'installation : service puis zone, chacun éventuellement sous son ancienne adresse. */
+    private static final Pattern CHEMIN_INSTALLATION =
+            Pattern.compile("^/installation/([a-z0-9][a-z0-9-]{0,149})/([a-z0-9][a-z0-9-]{0,149})/?$");
     /** Page de contenu fixe (CGV, livraison...) : un seul segment a la racine. */
     private static final Pattern CHEMIN_PAGE = Pattern.compile("^/([a-z0-9][a-z0-9-]{0,99})/?$");
     /** Garde-fou contre une boucle de remplaçants saisie par erreur (A → B → A). */
@@ -57,9 +61,14 @@ public class RedirectionService {
     private final ArticleDepot articleDepot;
     private final PageStatiqueDepot pageDepot;
     private final PackDepot packDepot;
+    private final JdbcClient jdbc;
     private final Clock horloge;
 
     public RedirectionReponse resoudre(String chemin) {
+        Matcher installation = CHEMIN_INSTALLATION.matcher(chemin == null ? "" : chemin);
+        if (installation.matches()) {
+            return installation(installation.group(1), installation.group(2)).orElseThrow(() -> introuvable(chemin));
+        }
         Matcher correspondance = CHEMIN.matcher(chemin == null ? "" : chemin);
         if (!correspondance.matches()) {
             Matcher page = CHEMIN_PAGE.matcher(chemin == null ? "" : chemin);
@@ -85,6 +94,27 @@ public class RedirectionService {
                 .or(() -> historique(TypeEntiteSlug.PACK, slug).flatMap(packDepot::findById))
                 .filter(p -> p.visible(horloge.instant()))
                 .flatMap(p -> renomme(p.getSlug(), slug, "/pack/"));
+    }
+
+    /**
+     * Page d'installation dont le service ou la zone a été renommé : 301 vers la page actuelle. Rien (404) si l'un des deux
+     * est inconnu, inactif, ou si la zone ne propose plus l'installation.
+     */
+    private Optional<RedirectionReponse> installation(String slugService, String slugZone) {
+        Optional<String> service = adresseActuelle("prestation", "actif", TypeEntiteSlug.PRESTATION, slugService);
+        Optional<String> zone = adresseActuelle("zone_livraison", "actif and installation_disponible", TypeEntiteSlug.ZONE, slugZone);
+        if (service.isEmpty() || zone.isEmpty() || (service.get().equals(slugService) && zone.get().equals(slugZone))) {
+            return Optional.empty();
+        }
+        return Optional.of(RedirectionReponse.vers("/installation/" + service.get() + "/" + zone.get()));
+    }
+
+    /** Adresse actuelle de l'entité qui porte (ou a porté) ce slug, si elle est encore publiée. */
+    private Optional<String> adresseActuelle(String table, String condition, TypeEntiteSlug type, String slug) {
+        return jdbc.sql("select slug from " + table + " where " + condition + " and slug is not null and (slug = :s or id = :h)")
+                .param("s", slug)
+                .param("h", historique(type, slug).orElse(-1L))
+                .query(String.class).optional();
     }
 
     private Optional<RedirectionReponse> produit(String slug) {

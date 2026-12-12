@@ -9,5 +9,7 @@ public enum TypeEntiteSlug {
     MARQUE,
     ARTICLE,
     PAGE,
-    PACK
+    PACK,
+    PRESTATION,
+    ZONE
 }

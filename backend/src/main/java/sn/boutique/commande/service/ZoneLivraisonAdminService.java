@@ -13,6 +13,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
+import sn.boutique.catalogue.modele.TypeEntiteSlug;
+import sn.boutique.installation.service.SlugsInstallation;
 import sn.boutique.commande.depot.ZoneLivraisonDepot;
 import sn.boutique.commande.dto.ZoneLivraisonAdmin.Ligne;
 import sn.boutique.commande.dto.ZoneLivraisonAdmin.Requete;
@@ -33,6 +35,7 @@ public class ZoneLivraisonAdminService {
     private final JdbcClient jdbc;
     private final JournalAdministration journal;
     private final ApplicationEventPublisher evenements;
+    private final SlugsInstallation slugs;
 
     @Transactional(readOnly = true)
     public List<Ligne> lister() {
@@ -68,6 +71,10 @@ public class ZoneLivraisonAdminService {
         }
         verifierNomLibre(r.nom(), id);
         Map<String, Object> avant = valeurs(zone);
+        if (!zone.getNom().equals(r.nom().strip())) {
+            // Nouvelle adresse de la page d'installation ; l'ancienne redirige (301)
+            zone.setSlug(slugs.renommer(TypeEntiteSlug.ZONE, id, zone.getSlug(), r.nom().strip()));
+        }
         zone.setNom(r.nom().strip());
         zone.setVillesQuartiers(nettoyer(r.villesQuartiers()));
         zone.setTarif(r.tarif());

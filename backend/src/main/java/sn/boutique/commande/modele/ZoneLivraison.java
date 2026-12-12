@@ -30,6 +30,10 @@ public class ZoneLivraison extends EntiteAuditee {
     @Column(nullable = false, unique = true, length = 80)
     private String nom;
 
+    /** Adresse de la page d'installation de la zone ; attribuée à la création, l'ancienne redirige après un renommage. */
+    @Column(length = 150)
+    private String slug;
+
     /** Villes et quartiers couverts : ["Plateau", "Médina", "Fann"]. */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(nullable = false)

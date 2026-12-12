@@ -37,6 +37,10 @@ public class Prestation extends EntiteAuditee {
     @Column(nullable = false, length = 150)
     private String nom;
 
+    /** Adresse de la page d'installation ; attribuée à la création, gardée à vie (l'ancienne redirige après un renommage). */
+    @Column(length = 150)
+    private String slug;
+
     @Column(length = 1000)
     private String description;
 
