@@ -50,6 +50,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/clients" routerLinkActive="actif">Clients</a>
           <a class="cadre__lien" routerLink="/admin/avis" routerLinkActive="actif">Avis</a>
           <a class="cadre__lien" routerLink="/admin/sav" routerLinkActive="actif">Après-vente</a>
+          <a class="cadre__lien" routerLink="/admin/messages-a-appeler" routerLinkActive="actif">À appeler</a>
           <a class="cadre__lien" routerLink="/admin/devis" routerLinkActive="actif">Devis</a>
           <a class="cadre__lien" routerLink="/admin/echeancier" routerLinkActive="actif">Versements</a>
         }

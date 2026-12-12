@@ -147,6 +147,9 @@ services:
       NGINX_TAILLE_MAX_IMPORT: ${NGINX_TAILLE_MAX_IMPORT:-6m}
       # CSP : Content-Security-Policy-Report-Only (observation) puis Content-Security-Policy (blocage)
       NGINX_CSP_ENTETE: ${NGINX_CSP_ENTETE:-Content-Security-Policy-Report-Only}
+      # Micro-cache des pages publiques vues sans cookie : durée et interrupteur (1 actif, 0 coupé)
+      NGINX_MICRO_CACHE_ACTIF: ${NGINX_MICRO_CACHE_ACTIF:-1}
+      NGINX_MICRO_CACHE_DUREE: ${NGINX_MICRO_CACHE_DUREE:-5s}
     depends_on:
       backend:
         condition: service_healthy

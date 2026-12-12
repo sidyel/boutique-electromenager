@@ -183,7 +183,27 @@ location ^~ /technicien {
 # --- Pages rendues côté serveur (SSR) et fichiers statiques -------------
 # Le serveur SSR (Express) pose lui-même Cache-Control : un an, immuable,
 # pour les fichiers JS/CSS à empreinte et les polices.
+#
+# Pages publiques vues sans cookie : micro-cache (voir default.conf.template). Les en-têtes du niveau supérieur sont
+# répétés (un add_header dans un location remplace les autres). X-Cache : HIT, MISS, BYPASS (cookie ou page hors liste),
+# STALE ou UPDATING.
 location / {
     limit_req zone=pages burst=${NGINX_RAFALE_PAGES} nodelay;
+    proxy_cache pages_publiques;
+    proxy_cache_key "$scheme$host$uri$arguments_cache";
+    proxy_cache_valid 200 ${NGINX_MICRO_CACHE_DUREE};
+    proxy_cache_bypass $micro_cache_non;
+    proxy_no_cache $micro_cache_non;
+    # Une seule requête remplit l'entrée expirée ; les autres attendent (ou reçoivent l'ancienne pendant la mise à jour)
+    proxy_cache_lock on;
+    proxy_cache_lock_timeout 10s;
+    proxy_cache_use_stale updating;
+    add_header X-Cache $upstream_cache_status always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header Permissions-Policy $politique_permissions always;
+    add_header Cross-Origin-Opener-Policy $politique_ouvreur always;
+    add_header ${NGINX_CSP_ENTETE} $politique_contenu always;
     proxy_pass http://$frontend;
 }
