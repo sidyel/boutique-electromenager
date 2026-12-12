@@ -107,7 +107,7 @@ public class EncaissementService {
             enregistrer(commande, encaissement, auteur, auteurId, ecart);
             commande.setEcartEncaissement(ecart);
         } else if (requete != null && requete.montantRecu() != null) {
-            if (commande.getModePaiement() == ModePaiement.SUR_DEVIS) {
+            if (commande.getModePaiement().parVersements()) {
                 throw new RegleMetierException("REGLEMENT_A_PART",
                         "Commande sur devis : enregistrez l'acompte ou le solde dans les règlements de la commande.");
             }

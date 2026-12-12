@@ -23,6 +23,7 @@ import sn.boutique.commande.modele.LigneCommande;
 import sn.boutique.commande.modele.ModePaiement;
 import sn.boutique.commande.modele.StatutCommande;
 import sn.boutique.commande.service.GestionCommandeService;
+import sn.boutique.echeancier.EcheancierService;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -61,6 +62,7 @@ public class ReglementService {
     private final StockService stock;
     private final JournalAdministration journal;
     private final ApplicationEventPublisher evenements;
+    private final EcheancierService echeancier;
     private final Clock horloge;
 
     @Transactional(readOnly = true)
@@ -84,7 +86,10 @@ public class ReglementService {
         return jdbc.sql("""
                         select c.total
                              - coalesce((select sum(f.total_ttc) from facture f where f.commande_id = c.id and f.complementaire), 0)
-                             - coalesce((select sum(r.montant) from reglement_commande r where r.commande_id = c.id), 0)
+                             - coalesce((select sum(e.montant) from echeance_commande e
+                                          where e.commande_id = c.id and e.statut = 'PAYEE'), 0)
+                             - coalesce((select sum(r.montant) from reglement_commande r
+                                          where r.commande_id = c.id and r.nature = 'VISITE'), 0)
                              - coalesce((select sum(e.montant) from encaissement_technicien e
                                           where e.commande_id = c.id and e.nature = 'COMMANDE'), 0)
                              - coalesce((select sum(a.total_ttc) from avoir a join facture f on f.id = a.facture_id
@@ -111,18 +116,12 @@ public class ReglementService {
             throw new RegleMetierException("MONTANT_SUPERIEUR_AU_TOTAL",
                     "Le montant dépasse le reste à payer (%d FCFA).".formatted(reste));
         }
-        if (reference != null && jdbc.sql("select count(*) from reglement_commande where commande_id = :c and reference = :r")
+        if (reference != null && jdbc.sql("select count(*) from echeance_commande where commande_id = :c and reference = :r")
                 .param("c", commande.getId()).param("r", reference).query(Long.class).single() > 0) {
             throw new ConflitException("REFERENCE_DEJA_SAISIE", "Cette référence est déjà enregistrée sur la commande.");
         }
-        jdbc.sql("""
-                        insert into reglement_commande (commande_id, nature, montant, moyen, reference, auteur_id, auteur_nom,
-                            date_reglement)
-                        values (:c, :n, :m, :moyen, :ref, :a, :nom, :d)
-                        """)
-                .param("c", commande.getId()).param("n", saisie.nature().name()).param("m", saisie.montant())
-                .param("moyen", saisie.moyen().name()).param("ref", reference).param("a", auteurId).param("nom", auteur)
-                .param("d", OffsetDateTime.ofInstant(horloge.instant(), ZoneOffset.UTC)).update();
+        echeancier.ajouterVersementLibre(commande, saisie.nature().name(), saisie.montant(),
+                EcheancierService.Moyen.valueOf(saisie.moyen().name()), reference, auteurId, auteur);
         if (saisie.nature() == Nature.ACOMPTE && commande.getStatut() == StatutCommande.EN_ATTENTE_CONFIRMATION) {
             commande.changerStatut(StatutCommande.CONFIRMEE, auteur, "Acompte reçu : %d FCFA".formatted(saisie.montant()));
             evenements.publishEvent(new GestionCommandeService.CommandeConfirmee(commande.getId()));
@@ -156,8 +155,13 @@ public class ReglementService {
 
     private Etat etat(Commande commande) {
         List<Reglement> reglements = jdbc.sql("""
-                        select id, nature, montant, moyen, reference, auteur_nom, date_reglement from reglement_commande
-                         where commande_id = :c order by date_reglement, id
+                        select id, nature, montant, moyen, reference, auteur_nom, date_reglement from (
+                            select id, nature, montant, moyen, reference, auteur_nom, date_paiement as date_reglement
+                              from echeance_commande where commande_id = :c and statut = 'PAYEE'
+                            union all
+                            select id, nature, montant, moyen, reference, auteur_nom, date_reglement from reglement_commande
+                             where commande_id = :c and nature = 'VISITE') versements
+                         order by date_reglement, id
                         """)
                 .param("c", commande.getId())
                 .query((rs, i) -> new Reglement(rs.getLong(1), Nature.valueOf(rs.getString(2)), rs.getLong(3),

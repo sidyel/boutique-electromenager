@@ -73,8 +73,8 @@ public class ExportConversionsGoogleService {
                           from commande c
                           join lateral (select min(h.date_creation) as quand from historique_statut_commande h
                                          where h.commande_id = c.id and h.nouveau_statut =
-                                             case c.mode_paiement when 'SUR_DEVIS' then 'CONFIRMEE' else 'LIVREE' end) v on true
-                         where c.mode_paiement in ('A_LA_LIVRAISON', 'SUR_DEVIS') and c.consentement_publicitaire
+                                             case when c.mode_paiement in ('SUR_DEVIS', 'ACOMPTE_SOLDE', 'ECHELONNE') then 'CONFIRMEE' else 'LIVREE' end) v on true
+                         where c.mode_paiement in ('A_LA_LIVRAISON', 'SUR_DEVIS', 'ACOMPTE_SOLDE', 'ECHELONNE') and c.consentement_publicitaire
                            and coalesce(c.gclid, c.gbraid, c.wbraid) is not null and c.statut not in ('ANNULEE', 'REMBOURSEE')
                            and v.quand >= :debut and v.quand < :fin
                            -- l'âge du clic : la commande sur devis naît bien après lui, sa demande fait foi

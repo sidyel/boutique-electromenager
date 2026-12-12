@@ -119,7 +119,7 @@ public class RetourClientService {
 
         long absorbe = complementaire ? Math.min(nonEncaisse, avoir.totalTtc())
                 // Devis : l'avoir réduit d'abord le solde non encore versé ; seul le trop-perçu est à rendre
-                : commande.getModePaiement() == ModePaiement.SUR_DEVIS
+                : commande.getModePaiement().parVersements()
                         ? avoir.totalTtc() - Math.min(avoir.totalTtc(), Math.max(0, -reglements.solde(commande.getId())))
                 : commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
                         ? ecarts.absorber(commande, avoir.totalTtc(), horloge.instant()) : 0;
@@ -129,7 +129,7 @@ public class RetourClientService {
         if (aRendre > 0) {
             // les suppléments sont toujours réglés au technicien : jamais sur le paiement en ligne de la commande
             if (complementaire || commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON
-                    || commande.getModePaiement() == ModePaiement.SUR_DEVIS) {
+                    || commande.getModePaiement().parVersements()) {
                 mode = ModeRemboursement.A_REMETTRE_AU_CLIENT;
                 remises.creer(commande.getId(), avoir.numero(), aRendre);
             } else {
