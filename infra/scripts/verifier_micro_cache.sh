@@ -3,7 +3,8 @@
 # et un faux serveur de rendu qui répond un identifiant unique par requête : un identifiant identique = réponse servie du cache.
 #   - sans cookie : MISS puis HIT, même contenu ; les paramètres de suivi publicitaire (utm_*, fbclid…) ne changent pas la clé,
 #     un filtre ou une page la changent ;
-#   - avec un cookie (consentement, panier, session, accès protégé) ou un en-tête Authorization : toujours BYPASS, contenu neuf ;
+#   - cookies sans effet (consentement, publicité) : servi du cache comme sans cookie ; tout autre cookie (panier, session, accès
+#     protégé, inconnu, ou un nom qui ressemble) ou un en-tête Authorization : toujours BYPASS, contenu neuf ;
 #   - jamais de cache pour l'API, le compte, l'administration, le technicien, les pages à jeton, le tunnel, le panier, la recherche ;
 #   - une 404 ou une réponse qui pose un cookie n'est pas gardée ; les en-têtes de sécurité restent sur une réponse du cache ;
 #   - l'interrupteur NGINX_MICRO_CACHE_ACTIF=0 coupe tout.
@@ -41,7 +42,7 @@ demarrer() { # $1 = nom, $2 = 1 ou 0 (interrupteur) ; écrit l'adresse dans $bas
     -v "$nginx/modes/http.conf.template:/etc/nginx/templates/mode/serveurs.conf.template:ro" \
     -e NGINX_DEBIT_API=1000r/s -e NGINX_RAFALE_API=1000 -e NGINX_DEBIT_RECHERCHE=1000r/s -e NGINX_RAFALE_RECHERCHE=1000 \
     -e NGINX_DEBIT_PAGES=1000r/s -e NGINX_RAFALE_PAGES=1000 -e NGINX_TAILLE_MAX_IMPORT=6m \
-    -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only -e NGINX_MICRO_CACHE_ACTIF="$2" -e NGINX_MICRO_CACHE_DUREE=5s \
+    -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only -e NGINX_MICRO_CACHE_ACTIF="$2" -e NGINX_MICRO_CACHE_DUREE=60s \
     nginx:1.29-alpine >/dev/null
   conteneurs+=("$1")
   local port; port="$(docker port "$1" 80/tcp | head -n1 | sed 's/.*://')"
@@ -82,16 +83,25 @@ verifier "…et elle est gardée" '[ "$(cache)" = HIT ] && [ "$corps" = "$deux" 
 lire "/categorie/clim?page=2&utm_source=meta"
 verifier "filtre + suivi : entrée propre (pas de confusion avec la page sans filtre)" '[ "$corps" != "$reference" ]'
 
-# --- Cookie ou Authorization : jamais servi depuis le cache, jamais écrit ----------------------------------------------
-lire "/" -H "Cookie: em_consentement=x"; a="$corps"; c1="$(cache)"
-lire "/" -H "Cookie: em_consentement=x"; b="$corps"
-verifier "avec un cookie : BYPASS, contenu frais à chaque fois" '[ "$c1" = BYPASS ] && [ "$(cache)" = BYPASS ] && [ "$a" != "$b" ]'
+# --- Cookies sans effet (consentement, publicité) : servi du cache, comme sans cookie ------------------------------------------
 lire "/"; sans="$corps"
-verifier "…et le contenu du visiteur sans cookie reste celui du cache (aucune écriture par un visiteur avec cookie)" '[ "$a" != "$sans" ] && [ "$b" != "$sans" ]'
+for cookie in "em_consentement=v1.a1.p1.1797000000" "_ga=GA1.1.1.2; _ga_ABC123=GS1.1.3; _gcl_au=1.1.2; _fbp=fb.1.1.2; _fbc=fb.1.2.3"               "em_attribution=x; em_identifiants=y; _gid=z; _gcl_aw=a; _gac_UA123=b"; do
+  lire "/" -H "Cookie: $cookie"
+  verifier "cookies sans effet ($cookie) : servi du cache, même contenu" '[ "$(cache)" = HIT ] && [ "$corps" = "$sans" ]'
+done
+
+# --- Tout autre cookie, ou Authorization : jamais servi depuis le cache, jamais écrit --------------------------------------------
+for cookie in "em_panier_invite=abc" "em_jeton_rafraichissement=abc" "acces_site=abc" "inconnu=1"               "em_consentement=v1.a1.p1.1797000000; em_panier_invite=abc" "_ga=GA1.1.1; session=1" "em_panier_invite=abc; _fbp=x"               "xem_consentement=1" "em_consentement_autre=1"; do
+  lire "/" -H "Cookie: $cookie"; a="$corps"; c1="$(cache)"
+  lire "/" -H "Cookie: $cookie"; b="$corps"
+  verifier "cookie ($cookie) : BYPASS, contenu frais" '[ "$c1" = BYPASS ] && [ "$(cache)" = BYPASS ] && [ "$a" != "$b" ] && [ "$a" != "$sans" ]'
+done
 lire "/" -H "Authorization: Bearer x"
 verifier "avec Authorization : BYPASS" '[ "$(cache)" = BYPASS ]'
 lire "/produit/split-1-5-cv" -H "Cookie: em_panier_invite=abc"
 verifier "fiche produit avec cookie de panier : BYPASS" '[ "$(cache)" = BYPASS ]'
+lire "/"
+verifier "le contenu du visiteur sans cookie reste celui du cache (aucune écriture par un visiteur avec cookie)" '[ "$corps" = "$sans" ] && [ "$(cache)" = HIT ]'
 
 # --- Jamais de cache : API, compte, administration, technicien, pages à jeton, tunnel, panier, recherche ----------------
 for chemin in /compte /compte/commandes /admin /admin/commandes /technicien /technicien/interventions \
