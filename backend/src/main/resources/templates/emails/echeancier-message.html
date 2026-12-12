@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" th:replace="~{emails/mise-en-page :: page(~{::contenu})}">
+<body>
+<div th:fragment="contenu">
+    <p th:if="${!#strings.isEmpty(prenom)}">Bonjour <span th:text="${prenom}">Awa</span>,</p>
+    <p th:if="${#strings.isEmpty(prenom)}">Bonjour,</p>
+    <p th:text="${message}">Votre versement est attendu.</p>
+    <p>Commande <strong th:text="${numero}">CMD-2026-000001</strong>.</p>
+    <th:block th:if="${lien != null}" th:replace="~{emails/bouton :: bouton(${lien}, ${libelleBouton})}"></th:block>
+    <p style="font-size:13px;color:#5B6573;" th:if="${lien != null}">Ce lien est personnel : ne le transférez pas.</p>
+</div>
+</body>
+</html>

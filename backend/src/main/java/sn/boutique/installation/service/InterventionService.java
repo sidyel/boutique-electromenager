@@ -160,12 +160,12 @@ public class InterventionService {
                         l.getQuantite(), l.getPrixUnitaire(), l.getTotalLigne()))
                 .toList();
         // Sur devis : le technicien encaisse le reste dû, même si l'appareil a été livré avant la pose
-        long aPercevoir = c.getModePaiement() == ModePaiement.SUR_DEVIS ? reglements.resteDu(c.getId())
+        long aPercevoir = c.getModePaiement().parVersements() ? reglements.resteDu(c.getId())
                 : c.getModePaiement() == ModePaiement.A_LA_LIVRAISON && c.getStatut() != StatutCommande.LIVREE ? c.getTotal() : 0;
         return new Intervention(f.id(), f.numero(), f.date(), f.creneau(), f.duree(), c.getNomClient(),
                 c.getTelephoneClient(), texteAdresse, f.zone(), appareils, prestations, aPercevoir,
                 confirmee(c.getStatut()), f.etape(), f.signataire(), f.motif(), poses, photos.lister(f.id()),
-                c.getModePaiement() == ModePaiement.SUR_DEVIS);
+                c.getModePaiement().parVersements());
     }
 
     private static boolean confirmee(StatutCommande statut) {
@@ -303,7 +303,7 @@ public class InterventionService {
         // L'appareil installé est livré : c'est le même passage que la livraison (facture, encaissement). Une commande
         // déjà livrée garde sa facture, et son achat n'est pas redéclaré à la publicité.
         long aEncaisser = 0;
-        boolean surDevis = commande.getModePaiement() == ModePaiement.SUR_DEVIS;
+        boolean surDevis = commande.getModePaiement().parVersements();
         if (surDevis) {
             aEncaisser = soldeDeclare(commande, technicien, action);
         } else if (commande.getStatut() == StatutCommande.LIVREE && action.montantCommande() != null && action.montantCommande() > 0) {

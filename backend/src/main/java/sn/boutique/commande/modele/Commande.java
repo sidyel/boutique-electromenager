@@ -101,6 +101,13 @@ public class Commande extends EntiteAuditee {
     private Instant expireLe;
 
     /**
+     * Depuis quand une échéance reste impayée après le délai de grâce alors que le client avait déjà versé (V56) : la
+     * commande est « en retard à traiter », l'équipe décide (prolonger, ou annuler et rembourser).
+     */
+    @Column(name = "retard_depuis")
+    private Instant retardDepuis;
+
+    /**
      * Une facture est en cours de création chez le prestataire, jusqu'à cette date : une autre requête attend ou
      * réutilise le résultat au lieu d'en créer une seconde. Null hors création.
      */

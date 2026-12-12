@@ -155,8 +155,9 @@ class InterventionTest extends CommandeTestBase {
         // une commande issue d'un devis, avec un acompte déjà versé
         jdbc.sql("update commande set mode_paiement = 'SUR_DEVIS' where id = :c").param("c", c.id()).update();
         jdbc.sql("""
-                insert into reglement_commande (commande_id, nature, montant, moyen, auteur_nom, date_reglement)
-                values (:c, 'ACOMPTE', 50000, 'ESPECES', 'test', now())
+                insert into echeance_commande (commande_id, rang, nature, libelle, montant, date_echeance, statut,
+                    date_paiement, moyen, auteur_nom)
+                values (:c, 1, 'ACOMPTE', 'Acompte', 50000, current_date, 'PAYEE', now(), 'ESPECES', 'test')
                 """).param("c", c.id()).update();
         Utilisateur moi = technicien();
         affecter(c, moi.getId()).andExpect(status().isNoContent());

@@ -61,7 +61,7 @@ public class ConfirmationPaiementService {
     }
 
     private record Lecture(TypeFournisseurPaiement fournisseur, String reference, long montant, String numero,
-                           long totalCommande, StatutPaiement statut) {
+                           long totalCommande, StatutPaiement statut, boolean echeance) {
     }
 
     /**
@@ -73,7 +73,7 @@ public class ConfirmationPaiementService {
     public Resultat confirmer(long paiementId) {
         Lecture lecture = transaction.execute(statut -> paiementDepot.findById(paiementId)
                 .map(p -> new Lecture(p.getFournisseur(), p.getReferenceExterne(), p.getMontant(),
-                        p.getCommande().getNumero(), p.getCommande().getTotal(), p.getStatut()))
+                        p.getCommande().getNumero(), p.getCommande().getTotal(), p.getStatut(), p.getEcheanceId() != null))
                 .orElseThrow(() -> new RessourceIntrouvableException("Paiement", paiementId)));
         if (lecture.reference() == null || !verifiable(lecture.statut())) {
             return Resultat.SANS_OBJET;
@@ -97,14 +97,14 @@ public class ConfirmationPaiementService {
                 break;
         }
         // REUSSI : le montant, la devise et le numéro de commande doivent correspondre à notre commande
-        boolean coherent = verifie.montant() == lecture.montant() && verifie.montant() == lecture.totalCommande()
+        boolean coherent = verifie.montant() == lecture.montant() && (lecture.echeance() || verifie.montant() == lecture.totalCommande())
                 && DEVISE.equals(verifie.devise())
                 && (verifie.numeroCommande() == null || verifie.numeroCommande().equals(lecture.numero()));
         if (!coherent) {
             alertes.signaler("Paiement incohérent : commande " + lecture.numero(),
                     "Le prestataire annonce un paiement de %d %s (commande %s) pour la commande %s, attendue à %d FCFA. Rien n'a été enregistré."
                             .formatted(verifie.montant(), verifie.devise(), verifie.numeroCommande(), lecture.numero(),
-                                    lecture.totalCommande()));
+                                    lecture.echeance() ? lecture.montant() : lecture.totalCommande()));
             return Resultat.INCOHERENT;
         }
         reception.enregistrerPaiementRecu(paiementId);

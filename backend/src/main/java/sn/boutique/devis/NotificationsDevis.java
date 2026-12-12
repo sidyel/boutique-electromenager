@@ -64,7 +64,7 @@ public class NotificationsDevis {
     @TransactionalEventListener
     void surAnnulation(GestionCommandeService.CommandeAnnulee evenement) {
         jdbc.sql("""
-                        select c.numero, sum(r.montant) from commande c join reglement_commande r on r.commande_id = c.id
+                        select c.numero, sum(r.montant) from commande c join echeance_commande r on r.commande_id = c.id and r.statut = 'PAYEE'
                          where c.id = :c group by c.numero
                         """)
                 .param("c", evenement.commandeId())

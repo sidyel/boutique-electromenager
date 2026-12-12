@@ -57,6 +57,7 @@ import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 import sn.boutique.noyau.telephone.TelephoneSenegal;
 import sn.boutique.relationclient.service.TelephoneBloqueService;
+import sn.boutique.echeancier.EcheancierService;
 import sn.boutique.panier.dto.PanierReponse;
 import sn.boutique.panier.modele.LignePanier;
 import sn.boutique.panier.modele.Panier;
@@ -84,6 +85,8 @@ public class CommandeService {
     private static final String AUTEUR_CLIENT = "CLIENT";
     /** Code de la ligne de déplacement du technicien (type FRAIS). */
     static final String CODE_DEPLACEMENT = "DEPLACEMENT";
+    /** Délai pour verser la première échéance d'une commande en plusieurs fois. */
+    private static final Duration DELAI_PREMIER_VERSEMENT = Duration.ofHours(24);
 
     private final CommandeDepot commandeDepot;
     private final ZoneLivraisonDepot zoneDepot;
@@ -96,6 +99,7 @@ public class CommandeService {
     private final ReservationCodePromo reservationCodePromo;
     private final CleIdempotenceService cles;
     private final PaiementService paiementService;
+    private final EcheancierService echeancier;
     private final TelephoneBloqueService telephonesBloques;
     private final FabriqueAttribution attributions;
     private final ApplicationEventPublisher evenements;
@@ -208,7 +212,12 @@ public class CommandeService {
             throw new IllegalStateException("Total de la commande %s (%d) différent du panier (%d)"
                     .formatted(commande.getNumero(), commande.getTotal(), montants.total()));
         }
-        if (enLigne) {
+        if (requete.modePaiement().avecEcheancier()) {
+            // Le premier versement confirme la commande ; sans lui, le stock n'est gardé que 24 h
+            commande.initialiserStatut(StatutCommande.EN_ATTENTE_PAIEMENT, AUTEUR_CLIENT,
+                    "Commande créée, paiement en plusieurs fois : en attente du premier versement");
+            commande.setExpireLe(maintenant.plus(DELAI_PREMIER_VERSEMENT));
+        } else if (enLigne) {
             commande.initialiserStatut(StatutCommande.EN_ATTENTE_PAIEMENT, AUTEUR_CLIENT, "Commande créée");
             commande.setExpireLe(maintenant.plus(Duration.ofMinutes(parametres.getDelaiPaiementMobileMinutes())));
         } else {
@@ -221,6 +230,9 @@ public class CommandeService {
         commandeDepot.saveAndFlush(commande);
 
         stockService.reserver(commande);
+        if (requete.modePaiement().avecEcheancier()) {
+            echeancier.creerPlan(commande, requete.nombreEcheances(), echeancier.produitsDeLaCommande(commande.getId()));
+        }
         planifierInstallation(commande, zone, requete.rendezVous());
         panierService.vider(panier);
         cles.lier(portee, cle, commande.getId());
@@ -383,6 +395,9 @@ public class CommandeService {
     }
 
     private void controlerPaiement(ModePaiement mode, long total, String telephone, ParametresSite parametres) {
+        if (mode.avecEcheancier()) {
+            return; // règles contrôlées par l'échéancier, avec le total de la commande (EcheancierService.creerPlan)
+        }
         if (mode.enLigne()) {
             if (!paiementService.enLigneDisponible()) {
                 throw new RegleMetierException("MODE_PAIEMENT_INDISPONIBLE",

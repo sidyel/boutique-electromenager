@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import sn.boutique.installation.service.RendezVousService;
+import sn.boutique.echeancier.EcheancierService;
 import sn.boutique.commande.depot.CommandeDepot;
 import sn.boutique.commande.depot.PaiementDepot;
 import sn.boutique.commande.facture.EmissionFactureService;
@@ -57,13 +58,15 @@ public class ReceptionPaiementService {
     private final TransactionTemplate transaction;
     private final EmissionFactureService emissionFacture;
     private final Clock horloge;
+    private final EcheancierService echeancier;
 
     public ReceptionPaiementService(CommandeDepot commandeDepot, PaiementDepot paiementDepot,
                                     StockService stockService, ReservationCodePromo reservationCodePromo,
                                     AlerteAdminService alertes, ApplicationEventPublisher evenements,
                                     PlatformTransactionManager gestionnaireTransactions,
                                     EmissionFactureService emissionFacture, Clock horloge,
-                                    RendezVousService rendezVous) {
+                                    RendezVousService rendezVous, EcheancierService echeancier) {
+        this.echeancier = echeancier;
         this.rendezVous = rendezVous;
         this.emissionFacture = emissionFacture;
         this.horloge = horloge;
@@ -130,6 +133,9 @@ public class ReceptionPaiementService {
                 || paiement.getStatut() == StatutPaiement.REMBOURSE) {
             return Issue.DEJA_ENREGISTRE;
         }
+        if (paiement.getEcheanceId() != null) {
+            return traiterEcheance(commande, paiement, reactivationPossible);
+        }
         if (commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT) {
             paiement.setStatut(StatutPaiement.REUSSI);
             paiement.setDateConfirmation(horloge.instant());
@@ -157,6 +163,38 @@ public class ReceptionPaiementService {
             log.info("Commande {} réactivée par un paiement tardif", commande.getNumero());
             return Issue.COMMANDE_REACTIVEE;
         }
+        return aRembourser(commande, paiement);
+    }
+
+    /**
+     * Versement d'une échéance : il s'ajoute à ce que le client a déjà payé et ne règle la commande que lorsqu'il en
+     * est le dernier. Une commande annulée par l'expiration sans aucun versement est réactivée par un premier
+     * versement tardif ; toute autre commande annulée, ou une échéance déjà payée autrement, laisse un paiement à rembourser.
+     */
+    private Issue traiterEcheance(Commande commande, Paiement paiement, boolean reactivationPossible) {
+        boolean annulee = commande.getStatut() == StatutCommande.ANNULEE || commande.getStatut() == StatutCommande.REMBOURSEE;
+        if (annulee && reactivationPossible && commande.getStatut() == StatutCommande.ANNULEE && annuleeParExpiration(commande)
+                && echeancier.verse(commande.getId()) == 0) {
+            stockService.reserver(commande);
+            rendezVous.reprendre(commande.getId());
+            if (commande.getCodePromo() != null && !reservationCodePromo.reserver(commande.getCodePromo())) {
+                log.warn("Code promo {} épuisé entre-temps : commande {} réactivée avec la remise déjà accordée",
+                        commande.getCodePromo(), commande.getNumero());
+            }
+            commande.changerStatut(StatutCommande.EN_ATTENTE_PAIEMENT, AUTEUR_PAIEMENT,
+                    "Versement reçu après l'expiration : commande réactivée, stock réservé de nouveau");
+            annulee = false;
+        }
+        if (annulee || !echeancier.enregistrerEnLigne(commande, paiement.getEcheanceId(), paiement.getReferenceExterne())) {
+            return aRembourser(commande, paiement);
+        }
+        paiement.setStatut(StatutPaiement.REUSSI);
+        paiement.setDateConfirmation(horloge.instant());
+        log.info("Versement reçu pour la commande {}", commande.getNumero());
+        return Issue.COMMANDE_REGLEE;
+    }
+
+    private Issue aRembourser(Commande commande, Paiement paiement) {
         // Commande déjà réglée, annulée par une personne, ou sans stock : l'argent est là sans vente
         paiement.setStatut(StatutPaiement.A_REMBOURSER);
         paiement.setDateConfirmation(horloge.instant());

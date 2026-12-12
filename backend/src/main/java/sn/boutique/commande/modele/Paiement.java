@@ -66,6 +66,10 @@ public class Paiement extends EntiteAuditee {
     @Column(name = "date_confirmation")
     private java.time.Instant dateConfirmation;
 
+    /** Échéance réglée par ce paiement (V56) ; null pour le paiement de toute la commande. */
+    @Column(name = "echeance_id")
+    private Long echeanceId;
+
     /** Corps JSON brut du dernier webhook reçu (audit). */
     @JdbcTypeCode(SqlTypes.JSON)
     private String donneesBrutes;

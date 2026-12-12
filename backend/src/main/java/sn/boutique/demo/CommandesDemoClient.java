@@ -98,7 +98,7 @@ public class CommandesDemoClient {
         CommandeCreeeReponse reponse = priseDeCommande.commander(demandeur, UUID.randomUUID().toString().replace("-", ""),
                 new CreationCommandeRequete("Awa Démo", "77 000 00 01", null, ModeLivraison.DOMICILE, zone.getId(),
                         "Dakar", "Plateau", "Rue de démonstration", "Près du marché", null, ModePaiement.A_LA_LIVRAISON,
-                        panier.total(), null, null),
+                        panier.total(), null, null, null),
                 CONTEXTE);
         return reponse.numero();
     }

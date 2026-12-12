@@ -15,6 +15,8 @@ export interface BrouillonCommande {
   pointDeRepere: string;
   telephoneLivraison: string;
   modePaiement: ModePaiement | null;
+  /** Paiement échelonné : nombre de versements choisi. */
+  nombreEcheances: number | null;
   /** Créneau d'installation choisi ; null = « je choisirai plus tard ». */
   rendezVous: ChoixCreneau | null;
 }
@@ -34,12 +36,13 @@ export function brouillonVide(): BrouillonCommande {
     pointDeRepere: '',
     telephoneLivraison: '',
     modePaiement: null,
+    nombreEcheances: null,
     rendezVous: null,
   };
 }
 
 const MODES_LIVRAISON = new Set<string>(['DOMICILE', 'RETRAIT_MAGASIN']);
-const MODES_PAIEMENT = new Set<string>(['MOBILE_MONEY', 'CARTE_BANCAIRE', 'A_LA_LIVRAISON']);
+const MODES_PAIEMENT = new Set<string>(['MOBILE_MONEY', 'CARTE_BANCAIRE', 'A_LA_LIVRAISON', 'ACOMPTE_SOLDE', 'ECHELONNE']);
 
 function lireChoix(v: unknown): ChoixCreneau | null {
   const c = v as Partial<ChoixCreneau> | null;
@@ -72,6 +75,8 @@ export function lireBrouillon(brut: string | null): BrouillonCommande {
       pointDeRepere: texte('pointDeRepere', 255),
       telephoneLivraison: texte('telephoneLivraison', 30),
       modePaiement: MODES_PAIEMENT.has(String(v['modePaiement'])) ? (v['modePaiement'] as ModePaiement) : null,
+      nombreEcheances: Number.isInteger(v['nombreEcheances']) && (v['nombreEcheances'] as number) >= 2 && (v['nombreEcheances'] as number) <= 4
+        ? (v['nombreEcheances'] as number) : null,
       rendezVous: lireChoix(v['rendezVous']),
     };
   } catch {

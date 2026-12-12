@@ -44,6 +44,11 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
         if (chemin.startsWith("/api/admin/utilisateurs") || chemin.startsWith("/api/admin/journal")) {
             return SUPER;
         }
+        // Paiement en plusieurs fois : la relation client lit, l'administration écrit (versements, retards, remboursements)
+        if (chemin.startsWith("/api/admin/echeancier") || chemin.equals("/api/admin/reglages-echeancier")
+                || chemin.matches("/api/admin/commandes/[^/]+/echeancier(/.*)?")) {
+            return methode == HttpMethod.GET ? RELATION_CLIENT : ADMINISTRATION;
+        }
         if (chemin.startsWith("/api/admin/variantes") || chemin.startsWith("/api/admin/parametres")
                 || chemin.startsWith("/api/admin/bannieres") || chemin.startsWith("/api/admin/codes-promo")
                 || chemin.startsWith("/api/admin/pages") || chemin.startsWith("/api/admin/articles") || chemin.startsWith("/api/admin/contenu") || chemin.startsWith("/api/admin/zones-livraison") || chemin.startsWith("/api/admin/prestations") || chemin.startsWith("/api/admin/supplements") || chemin.startsWith("/api/admin/packs") || chemin.startsWith("/api/admin/disponibilites")
@@ -95,7 +100,8 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminClientControleur#exporter", "AdminConversionControleur#exporterGoogleAds", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
             "AdminCaisseControleur#remettre", "AdminCaisseControleur#rapprocher",
             "AdminReglagesInterventionsControleur#modifier",
-            "AdminDevisControleur#encaisser", "AdminReglementControleur#enregistrer", "ControleurJournalDeTest#sensible");
+            "AdminEcheancierControleur#verser", "AdminEcheancierControleur#prolonger", "AdminEcheancierControleur#annuler",
+            "AdminEcheancierControleur#rembourse", "AdminDevisControleur#encaisser", "AdminReglementControleur#enregistrer", "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {
         String nom() {

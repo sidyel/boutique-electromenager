@@ -549,7 +549,13 @@ export interface OptionsCommande {
 
 export type ModeLivraison = 'DOMICILE' | 'RETRAIT_MAGASIN';
 /** `SUR_DEVIS` n'est jamais choisi dans le tunnel : la commande naît de l'acceptation d'un devis. */
-export type ModePaiement = 'MOBILE_MONEY' | 'CARTE_BANCAIRE' | 'A_LA_LIVRAISON' | 'SUR_DEVIS';
+export type ModePaiement =
+  | 'MOBILE_MONEY'
+  | 'CARTE_BANCAIRE'
+  | 'A_LA_LIVRAISON'
+  | 'SUR_DEVIS'
+  | 'ACOMPTE_SOLDE'
+  | 'ECHELONNE';
 
 export type StatutCommande =
   | 'EN_ATTENTE_PAIEMENT'
@@ -580,6 +586,8 @@ export interface CreationCommande {
   attribution: AttributionCommande | null;
   /** Créneau d'installation choisi dans le tunnel ; absent = « je choisirai plus tard ». */
   rendezVous?: { date: string; creneau: 'MATIN' | 'APRES_MIDI' } | null;
+  /** Paiement échelonné : nombre de versements (2 à 4). */
+  nombreEcheances?: number | null;
 }
 
 export interface AttributionCommande {

@@ -77,6 +77,7 @@ public class EncaissementService {
     private final EmissionFactureService emission;
     private final JdbcClient jdbc;
     private final AlerteAdminService alertes;
+    private final sn.boutique.echeancier.EcheancierService echeancier;
     private final Clock horloge;
 
     @Transactional
@@ -94,6 +95,10 @@ public class EncaissementService {
             throw new ConflitException("STOCK_A_RESERVER",
                     "Un produit de cette commande attend son stock : réservez-le avant de livrer.");
         }
+        if (commande.getModePaiement() == ModePaiement.ECHELONNE && echeancier.resteDu(commande) > 0) {
+            throw new ConflitException("ECHEANCES_A_REGLER",
+                    "Paiement en plusieurs fois : la livraison a lieu quand tous les versements sont reçus.");
+        }
         boolean aLaLivraison = commande.getModePaiement() == ModePaiement.A_LA_LIVRAISON;
         long ecart = 0;
         Long montantRecu = null;
@@ -107,7 +112,7 @@ public class EncaissementService {
             enregistrer(commande, encaissement, auteur, auteurId, ecart);
             commande.setEcartEncaissement(ecart);
         } else if (requete != null && requete.montantRecu() != null) {
-            if (commande.getModePaiement() == ModePaiement.SUR_DEVIS) {
+            if (commande.getModePaiement().parVersements()) {
                 throw new RegleMetierException("REGLEMENT_A_PART",
                         "Commande sur devis : enregistrez l'acompte ou le solde dans les règlements de la commande.");
             }

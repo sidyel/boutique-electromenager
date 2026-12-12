@@ -362,3 +362,28 @@
   color: var(--couleur-texte-secondaire);
   font-size: var(--taille-sm);
 }
+
+.choix__groupe {
+  margin: var(--espace-3) 0 0;
+  font-weight: var(--graisse-semi-gras);
+}
+
+.versements {
+  display: grid;
+  gap: var(--espace-1);
+  margin: var(--espace-1) 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--espace-3);
+  }
+}
+
+.versements--recap {
+  padding: var(--espace-3);
+  border-radius: var(--rayon-1);
+  background: var(--couleur-surface-alt);
+}

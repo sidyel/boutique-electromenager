@@ -129,6 +129,14 @@ public class SecuriteConfig {
                         .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/reglements", "/api/admin/visites/*/reglement")
                         .hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers(HttpMethod.PUT, "/api/admin/reglages-devis").hasAnyRole(ROLES_ADMINISTRATION)
+                        // Paiement en plusieurs fois : réglages, éligibilité, versements et décisions de retard à l'administration
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/reglages-echeancier", "/api/admin/echeancier/**")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/echeancier/**", "/api/admin/echeancier/**")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers("/api/admin/reglages-echeancier", "/api/admin/echeancier/**",
+                                "/api/admin/commandes/*/echeancier", "/api/admin/commandes/*/echeancier/**")
+                        .hasAnyRole(ROLES_RELATION_CLIENT)
                         .requestMatchers("/api/admin/devis", "/api/admin/devis/**", "/api/admin/demandes-devis",
                                 "/api/admin/demandes-devis/**", "/api/admin/visites/**", "/api/admin/reglages-devis",
                                 "/api/admin/commandes/*/reglements", "/api/admin/commandes/*/reservation-stock")

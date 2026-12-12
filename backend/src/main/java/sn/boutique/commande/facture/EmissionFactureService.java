@@ -272,6 +272,8 @@ public class EmissionFactureService {
             case CARTE_BANCAIRE -> "Paiement en ligne (carte bancaire)";
             case A_LA_LIVRAISON -> "Paiement à la livraison";
             case SUR_DEVIS -> "Sur devis (acompte puis solde)";
+            case ACOMPTE_SOLDE -> "Acompte puis solde";
+            case ECHELONNE -> "Paiement en plusieurs fois";
             case WAVE -> "Wave";
             case ORANGE_MONEY -> "Orange Money";
             default -> mode.name();

@@ -29,15 +29,21 @@ export function parcours(
   modeLivraison: ModeLivraison,
 ): EtapeSuivi[] {
   if (statut === 'ANNULEE' || statut === 'REMBOURSEE') return [];
-  const debut: StatutCommande[] =
-    modePaiement === 'A_LA_LIVRAISON' || modePaiement === 'SUR_DEVIS'
+  const fractionne = modePaiement === 'ACOMPTE_SOLDE' || modePaiement === 'ECHELONNE';
+  const debut: StatutCommande[] = fractionne
+    ? ['EN_ATTENTE_PAIEMENT', 'CONFIRMEE']
+    : modePaiement === 'A_LA_LIVRAISON' || modePaiement === 'SUR_DEVIS'
       ? ['EN_ATTENTE_CONFIRMATION', 'CONFIRMEE']
       : ['EN_ATTENTE_PAIEMENT', 'PAYEE'];
   const ordre: StatutCommande[] = [...debut, 'EN_PREPARATION', 'EXPEDIEE', 'LIVREE'];
   const courant = ordre.indexOf(statut);
   return ordre.map((etape, i) => ({
     statut: etape,
-    libelle: modePaiement === 'SUR_DEVIS' && etape === 'EN_ATTENTE_CONFIRMATION' ? 'Acompte' : libelleEtape(etape, modeLivraison),
+    libelle:
+      modePaiement === 'SUR_DEVIS' && etape === 'EN_ATTENTE_CONFIRMATION' ? 'Acompte'
+      : fractionne && etape === 'EN_ATTENTE_PAIEMENT' ? 'Premier versement'
+      : fractionne && etape === 'CONFIRMEE' ? 'Commande confirmée'
+      : libelleEtape(etape, modeLivraison),
     // Livrée est l'aboutissement : une fois atteinte, plus rien n'est « en cours »
     etat: i < courant || statut === 'LIVREE' ? 'faite' : i === courant ? 'courante' : 'a-venir',
   }));

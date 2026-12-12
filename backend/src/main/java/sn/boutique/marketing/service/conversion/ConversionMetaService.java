@@ -132,7 +132,7 @@ public class ConversionMetaService {
                            and (select min(h.date_creation) from historique_statut_commande h
                                  where h.commande_id = c.id
                                    and h.nouveau_statut =
-                                       case c.mode_paiement when 'A_LA_LIVRAISON' then 'LIVREE' when 'SUR_DEVIS' then 'CONFIRMEE' else 'PAYEE' end)
+                                       case c.mode_paiement when 'A_LA_LIVRAISON' then 'LIVREE' when 'SUR_DEVIS' then 'CONFIRMEE' when 'ACOMPTE_SOLDE' then 'CONFIRMEE' when 'ECHELONNE' then 'CONFIRMEE' else 'PAYEE' end)
                                >= :limite
                         on conflict (plateforme, id_evenement) do nothing
                         """)
@@ -249,7 +249,7 @@ public class ConversionMetaService {
         StatutCommande attendu = switch (commande.getModePaiement()) {
             case A_LA_LIVRAISON -> StatutCommande.LIVREE;
             // Un devis accepté n'est pas un achat : il le devient à la confirmation (acompte reçu)
-            case SUR_DEVIS -> StatutCommande.CONFIRMEE;
+            case SUR_DEVIS, ACOMPTE_SOLDE, ECHELONNE -> StatutCommande.CONFIRMEE;
             default -> StatutCommande.PAYEE;
         };
         Instant quand = commande.getHistorique().stream()

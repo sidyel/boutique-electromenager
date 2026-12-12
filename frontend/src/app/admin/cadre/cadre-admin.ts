@@ -51,6 +51,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
           <a class="cadre__lien" routerLink="/admin/avis" routerLinkActive="actif">Avis</a>
           <a class="cadre__lien" routerLink="/admin/sav" routerLinkActive="actif">Après-vente</a>
           <a class="cadre__lien" routerLink="/admin/devis" routerLinkActive="actif">Devis</a>
+          <a class="cadre__lien" routerLink="/admin/echeancier" routerLinkActive="actif">Versements</a>
         }
         @if (administration()) {
           <a class="cadre__lien" routerLink="/admin/categories" routerLinkActive="actif">Catégories</a>

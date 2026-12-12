@@ -21,6 +21,14 @@ import {
 } from '../../../noyau/api/modeles';
 import { AttributionService } from '../../../noyau/attribution/attribution.service';
 import { CommandeService, ErreurCommande } from '../../../noyau/commande/commande.service';
+import { EcheancierService } from '../../../noyau/echeancier/echeancier.service';
+import {
+  OffreEcheancier,
+  PropositionsEcheancier,
+  estFractionne,
+  libelleEcheance,
+  titreOffre,
+} from '../../../noyau/echeancier/modeles-echeancier';
 import { ecrireSession, effacerSession, lireSession } from '../../../noyau/donnees/stockage-session';
 import { articlesSuivis } from '../../../noyau/panier/articles-suivis';
 import { panierVide } from '../../../noyau/panier/articles-suivis';
@@ -75,6 +83,7 @@ export class PageCommande {
   protected readonly panier = inject(PanierService);
   private readonly commandes = inject(CommandeService);
   private readonly rendezVous = inject(RendezVousService);
+  private readonly echeancier = inject(EcheancierService);
   private readonly suivi = inject(SuiviService);
   private readonly attribution = inject(AttributionService);
   private readonly http = inject(HttpClient);
@@ -85,6 +94,8 @@ export class PageCommande {
   protected readonly brouillon = signal<BrouillonCommande>(brouillonVide());
   protected readonly zones = signal<ZoneLivraison[]>([]);
   protected readonly options = signal<OptionsCommande | null>(null);
+  /** Paiement en plusieurs fois : versements proposés pour ce panier et cette zone (calculés par le serveur). */
+  protected readonly propositions = signal<PropositionsEcheancier | null>(null);
   /** Étape ouverte (0 à 3) et étapes déjà validées (pour pouvoir y revenir). */
   protected readonly etape = signal(0);
   protected readonly jusquA = signal(0);
@@ -137,11 +148,25 @@ export class PageCommande {
     const modes: ModePaiement[] = [];
     if (o.paiementEnLigne) modes.push('MOBILE_MONEY');
     if (this.livraisonPossible()) modes.push('A_LA_LIVRAISON');
+    const offres = this.propositions()?.offres ?? [];
+    if (offres.some((o) => o.mode === 'ACOMPTE_SOLDE')) modes.push('ACOMPTE_SOLDE');
+    if (offres.some((o) => o.mode === 'ECHELONNE')) modes.push('ECHELONNE');
     return modes;
+  });
+  /** L'offre choisie (acompte, ou un nombre de versements), avec le détail de chaque versement. */
+  protected readonly offreChoisie = computed<OffreEcheancier | null>(() => {
+    const b = this.brouillon();
+    return (
+      this.propositions()?.offres.find(
+        (o) => o.mode === b.modePaiement && (o.mode === 'ACOMPTE_SOLDE' || o.nombre === b.nombreEcheances),
+      ) ?? null
+    );
   });
   protected readonly libelleAction = computed(() => {
     if (this.etape() < 3) return 'Continuer';
-    return this.brouillon().modePaiement === 'A_LA_LIVRAISON' ? 'Confirmer la commande' : 'Payer maintenant';
+    const mode = this.brouillon().modePaiement;
+    if (mode === 'A_LA_LIVRAISON' || (estFractionne(mode) && this.propositions()?.paiementManuel)) return 'Confirmer la commande';
+    return estFractionne(mode) ? 'Payer le premier versement' : 'Payer maintenant';
   });
   protected readonly panierPret = computed(() => {
     const p = this.panier.panier();
@@ -160,7 +185,50 @@ export class PageCommande {
       const zone = this.brouillon().zoneId;
       if (this.pret() && zone !== null && this.avecInstallation()) void this.chargerCreneaux(zone);
     });
+    // Versements proposés : relus quand la zone (donc le total) change, une fois sur l'étape de paiement
+    effect(() => {
+      const zone = this.retrait() ? null : this.brouillon().zoneId;
+      const panier = this.panier.panier();
+      if (this.pret() && panier && this.etape() >= 2) void this.chargerPropositions(zone);
+    });
     afterNextRender(() => void this.demarrer());
+  }
+
+  private zonePropositions: number | null | undefined;
+  private totalPropositions = -1;
+
+  private async chargerPropositions(zone: number | null): Promise<void> {
+    if (this.zonePropositions === zone && this.totalPropositions === this.total()) return;
+    this.zonePropositions = zone;
+    this.totalPropositions = this.total();
+    try {
+      this.propositions.set(await this.echeancier.proposer(zone));
+    } catch {
+      this.propositions.set(null);
+    }
+    // Un choix qui n'est plus proposé (zone changée, seuil) est oublié
+    const b = this.brouillon();
+    if (estFractionne(b.modePaiement) && !this.offreChoisie()) {
+      this.maj('modePaiement', null);
+      this.maj('nombreEcheances', null);
+    }
+  }
+
+  protected titre(o: OffreEcheancier): string {
+    return titreOffre(o);
+  }
+
+  protected jour(date: string | null): string {
+    return libelleEcheance(date);
+  }
+
+  protected offreActive(o: OffreEcheancier): boolean {
+    return this.offreChoisie() === o;
+  }
+
+  protected choisirOffre(o: OffreEcheancier): void {
+    this.maj('modePaiement', o.mode);
+    this.maj('nombreEcheances', o.mode === 'ECHELONNE' ? o.nombre : null);
   }
 
   private async demarrer(): Promise<void> {
@@ -293,6 +361,7 @@ export class PageCommande {
       totalAttendu: this.total(),
       attribution: this.attribution.lire(),
       rendezVous: this.avecInstallation() ? b.rendezVous : null,
+      nombreEcheances: b.modePaiement === 'ECHELONNE' ? b.nombreEcheances : null,
     };
     try {
       const commande = await this.commandes.commander(demande);

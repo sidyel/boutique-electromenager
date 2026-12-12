@@ -157,6 +157,11 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./relation-client/sav-admin').then((m) => m.SavAdmin),
       },
       {
+        path: 'echeancier',
+        canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
+        loadComponent: () => import('./echeancier/echeancier-admin').then((m) => m.EcheancierAdmin),
+      },
+      {
         path: 'devis',
         canActivate: [gardeRoles('SERVICE_CLIENT', 'ADMIN', 'SUPER_ADMIN')],
         loadComponent: () => import('./devis/devis-admin').then((m) => m.DevisAdmin),

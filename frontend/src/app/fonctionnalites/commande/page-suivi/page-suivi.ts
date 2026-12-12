@@ -20,9 +20,12 @@ import { RouterLink } from '@angular/router';
 import { SuiviCommande } from '../../../noyau/api/modeles';
 import { transmettre } from '../../../noyau/api/transfert-rendu-serveur';
 import { CommandeService, ErreurCommande } from '../../../noyau/commande/commande.service';
+import { EcheancierService } from '../../../noyau/echeancier/echeancier.service';
+import { EtatEcheancier, estFractionne } from '../../../noyau/echeancier/modeles-echeancier';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
 import { SeoService } from '../../../noyau/seo/seo.service';
 import { SuiviService } from '../../../noyau/suivi/suivi.service';
+import { BlocEcheancier } from '../../../partage/composants/bloc-echeancier/bloc-echeancier';
 import { BlocRendezVous } from '../../../partage/composants/bloc-rendez-vous/bloc-rendez-vous';
 import { Bouton } from '../../../partage/composants/bouton/bouton';
 import { Icone } from '../../../partage/composants/icone/icone';
@@ -44,7 +47,7 @@ const VERIFICATIONS_MAX = 30;
  */
 @Component({
   selector: 'bi-page-suivi',
-  imports: [BlocRendezVous, Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
+  imports: [BlocEcheancier, BlocRendezVous, Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-suivi.html',
   styleUrl: './page-suivi.scss',
@@ -52,6 +55,7 @@ const VERIFICATIONS_MAX = 30;
 export class PageSuivi implements OnInit {
   private readonly commandes = inject(CommandeService);
   private readonly suivi = inject(SuiviService);
+  private readonly echeancier = inject(EcheancierService);
   private readonly site = inject(ParametresSiteService);
   private readonly document = inject(DOCUMENT);
   private readonly meta = inject(Meta);
@@ -74,6 +78,9 @@ export class PageSuivi implements OnInit {
   protected readonly reprise = signal(false);
   protected readonly erreurReprise = signal<string | null>(null);
   protected readonly lienCopie = signal(false);
+  /** Versements d'une commande payée en plusieurs fois (relus avec la commande). */
+  protected readonly versements = signal<EtatEcheancier | null>(null);
+  protected readonly urlRecu = (recu: string): string => this.echeancier.urlRecuSuivi(this.jeton(), recu);
 
   protected readonly libelle = libelleStatut;
   protected readonly etapes = computed<EtapeSuivi[]>(() => {
@@ -136,6 +143,7 @@ export class PageSuivi implements OnInit {
   private async demarrer(): Promise<void> {
     const deja = this.commande();
     if (deja) {
+      void this.chargerVersements(deja);
       // Déjà lue pendant le rendu serveur : pas de second appel, seulement le suivi publicitaire
       if (deja.achatASuivre) void this.suivreAchat(deja);
     } else {
@@ -155,10 +163,20 @@ export class PageSuivi implements OnInit {
     try {
       const commande = await this.commandes.suivi(this.jeton());
       this.commande.set(commande);
+      void this.chargerVersements(commande);
       this.erreurReseau.set(false);
       if (commande.achatASuivre && this.enNavigateur) void this.suivreAchat(commande);
     } catch (e) {
       this.traiterErreur(e);
+    }
+  }
+
+  private async chargerVersements(commande: SuiviCommande): Promise<void> {
+    if (!estFractionne(commande.modePaiement)) return;
+    try {
+      this.versements.set(await this.echeancier.parSuivi(this.jeton()));
+    } catch {
+      // L'échéancier est un complément : la commande reste affichée sans lui
     }
   }
 
