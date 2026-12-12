@@ -202,6 +202,10 @@ jobs:
               -e NGINX_MICRO_CACHE_ACTIF=1 -e NGINX_MICRO_CACHE_DUREE=5s nginx:1.29-alpine nginx -t
           done
 
+      - name: Aucun secret suivi par Git (.env, clés, certificats, mots de passe nginx)
+        run: |
+          ! git ls-files | grep -E '(^|/)\.env($|\.)|\.(pem|key|htpasswd|p12|pfx)$' | grep -v '\.env\.exemple$'
+
       - name: Frontal du serveur et scripts d'exploitation valides
         run: |
           bash infra/scripts/verifier_nginx_serveur.sh

@@ -84,10 +84,7 @@ public class SuiviQuotaEmail {
         if (maximum <= 0) {
             return;
         }
-        boolean partage = quota.partage() != null && !quota.partage().isBlank();
         String contexte = envoyes + " e-mails envoyés sur " + maximum + " autorisés par " + periode + " pour " + email.nomSite()
-                + (partage ? ". Ce quota est PARTAGÉ avec " + quota.partage() + " (même compte chez le fournisseur) : ce compteur ne"
-                        + " compte que les envois de cette boutique, la console du fournisseur fait foi" : "")
                 + ". Au-delà du quota, les messages ne partent plus ; ceux qui concernent un client (commande, reçu, versement) "
                 + "sont mis dans la liste « Messages à appeler ». Voir le guide « e-mails » pour passer à l'offre payante.";
         String boutique = " — " + email.nomSite();

@@ -344,8 +344,8 @@ class Surveillance:
         if float(etat["pourcent"]) < self.seuil("SEUIL_CLOUDINARY_POURCENT", 80):
             return []
         return [Probleme("cloudinary:credits", "Crédits Cloudinary du mois presque épuisés",
-                         f"{etat['pourcent']:.0f} % ({etat['utilises']:.1f} sur {etat['plafond']:.0f} crédits). Le compte est PARTAGÉ "
-                         "par les deux boutiques : passer à l'offre payante ou réduire les transformations avant la fin du mois")]
+                         f"{etat['pourcent']:.0f} % ({etat['utilises']:.1f} sur {etat['plafond']:.0f} crédits) : "
+                         "passer à l'offre payante ou réduire les transformations avant la fin du mois")]
 
     def sauvegardes_configurees(self) -> bool:
         return (self.racine / "config" / "sauvegarde.env").is_file()

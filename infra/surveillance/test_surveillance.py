@@ -130,7 +130,7 @@ class CloudinaryTest(unittest.TestCase):
 
             problemes = self.surveillance(racine, 1_000_000, haut).controler_credits_cloudinary()
             self.assertEqual([p.cle for p in problemes], ["cloudinary:credits"])
-            self.assertIn("PARTAGÉ", problemes[0].detail)
+            self.assertIn("84 %", problemes[0].detail)
             # Deux heures plus tard : la valeur gardée sert, sans nouvel appel
             self.surveillance(racine, 1_000_000 + 2 * HEURE, haut).controler_credits_cloudinary()
             self.assertEqual(len(appels), 1)
