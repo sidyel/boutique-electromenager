@@ -1,9 +1,7 @@
 package sn.boutique.installation.service;
 
-import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import java.util.Optional;
 
 import lombok.RequiredArgsConstructor;
@@ -15,7 +13,8 @@ import org.springframework.transaction.annotation.Transactional;
  * Pages publiques « Installation de {service} à {zone} » : une page par service d'installation actif et par zone où
  * l'installation est proposée. Tout ce qui s'y lit vient des réglages (prix, durée, garantie, délai, déplacement,
  * quartiers) : deux pages ne se ressemblent donc que si deux zones ou deux services ont les mêmes réglages.
- * Les adresses sont déduites des noms ({@code installation/installation-split-1-5-cv/dakar}).
+ * Les adresses sont enregistrées en base ({@code installation/installation-split-1-5-cv/dakar}) ; un renommage garde l'ancienne
+ * adresse en redirection 301 ({@link SlugsInstallation}).
  */
 @Service
 @RequiredArgsConstructor
@@ -73,10 +72,10 @@ public class InstallationPublicService {
     List<Service> services() {
         List<Service> liste = new ArrayList<>();
         jdbc.sql("""
-                        select nom, coalesce(description, ''), inclus, prix, duree_creneaux, garantie_mois from prestation
-                         where actif order by nom, id
+                        select nom, coalesce(description, ''), inclus, prix, duree_creneaux, garantie_mois, slug from prestation
+                         where actif and slug is not null order by nom, id
                         """)
-                .query((rs, i) -> new Service(slug(rs.getString(1)), rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4),
+                .query((rs, i) -> new Service(rs.getString(7), rs.getString(1), rs.getString(2), rs.getString(3), rs.getLong(4),
                         rs.getInt(5), rs.getInt(6)))
                 .list().forEach(s -> {
                     if (liste.stream().noneMatch(e -> e.slug().equals(s.slug()))) {
@@ -89,10 +88,10 @@ public class InstallationPublicService {
     List<Zone> zones() {
         List<Zone> liste = new ArrayList<>();
         jdbc.sql("""
-                        select nom, villes_quartiers::text, delai_installation_jours, delai_jours, supplement_deplacement from zone_livraison
-                         where actif and installation_disponible order by nom, id
+                        select nom, villes_quartiers::text, delai_installation_jours, delai_jours, supplement_deplacement, slug from zone_livraison
+                         where actif and installation_disponible and slug is not null order by nom, id
                         """)
-                .query((rs, i) -> new Zone(slug(rs.getString(1)), rs.getString(1), quartiers(rs.getString(2)), rs.getInt(3),
+                .query((rs, i) -> new Zone(rs.getString(6), rs.getString(1), quartiers(rs.getString(2)), rs.getInt(3),
                         rs.getInt(4), rs.getLong(5)))
                 .list().forEach(z -> {
                     if (liste.stream().noneMatch(e -> e.slug().equals(z.slug()))) {
@@ -109,11 +108,5 @@ public class InstallationPublicService {
         } catch (RuntimeException e) {
             return List.of();
         }
-    }
-
-    /** « Installation split 1,5 CV » → {@code installation-split-1-5-cv} (sans accent, en minuscules). */
-    public static String slug(String texte) {
-        String sansAccent = Normalizer.normalize(texte, Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
-        return sansAccent.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-+|-+$", "");
     }
 }

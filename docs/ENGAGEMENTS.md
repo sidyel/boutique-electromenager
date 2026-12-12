@@ -317,8 +317,9 @@ dans ce dépôt.
   `Referrer-Policy: no-referrer` des pages à jeton et de `/technicien` (nginx, test `PagesAJetonNonIndexeesTest`).
   - [ ] **Contenus à relire par le propriétaire** : textes et questions des pages d'installation (`questions-installation.ts`,
     description de service et de zone) et de la FAQ (`questions-faq.ts`) ; délais, prix et garanties annoncés.
-  - **Adresses** : les adresses des pages d'installation sont tirées des noms du service et de la zone. Renommer l'un
-    change l'adresse, **sans redirection 301** (à ajouter si le renommage devient courant). Seules les zones où
+  - **Adresses** : enregistrées en base (V61, colonnes `slug` des prestations et des zones, attribuées par un déclencheur
+    à la création). Renommer un service ou une zone donne une nouvelle adresse ; l'ancienne reste dans `historique_slug`
+    et répond par une 301 vers la page actuelle (une seule redirection, même si les deux ont changé). Seules les zones où
     l'installation est proposée ont une page.
 - [x] Suivi publicitaire contrôlé de bout en bout (`suivi-evenements.mjs`, ajouté au job `parcours`) : après consentement,
   `view_item`, `add_to_cart` (produit avec installation et pack, référence du flux), `begin_checkout`, `commande_livraison`

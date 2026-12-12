@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
+import sn.boutique.catalogue.modele.TypeEntiteSlug;
 import sn.boutique.installation.depot.PrestationDepot;
 import sn.boutique.installation.dto.PrestationAdmin.Ligne;
 import sn.boutique.installation.dto.PrestationAdmin.Requete;
@@ -33,6 +34,7 @@ public class PrestationAdminService {
     private final JdbcClient jdbc;
     private final JournalAdministration journal;
     private final ApplicationEventPublisher evenements;
+    private final SlugsInstallation slugs;
 
     @Transactional(readOnly = true)
     public List<Ligne> lister() {
@@ -72,6 +74,10 @@ public class PrestationAdminService {
         }
         Map<String, Object> avant = valeurs(p);
         p.setCode(r.code().strip());
+        if (!p.getNom().equals(r.nom().strip())) {
+            // Nouvelle adresse de la page d'installation ; l'ancienne redirige (301)
+            p.setSlug(slugs.renommer(TypeEntiteSlug.PRESTATION, id, p.getSlug(), r.nom().strip()));
+        }
         p.setNom(r.nom().strip());
         p.setPrix(r.prix());
         appliquer(p, r);
