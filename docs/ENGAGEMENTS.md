@@ -297,14 +297,20 @@ dans ce dépôt.
 - [ ] Piège corrigé : un compteur global (requêtes SQL) comptait les fils d'autres tests ; il est désormais limité au fil du
   test. Toute nouvelle mesure globale doit l'être aussi.
 
-### E6 — livraison et zones
-- [ ] Date de livraison prévue pour **toutes** les commandes (pas seulement celles avec installation), affichée au client
-  (compte, suivi), avec un e-mail quand elle est fixée ou change. La colonne `commande.date_livraison_prevue` existe (V49).
-- [ ] Tarif = zone × classe de livraison ; installation par zone (disponibilité, supplément, délai, capacité). — *cahier §8*
+### E6 — supprimée (décision du 2026-12-12)
+- [x] Livraison par zone inchangée : un tarif par zone, pas de grille zone × classe, pas de supplément multi-articles. La
+  classe de livraison saisie sur les produits reste **inutilisée** dans le calcul. Les zones des régions restent telles quelles.
+- [x] Date de livraison prévue pour toutes les commandes : reprise en **E7**.
 
-### E7 — après-vente, SEO, suivi
-- [ ] Demande d'intervention depuis le SAV ; guides SEO ; événements propres au commerce sans donnée personnelle ; flux
-  sans les prestations seules. Contrats d'entretien : plus tard. — *cahier §9, §10*
+### E7 — date de livraison, facture, après-vente, SEO, suivi
+- [ ] Date de livraison prévue pour **toutes** les commandes (délai de zone à la confirmation, affichage, e-mail, modifiable).
+- [ ] Facture finale : sommes déjà versées, reste dû, numéros de reçus.
+- [ ] SAV depuis le compte (garantie calculée : installation 12 mois, fabricant en mois), intervention SAV via le circuit E2.
+- [ ] SEO : pages d'installation par service et par zone, FAQ, JSON-LD, sitemap, noindex des pages à jeton. **Contenus à relire
+  par le propriétaire.**
+- [ ] Contrôle de bout en bout du suivi publicitaire (un seul envoi par événement), packs dans le flux Meta.
+- [ ] Cibles tactiles sous 44 px à 360 px corrigées ; script de captures du tunnel « Payer en plusieurs fois ».
+- [ ] **Idée pour plus tard** : contrats d'entretien (nettoyage annuel des climatiseurs) comme prestation récurrente.
 
 ### E8 — recette et mise en ligne
 - [ ] **Prévoir que les deux boutiques partagent un même VPS** : chemins `/srv` distincts (aujourd'hui `/srv/boutique`,
