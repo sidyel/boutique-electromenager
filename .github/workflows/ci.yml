@@ -187,7 +187,8 @@ jobs:
               -e NGINX_CERTIFICAT=/etc/nginx/certificats/fullchain.pem -e NGINX_CLE_CERTIFICAT=/etc/nginx/certificats/privkey.pem \
               -e NGINX_DEBIT_API=20r/s -e NGINX_RAFALE_API=100 -e NGINX_DEBIT_RECHERCHE=5r/s -e NGINX_RAFALE_RECHERCHE=40 \
               -e NGINX_DEBIT_PAGES=10r/s -e NGINX_RAFALE_PAGES=80 -e NGINX_TAILLE_MAX_IMPORT=6m \
-              -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only nginx:1.29-alpine nginx -t
+              -e NGINX_CSP_ENTETE=Content-Security-Policy-Report-Only \
+              -e NGINX_MICRO_CACHE_ACTIF=1 -e NGINX_MICRO_CACHE_DUREE=5s nginx:1.29-alpine nginx -t
           done
 
       - name: Frontal du serveur et scripts d'exploitation valides
