@@ -51,9 +51,14 @@ dans ce dépôt.
   à machine comparable) mais le message n'arrivait qu'après le JavaScript puis l'appel à l'API. La commande et le bloc
   rendez-vous sont maintenant lus au rendu serveur et transmis par `TransferState` (le transfer cache d'Angular refuse les
   réponses `no-store`, `private`, `no-cache` ou avec `Set-Cookie` : `noyau/api/transfert-rendu-serveur.ts`). Résultat sur
-  exécuteur public : LCP 0,92 s, CLS 0,003. Le contenu affiché par le serveur se recoupait au chargement d'Inter
-  (paragraphe de 4 à 3 lignes, dépend de la date affichée) : Inter est en `font-display: optional` (préchargée), plus de
-  basculement. **Règle** : toute page publique ou privée rendue par le serveur dont les données viennent d'une réponse
+  exécuteur public : LCP 0,92 s. Le CLS (0,164 sur machine rapide) venait d'un paragraphe de 3 lignes avec Inter et de 4 avec
+  n'importe quel repli à 412 px (texte sur la limite d'un retour à la ligne, qui dépend de la date affichée) : 24 px de
+  décalage quand Inter arrive. Aucun repli ne peut l'empêcher (mesuré en CI : sous Linux le repli est DejaVu Sans, car
+  `local('Arial')` n'y existe pas ; même avec Liberation Sans l'écart reste). `blocking="render"` sur le préchargement
+  n'est pas honoré par Chrome, `font-display: optional` priverait d'Inter la première visite sur réseau lent. Réponse
+  retenue : réserver la hauteur du message d'appel (4 lignes, mobile). **À surveiller** : tout autre texte SSR placé sur
+  la limite d'un retour à la ligne peut faire pareil ; le CLS de Lighthouse le montre page par page.
+  **Règle** : toute page publique ou privée rendue par le serveur dont les données viennent d'une réponse
   `no-store` doit passer par `transmettre()`, sinon le navigateur refait l'appel et redessine la page.
 - [x] **Alertes Dependabot** (2026-12-12) : 27 ouvertes (dont 1 critique) toutes dans l'outillage `@angular/cli` /
   `@angular/build`, aucune dans le code livré. `npm audit fix` (cross-spawn, tar, glob) puis des `overrides` dans

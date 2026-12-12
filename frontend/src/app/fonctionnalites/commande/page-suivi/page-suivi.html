@@ -66,7 +66,7 @@
         } @else {
         <section class="message message--alerte">
           <p><strong>Nous allons vous appeler pour confirmer votre commande.</strong></p>
-          <p>Nous appelons le <span class="mono">{{ c.telephoneMasque }}</span>. Merci de décrocher : sans confirmation
+          <p class="message__appel">Nous appelons le <span class="mono">{{ c.telephoneMasque }}</span>. Merci de décrocher : sans confirmation
              @if (echeance(); as e) { avant le <time [attr.datetime]="e">{{ e | date: 'd MMMM à HH:mm' }}</time>, }
              la commande est annulée.</p>
         </section>
