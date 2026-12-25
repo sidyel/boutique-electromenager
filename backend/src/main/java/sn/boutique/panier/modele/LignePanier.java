@@ -42,6 +42,12 @@ public class LignePanier extends EntiteAuditee {
     @Column(nullable = false)
     private boolean avecInstallation;
 
+    /**
+     * Prix unitaire de l'installation que le client a vu en la choisissant (V63). Vide sur une ligne écrite par une
+     * version antérieure : le prix de la prestation du produit fait alors foi ({@link #prixInstallationVuEffectif()}).
+     */
+    private Long prixInstallationVu;
+
     LignePanier(Panier panier, VarianteProduit variante, int quantite) {
         this.panier = panier;
         this.variante = variante;

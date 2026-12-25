@@ -68,6 +68,13 @@ public class Prestation extends EntiteAuditee {
     @Column(name = "categorie_id")
     private Set<Long> categorieIds = new HashSet<>();
 
+    /** Plage de puissance couverte, en CV (V63, facultative) : sert à avertir dans l'administration. */
+    @Column(precision = 4, scale = 1)
+    private java.math.BigDecimal puissanceCvMin;
+
+    @Column(precision = 4, scale = 1)
+    private java.math.BigDecimal puissanceCvMax;
+
     public Prestation(String code, String nom, long prix) {
         this.code = code;
         this.nom = nom;

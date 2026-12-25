@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
@@ -78,6 +79,18 @@ public class VarianteProduit extends EntiteAuditee {
     public ClasseLivraison classeLivraisonEffective() {
         return classeLivraison != null ? classeLivraison : produit.getClasseLivraison();
     }
+
+    /**
+     * Prestation d'installation propre à cette variante (V63) ; absente : celle du produit, sauf si
+     * {@link #sansInstallation}. Renseignée, elle s'applique seule, même désactivée (plus d'installation alors).
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prestation_id")
+    private Prestation prestation;
+
+    /** Aucune installation proposée en ligne pour cette variante (V63 ; exclusif d'une prestation propre). */
+    @Column(nullable = false)
+    private boolean sansInstallation;
 
     @Column(nullable = false)
     private boolean actif = true;
