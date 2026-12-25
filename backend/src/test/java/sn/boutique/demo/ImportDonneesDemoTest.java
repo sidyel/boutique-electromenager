@@ -90,6 +90,68 @@ class ImportDonneesDemoTest {
         assertThat(produitDepot.count()).isEqualTo(produitsAvant);
     }
 
+    private String installation(String sku) {
+        return jdbc.sql("""
+                select case when v.sans_installation then 'AUCUNE' when v.prestation_id is null then 'PRODUIT' else p.code end
+                  from variante_produit v left join prestation p on p.id = v.prestation_id where v.sku = :s""")
+                .param("s", sku).query(String.class).single();
+    }
+
+    private void regler(String sku, String code) {
+        jdbc.sql("""
+                update variante_produit set sans_installation = false,
+                       prestation_id = (select id from prestation where code = :c) where sku = :s""")
+                .param("c", code, java.sql.Types.VARCHAR).param("s", sku).update();
+    }
+
+    @Test
+    void chaqueSplitSInstalleAuPrixDeSaPuissanceEtLe3CvNEstPasInstalleEnLigne() {
+        assertThat(installation("SAM-WF-15CV")).isEqualTo("PRODUIT");
+        assertThat(installation("SAM-WF-2CV")).isEqualTo("INST-SPLIT-25");
+        assertThat(installation("SAM-WF-25CV")).isEqualTo("INST-SPLIT-25");
+        assertThat(installation("LG-DI-15CV")).as("le pack de démonstration l'installe en 1,5 CV").isEqualTo("PRODUIT");
+        assertThat(installation("LG-DI-2CV")).isEqualTo("INST-SPLIT-25");
+        assertThat(installation("GRE-FA-1CV")).isEqualTo("INST-SPLIT-15");
+        assertThat(installation("GRE-FA-25CV")).isEqualTo("INST-SPLIT-25");
+        assertThat(installation("GRE-FA-3CV")).isEqualTo("AUCUNE");
+        assertThat(jdbc.sql("select coalesce(puissance_cv_min, 0) || '-' || puissance_cv_max from prestation where code = 'INST-SPLIT-25'")
+                .query(String.class).single()).isEqualTo("2.0-2.5");
+        assertThat(jdbc.sql("select count(*) from correction_demo where code = :c")
+                .param("c", ImportDonneesDemo.CORRECTION_INSTALLATION_PAR_PUISSANCE).query(Long.class).single()).isEqualTo(1);
+    }
+
+    @Test
+    void laCorrectionDUneBaseDejaChargeeNeSAppliqueQuUneFoisEtNEcraseJamaisUnChoixDeLAdministration() {
+        Long varianteChoisie = jdbc.sql("select id from variante_produit where sku = 'SAM-WF-2CV'").query(Long.class).single();
+        try {
+            // Base chargée par une version précédente : aucun réglage par variante, correction jamais passée
+            jdbc.sql("delete from correction_demo where code = :c")
+                    .param("c", ImportDonneesDemo.CORRECTION_INSTALLATION_PAR_PUISSANCE).update();
+            regler("LG-DI-2CV", null);
+            // L'administration a choisi « celle du produit » pour le Samsung 2 CV (écran ou CSV : toujours au journal)
+            regler("SAM-WF-2CV", null);
+            jdbc.sql("""
+                    insert into journal_administration (date_action, utilisateur_email, role, action, entite_type, entite_id,
+                                                        avant, apres)
+                    values (now(), 'admin@exemple.sn', 'ADMIN', 'VARIANTE_INSTALLATION_MODIFIEE', 'VarianteProduit', :e,
+                            '{"installation":"INST-SPLIT-25"}'::jsonb, '{"installation":"PRODUIT"}'::jsonb)""")
+                    .param("e", String.valueOf(varianteChoisie)).update();
+
+            importDonneesDemo.charger();
+            assertThat(installation("LG-DI-2CV")).isEqualTo("INST-SPLIT-25");
+            assertThat(installation("SAM-WF-2CV")).as("choix de l'administration conservé").isEqualTo("PRODUIT");
+
+            // Démarrages suivants : plus rien n'est corrigé, même une variante revenue à « celle du produit »
+            regler("LG-DI-2CV", null);
+            assertThat(importDonneesDemo.charger().rienCree()).isTrue();
+            assertThat(installation("LG-DI-2CV")).isEqualTo("PRODUIT");
+        } finally {
+            // Le journal est immuable (trigger) : sa ligne reste, comme pour toute action réelle
+            regler("LG-DI-2CV", "INST-SPLIT-25");
+            regler("SAM-WF-2CV", "INST-SPLIT-25");
+        }
+    }
+
     @Test
     @Transactional
     void chaqueProduitEstCompletEtSesAgregatsSontCalcules() {
