@@ -184,7 +184,7 @@ Sections et champs :
 - Boutons : « Créer le brouillon » / « Enregistrer les modifications », « Publier » (grisé tant que « Pour publier ce produit, il manque : » affiche des éléments), « Masquer », « Dupliquer » ; AD/SA : « Retirer du catalogue », « Supprimer » (seulement si jamais commandé).
 - « Photos et vidéos » en tête de fiche.
 
-« Variantes et prix » : par variante « SKU » (figé une fois commandée ou publiée), « Libellé », « Prix (FCFA) », « Prix barré (FCFA) », « Stock (lecture seule) », « Seuil d'alerte », « Poids (g) », « Quantité max par commande », GTIN, MPN, classe de livraison, « Variante en vente », « Caractéristiques propres à cette variante » ; « Enregistrer cette variante ». GS ne peut pas toucher prix, prix barré ni mise en vente (« Les prix et la publication des variantes sont réservés à l'administration. Le stock se règle dans les mouvements de stock. »). AD/SA : « Ajouter une variante » (créée masquée, stock 0).
+« Variantes et prix » : par variante « SKU » (figé une fois commandée ou publiée), « Libellé », « Prix (FCFA) », « Prix barré (FCFA) », « Stock (lecture seule) », « Seuil d'alerte », « Poids (g) », « Quantité max par commande », GTIN, MPN, classe de livraison, « Installation de cette variante » (« Celle du produit », une prestation, ou « Sans installation (pas proposée en ligne) » ; avertissement si la puissance sort de la plage de la prestation ; AD/SA seulement, journalisé), « Variante en vente », « Caractéristiques propres à cette variante » ; « Enregistrer cette variante ». GS ne peut pas toucher prix, prix barré ni mise en vente (« Les prix et la publication des variantes sont réservés à l'administration. Le stock se règle dans les mouvements de stock. »). AD/SA : « Ajouter une variante » (créée masquée, stock 0).
 
 Dialogues :
 - « Supprimer définitivement ? » : produit, variantes, caractéristiques et photos (aussi sur Cloudinary) effacés ; code demandé ; irréversible.
@@ -204,8 +204,11 @@ Effet sur la publicité : le SKU est l'identifiant des flux Google et Meta et du
 ### 3.4 Import et export CSV — /admin/produits/import (GS, AD, SA)
 
 - « Télécharger catalogue.csv » (une ligne par variante).
-- « Importer un fichier » : 5 Mo et 2 000 lignes au plus ; « Voir l'aperçu » puis « Appliquer (n ligne(s)) ». Ni images ni stock ; les nouveaux produits sont en brouillon ; lignes en erreur ignorées. Code demandé si un prix, prix barré ou mise en vente change.
-- Colonnes : sku ; produit_slug ; nom ; marque ; categorie ; etat ; garantie_mois ; gtin ; mpn ; description_courte ; description_longue ; meta_titre ; meta_description ; libelle_variante ; attributs ; prix ; prix_barre ; poids_grammes ; quantite_max ; seuil_alerte ; variante_active ; variante_gtin ; variante_mpn ; classe_livraison ; variante_classe_livraison ; car_<clé> ; var_<clé>.
+- « Importer un fichier » : 5 Mo et 2 000 lignes au plus ; « Voir l'aperçu » puis « Appliquer (n ligne(s)) ». Ni images ni stock ; les nouveaux produits sont en brouillon ; lignes en erreur ignorées. Code demandé si un prix, prix barré, mise en vente ou installation change.
+- Colonnes : sku ; produit_slug ; nom ; marque ; categorie ; etat ; garantie_mois ; gtin ; mpn ; description_courte ; description_longue ; meta_titre ; meta_description ; libelle_variante ; attributs ; prix ; prix_barre ; poids_grammes ; quantite_max ; seuil_alerte ; variante_active ; variante_gtin ; variante_mpn ; classe_livraison ; variante_classe_livraison ; prestation ; variante_prestation ; car_<clé> ; var_<clé>.
+- Installation : `prestation` (produit) = code d'une prestation ou `AUCUNE` ; `variante_prestation` (variante) =
+  `PRODUIT` (celle du produit), `AUCUNE` (pas d'installation en ligne pour cette puissance) ou code d'une prestation ;
+  vide = inchangé ; code inconnu = ligne en erreur. Changement réservé à AD et SA (journalisé).
 
 ### 3.5 « Stock » — /admin/stock (GS, AD, SA)
 
@@ -237,7 +240,7 @@ Liste : état (« En vente », « En rupture », « Hors de ses dates »…), SK
 
 ### 3.10 « Installation » — /admin/installation (AD, SA)
 
-- « Prestations d'installation » : « Nouvelle prestation » : « Code », « Nom affiché au client », « Ce qui est inclus », « Prix fixe TTC (FCFA) », « Durée » (« Une demi-journée » / « Une journée »), « Garantie d'installation (mois) », « Prestation active ». Suppression impossible si vendue ou utilisée par un produit.
+- « Prestations d'installation » : « Nouvelle prestation » : « Code », « Nom affiché au client », « Ce qui est inclus », « Prix fixe TTC (FCFA) », « Durée » (« Une demi-journée » / « Une journée »), « Garantie d'installation (mois) », « Puissance minimale couverte (CV, facultatif) », « Puissance maximale couverte (CV, facultatif) », « Prestation active ». Suppression impossible si vendue ou utilisée par un produit ou une variante ; désactivation impossible si un produit à installation obligatoire en dépend (par lui-même ou par une de ses variantes).
 - « Suppléments sur place » (facturés par le technicien) : « Nouveau supplément » : « Code », « Nom », « Unité », « Prix par unité (FCFA) », « Supplément actif ». Suppression avec confirmation.
 
 ### 3.11 « Collections » — /admin/collections (AD, SA)
