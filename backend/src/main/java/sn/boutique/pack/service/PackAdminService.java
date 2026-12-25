@@ -228,8 +228,10 @@ public class PackAdminService {
         Map<Prestation, Integer> exigees = new LinkedHashMap<>();
         composants.stream().filter(c -> c.variante() != null).forEach(c -> {
             var produit = c.variante().getProduit();
-            if (produit.isInstallationObligatoire() && produit.getPrestation() != null && produit.getPrestation().isActif()) {
-                exigees.merge(produit.getPrestation(), c.quantite(), Integer::sum);
+            // La prestation de la variante (sa puissance), sinon celle du produit
+            var prestation = c.variante().prestationActive();
+            if (produit.isInstallationObligatoire() && prestation != null) {
+                exigees.merge(prestation, c.quantite(), Integer::sum);
             }
         });
         exigees.forEach((prestation, quantite) -> {

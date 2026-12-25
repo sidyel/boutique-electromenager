@@ -105,6 +105,28 @@ public class VarianteProduit extends EntiteAuditee {
     @Column(nullable = false)
     private long version;
 
+    /**
+     * Prestation qui s'applique à cette variante : aucune si « sans installation », sinon la sienne, sinon celle du
+     * produit. Une prestation propre ne retombe jamais sur celle du produit, même désactivée.
+     */
+    public Prestation prestationEffective() {
+        if (sansInstallation) {
+            return null;
+        }
+        return prestation != null ? prestation : produit.getPrestation();
+    }
+
+    /** {@link #prestationEffective()} si elle est active : l'installation proposée en ligne pour cette variante. */
+    public Prestation prestationActive() {
+        Prestation effective = prestationEffective();
+        return effective != null && effective.isActif() ? effective : null;
+    }
+
+    /** Réglage d'installation propre : « PRODUIT », « AUCUNE » ou le code de la prestation (import, export, journal). */
+    public String reglageInstallation() {
+        return sansInstallation ? "AUCUNE" : prestation == null ? "PRODUIT" : prestation.getCode();
+    }
+
     /** GTIN à publier : celui de la variante, sinon celui du produit. */
     public String gtinEffectif() {
         return gtin != null ? gtin : produit.getGtin();

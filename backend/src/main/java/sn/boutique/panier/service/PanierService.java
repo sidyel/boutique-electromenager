@@ -123,6 +123,15 @@ public class PanierService {
             throw new RegleMetierException("PRODUIT_SUR_DEVIS",
                     "« %s » se commande sur devis.".formatted(variante.getProduit().getNom()));
         }
+        Produit produit = variante.getProduit();
+        Prestation prestation = prestationActive(variante);
+        if (avecInstallation && prestation == null) {
+            throw installationIndisponible(variante);
+        }
+        // Installation obligatoire sans prestation active : jamais vendu sans installation par erreur
+        if (produit.isInstallationObligatoire() && prestation == null) {
+            throw installationIndisponible(variante);
+        }
         Courant courant = resoudre(demandeur, true);
         int max = quantiteCommandable(variante, limiteParLigne(variante));
         int deja = courant.panier().ligne(variante).map(LignePanier::getQuantite).orElse(0);
@@ -136,14 +145,9 @@ public class PanierService {
             courant.panier().ajouter(variante, quantite);
         }
         LignePanier ligne = courant.panier().ligne(variante).orElseThrow();
-        Produit produit = variante.getProduit();
-        if (avecInstallation && prestationActive(produit) == null) {
-            throw new RegleMetierException("INSTALLATION_INDISPONIBLE_PRODUIT",
-                    "L'installation n'est pas proposée pour « %s ».".formatted(produit.getNom()));
-        }
-        // Installation obligatoire : cochée d'office, elle ne se décoche pas
-        if (avecInstallation || (produit.isInstallationObligatoire() && prestationActive(produit) != null)) {
-            ligne.setAvecInstallation(true);
+        // Installation obligatoire : cochée d'office, elle ne se décoche pas. Le client vient d'en voir le prix.
+        if (avecInstallation || produit.isInstallationObligatoire()) {
+            ligne.choisirInstallation(prestation.getPrix());
         }
         return repondre(courant, zoneId);
     }
@@ -215,22 +219,37 @@ public class PanierService {
         Courant courant = resoudre(demandeur, false);
         LignePanier ligne = ligneDuPanier(courant, ligneId);
         Produit produit = ligne.getVariante().getProduit();
-        if (avec && prestationActive(produit) == null) {
-            throw new RegleMetierException("INSTALLATION_INDISPONIBLE_PRODUIT",
-                    "L'installation n'est pas proposée pour « %s ».".formatted(produit.getNom()));
+        Prestation prestation = prestationActive(ligne.getVariante());
+        if (avec && prestation == null) {
+            throw installationIndisponible(ligne.getVariante());
         }
         if (!avec && produit.isInstallationObligatoire()) {
             throw new RegleMetierException("INSTALLATION_OBLIGATOIRE",
                     "L'installation est obligatoire pour « %s » : elle ne peut pas être retirée.".formatted(produit.getNom()));
         }
-        ligne.setAvecInstallation(avec);
+        if (avec) {
+            // Cochée sur le panier, qui affiche le prix du jour
+            ligne.choisirInstallation(prestation.getPrix());
+        } else {
+            ligne.retirerInstallation();
+        }
         return repondre(courant, zoneId);
     }
 
-    /** Prestation d'installation du produit si elle existe et est active. */
-    public static Prestation prestationActive(Produit produit) {
-        Prestation prestation = produit.getPrestation();
-        return prestation != null && prestation.isActif() ? prestation : null;
+    /**
+     * Prestation d'installation proposée pour cette variante (la sienne, sinon celle du produit, sauf « sans
+     * installation »), si elle est active.
+     */
+    public static Prestation prestationActive(VarianteProduit variante) {
+        return variante.prestationActive();
+    }
+
+    private static RegleMetierException installationIndisponible(VarianteProduit variante) {
+        Produit produit = variante.getProduit();
+        boolean plusieurs = produit.getVariantes().size() > 1;
+        return new RegleMetierException("INSTALLATION_INDISPONIBLE_PRODUIT", plusieurs
+                ? "L'installation n'est pas proposée en ligne pour « %s » (%s).".formatted(produit.getNom(), variante.getLibelle())
+                : "L'installation n'est pas proposée pour « %s ».".formatted(produit.getNom()));
     }
 
     @Transactional
@@ -290,7 +309,10 @@ public class PanierService {
     public Resultat accepterPrix(Demandeur demandeur, Long zoneId) {
         Courant courant = resoudre(demandeur, false);
         if (courant.panier() != null) {
-            courant.panier().getLignes().forEach(LignePanier::accepterPrixActuel);
+            courant.panier().getLignes().forEach(ligne -> {
+                ligne.accepterPrixActuel();
+                ligne.accepterInstallationActuelle();
+            });
             courant.panier().getPacks().forEach(LignePanierPack::accepterPrixActuel);
         }
         return repondre(courant, zoneId);
@@ -318,8 +340,8 @@ public class PanierService {
             return 0;
         }
         IntStream produits = panier.getLignes().stream()
-                .filter(l -> l.isAvecInstallation() && prestationActive(l.getVariante().getProduit()) != null)
-                .mapToInt(l -> prestationActive(l.getVariante().getProduit()).getDureeCreneaux());
+                .filter(l -> l.isAvecInstallation() && prestationActive(l.getVariante()) != null)
+                .mapToInt(l -> prestationActive(l.getVariante()).getDureeCreneaux());
         // Un pack a sa propre durée de visite
         IntStream packs = panier.getPacks().stream().map(LignePanierPack::getPack).filter(Pack::avecInstallation)
                 .mapToInt(Pack::getDureeCreneaux);
@@ -383,8 +405,9 @@ public class PanierService {
             int ajout = Math.min(ligne.getQuantite(), max - deja);
             if (ajout > 0) {
                 LignePanier fusionnee = compte.ajouter(variante, ajout);
-                if (ligne.isAvecInstallation()) {
-                    fusionnee.setAvecInstallation(true);
+                if (ligne.isAvecInstallation() && !fusionnee.isAvecInstallation()) {
+                    // L'installation choisie en invité garde le prix que le client avait vu
+                    fusionnee.restaurerInstallation(ligne.getPrixInstallationVu());
                 }
                 // Ligne nouvelle : elle garde le prix vu en invité, un changement de prix reste signalé
                 if (deja == 0) {
@@ -458,7 +481,10 @@ public class PanierService {
             VarianteProduit variante = ligne.getVariante();
             Produit produit = variante.getProduit();
             int limite = variante.getQuantiteMax() != null ? variante.getQuantiteMax() : limiteSite;
-            boolean disponible = publiee(variante) && variante.getStock() > 0;
+            Prestation prestation = prestationActive(variante);
+            // Installation obligatoire sans prestation active : invendable (jamais sans installation par erreur)
+            boolean disponible = publiee(variante) && variante.getStock() > 0
+                    && !(produit.isInstallationObligatoire() && prestation == null);
             int max = disponible ? quantiteCommandable(variante, limite) : 0;
             Probleme probleme = !disponible ? Probleme.INDISPONIBLE
                     : ligne.getQuantite() > max ? Probleme.QUANTITE_TROP_ELEVEE
@@ -466,11 +492,15 @@ public class PanierService {
             long totalLigne = variante.getPrix() * ligne.getQuantite();
             Long prixPrecedent = ligne.prixModifie() ? ligne.getPrixVu() : null;
             nombreArticles += ligne.getQuantite();
-            Prestation prestation = prestationActive(produit);
+            // Prix d'installation : comparé à celui que le client a vu en la choisissant
+            Long installationVue = ligne.isAvecInstallation() ? ligne.prixInstallationVuEffectif() : null;
+            boolean installationModifiee = ligne.isAvecInstallation() && prestation != null
+                    && (installationVue == null || installationVue != prestation.getPrix());
+            boolean installationRetiree = ligne.isAvecInstallation() && prestation == null;
             LignePanierReponse.Installation offre = prestation == null ? null : new LignePanierReponse.Installation(
                     prestation.getId(), prestation.getNom(), prestation.getInclus(), prestation.getGarantieMois(),
                     prestation.getPrix(), prestation.getPrix() * ligne.getQuantite(), ligne.isAvecInstallation(),
-                    produit.isInstallationObligatoire());
+                    produit.isInstallationObligatoire(), installationModifiee, installationModifiee ? installationVue : null);
             if (disponible) {
                 if (offre != null && offre.choisie()) {
                     installation += offre.total();
@@ -478,7 +508,7 @@ public class PanierService {
                 }
                 sousTotal += totalLigne;
                 lignesCalculees.add(new EvaluationCodePromo.Ligne(totalLigne, categories(produit.getCategorie())));
-                prixModifies |= prixPrecedent != null;
+                prixModifies |= prixPrecedent != null || installationModifiee || installationRetiree;
             }
             toutCommandable &= probleme == null;
             lignes.add(new LignePanierReponse(ligne.getId(), variante.getId(), variante.getSku(), produit.getNom(),
@@ -487,7 +517,7 @@ public class PanierService {
                     quantiteAffichee(limite, max),
                     disponible ? Disponibilite.depuisStock(variante.getStock(), variante.getSeuilAlerte())
                             : Disponibilite.RUPTURE,
-                    totalLigne, probleme, offre));
+                    totalLigne, probleme, offre, installationRetiree));
         }
 
         List<LignePackReponse> packs = new ArrayList<>();

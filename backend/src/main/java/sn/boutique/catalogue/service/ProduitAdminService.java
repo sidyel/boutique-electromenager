@@ -474,6 +474,9 @@ public class ProduitAdminService {
             n.setQuantiteMax(v.getQuantiteMax());
             n.setMpn(v.getMpn());
             n.setClasseLivraison(v.getClasseLivraison());
+            // Même installation par puissance que l'original : un brouillon masqué, réglages recopiés tels quels
+            n.setPrestation(v.getPrestation());
+            n.setSansInstallation(v.isSansInstallation());
             n.setActif(false);
             nouvelles.put(v.getId(), n);
         }

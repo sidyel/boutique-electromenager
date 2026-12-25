@@ -43,7 +43,8 @@ class FormatCachesTest {
             4, "0cfb7a5223808c5c2981aacc",
             5, "11ea99b329aaa721a4af9974",
             6, "0712ed3da7f2facdbfd49722",
-            7, "bc330462e0a652a038dd34fd");
+            7, "bc330462e0a652a038dd34fd",
+            8, "f4ac5f5df75ba8c0ea63651a");
 
     @Test
     void laVersionDuFormatSuitLaFormeDesDtoMisEnCache() {
@@ -62,6 +63,8 @@ class FormatCachesTest {
                 "sn.boutique.contenu.dto.ParametresPublicsReponse$PolitiqueRetour",
                 "sn.boutique.catalogue.dto.CategorieNoeudReponse",
                 "sn.boutique.catalogue.dto.ProduitResumeReponse",
+                // L'installation de chaque variante (V63) est dans la fiche mise en cache
+                "sn.boutique.catalogue.dto.FicheProduitReponse$Installation",
                 "cache sitemap");
         assertThat(description()).anySatisfy((cle, forme) -> assertThat(cle).endsWith("FraisRetour"));
     }

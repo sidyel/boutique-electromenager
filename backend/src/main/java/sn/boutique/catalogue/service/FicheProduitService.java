@@ -83,7 +83,8 @@ public class FicheProduitService {
                     Map.copyOf(variante.getAttributs()), variante.getPrix(), variante.getPrixBarre(),
                     MiseEnFormeCatalogue.reduction(variante.getPrix(), variante.getPrixBarre()), dispo,
                     variante.getPoidsGrammes(), valeursParVariante.getOrDefault(variante.getId(), List.of()),
-                    variante.gtinEffectif(), variante.mpnEffectif()));
+                    variante.gtinEffectif(), variante.mpnEffectif(),
+                    installation(PanierService.prestationActive(variante), produit)));
         }
 
         List<LienReponse> filAriane = new ArrayList<>();
@@ -103,8 +104,16 @@ public class FicheProduitService {
                 tableau(valeurs, variantes), produit.getDateModification(), installation(produit), produit.isSurDevis());
     }
 
+    /**
+     * Installation du produit lui-même (celle que proposent les variantes sans réglage propre). Gardée pour les pages
+     * déjà chargées d'une version précédente du site ; la fiche actuelle lit celle de chaque variante.
+     */
     private static FicheProduitReponse.Installation installation(Produit produit) {
-        Prestation p = PanierService.prestationActive(produit);
+        Prestation p = produit.getPrestation();
+        return installation(p != null && p.isActif() ? p : null, produit);
+    }
+
+    private static FicheProduitReponse.Installation installation(Prestation p, Produit produit) {
         return p == null ? null : new FicheProduitReponse.Installation(p.getId(), p.getNom(), p.getDescription(),
                 p.getInclus(), p.getPrix(), p.getGarantieMois(), p.getDureeCreneaux(), produit.isInstallationObligatoire());
     }

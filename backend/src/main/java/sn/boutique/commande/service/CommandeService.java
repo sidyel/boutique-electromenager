@@ -186,7 +186,7 @@ public class CommandeService {
             LigneCommande produit = commande.ajouterLigne(ligne.getVariante(),
                     imagePrincipale(ligne.getVariante().getProduit()), ligne.getQuantite());
             produit.figerTauxTva(tauxTvaBp);
-            Prestation prestation = PanierService.prestationActive(ligne.getVariante().getProduit());
+            Prestation prestation = PanierService.prestationActive(ligne.getVariante());
             if (ligne.isAvecInstallation() && prestation != null) {
                 // Ligne de service liée au produit installé : libellé, prix et quantité figés à la commande
                 LigneCommande installation = commande.ajouterLigneService(TypeLigneCommande.PRESTATION, produit,
@@ -268,7 +268,7 @@ public class CommandeService {
             if (element.estProduit()) {
                 creee = commande.ajouterLigneDePack(commandePack, element.getVariante(),
                         imagePrincipale(element.getVariante().getProduit()), part.prixUnitaire(), part.quantite());
-                Prestation duProduit = PanierService.prestationActive(element.getVariante().getProduit());
+                Prestation duProduit = PanierService.prestationActive(element.getVariante());
                 if (duProduit != null) {
                     installees.putIfAbsent(duProduit, creee);
                 }
