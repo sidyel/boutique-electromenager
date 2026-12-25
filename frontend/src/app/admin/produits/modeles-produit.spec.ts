@@ -1,5 +1,9 @@
 import {
   apercuGoogle,
+  avertissementPuissance,
+  corpsInstallation,
+  valeurInstallation,
+  PrestationProposable,
   etatCompteur,
   grouper,
   resumeImport,
@@ -85,5 +89,30 @@ describe('resumeImport', () => {
   it('accorde « inchangée »', () => {
     expect(resumeImport({ creees: 1, modifiees: 2, inchangees: 1, erreurs: 0 })).toBe('1 à créer · 2 à modifier · 1 inchangée · 0 en erreur');
     expect(resumeImport({ creees: 0, modifiees: 0, inchangees: 3, erreurs: 1 })).toContain('3 inchangées');
+  });
+});
+
+describe('installation par variante', () => {
+  const pose25: PrestationProposable = {
+    id: 2, nom: 'Installation split 2 à 2,5 CV', prix: 60_000, actif: true, puissanceCvMin: 2, puissanceCvMax: 2.5,
+  };
+
+  it('choix « celle du produit », « sans installation » ou une prestation, et le corps envoyé', () => {
+    expect(valeurInstallation(undefined)).toBe('PRODUIT');
+    expect(valeurInstallation({ mode: 'AUCUNE', prestationId: null, active: false })).toBe('AUCUNE');
+    expect(valeurInstallation({ mode: 'PRESTATION', prestationId: 7, active: true })).toBe('7');
+    expect(corpsInstallation('PRODUIT')).toEqual({ mode: 'PRODUIT' });
+    expect(corpsInstallation('AUCUNE')).toEqual({ mode: 'AUCUNE' });
+    expect(corpsInstallation('7')).toEqual({ mode: 'PRESTATION', prestationId: 7 });
+  });
+
+  it('avertit quand la puissance de la variante sort de la plage de la prestation', () => {
+    expect(avertissementPuissance('2,5', pose25)).toBeNull();
+    expect(avertissementPuissance('3', pose25)).toBe(
+      '« Installation split 2 à 2,5 CV » couvre de 2 à 2,5 CV, mais cette variante fait 3 CV : vérifiez la prestation.',
+    );
+    expect(avertissementPuissance('1,5', { ...pose25, puissanceCvMin: null, puissanceCvMax: 1.5 })).toBeNull();
+    expect(avertissementPuissance(undefined, pose25)).toBeNull();
+    expect(avertissementPuissance('3', { ...pose25, puissanceCvMin: null, puissanceCvMax: null })).toBeNull();
   });
 });

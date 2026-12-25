@@ -18,14 +18,18 @@ import {
   LIBELLES_CLASSES_LIVRAISON,
   LIBELLES_ETATS,
   LONGUEURS_GOOGLE,
+  PrestationProposable,
   ProduitDetail,
   Referentiel,
   VarianteDetail,
   apercuGoogle,
+  avertissementPuissance,
+  corpsInstallation,
   grouper,
   slugDepuis,
   valeursInapplicables,
   valeursPourEnvoi,
+  valeurInstallation,
 } from './modeles-produit';
 
 interface Formulaire {
@@ -64,6 +68,8 @@ interface VarianteEdition {
   /** Valeurs propres à la variante, par identifiant de définition ; vide = comme le produit. */
   valeurs: Record<number, string | undefined>;
   classeLivraison: ClasseLivraison | '';
+  /** « PRODUIT », « AUCUNE » ou l'identifiant d'une prestation. */
+  installation: string;
   origine: VarianteDetail;
 }
 
@@ -380,6 +386,26 @@ function entierOuNull(texte: string): number | null {
                   @for (c of classes; track c.code) { <option [value]="c.code">{{ c.libelle }}</option> }
                 </select>
               </label>
+              <label class="adm-etiquette large">Installation de cette variante
+                @if (administration()) {
+                  <select class="adm-saisie" [name]="'installation' + v.id" [(ngModel)]="v.installation">
+                    <option value="PRODUIT">Celle du produit</option>
+                    @for (pr of prestations(); track pr.id) { <option [value]="'' + pr.id">{{ pr.nom }} ({{ pr.prix }} F)</option> }
+                    @if (prestationPropreInactive(v); as inactive) {
+                      <option [value]="'' + inactive.id">{{ inactive.nom }} (désactivée : plus proposée)</option>
+                    }
+                    <option value="AUCUNE">Sans installation (pas proposée en ligne)</option>
+                  </select>
+                } @else {
+                  <input class="adm-saisie" [name]="'installation' + v.id" [value]="libelleInstallation(v)" disabled />
+                }
+                @if (avertissementInstallation(v); as avertissement) {
+                  <span class="adm-alerte" role="status">{{ avertissement }}</span>
+                }
+                @if (v.origine.installation && !v.origine.installation.active && v.origine.installation.mode !== 'AUCUNE') {
+                  <span class="fige">Aucune installation active : elle n'est pas proposée en ligne pour cette variante.</span>
+                }
+              </label>
               <label class="case"><input type="checkbox" [name]="'actif' + v.id" [disabled]="!administration()" [(ngModel)]="v.actif" /> Variante en vente</label>
             </div>
             @if (definitions().length) {
@@ -487,7 +513,9 @@ export class FicheProduitAdmin {
   protected readonly produit = signal<ProduitDetail | null>(null);
   protected readonly referentiel = signal<Referentiel | null>(null);
   /** Prestations actives proposables ; vide pour qui n'administre pas le catalogue (la valeur actuelle est conservée). */
-  protected readonly prestations = signal<{ id: number; nom: string; prix: number; actif: boolean }[]>([]);
+  protected readonly prestations = signal<PrestationProposable[]>([]);
+  /** Toutes les prestations, actives ou non : nom d'une prestation propre désactivée, plages de puissance. */
+  private readonly toutesPrestations = signal<PrestationProposable[]>([]);
   protected readonly definitions = signal<DefinitionCaracteristique[]>([]);
   protected readonly variantes = signal<VarianteEdition[]>([]);
   protected readonly perimees = signal<string[]>([]);
@@ -526,7 +554,8 @@ export class FicheProduitAdmin {
   /** Hors du chemin critique : la fiche s'ouvre sans attendre la liste des prestations. */
   private async chargerPrestations(): Promise<void> {
     try {
-      const toutes = await this.api.get<{ id: number; nom: string; prix: number; actif: boolean }[]>('/api/admin/prestations');
+      const toutes = await this.api.get<PrestationProposable[]>('/api/admin/prestations');
+      this.toutesPrestations.set(toutes);
       this.prestations.set(toutes.filter((x) => x.actif));
     } catch {
       this.prestations.set([]);
@@ -604,6 +633,7 @@ export class FicheProduitAdmin {
       mpn: v.mpn ?? '',
       valeurs: Object.fromEntries(v.caracteristiques.map((c) => [c.definitionId, c.valeur])),
       classeLivraison: v.classeLivraison ?? '',
+      installation: valeurInstallation(v.installation),
       origine: v,
     };
   }
@@ -765,6 +795,32 @@ export class FicheProduitAdmin {
 
   // ------------------------------------------------------------------------------------------ variantes
 
+  /** Prestation propre désactivée : affichée pour ne pas perdre la valeur actuelle, mais plus proposable. */
+  protected prestationPropreInactive(v: VarianteEdition): PrestationProposable | null {
+    const id = v.origine.installation?.mode === 'PRESTATION' ? v.origine.installation.prestationId : null;
+    if (id === null) return null;
+    if (this.prestations().some((p) => p.id === id)) return null;
+    return this.toutesPrestations().find((p) => p.id === id) ?? { id, nom: `Prestation n° ${id}`, prix: 0, actif: false, puissanceCvMin: null, puissanceCvMax: null };
+  }
+
+  /** Libellé du réglage actuel, pour qui ne peut pas le changer. */
+  protected libelleInstallation(v: VarianteEdition): string {
+    const i = v.origine.installation;
+    if (!i || i.mode === 'PRODUIT') return 'Celle du produit';
+    if (i.mode === 'AUCUNE') return 'Sans installation (pas proposée en ligne)';
+    return this.toutesPrestations().find((p) => p.id === i.prestationId)?.nom ?? `Prestation n° ${i.prestationId}`;
+  }
+
+  /** La puissance de la variante (caractéristique « puissance_cv ») sort-elle de la plage de la prestation choisie ? */
+  protected avertissementInstallation(v: VarianteEdition): string | null {
+    if (v.installation === 'AUCUNE') return null;
+    const id = v.installation === 'PRODUIT' ? this.f().prestationId : Number(v.installation);
+    const prestation = this.toutesPrestations().find((p) => p.id === id);
+    const definition = this.definitions().find((d) => d.cle === 'puissance_cv');
+    const puissance = definition ? (v.valeurs[definition.id] || this.valeurs()[definition.id]) : undefined;
+    return avertissementPuissance(puissance, prestation);
+  }
+
   protected nombrePropres(v: VarianteEdition): number {
     return Object.values(v.valeurs).filter((valeur) => (valeur ?? '').trim() !== '').length;
   }
@@ -788,6 +844,8 @@ export class FicheProduitAdmin {
       corps['prix'] = entierOuNull(v.prix);
       corps['prixBarre'] = entierOuNull(v.prixBarre);
       corps['actif'] = v.actif;
+      // Envoyée seulement si elle change : ce que paie le client, journalisé avec l'ancienne valeur
+      if (v.installation !== valeurInstallation(v.origine.installation)) corps['installation'] = corpsInstallation(v.installation);
     }
     this.enregistrementVariante.set(v.id);
     this.erreur.set(null);

@@ -308,3 +308,19 @@
   margin: 0;
   font-size: var(--taille-xl);
 }
+
+.installation--absente {
+  display: block;
+  margin: 0;
+  font-size: var(--taille-sm);
+  color: var(--couleur-texte-secondaire);
+}
+
+.installation__lien {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--cible-tactile);
+  color: var(--couleur-accent);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
