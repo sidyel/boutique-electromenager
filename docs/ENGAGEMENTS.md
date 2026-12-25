@@ -238,10 +238,37 @@ dans ce dépôt.
 - [x] Captures admin : `infra/scripts/captures/parcours-installation.mjs` se connecte une seule fois (storageState,
   `ETAT_ADMIN`) pour ne pas consommer le limiteur de connexion ; **à garder pour les scripts des phases suivantes**.
 - [ ] Catégories d'une prestation : réglées à la création des données ; pas encore modifiables depuis l'écran admin.
-- [ ] Import et export CSV du catalogue : colonnes de prestation et d'installation obligatoire pas encore prévues.
+- [x] Import et export CSV du catalogue : colonnes `prestation` (produit) et `variante_prestation` (variante : vide =
+  inchangé, `PRODUIT`, `AUCUNE` ou un code ; code inconnu = erreur de ligne), réservées à l'administration quand elles
+  changent, code TOTP à l'application comme pour un prix, journalisées. L'installation obligatoire reste réglée dans la
+  fiche produit. — *anomalie installation par variante, 2026-12-25*
 - **À reporter dans la boutique informatique** : sans objet (installation propre à l'électroménager).
 - [x] Planning complet des techniciens (**E2d**) : le cahier §4 est fait (E2a à E2d), hors liste de contrôle.
 - [x] Photos d'intervention réduites dans le navigateur (`reduirePhoto`). — *§4.4*
+
+### Anomalie corrigée : installation par variante (V63, 2026-12-25)
+- [x] La prestation d'installation suit la **variante** (puissance) et non plus seulement le produit : un split 2,5 CV
+  s'installait au prix d'un 1,5 CV (fiche, panier, commande, packs, duplication). Trois états par variante : celle du
+  produit (par défaut), une prestation propre, ou sans installation (contrainte en base : jamais les deux). Une prestation
+  propre désactivée ne retombe **jamais** sur celle du produit. Fiche : « L'installation n'est pas proposée en ligne pour
+  cette puissance » avec lien WhatsApp.
+- [x] Installation obligatoire : refusée (admin, CSV) si une variante n'a pas d'installation active ; la désactivation
+  d'une prestation dont dépend une variante d'un tel produit est refusée ; la suppression compte aussi les variantes.
+- [x] Panier : prix d'installation vu enregistré (`ligne_panier.prix_installation_vu`, rempli par V63 avec la prestation
+  du produit ; à défaut, comparé à elle). Prix changé ou installation plus proposée : le client est prévenu et doit
+  accepter avant de commander. Une commande passée garde son prix (`ligne_commande`).
+- [x] Prestations : plage de puissance facultative (`puissance_cv_min`, `puissance_cv_max`), avertissement dans la fiche
+  produit admin si une variante en sort. Choix de l'installation d'une variante réservé à ADMIN et SUPER_ADMIN, journalisé
+  (`VARIANTE_INSTALLATION_MODIFIEE`, ancienne et nouvelle valeur).
+- [x] Démonstration : splits 2 et 2,5 CV sur `INST-SPLIT-25`, Gree 1 CV sur `INST-SPLIT-15`, Gree 3 CV sans
+  installation. Correction d'une base déjà chargée : une seule fois (table `correction_demo`, même transaction), seulement
+  sur les variantes jamais réglées au journal ; un choix de l'administration n'est jamais écrasé.
+- [ ] **Anomalie à traiter à part — une ancienne commande ne doit pas changer de garantie** : `GarantieService` lit la
+  garantie d'installation en direct sur la prestation (`prestation.garantie_mois`) au lieu d'une valeur figée à la
+  commande ; modifier la prestation change la garantie des installations déjà vendues.
+- [ ] **Constat, non corrigé** : la prestation **du produit** se règle par `/api/admin/produits/**`, ouvert à
+  GESTIONNAIRE_STOCK (fiche produit), alors que celle d'une variante est réservée à l'administration. À aligner (le CSV
+  exige déjà l'administration pour les deux colonnes quand la valeur change).
 
 ### E3 — packs (fait le 2026-12-10, sur `phase-e3`)
 - [x] Packs à prix fixe (V53, ADR 0018) : composition de variantes et de prestations, ventilation au prorata sur les lignes
