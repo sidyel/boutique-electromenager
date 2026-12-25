@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import java.util.UUID;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -357,6 +358,110 @@ class ImportCatalogueTest extends CatalogueTestBase {
         envoyer("/api/admin/produits/import/apercu", "sku;produit_slug\u0000\u0001", "ADMIN", null)
                 .andExpect(status().isUnprocessableEntity());
         envoyer("/api/admin/produits/import/apercu", "   \n\n", "ADMIN", null).andExpect(status().isUnprocessableEntity());
+    }
+
+    // ------------------------------------------------------------------------------------------ installation (V63)
+
+    private String prestationCsv(long prix) {
+        String code = ("INST-" + jeton()).toUpperCase();
+        jdbc.sql("insert into prestation (code, nom, prix) values (:c, :n, :p)").param("c", code)
+                .param("n", "Installation " + prix).param("p", prix).update();
+        return code;
+    }
+
+    private String installationDe(String sku) {
+        return jdbc.sql("""
+                select case when v.sans_installation then 'AUCUNE' when v.prestation_id is null then 'PRODUIT' else p.code end
+                  from variante_produit v left join prestation p on p.id = v.prestation_id where v.sku = :s""")
+                .param("s", sku).query(String.class).single();
+    }
+
+    @Test
+    void lesColonnesPrestationReglentLInstallationDuProduitEtDeLaVarianteEtLExportSeRecharge() throws Exception {
+        String p15 = prestationCsv(45_000);
+        String p25 = prestationCsv(60_000);
+        Produit existant = produitExistant();
+        String slug = slugDe(existant);
+        List<String> skus = jdbc.sql("select sku from variante_produit where produit_id = :i order by id")
+                .param("i", existant.getId()).query(String.class).list();
+        String entete = "sku;produit_slug;prestation;variante_prestation\n";
+        // Vide = inchangé ; le code d'une prestation, « AUCUNE » et « PRODUIT » sans tenir compte de la casse
+        String csv = entete + skus.get(0) + ";" + slug + ";" + p15 + ";\n" + skus.get(1) + ";" + slug + ";" + p15 + ";"
+                + p25.toLowerCase() + "\n";
+
+        JsonNode vu = apercu(csv, "ADMIN");
+        assertThat(vu.get("details").get(0).get("changements").toString()).contains("produit.prestation").contains(p15);
+        assertThat(vu.get("details").get(1).get("changements").toString()).contains("variante_prestation").contains(p25);
+        assertThat(installationDe(skus.get(1))).as("l'aperçu n'écrit rien").isEqualTo("PRODUIT");
+
+        appliquerSansCode(csv, "ADMIN").andExpect(status().isForbidden()); // ce que paie le client : code exigé
+        assertThat(appliquer(csv, "ADMIN").get("modifiees").asInt()).isEqualTo(2);
+        assertThat(jdbc.sql("select p.code from produit pr join prestation p on p.id = pr.prestation_id where pr.slug = :s")
+                .param("s", slug).query(String.class).single()).isEqualTo(p15);
+        assertThat(installationDe(skus.get(0))).isEqualTo("PRODUIT");
+        assertThat(installationDe(skus.get(1))).isEqualTo(p25);
+        long id = jdbc.sql("select id from variante_produit where sku = :s").param("s", skus.get(1)).query(Long.class).single();
+        assertThat(jdbc.sql("""
+                select avant::text || ' => ' || apres::text from journal_administration
+                 where action = 'VARIANTE_INSTALLATION_MODIFIEE' and entite_id = :e order by id desc limit 1""")
+                .param("e", String.valueOf(id)).query(String.class).single()).contains("PRODUIT").contains(p25);
+
+        // L'ancien format, sans les deux colonnes, ne touche pas à l'installation
+        appliquer("sku;produit_slug;description_courte\n" + skus.get(1) + ";" + slug + ";Texte à jour\n", "ADMIN");
+        assertThat(installationDe(skus.get(1))).isEqualTo(p25);
+
+        appliquer(entete + skus.get(1) + ";" + slug + ";;aucune\n", "ADMIN");
+        assertThat(installationDe(skus.get(1))).isEqualTo("AUCUNE");
+
+        // L'export porte les deux colonnes et se réimporte sans rien changer
+        String export = mockMvc.perform(get("/api/admin/produits/export.csv").with(JwtEquipe.pour(jdbc, "ADMIN")))
+                .andExpect(status().isOk()).andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        String enteteExport = export.lines().findFirst().orElseThrow().replace("\uFEFF", "");
+        assertThat(enteteExport).contains(";prestation;variante_prestation;");
+        String lignes = export.lines().filter(l -> l.contains("\"" + skus.get(0) + "\"") || l.contains("\"" + skus.get(1) + "\""))
+                .reduce("", (x, y) -> x + y + "\n");
+        assertThat(lignes).contains("\"" + p15 + "\"").contains("\"PRODUIT\"").contains("\"AUCUNE\"");
+        JsonNode relu = apercu(enteteExport + "\n" + lignes, "ADMIN");
+        assertThat(relu.get("inchangees").asInt()).isEqualTo(2);
+
+        appliquer(entete + skus.get(1) + ";" + slug + ";;Produit\n", "ADMIN");
+        assertThat(installationDe(skus.get(1))).isEqualTo("PRODUIT");
+    }
+
+    @Test
+    void unCodeInconnuUneInstallationObligatoireOuLaGestionDuStockSontRefusesLigneParLigne() throws Exception {
+        String p15 = prestationCsv(45_000);
+        String p25 = prestationCsv(60_000);
+        Produit existant = produitExistant();
+        String slug = slugDe(existant);
+        List<String> skus = jdbc.sql("select sku from variante_produit where produit_id = :i order by id")
+                .param("i", existant.getId()).query(String.class).list();
+        jdbc.sql("update produit set prestation_id = (select id from prestation where code = :c) where id = :i")
+                .param("c", p15).param("i", existant.getId()).update();
+        String entete = "sku;produit_slug;variante_prestation\n";
+
+        JsonNode inconnu = apercu(entete + skus.get(0) + ";" + slug + ";INST-INEXISTANTE\n" + skus.get(1) + ";" + slug + ";"
+                + p25 + "\n", "ADMIN");
+        assertThat(inconnu.get("details").get(0).get("code").asString()).isEqualTo("PRESTATION_INCONNUE");
+        assertThat(inconnu.get("details").get(1).get("statut").asString()).isEqualTo("MODIFIE");
+
+        // La gestion du stock ne change pas l'installation ; la même valeur reste permise
+        JsonNode refus = apercu(entete + skus.get(1) + ";" + slug + ";" + p25 + "\n", "GESTIONNAIRE_STOCK");
+        assertThat(refus.get("details").get(0).get("code").asString()).isEqualTo("ACCES_REFUSE");
+        JsonNode refusProduit = apercu("sku;produit_slug;prestation\n" + skus.get(1) + ";" + slug + ";AUCUNE\n",
+                "GESTIONNAIRE_STOCK");
+        assertThat(refusProduit.get("details").get(0).get("code").asString()).isEqualTo("ACCES_REFUSE");
+        JsonNode memeValeur = apercu("sku;produit_slug;prestation;variante_prestation\n" + skus.get(1) + ";" + slug + ";" + p15
+                + ";produit\n", "GESTIONNAIRE_STOCK");
+        assertThat(memeValeur.get("details").get(0).get("statut").asString()).isEqualTo("INCHANGE");
+
+        // Installation obligatoire : jamais une variante sans installation, ni un produit sans prestation
+        jdbc.sql("update produit set installation_obligatoire = true where id = :i").param("i", existant.getId()).update();
+        JsonNode obligatoire = apercu(entete + skus.get(1) + ";" + slug + ";AUCUNE\n", "ADMIN");
+        assertThat(obligatoire.get("details").get(0).get("code").asString()).isEqualTo("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION");
+        JsonNode sansPrestation = apercu("sku;produit_slug;prestation\n" + skus.get(1) + ";" + slug + ";AUCUNE\n", "ADMIN");
+        assertThat(sansPrestation.get("details").get(0).get("code").asString()).isEqualTo("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION");
+        assertThat(installationDe(skus.get(1))).isEqualTo("PRODUIT");
     }
 
     // ------------------------------------------------------------------------------------------ export

@@ -21,11 +21,13 @@ public final class PrestationAdmin {
      */
     public record Ligne(long id, String code, String nom, String description, String inclus, long prix,
                         int dureeCreneaux, int garantieMois, boolean actif, List<Long> categorieIds, long produits,
-                        long commandes, long version) {
+                        long commandes, long version, java.math.BigDecimal puissanceCvMin,
+                        java.math.BigDecimal puissanceCvMax) {
+        /** @param produits produits et variantes qui la proposent */
         public static Ligne depuis(Prestation p, long produits, long commandes) {
             return new Ligne(p.getId(), p.getCode(), p.getNom(), p.getDescription(), p.getInclus(), p.getPrix(),
                     p.getDureeCreneaux(), p.getGarantieMois(), p.isActif(), p.getCategorieIds().stream().sorted().toList(),
-                    produits, commandes, p.getVersion());
+                    produits, commandes, p.getVersion(), p.getPuissanceCvMin(), p.getPuissanceCvMax());
         }
     }
 
@@ -41,6 +43,15 @@ public final class PrestationAdmin {
             @Min(0) @Max(120) int garantieMois,
             boolean actif,
             List<Long> categorieIds,
-            Long version) {
+            Long version,
+            /* Plage de puissance couverte, en CV (facultative) : avertissement dans la fiche produit si une variante en sort */
+            @jakarta.validation.constraints.DecimalMin(value = "0.1", message = "La puissance minimale doit être positive.")
+            @jakarta.validation.constraints.DecimalMax(value = "999.9", message = "La puissance minimale est trop grande.")
+            @jakarta.validation.constraints.Digits(integer = 3, fraction = 1, message = "Une décimale au plus (ex. 1,5).")
+            java.math.BigDecimal puissanceCvMin,
+            @jakarta.validation.constraints.DecimalMin(value = "0.1", message = "La puissance maximale doit être positive.")
+            @jakarta.validation.constraints.DecimalMax(value = "999.9", message = "La puissance maximale est trop grande.")
+            @jakarta.validation.constraints.Digits(integer = 3, fraction = 1, message = "Une décimale au plus (ex. 2,5).")
+            java.math.BigDecimal puissanceCvMax) {
     }
 }

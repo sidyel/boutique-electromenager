@@ -33,6 +33,7 @@ import sn.boutique.catalogue.modele.EtatProduit;
 import sn.boutique.catalogue.modele.Marque;
 import sn.boutique.catalogue.modele.Produit;
 import sn.boutique.catalogue.modele.VarianteProduit;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.html.NettoyeurHtml;
@@ -72,10 +73,10 @@ public class ImportCatalogueService {
     }
 
     static final Set<String> COLONNES_PRODUIT = Set.of("nom", "marque", "categorie", "etat", "garantie_mois", "gtin", "mpn",
-            "description_courte", "description_longue", "meta_titre", "meta_description", "classe_livraison");
+            "description_courte", "description_longue", "meta_titre", "meta_description", "classe_livraison", "prestation");
     static final Set<String> COLONNES_VARIANTE = Set.of("libelle_variante", "attributs", "prix", "prix_barre",
             "poids_grammes", "quantite_max", "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn",
-            "variante_classe_livraison");
+            "variante_classe_livraison", "variante_prestation");
     private static final Set<String> COLONNES_IGNOREES = Set.of("stock", "publie");
     static final String PREFIXE_CARACTERISTIQUE = "car_";
     /** Valeur propre à la variante de la ligne (puissance, capacité…) : elle remplace celle du produit. */
@@ -94,6 +95,8 @@ public class ImportCatalogueService {
     private final TransactionTemplate transaction;
     private final ApplicationEventPublisher evenements;
     private final JdbcClient jdbc;
+    private final ReglageInstallationVariante reglageInstallation;
+    private final sn.boutique.administration.journal.JournalAdministration journal;
 
     /** Une ligne du fichier, lue et rattachée à ses colonnes (cellules vides absentes). */
     private record Entree(int ligne, String sku, String ancienSku, String produit, Map<String, String> champs,
@@ -158,11 +161,13 @@ public class ImportCatalogueService {
                 avertissements, details);
     }
 
-    private static final Set<String> CHAMPS_SENSIBLES = Set.of("prix", "prix_barre", "variante_active");
+    /** Ce que paie le client ou ce qui se vend : prix, activation, installation (du produit ou de la variante). */
+    private static final Set<String> CHAMPS_SENSIBLES = Set.of("prix", "prix_barre", "variante_active",
+            "variante_prestation", "produit.prestation");
 
     /**
-     * Vrai si l'import change (ou crée avec) un prix, un prix barré ou l'activation d'une variante : l'application exige alors
-     * un code TOTP récent. Un import de textes, de caractéristiques, de GTIN ou de MPN n'en demande pas.
+     * Vrai si l'import change (ou crée avec) un prix, un prix barré, l'activation d'une variante ou une installation :
+     * l'application exige alors un code TOTP récent. Un import de textes, de caractéristiques, de GTIN ou de MPN n'en demande pas.
      */
     public static boolean toucheLesPrixOuLaPublication(Rapport apercu) {
         return apercu.details().stream()
@@ -250,7 +255,7 @@ public class ImportCatalogueService {
                                              boolean appliquer) {
         try {
             return transaction.execute(statut -> {
-                List<LigneRapport> lignes = new TraitementProduit(groupe, referentiels, administration).executer();
+                List<LigneRapport> lignes = new TraitementProduit(groupe, referentiels, administration, appliquer).executer();
                 if (!appliquer || lignes.stream().allMatch(l -> l.statut() == Statut.ERREUR)) {
                     statut.setRollbackOnly();
                 }
@@ -315,14 +320,20 @@ public class ImportCatalogueService {
         private final List<Entree> entrees;
         private final Referentiels referentiels;
         private final boolean administration;
+        private final boolean appliquer;
         private final String slug;
+        /** Installations de variantes changées (SKU → ancien réglage), journalisées une fois les variantes en base. */
+        private final Map<String, String> installationsChangees = new LinkedHashMap<>();
+        /** Ancienne prestation du produit (code ou « AUCUNE ») si la colonne prestation l'a changée. */
+        private String prestationProduitAvant;
         /** Valeurs propres aux variantes, validées ligne par ligne et écrites une fois les variantes en base. */
         private final Map<String, List<CaracteristiquesAdmin.Ecriture>> valeursVariantes = new LinkedHashMap<>();
 
-        TraitementProduit(List<Entree> entrees, Referentiels referentiels, boolean administration) {
+        TraitementProduit(List<Entree> entrees, Referentiels referentiels, boolean administration, boolean appliquer) {
             this.entrees = entrees;
             this.referentiels = referentiels;
             this.administration = administration;
+            this.appliquer = appliquer;
             this.slug = entrees.get(0).produit().toLowerCase(Locale.ROOT);
         }
 
@@ -351,8 +362,9 @@ public class ImportCatalogueService {
                 } else {
                     modifier(produit, voulu, voulues, changementsProduit);
                 }
-            } catch (RegleMetierException | ConflitException e) {
-                String code = e instanceof RegleMetierException r ? r.getCode() : ((ConflitException) e).getCode();
+            } catch (RegleMetierException | ConflitException | org.springframework.security.access.AccessDeniedException e) {
+                String code = e instanceof RegleMetierException r ? r.getCode()
+                        : e instanceof ConflitException c ? c.getCode() : "ACCES_REFUSE";
                 return entrees.stream().map(entree -> erreur(entree, code, e.getMessage())).toList();
             }
 
@@ -388,6 +400,17 @@ public class ImportCatalogueService {
                 valeursVariantes.forEach((sku, ecritures) -> caracteristiques.ecrire(enregistre,
                         varianteDepot.findBySkuIgnoreCase(sku).orElseThrow(), ecritures));
                 produitDepot.saveAndFlush(produit);
+            }
+            if (appliquer) {
+                // Ce que paie le client : ancienne et nouvelle valeur au journal (l'aperçu n'écrit rien)
+                Produit enregistre = produit;
+                if (prestationProduitAvant != null) {
+                    journal.enregistrer("PRODUIT_INSTALLATION_MODIFIEE", "Produit", produit.getId(),
+                            Map.of("installation", prestationProduitAvant), Map.of("installation", codePrestation(enregistre)));
+                }
+                installationsChangees.forEach((sku, avant) -> reglageInstallation.journaliser(
+                        enregistre.getVariantes().stream().filter(v -> v.getSku().equalsIgnoreCase(sku)).findFirst().orElseThrow(),
+                        avant));
             }
             if (existant.isPresent() && (!changementsProduit.isEmpty() || !valeursVariantes.isEmpty())
                     && produit.getVersion() == versionLue) {
@@ -440,6 +463,14 @@ public class ImportCatalogueService {
             produit.setMetaTitre(texteMax("meta_titre", voulu.get("meta_titre"), 70));
             produit.setMetaDescription(texteMax("meta_description", voulu.get("meta_description"), 170));
             produit.setClasseLivraison(classeLivraison("classe_livraison", voulu.get("classe_livraison")));
+            if (voulu.containsKey("prestation")) {
+                Prestation prestation = prestationProduit(voulu.get("prestation"), produit, categorie);
+                if (prestation != null) {
+                    produit.setPrestation(prestation);
+                    prestationProduitAvant = ReglageInstallationVariante.AUCUNE;
+                    changements.add(new Changement("prestation", null, prestation.getCode()));
+                }
+            }
             List<CaracteristiquesAdmin.ChangementValeur> valeurs = caracteristiques.fusionner(produit,
                     sansPrefixe(voulues), caracteristiques.applicables(categorie));
             changements.add(new Changement("nouveau produit", null, voulu.get("nom") + " (brouillon)"));
@@ -481,6 +512,8 @@ public class ImportCatalogueService {
                             + ". Retirez-les dans la fiche du produit d'abord.");
                 }
             }
+            Prestation prestation = voulu.containsKey("prestation")
+                    ? prestationProduit(voulu.get("prestation"), produit, categorie) : produit.getPrestation();
             List<CaracteristiquesAdmin.ChangementValeur> valeurs = List.of();
             if (!voulues.isEmpty()) {
                 Map<String, String> copie = sansPrefixe(voulues);
@@ -508,7 +541,41 @@ public class ImportCatalogueService {
                     !Objects.equals(metaDescription, produit.getMetaDescription()), () -> produit.setMetaDescription(metaDescription));
             comparer(changements, "classe_livraison", nom(produit.getClasseLivraison()), nom(classe),
                     classe != produit.getClasseLivraison(), () -> produit.setClasseLivraison(classe));
+            String prestationAvant = codePrestation(produit);
+            comparer(changements, "prestation", prestationAvant, prestation == null ? ReglageInstallationVariante.AUCUNE
+                    : prestation.getCode(), !Objects.equals(prestation, produit.getPrestation()), () -> {
+                        produit.setPrestation(prestation);
+                        prestationProduitAvant = prestationAvant;
+                    });
             valeurs.forEach(v -> changements.add(new Changement(v.libelle(), v.avant(), v.apres())));
+        }
+
+        /**
+         * Colonne {@code prestation} (le produit) : le code d'une prestation, ou « AUCUNE ». Le changement est réservé à
+         * l'administration et contrôlé comme dans la fiche (active, bonne catégorie, installation obligatoire).
+         */
+        private Prestation prestationProduit(String texte, Produit produit, Categorie categorie) {
+            Prestation prestation = texte.strip().equalsIgnoreCase(ReglageInstallationVariante.AUCUNE) ? null
+                    : reglageInstallation.prestationParCode(texte);
+            if (Objects.equals(prestation, produit.getPrestation())) {
+                return prestation;
+            }
+            if (!administration) {
+                throw new org.springframework.security.access.AccessDeniedException("Le choix de l'installation d'un "
+                        + "produit change ce que paie le client : il est réservé à l'administration.");
+            }
+            if (prestation != null) {
+                if (!prestation.isActif()) {
+                    throw new RegleMetierException("PRESTATION_INACTIVE",
+                            "La prestation « %s » est désactivée : choisissez-en une autre.".formatted(prestation.getNom()));
+                }
+                ReglageInstallationVariante.verifierCategorie(prestation, categorie);
+            }
+            if (prestation == null && produit.isInstallationObligatoire()) {
+                throw new RegleMetierException("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION", "L'installation est obligatoire "
+                        + "pour ce produit : il garde une prestation (retirez d'abord l'obligation dans sa fiche).");
+            }
+            return prestation;
         }
 
         /** @return vrai si la variante a été créée par cette ligne */
@@ -528,6 +595,10 @@ public class ImportCatalogueService {
             List<CaracteristiquesAdmin.Ecriture> ecritures = e.caracteristiquesVariante().isEmpty() ? List.of()
                     : caracteristiques.preparer(produit, variante, e.caracteristiquesVariante(),
                             caracteristiques.applicables(produit.getCategorie()));
+            // Installation : contrôlée avant toute écriture de la ligne
+            ReglageInstallationVariante.Reglage reglage = e.champs().containsKey("variante_prestation")
+                    ? reglageInstallation.depuisTexte(e.champs().get("variante_prestation")) : null;
+            boolean installationChange = reglage != null && reglageInstallation.verifier(produit, variante, reglage, administration);
             boolean creation = variante == null;
             if (creation) {
                 creerVariante(produit, e, changements);
@@ -538,6 +609,16 @@ public class ImportCatalogueService {
                     changements.add(new Changement("sku", ancien, e.sku()));
                 }
                 modifierVariante(produit, variante, e, changements);
+            }
+            if (installationChange) {
+                VarianteProduit cible = creation
+                        ? produit.getVariantes().stream().filter(v -> v.getSku().equals(e.sku())).findFirst().orElseThrow()
+                        : variante;
+                String avant = cible.reglageInstallation();
+                cible.setSansInstallation(reglage.sansInstallation());
+                cible.setPrestation(reglage.prestation());
+                installationsChangees.put(cible.getSku(), avant);
+                changements.add(new Changement("variante_prestation", creation ? null : avant, reglage.texte()));
             }
             if (!ecritures.isEmpty()) {
                 valeursVariantes.put(e.sku(), ecritures);
@@ -686,6 +767,10 @@ public class ImportCatalogueService {
     }
 
     // ------------------------------------------------------------------------------------------ valeurs
+
+    private static String codePrestation(Produit produit) {
+        return produit.getPrestation() == null ? ReglageInstallationVariante.AUCUNE : produit.getPrestation().getCode();
+    }
 
     private static void comparer(List<Changement> changements, String champ, String avant, String apres, boolean different,
                                  Runnable appliquer) {

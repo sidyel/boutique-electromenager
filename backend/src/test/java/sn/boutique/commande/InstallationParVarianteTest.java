@@ -346,4 +346,37 @@ class InstallationParVarianteTest extends CommandeTestBase {
         envoyer(post("/api/admin/packs"), null, admin, modele.formatted(unique, unique.toUpperCase(), v.get(1).getId(),
                 propre.getId())).andExpect(status().isCreated());
     }
+    // ------------------------------------------------------------------ prestations utilisées par une variante
+
+    @Test
+    void unePrestationPorteUnePlageDePuissanceEtNeSeDesactiveNiNeSeSupprimeSiUneVarianteEnDepend() throws Exception {
+        String admin = acces(utilisateur(sn.boutique.compte.modele.Role.ADMIN));
+        Prestation duProduit = prestation(150_000);
+        Prestation propre = prestation(200_000);
+        List<VarianteProduit> v = climatiseur(900_000, "3 CV", "5 CV");
+        prestationDuProduit(v.get(0), duProduit, true);
+        prestationDeLaVariante(v.get(1), propre);
+        String modele = """
+                {"code":"%s","nom":"Installation armoire","prix":200000,"dureeCreneaux":1,"garantieMois":12,"actif":%s,
+                 "version":%d,"puissanceCvMin":%s,"puissanceCvMax":%s}""";
+
+        JsonNode modifiee = corps(envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/admin/prestations/" + propre.getId()), null, admin, modele.formatted(propre.getCode(), true, 0, "3", "5"))
+                .andExpect(status().isOk()));
+        assertThat(modifiee.path("puissanceCvMin").decimalValue()).isEqualByComparingTo("3");
+        assertThat(modifiee.path("puissanceCvMax").decimalValue()).isEqualByComparingTo("5");
+        assertThat(modifiee.path("produits").asLong()).as("la variante qui la propose est comptée").isEqualTo(1);
+        long version = modifiee.path("version").asLong();
+        envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/admin/prestations/" + propre.getId()), null, admin, modele.formatted(propre.getCode(), true, version, "5", "3"))
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PUISSANCE_INVALIDE"));
+
+        // Le 5 CV d'un produit à installation obligatoire en dépend : ni désactivation, ni suppression
+        envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/admin/prestations/" + propre.getId()), null, admin, modele.formatted(propre.getCode(), false, version, "3", "5"))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRESTATION_OBLIGATOIRE"));
+        envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete(
+                "/api/admin/prestations/" + propre.getId()), null, admin, null)
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("PRESTATION_UTILISEE"));
+    }
 }

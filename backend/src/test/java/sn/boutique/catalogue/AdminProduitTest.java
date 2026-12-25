@@ -304,6 +304,119 @@ class AdminProduitTest extends CatalogueTestBase {
         assertThat(modifie.get("installationObligatoire").asBoolean()).isTrue();
     }
 
+    // ------------------------------------------------------------------------------------------ installation par variante
+
+    private long prestationTest(String nom, long prix, boolean actif) {
+        return jdbc.sql("insert into prestation (code, nom, prix, actif) values (:c, :n, :p, :a) returning id")
+                .param("c", unique("PRESTA").toUpperCase()).param("n", nom).param("p", prix).param("a", actif)
+                .query(Long.class).single();
+    }
+
+    private JsonNode varianteDetail(long produit, String sku) throws Exception {
+        JsonNode detail = corps(appel(get("/api/admin/produits/{id}", produit), null, "ADMIN").andExpect(status().isOk()));
+        for (JsonNode v : detail.get("variantes")) {
+            if (v.get("sku").asString().equals(sku)) {
+                return v;
+            }
+        }
+        throw new AssertionError("variante " + sku + " absente");
+    }
+
+    private String journalInstallation(long variante) {
+        return jdbc.sql("select avant::text || ' => ' || apres::text from journal_administration "
+                        + "where action = 'VARIANTE_INSTALLATION_MODIFIEE' and entite_id = :e order by id desc limit 1")
+                .param("e", String.valueOf(variante)).query(String.class).single();
+    }
+
+    @Test
+    void lInstallationDUneVarianteSeChoisitParLAdministrationEtSeJournaliseAvecLAncienneEtLaNouvelleValeur() throws Exception {
+        long duProduit = prestationTest("Installation jusqu'à 1,5 CV", 45_000, true);
+        long grande = prestationTest("Installation 2 à 2,5 CV", 60_000, true);
+        long inactive = prestationTest("Ancienne installation", 40_000, false);
+        long horsCategorie = prestationTest("Cassette", 90_000, true);
+        jdbc.sql("insert into prestation_categorie (prestation_id, categorie_id) values (:p, :c)")
+                .param("p", horsCategorie).param("c", autre.getId()).update();
+        Map<String, Object> requete = requete("Split puissances " + unique("i"), splits);
+        requete.put("prestationId", duProduit);
+        long id = creer(requete).get("id").asLong();
+        String sku15 = unique("SPL15").toUpperCase();
+        String sku25 = unique("SPL25").toUpperCase();
+        appel(post("/api/admin/produits/{id}/variantes", id), """
+                {"sku":"%s","libelle":"1,5 CV","prix":300000}""".formatted(sku15), "ADMIN").andExpect(status().isCreated());
+        // Création avec sa propre installation
+        appel(post("/api/admin/produits/{id}/variantes", id), """
+                {"sku":"%s","libelle":"2,5 CV","prix":450000,"installation":{"mode":"PRESTATION","prestationId":%d}}"""
+                .formatted(sku25, grande), "ADMIN").andExpect(status().isCreated());
+
+        JsonNode v15 = varianteDetail(id, sku15);
+        assertThat(v15.get("installation").get("mode").asString()).isEqualTo("PRODUIT");
+        assertThat(v15.get("installation").get("active").asBoolean()).isTrue();
+        JsonNode v25 = varianteDetail(id, sku25);
+        assertThat(v25.get("installation").get("mode").asString()).isEqualTo("PRESTATION");
+        assertThat(v25.get("installation").get("prestationId").asLong()).isEqualTo(grande);
+        long id25 = v25.get("id").asLong();
+        String code = jdbc.sql("select code from prestation where id = :i").param("i", grande).query(String.class).single();
+        assertThat(journalInstallation(id25)).contains("\"PRODUIT\"").contains("\"" + code + "\"");
+
+        String route = "/api/admin/produits/{id}/variantes/{v}";
+        // La gestion du stock ne change pas ce que paie le client ; renvoyer le même réglage reste permis
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"AUCUNE\"}}", "GESTIONNAIRE_STOCK")
+                .andExpect(status().isForbidden());
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"PRESTATION\",\"prestationId\":%d},\"seuilAlerte\":3}"
+                .formatted(grande), "GESTIONNAIRE_STOCK").andExpect(status().isOk());
+
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"PRESTATION\",\"prestationId\":%d}}".formatted(inactive),
+                "ADMIN").andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("PRESTATION_INACTIVE"));
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"PRESTATION\",\"prestationId\":%d}}".formatted(horsCategorie),
+                "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("PRESTATION_HORS_CATEGORIE"));
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"AUTRE\"}}", "ADMIN")
+                .andExpect(status().isUnprocessableContent()).andExpect(jsonPath("$.code").value("INSTALLATION_INVALIDE"));
+
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"AUCUNE\"}}", "SUPER_ADMIN").andExpect(status().isOk());
+        assertThat(varianteDetail(id, sku25).get("installation").get("mode").asString()).isEqualTo("AUCUNE");
+        assertThat(varianteDetail(id, sku25).get("installation").get("active").asBoolean()).isFalse();
+        assertThat(journalInstallation(id25)).contains("\"" + code + "\"").endsWith("\"installation\": \"AUCUNE\"}");
+        appel(patch(route, id, id25), "{\"installation\":{\"mode\":\"PRODUIT\"}}", "ADMIN").andExpect(status().isOk());
+        assertThat(jdbc.sql("select prestation_id is null and not sans_installation from variante_produit where id = :i")
+                .param("i", id25).query(Boolean.class).single()).isTrue();
+    }
+
+    @Test
+    void uneInstallationObligatoireExigeUneInstallationActivePourChaqueVariante() throws Exception {
+        long prestation = prestationTest("Installation armoire", 150_000, true);
+        Map<String, Object> requete = requete("Armoire obligatoire " + unique("i"), splits);
+        requete.put("prestationId", prestation);
+        JsonNode cree = creer(requete);
+        long id = cree.get("id").asLong();
+        String sku = unique("ARM").toUpperCase();
+        appel(post("/api/admin/produits/{id}/variantes", id), """
+                {"sku":"%s","libelle":"5 CV","prix":900000,"installation":{"mode":"AUCUNE"}}""".formatted(sku), "ADMIN")
+                .andExpect(status().isCreated());
+        long variante = varianteDetail(id, sku).get("id").asLong();
+
+        // Obligation refusée tant qu'une variante n'a aucune installation
+        Map<String, Object> corps = pourModifier(corps(appel(get("/api/admin/produits/{id}", id), null, "ADMIN")
+                .andExpect(status().isOk())));
+        corps.put("installationObligatoire", true);
+        corps.put("prestationId", prestation);
+        appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION"))
+                .andExpect(jsonPath("$.detail").value(containsString("5 CV")));
+
+        appel(patch("/api/admin/produits/{id}/variantes/{v}", id, variante), "{\"installation\":{\"mode\":\"PRODUIT\"}}",
+                "ADMIN").andExpect(status().isOk());
+        corps = pourModifier(corps(appel(get("/api/admin/produits/{id}", id), null, "ADMIN").andExpect(status().isOk())));
+        corps.put("installationObligatoire", true);
+        corps.put("prestationId", prestation);
+        appel(put("/api/admin/produits/{id}", id), corps, "ADMIN").andExpect(status().isOk());
+
+        // Une fois obligatoire : « sans installation » est refusé pour la variante
+        appel(patch("/api/admin/produits/{id}/variantes/{v}", id, variante), "{\"installation\":{\"mode\":\"AUCUNE\"}}",
+                "ADMIN").andExpect(status().isUnprocessableContent())
+                .andExpect(jsonPath("$.code").value("INSTALLATION_OBLIGATOIRE_SANS_PRESTATION"));
+    }
+
     @Test
     void uneModificationPerimeeEstRefuseeAvecUn409EtRienNEstEcrase() throws Exception {
         JsonNode cree = creer(requete("Verrou " + unique("v"), splits));
