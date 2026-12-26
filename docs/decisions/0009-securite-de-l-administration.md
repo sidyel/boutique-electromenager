@@ -158,6 +158,32 @@ Lighthouse et les scripts de capture calculent un code. **L'application refuse d
 est défini (même règle que la limitation du débit : indexation autorisée, ou profil `prod` sans `demo`) ; test dédié. Le
 secret fixe n'est jamais valable que pour le compte de démonstration et est chiffré comme les autres.
 
+### 10 bis. Contrôles de connexion coupés pour des essais en local (2026-12-26)
+
+Interrupteur `boutique.second-facteur.actif` (vrai par défaut), mis à `false` **uniquement** par
+`infra/docker-compose.essais-local.yml`, ajouté après `docker-compose.yml` et `docker-compose.dev.yml` avec `DEMO=1`.
+
+- **Effet** : les comptes internes (équipe et techniciens) se connectent avec l'e-mail et le mot de passe, sans code ni
+  enrôlement ; les routes `@ReauthentificationRequise` ne demandent plus de code. Le mot de passe, le verrouillage, les
+  rôles et le journal restent exigés. Le journal enregistre `CONNEXION_SANS_SECOND_FACTEUR` pour chaque connexion et
+  toujours les actions elles-mêmes ; `REAUTHENTIFICATION_MANQUANTE` n'est plus écrit.
+- **Restent protégées** : `POST /api/admin/utilisateurs/{id}/reinitialiser-second-facteur` est refusée (409
+  `CONTROLES_CONNEXION_DESACTIVES`, « Remettez les contrôles de connexion pour faire cette action. ») : elle
+  effacerait une clé et des codes sans aucun code. `POST /api/admin/moi/codes-secours` exige toujours mot de passe
+  et code TOTP.
+- **Démarrage refusé** (`VerificationControlesConnexion`) si l'interrupteur est coupé avec l'indexation autorisée, le
+  profil `prod` sans `demo`, ou une `URL_SITE` dont l'hôte n'est pas **exactement** `localhost`, `127.0.0.1` ou `::1`
+  (adresse absente ou illisible : refus). La dernière règle est indispensable : la préproduction tourne en `prod,demo`.
+  Avertissement en tête des journaux et bandeau permanent dans l'administration (« Contrôles de connexion
+  désactivés : essais en local seulement »).
+- **Remise des contrôles** (relancer sans le fichier) : les clés TOTP et codes de secours n'ont jamais été touchés et
+  remarchent aussitôt. Une session interne ouverte sans code est marquée (`jeton_rafraichissement.sans_second_facteur`,
+  V65, et revendication `sans2f` du jeton d'accès) ; la marque est recopiée à chaque renouvellement. Contrôles
+  actifs, le décodeur refuse ces jetons d'accès (401) et le renouvellement révoque leur famille : il faut se
+  reconnecter avec un code. Les sessions de clients ne portent jamais la marque.
+- L'interrupteur n'apparaît ni dans `docker-compose.yml`, ni dans `docker-compose.dev.yml`, ni dans `infra/serveur`
+  (`infra/scripts/test_essais_local.py`, en CI). Tests : `ControlesConnexionTest`, `VerificationControlesConnexionTest`.
+
 ### 11. Navigateur et réseau
 
 `/admin` et `/admin/**` : `Cache-Control: no-store`, `X-Robots-Tag: noindex, nofollow`, `Referrer-Policy: no-referrer`

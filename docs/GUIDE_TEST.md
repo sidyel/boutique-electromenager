@@ -98,6 +98,39 @@ C'est ce que verra un futur membre de l'équipe. On l'essaie en invitant un deux
 6. Saisissez le code à 6 chiffres, touchez **Activer**. Dix **codes de secours** s'affichent une seule fois : c'est le moment de
    vérifier qu'on peut les noter.
 
+### 2.4 (Essais seulement) Couper les contrôles de connexion de l'équipe
+
+Pour des essais sur **votre PC uniquement**, on peut se connecter à l'administration et à l'espace technicien avec
+l'e-mail et le mot de passe seuls : pas de code à 6 chiffres, pas d'enrôlement, pas de code pour les actions
+sensibles. La limitation du débit est coupée aussi. Le mot de passe, les rôles et le journal restent obligatoires.
+
+**Couper** (PowerShell, dans le dossier `boutique-electromenager`) :
+
+```powershell
+$env:DEMO = '1'; docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml -f infra/docker-compose.essais-local.yml up -d --build --force-recreate
+```
+
+Ce que vous devez voir : dans les journaux du backend (`docker compose -f infra/docker-compose.yml -f
+infra/docker-compose.dev.yml logs backend`), un cadre « les CONTRÔLES DE CONNEXION de l'équipe sont DÉSACTIVÉS » ;
+dans l'administration, le bandeau « Contrôles de connexion désactivés : essais en local seulement ». La connexion
+passe directement du mot de passe au tableau de bord. Le script d'envoi des photos ne demande plus de code.
+
+**Remettre** : la commande habituelle, sans le fichier d'essais :
+
+```powershell
+$env:DEMO = '1'; docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml up -d --build --force-recreate
+```
+
+Les sessions ouvertes sans code sont refusées : reconnectez-vous, cette fois avec le code de Google Authenticator,
+qui remarche tout de suite (la clé et les codes de secours n'ont pas été touchés). Le bandeau disparaît.
+
+À savoir :
+- sans `$env:DEMO = '1'`, le backend **refuse de démarrer** avec le fichier d'essais (profil `prod` sans `demo`) ;
+  il refuse aussi si l'adresse du site n'est pas `localhost`, `127.0.0.1` ou `::1`, ou si l'indexation est autorisée ;
+- contrôles coupés, « Réinitialiser le second facteur » d'un membre est refusé (« Remettez les contrôles de
+  connexion pour faire cette action ») et « Générer de nouveaux codes de secours » demande toujours mot de passe et code ;
+- jamais `down -v` : il effacerait vos données.
+
 ---
 
 ## 3. Créer un compte client et trouver les e-mails

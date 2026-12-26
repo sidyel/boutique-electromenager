@@ -1165,3 +1165,16 @@ réelles le justifient.
   été lancé contre un vrai site.
 - [ ] Les photos envoyées à la main avant V64 n'ont pas d'empreinte : le script ignore ces produits (option
   `--ajouter-malgre-anciennes`). Les remplacer, si besoin, depuis l'écran des photos.
+
+### Contrôles de connexion coupés pour les essais en local (2026-12-26)
+
+- [x] `boutique.second-facteur.actif` (vrai par défaut), coupé seulement par `infra/docker-compose.essais-local.yml` ;
+  connexion de l'équipe et des techniciens au mot de passe seul, aucune demande de code pour les actions sensibles ;
+  mot de passe, rôles et journal toujours exigés (ADR 0009 § 10 bis). — *décision (validation du plan)*
+- [x] Démarrage refusé si coupé avec l'indexation, `prod` sans `demo`, ou une `URL_SITE` dont l'hôte n'est pas
+  exactement local ; avertissement dans les journaux ; bandeau dans l'administration.
+- [x] Sessions ouvertes sans code marquées (V65, revendication `sans2f`, recopiée au renouvellement) et refusées dès
+  la remise des contrôles ; clés TOTP et codes de secours jamais touchés ; clients jamais concernés.
+- [x] Contrôles coupés : réinitialisation du second facteur refusée, régénération des codes de secours toujours
+  avec mot de passe et code.
+- [ ] Ne jamais ajouter l'interrupteur à un fichier de serveur : contrôle `infra/scripts/test_essais_local.py` en CI.
