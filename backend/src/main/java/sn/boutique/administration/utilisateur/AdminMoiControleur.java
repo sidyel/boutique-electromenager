@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import sn.boutique.administration.journal.JournalAdministration;
+import sn.boutique.authentification.config.ControlesConnexion;
 import sn.boutique.authentification.depot.CodeSecoursDepot;
 import sn.boutique.authentification.service.CodeSecondFacteurInvalideException;
 import sn.boutique.authentification.service.SecondFacteurService;
@@ -51,7 +52,8 @@ public class AdminMoiControleur {
     }
 
     public record MoiReponse(Long id, String email, String prenom, String nom, Role role, boolean secondFacteurActif,
-                             long codesSecoursRestants, List<Avertissement> avertissements) {
+                             long codesSecoursRestants, List<Avertissement> avertissements,
+                             boolean controlesConnexionActifs) {
     }
 
     public record RegenerationRequete(@NotBlank @Size(max = 200) String motDePasse, @NotBlank @Size(max = 20) String code) {
@@ -66,6 +68,7 @@ public class AdminMoiControleur {
     private final VerificationMotDePasse verificationMotDePasse;
     private final JournalAdministration journal;
     private final Clock horloge;
+    private final ControlesConnexion controles;
 
     @Operation(summary = "Mon identité et les avertissements permanents de l'administration")
     @GetMapping
@@ -86,7 +89,7 @@ public class AdminMoiControleur {
         }
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                 .body(new MoiReponse(u.getId(), u.getEmail(), u.getPrenom(), u.getNom(), u.getRole(), u.secondFacteurActif(),
-                        restants, avertissements));
+                        restants, avertissements, controles.actifs()));
     }
 
     @Operation(summary = "Générer de nouveaux codes de secours (les anciens sont invalidés)",

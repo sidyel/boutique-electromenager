@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.securite.ReauthentificationService;
+import sn.boutique.authentification.config.ControlesConnexion;
 import sn.boutique.authentification.config.ProprietesSecondFacteur;
 import sn.boutique.authentification.depot.CodeSecoursDepot;
 import sn.boutique.authentification.depot.EtapeConnexionDepot;
@@ -60,6 +61,7 @@ public class UtilisateurInterneService {
     private final ApplicationEventPublisher evenements;
     private final ProprietesSecondFacteur proprietes;
     private final Clock horloge;
+    private final ControlesConnexion controles;
 
     /** Un compte invité : lien envoyé par e-mail (jeton en clair, jamais stocké). */
     public record InvitationEnvoyee(Long utilisateurId, String email, String prenom, Role role, String jeton) {
@@ -159,6 +161,11 @@ public class UtilisateurInterneService {
     /** Efface secret et codes de secours : à la prochaine connexion, le titulaire s'enrôle de nouveau. */
     @Transactional
     public Utilisateur reinitialiserSecondFacteur(Long acteurId, Long id) {
+        if (!controles.actifs()) {
+            // Sinon une clé TOTP et des codes de secours seraient effacés sans aucun code (ADR 0009 § 9)
+            throw new ConflitException("CONTROLES_CONNEXION_DESACTIVES",
+                    "Remettez les contrôles de connexion pour faire cette action.");
+        }
         coupeSessions(id);
         codesSecours.supprimerPourUtilisateur(id);
         Utilisateur cible = charger(id);

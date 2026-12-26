@@ -12,6 +12,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import sn.boutique.administration.journal.JournalAdministration;
 import sn.boutique.administration.journal.JournalAdministration.Acteur;
+import sn.boutique.authentification.config.ControlesConnexion;
 import sn.boutique.authentification.config.ProprietesSecondFacteur;
 import sn.boutique.authentification.depot.CodeSecoursDepot;
 import sn.boutique.authentification.depot.EtapeConnexionDepot;
@@ -53,6 +54,7 @@ public class SecondFacteurService {
     private final ProprietesSecondFacteur proprietes;
     private final JournalAdministration journal;
     private final Clock horloge;
+    private final ControlesConnexion controles;
 
     /** Étape suivante de la connexion : jamais une session. */
     public record EtapeSuivante(Etape etape, String jetonEtape) {
@@ -75,6 +77,26 @@ public class SecondFacteurService {
         static Resultat codes(String jeton, List<String> codes) {
             return new Resultat(null, Etape.CODES_SECOURS_A_CONFIRMER, jeton, codes);
         }
+    }
+
+    /**
+     * Contrôles de connexion coupés (essais en local, ADR 0009 § 9) : le mot de passe d'un compte interne suffit. La
+     * session est marquée, et la connexion inscrite au journal. Refusé quand les contrôles sont actifs.
+     */
+    @Transactional
+    public Session ouvrirSansCode(Utilisateur utilisateur, Contexte contexte) {
+        if (controles.actifs()) {
+            throw new IllegalStateException("connexion sans code refusée : contrôles de connexion actifs");
+        }
+        tracer(utilisateur, contexte, "CONNEXION_SANS_SECOND_FACTEUR",
+                "contrôles de connexion désactivés (essais en local), IP " + contexte.adresseIp());
+        log.warn("{} : connexion du compte {} sans second facteur (contrôles de connexion désactivés)", MARQUE,
+                utilisateur.getId());
+        return sessions.ouvrir(utilisateur, contexte, false);
+    }
+
+    public boolean controlesActifs() {
+        return controles.actifs();
     }
 
     /** Appelé quand le mot de passe d'un compte interne est correct : ouvre l'étape, sans aucun droit d'accès. */

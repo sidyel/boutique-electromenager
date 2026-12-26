@@ -10,6 +10,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.authentification.config.ControlesConnexion;
 import sn.boutique.authentification.config.ProprietesSecondFacteur;
 import sn.boutique.authentification.service.CodeSecondFacteurInvalideException;
 import sn.boutique.authentification.service.SecondFacteurService;
@@ -32,6 +33,7 @@ public class ReauthentificationService {
     private final SecondFacteurService secondFacteur;
     private final ProprietesSecondFacteur proprietes;
     private final Clock horloge;
+    private final ControlesConnexion controles;
 
     /** @return l'instant où la fenêtre se ferme */
     @Transactional(noRollbackFor = CodeSecondFacteurInvalideException.class)
@@ -50,7 +52,11 @@ public class ReauthentificationService {
         return jusqua;
     }
 
+    /** Contrôles de connexion coupés (essais en local, ADR 0009 § 9) : aucune demande de code. */
     public boolean estValide(UUID famille) {
+        if (!controles.actifs()) {
+            return true;
+        }
         return famille != null && jdbc.sql("select count(*) from reauthentification where famille = :famille and valide_jusqu > :maintenant")
                 .param("famille", famille).param("maintenant", Timestamp.from(horloge.instant()))
                 .query(Long.class).single() > 0;
