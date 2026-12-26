@@ -51,6 +51,7 @@ class FauxSite:
         self.echec_suppression = False
         self.echec_ordre = False
         self.ordre_ignore = False       # répond 200 sans appliquer l'ordre
+        self.sans_code = False          # contrôles de connexion coupés (essais en local) : session dès le mot de passe
         self.appels_admin = 0
         self.serveur = ThreadingHTTPServer(("127.0.0.1", 0), self._gestionnaire())
         self.site = f"http://127.0.0.1:{self.serveur.server_address[1]}"
@@ -127,6 +128,8 @@ class FauxSite:
                     donnees = json.loads(corps)
                     if donnees != {"email": EMAIL, "motDePasse": MOT_DE_PASSE}:
                         return self._probleme(401, "IDENTIFIANTS_INVALIDES", "refusé")
+                    if site.sans_code:
+                        return self._session()
                     return self._repondre(200, {"etape": "CODE_REQUIS", "jetonEtape": "etape-1"})
                 if chemin == "/api/auth/second-facteur/verifier":
                     donnees = json.loads(corps)
@@ -423,6 +426,20 @@ class EnvoiTest(unittest.TestCase):
         self.assertIn("sans empreinte", self.rapport)
         self.assertEqual(self.lancer("--envoyer", "--ajouter-malgre-anciennes", reponses=("OUI", "OUI")), 0)
         self.assertEqual(len(self.site.medias[2]), 2)
+
+    def test_sans_code_demande_par_le_serveur_aucun_code_n_est_demande(self):
+        self.site.sans_code = True
+        invites = []
+        code = E.main(["--site", self.site.site, "--fichier", str(self.fichier), "--photos", str(self.photos),
+                       "--rapport", str(self.dossier / "rapport-sans-code.md"), "--pause", "1", "--envoyer"],
+                      saisie=lambda invite: EMAIL if "E-mail" in invite else "OUI",
+                      saisie_cachee=lambda invite: invites.append(invite) or MOT_DE_PASSE,
+                      dormir=self.attentes.append, afficher=self.sorties.append)
+        self.assertEqual(code, 0)
+        self.assertEqual(len(invites), 1, "seul le mot de passe est demandé")
+        self.assertNotIn("/api/auth/second-facteur/verifier", [j[1] for j in self.site.journal])
+        self.assertEqual(len(self.site.empreintes(1)), 3)
+        self.assertEqual(self.site.deconnexions, 1)
 
     def test_un_mauvais_mot_de_passe_arrete_sans_rien_afficher_de_secret(self):
         self.assertEqual(self.lancer("--envoyer", mot_de_passe="faux-mot-de-passe-123"), 2)

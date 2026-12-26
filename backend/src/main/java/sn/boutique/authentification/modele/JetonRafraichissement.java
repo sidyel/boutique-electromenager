@@ -54,6 +54,13 @@ public class JetonRafraichissement extends EntiteAuditee {
     @Column(length = 255)
     private String userAgent;
 
+    /**
+     * Session d'un compte interne ouverte sans second facteur, contrôles de connexion coupés : recopiée à chaque
+     * renouvellement, et refusée dès que les contrôles sont remis (ADR 0009 § 9).
+     */
+    @Column(nullable = false)
+    private boolean sansSecondFacteur;
+
     public JetonRafraichissement(Utilisateur utilisateur, String empreinte, Instant dateExpiration, UUID famille, String adresseIp, String userAgent) {
         this.utilisateur = utilisateur;
         this.empreinte = empreinte;
@@ -61,6 +68,12 @@ public class JetonRafraichissement extends EntiteAuditee {
         this.famille = famille;
         this.adresseIp = adresseIp;
         this.userAgent = userAgent == null ? null : userAgent.substring(0, Math.min(userAgent.length(), 255));
+    }
+
+    public JetonRafraichissement(Utilisateur utilisateur, String empreinte, Instant dateExpiration, UUID famille,
+                                 String adresseIp, String userAgent, boolean sansSecondFacteur) {
+        this(utilisateur, empreinte, dateExpiration, famille, adresseIp, userAgent);
+        this.sansSecondFacteur = sansSecondFacteur;
     }
 
     public boolean estUtilisable(Instant maintenant) {

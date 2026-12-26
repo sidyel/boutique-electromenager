@@ -226,6 +226,9 @@ jobs:
       - name: Envoi des photos par script (faux serveur local)
         run: python3 -I infra/scripts/test_envoyer_photos.py
 
+      - name: Contrôles de connexion coupés seulement par le fichier d'essais en local
+        run: python3 -I infra/scripts/test_essais_local.py
+
       - name: En-têtes de sécurité de nginx (caméra, CSP, isolation) selon l'adresse
         run: bash infra/scripts/verifier_entetes_nginx.sh
 

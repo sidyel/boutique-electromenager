@@ -150,6 +150,10 @@ public class AuthService {
         }
         echecs.effacer(empreinteEmail, reseau);
         if (utilisateur.getRole().estInterne()) {
+            if (!secondFacteur.controlesActifs()) {
+                // Contrôles de connexion coupés (essais en local) : session marquée, refusée quand ils seront remis
+                return new ResultatConnexion(secondFacteur.ouvrirSansCode(utilisateur, contexte), null);
+            }
             // Compte de l'équipe : le mot de passe ne donne aucun accès, seulement l'étape du second facteur (ADR 0009)
             return new ResultatConnexion(null, secondFacteur.ouvrirEtape(utilisateur, contexte));
         }

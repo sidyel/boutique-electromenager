@@ -14,12 +14,17 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
+import org.springframework.security.oauth2.core.OAuth2Error;
+import org.springframework.security.oauth2.core.OAuth2TokenValidator;
+import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
 import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
+import sn.boutique.authentification.service.JetonAccesService;
 
 /**
  * Jetons d'accès : JWT signés en HS256 (HMAC-SHA256) avec la clé JWT_SECRET.
@@ -75,14 +80,24 @@ public class JwtConfig {
     }
 
     @Bean
-    JwtDecoder decodeurJwt(SecretKey cleSignatureJwt, ProprietesAuthentification proprietes, Clock horloge) {
+    JwtDecoder decodeurJwt(SecretKey cleSignatureJwt, ProprietesAuthentification proprietes, Clock horloge,
+                           ControlesConnexion controles) {
         NimbusJwtDecoder decodeur = NimbusJwtDecoder.withSecretKey(cleSignatureJwt)
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
         JwtTimestampValidator validateurDates = new JwtTimestampValidator(TOLERANCE_HORLOGE);
         validateurDates.setClock(horloge);
         decodeur.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
-                validateurDates, new JwtIssuerValidator(proprietes.emetteur())));
+                validateurDates, new JwtIssuerValidator(proprietes.emetteur()), validateurSecondFacteur(controles)));
         return decodeur;
+    }
+
+    /** Contrôles de connexion remis : un jeton émis sans second facteur (essais en local) n'est plus accepté. */
+    static OAuth2TokenValidator<Jwt> validateurSecondFacteur(ControlesConnexion controles) {
+        return jwt -> controles.actifs()
+                && Boolean.TRUE.equals(jwt.getClaimAsBoolean(JetonAccesService.REVENDICATION_SANS_SECOND_FACTEUR))
+                ? OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token",
+                        "Session ouverte sans second facteur : les contrôles de connexion sont remis.", null))
+                : OAuth2TokenValidatorResult.success();
     }
 }

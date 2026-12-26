@@ -31,6 +31,11 @@ public class JetonAccesService {
     /** Famille de jetons de rafraîchissement (la « session ») : « sid ». Permet de garder la session courante ouverte
      *  quand on révoque les autres (changement de mot de passe). */
     public static final String REVENDICATION_SESSION = "sid";
+    /**
+     * Session d'un compte interne ouverte sans second facteur, contrôles de connexion coupés (essais en local) : le
+     * jeton est refusé dès que les contrôles sont remis (ADR 0009 § 9).
+     */
+    public static final String REVENDICATION_SANS_SECOND_FACTEUR = "sans2f";
 
     private final JwtEncoder encodeurJwt;
     private final ProprietesAuthentification proprietes;
@@ -42,6 +47,11 @@ public class JetonAccesService {
 
     /** @param session famille de jetons de rafraîchissement de la session ouverte ; null : jeton sans session (tests) */
     public JetonAcces emettre(Utilisateur utilisateur, java.util.UUID session) {
+        return emettre(utilisateur, session, false);
+    }
+
+    /** @param sansSecondFacteur session interne ouverte sans code (contrôles de connexion coupés) */
+    public JetonAcces emettre(Utilisateur utilisateur, java.util.UUID session, boolean sansSecondFacteur) {
         Instant maintenant = horloge.instant();
         JwtClaimsSet.Builder constructeur = JwtClaimsSet.builder()
                 .issuer(proprietes.emetteur())
@@ -53,6 +63,9 @@ public class JetonAccesService {
                 .claim(REVENDICATION_EMAIL_VERIFIE, utilisateur.isEmailVerifie());
         if (session != null) {
             constructeur.claim(REVENDICATION_SESSION, session.toString());
+        }
+        if (sansSecondFacteur) {
+            constructeur.claim(REVENDICATION_SANS_SECOND_FACTEUR, true);
         }
         JwtClaimsSet revendications = constructeur.build();
         JwsHeader entete = JwsHeader.with(MacAlgorithm.HS256).build();

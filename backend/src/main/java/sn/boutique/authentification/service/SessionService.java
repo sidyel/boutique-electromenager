@@ -10,6 +10,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import sn.boutique.authentification.config.ControlesConnexion;
 import sn.boutique.authentification.config.ProprietesAuthentification;
 import sn.boutique.authentification.depot.JetonRafraichissementDepot;
 import sn.boutique.authentification.modele.JetonRafraichissement;
@@ -31,6 +32,7 @@ public class SessionService {
 
     private final JetonRafraichissementDepot jetonDepot;
     private final JetonAccesService jetonAccesService;
+    private final ControlesConnexion controles;
     private final ProprietesAuthentification proprietes;
     private final Clock horloge;
 
@@ -44,13 +46,14 @@ public class SessionService {
      */
     @Transactional
     public Session ouvrir(Utilisateur utilisateur, Contexte contexte, boolean secondFacteurVerifie) {
-        if (utilisateur.getRole().estInterne() && !secondFacteurVerifie) {
+        boolean sansSecondFacteur = utilisateur.getRole().estInterne() && !secondFacteurVerifie;
+        if (sansSecondFacteur && controles.actifs()) {
             throw new IllegalStateException("Session refusée : le second facteur du compte " + utilisateur.getId()
                     + " n'est pas vérifié");
         }
         Instant maintenant = maintenant();
         Instant expiration = maintenant.plus(proprietes.dureeSession(utilisateur.getRole()));
-        return emettre(utilisateur, UUID.randomUUID(), expiration, contexte, maintenant);
+        return emettre(utilisateur, UUID.randomUUID(), expiration, contexte, maintenant, sansSecondFacteur);
     }
 
     /**
@@ -83,13 +86,18 @@ public class SessionService {
             jetonDepot.revoquerFamille(actuel.getFamille());
             throw new SessionInvalideException("compte désactivé");
         }
+        if (actuel.isSansSecondFacteur() && controles.actifs()) {
+            // Ouverte sans code pendant des essais en local : les contrôles sont remis, elle ne vaut plus rien
+            jetonDepot.revoquerFamille(actuel.getFamille());
+            throw new SessionInvalideException("session ouverte sans second facteur, contrôles de connexion remis");
+        }
 
         actuel.marquerUtilise(maintenant);
         Duration duree = proprietes.dureeSession(utilisateur.getRole());
         Instant expiration = utilisateur.getRole().estInterne()
                 ? min(actuel.getDateExpiration(), maintenant.plus(duree))
                 : maintenant.plus(duree);
-        return emettre(utilisateur, actuel.getFamille(), expiration, contexte, maintenant);
+        return emettre(utilisateur, actuel.getFamille(), expiration, contexte, maintenant, actuel.isSansSecondFacteur());
     }
 
     /** Déconnexion : révoque toute la famille du jeton présenté. Sans effet si le jeton est inconnu. */
@@ -103,11 +111,11 @@ public class SessionService {
     }
 
     private Session emettre(Utilisateur utilisateur, UUID famille, Instant expiration, Contexte contexte,
-                            Instant maintenant) {
+                            Instant maintenant, boolean sansSecondFacteur) {
         String jeton = GenerateurJetons.generer();
         jetonDepot.save(new JetonRafraichissement(utilisateur, GenerateurJetons.empreinte(jeton), expiration,
-                famille, contexte.adresseIp(), contexte.userAgent()));
-        JetonAcces acces = jetonAccesService.emettre(utilisateur, famille);
+                famille, contexte.adresseIp(), contexte.userAgent(), sansSecondFacteur));
+        JetonAcces acces = jetonAccesService.emettre(utilisateur, famille, sansSecondFacteur);
         return new Session(utilisateur, acces, jeton, Duration.between(maintenant, expiration));
     }
 
