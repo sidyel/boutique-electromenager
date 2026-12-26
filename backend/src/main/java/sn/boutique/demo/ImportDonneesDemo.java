@@ -141,6 +141,7 @@ public class ImportDonneesDemo {
         importerProduits(catalogue, marques, categories, compteurs);
         importerSite(site, categories, compteurs);
         importerInstallation(categories, compteurs);
+        corrigerInstallationParPuissance(compteurs);
         importerPacks(compteurs);
         boolean admin = creerAdmin();
         creerClient();
@@ -475,6 +476,65 @@ public class ImportDonneesDemo {
             new PrestationDemo("MES-CHAMBRE-FROIDE", "Mise en service chambre froide standard",
                     "Montage des panneaux, groupe frigorifique, raccordement électrique, mise en température",
                     350_000, 2, List.of("chambres-froides"), List.of("froid-pro-chambre-froide-positive"), true));
+
+    /** Code de la correction V63 dans {@code correction_demo} : appliquée une seule fois par base. */
+    static final String CORRECTION_INSTALLATION_PAR_PUISSANCE = "installation-par-puissance-v63";
+
+    /** Installation propre à une puissance : SKU et code de la prestation, ou {@code null} pour « sans installation ». */
+    private record InstallationPuissance(String sku, String prestation) {
+    }
+
+    private static final List<InstallationPuissance> INSTALLATION_PAR_PUISSANCE = List.of(
+            new InstallationPuissance("SAM-WF-2CV", "INST-SPLIT-25"), new InstallationPuissance("SAM-WF-25CV", "INST-SPLIT-25"),
+            new InstallationPuissance("LG-DI-2CV", "INST-SPLIT-25"), new InstallationPuissance("HIS-CL-2CV", "INST-SPLIT-25"),
+            new InstallationPuissance("MID-XT-2CV", "INST-SPLIT-25"), new InstallationPuissance("GRE-FA-25CV", "INST-SPLIT-25"),
+            new InstallationPuissance("GRE-FA-1CV", "INST-SPLIT-15"),
+            // 3 CV : aucune prestation de démonstration ne couvre cette puissance, rien n'est inventé
+            new InstallationPuissance("GRE-FA-3CV", null));
+
+    /**
+     * Corrige la démonstration (V63) : un split de 2 ou 2,5 CV s'installait au prix d'un 1,5 CV. Sur une base neuve comme
+     * sur une base déjà chargée, la correction ne s'applique qu'une fois : son code est inscrit dans
+     * {@code correction_demo} dans la même transaction que les mises à jour (deux démarrages simultanés : un seul
+     * l'inscrit, l'autre ne fait rien). Elle ne touche que ce qui est encore dans son état d'origine : une variante
+     * sans réglage propre et dont l'installation n'a jamais été modifiée au journal (écran ou CSV), une prestation sans
+     * plage de puissance. Un choix fait dans l'administration, même « celle du produit », n'est donc jamais écrasé : ni à
+     * ce passage, ni aux démarrages suivants.
+     */
+    private void corrigerInstallationParPuissance(Compteurs compteurs) {
+        int inscrite = jdbc.sql("""
+                        insert into correction_demo (code, appliquee_le) values (:code, :le) on conflict (code) do nothing""")
+                .param("code", CORRECTION_INSTALLATION_PAR_PUISSANCE)
+                .param("le", java.sql.Timestamp.from(horloge.instant())).update();
+        if (inscrite == 0) {
+            return;
+        }
+        jdbc.sql("""
+                update prestation set puissance_cv_max = 1.5
+                 where code = 'INST-SPLIT-15' and puissance_cv_min is null and puissance_cv_max is null""").update();
+        jdbc.sql("""
+                update prestation set puissance_cv_min = 2, puissance_cv_max = 2.5
+                 where code = 'INST-SPLIT-25' and puissance_cv_min is null and puissance_cv_max is null""").update();
+        int corrigees = 0;
+        for (InstallationPuissance e : INSTALLATION_PAR_PUISSANCE) {
+            corrigees += jdbc.sql("""
+                            update variante_produit v
+                               set prestation_id = (select id from prestation where code = :prestation and actif),
+                                   sans_installation = :sans
+                             where v.sku = :sku and v.prestation_id is null and not v.sans_installation
+                               and (:sans or exists (select 1 from prestation where code = :prestation and actif))
+                               and not exists (select 1 from journal_administration j
+                                                where j.action = 'VARIANTE_INSTALLATION_MODIFIEE'
+                                                  and j.entite_id = v.id::text)
+                               and not exists (select 1 from produit p where p.id = v.produit_id and p.installation_obligatoire)
+                            """).param("prestation", e.prestation(), java.sql.Types.VARCHAR).param("sans", e.prestation() == null)
+                    .param("sku", e.sku()).update();
+        }
+        if (corrigees > 0) {
+            compteurs.autres++;
+            log.info("Démonstration : installation réglée par puissance pour {} variante(s)", corrigees);
+        }
+    }
 
     /** Prestations, suppléments et produits qui les proposent (démonstration : créés une fois, jamais réécrits). */
     private void importerInstallation(Map<String, Categorie> categories, Compteurs compteurs) {

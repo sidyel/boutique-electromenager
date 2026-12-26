@@ -34,6 +34,23 @@ describe('LignePanier', () => {
     expect(texte).toBe('Le prix de cet article est passé de 450 000 FCFA à 475 000 FCFA.');
   });
 
+  it("annonce un changement du prix de l'installation", () => {
+    const { element } = afficher({
+      installation: {
+        prestationId: 2, nom: 'Installation split 2 à 2,5 CV', inclus: '3 m de liaison', garantieMois: 12,
+        prixUnitaire: 60_000, total: 60_000, choisie: true, obligatoire: false, prixModifie: true,
+        prixUnitairePrecedent: 45_000,
+      },
+    });
+    const texte = element.querySelector('.ligne__alerte')?.textContent?.replace(/\s+/g, ' ').trim();
+    expect(texte).toBe("Le prix de l'installation est passé de 45 000 FCFA à 60 000 FCFA.");
+  });
+
+  it("annonce une installation qui n'est plus proposée", () => {
+    const { element } = afficher({ installation: null, installationRetiree: true });
+    expect(element.textContent).toContain("L'installation n'est plus proposée en ligne pour cet article");
+  });
+
   it('bornes du sélecteur : pas de « − » à 1, pas de « + » au maximum commandable', () => {
     const { bouton } = afficher({ quantite: 1, quantiteMax: 1 });
     expect(bouton('Diminuer la quantité')?.disabled).toBe(true);

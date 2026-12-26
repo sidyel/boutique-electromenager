@@ -15,6 +15,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
+import sn.boutique.installation.modele.Prestation;
 import sn.boutique.noyau.audit.EntiteAuditee;
 
 /**
@@ -79,6 +80,18 @@ public class VarianteProduit extends EntiteAuditee {
         return classeLivraison != null ? classeLivraison : produit.getClasseLivraison();
     }
 
+    /**
+     * Prestation d'installation propre à cette variante (V63) ; absente : celle du produit, sauf si
+     * {@link #sansInstallation}. Renseignée, elle s'applique seule, même désactivée (plus d'installation alors).
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "prestation_id")
+    private Prestation prestation;
+
+    /** Aucune installation proposée en ligne pour cette variante (V63 ; exclusif d'une prestation propre). */
+    @Column(nullable = false)
+    private boolean sansInstallation;
+
     @Column(nullable = false)
     private boolean actif = true;
 
@@ -91,6 +104,28 @@ public class VarianteProduit extends EntiteAuditee {
     @Setter(AccessLevel.NONE)
     @Column(nullable = false)
     private long version;
+
+    /**
+     * Prestation qui s'applique à cette variante : aucune si « sans installation », sinon la sienne, sinon celle du
+     * produit. Une prestation propre ne retombe jamais sur celle du produit, même désactivée.
+     */
+    public Prestation prestationEffective() {
+        if (sansInstallation) {
+            return null;
+        }
+        return prestation != null ? prestation : produit.getPrestation();
+    }
+
+    /** {@link #prestationEffective()} si elle est active : l'installation proposée en ligne pour cette variante. */
+    public Prestation prestationActive() {
+        Prestation effective = prestationEffective();
+        return effective != null && effective.isActif() ? effective : null;
+    }
+
+    /** Réglage d'installation propre : « PRODUIT », « AUCUNE » ou le code de la prestation (import, export, journal). */
+    public String reglageInstallation() {
+        return sansInstallation ? "AUCUNE" : prestation == null ? "PRODUIT" : prestation.getCode();
+    }
 
     /** GTIN à publier : celui de la variante, sinon celui du produit. */
     public String gtinEffectif() {

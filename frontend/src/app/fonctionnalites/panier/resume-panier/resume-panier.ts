@@ -74,8 +74,8 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
       <div class="prix-modifies" role="alert">
         <p>
           <bi-icone nom="alerte" taille="1rem" />
-          Le prix d'au moins un article a changé depuis que vous l'avez ajouté. Vérifiez le panier avant de
-          commander.
+          Le prix d'au moins un article ou d'une installation a changé depuis que vous l'avez ajouté (ou une
+          installation n'est plus proposée). Vérifiez le panier avant de commander.
         </p>
         <button type="button" class="prix-modifies__bouton" [disabled]="service.enCours()"
           (click)="service.accepterPrix()">

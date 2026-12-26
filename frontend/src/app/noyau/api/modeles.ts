@@ -214,6 +214,11 @@ export interface VarianteFiche {
   /** Codes à publier : ceux de la variante, sinon ceux du produit (repli fait par le serveur). */
   gtin: string | null;
   mpn: string | null;
+  /**
+   * Installation proposée pour cette variante (sa puissance), ou null si aucune n'est proposée en ligne. Absente
+   * d'une réponse d'avant la V63 : celle du produit s'applique alors.
+   */
+  installation?: InstallationProduit | null;
 }
 
 export interface MediaFiche {
@@ -270,7 +275,10 @@ export interface FicheProduit {
   variantes: VarianteFiche[];
   medias: MediaFiche[];
   caracteristiques: GroupeCaracteristiques[];
-  /** Installation par nos techniciens proposée avec ce produit ; null si aucune. */
+  /**
+   * Installation du produit (celle des variantes sans réglage propre) ; null si aucune. La fiche affiche celle de la
+   * variante choisie (`VarianteFiche.installation`).
+   */
   installation: InstallationProduit | null;
 }
 
@@ -421,6 +429,8 @@ export interface LignePanier {
   probleme: 'INDISPONIBLE' | 'QUANTITE_TROP_ELEVEE' | null;
   /** Installation proposée avec ce produit (null si aucune) ; sa quantité suit celle du produit. */
   installation: InstallationLigne | null;
+  /** L'installation choisie n'est plus proposée pour cette variante : le client doit en prendre acte avant de commander. */
+  installationRetiree?: boolean;
 }
 
 export interface InstallationLigne {
@@ -432,6 +442,10 @@ export interface InstallationLigne {
   total: number;
   choisie: boolean;
   obligatoire: boolean;
+  /** Le prix de l'installation a changé depuis l'ajout : le client doit l'accepter avant de commander. */
+  prixModifie?: boolean;
+  /** Prix vu par le client à l'ajout, si `prixModifie`. */
+  prixUnitairePrecedent?: number | null;
 }
 
 export interface CodePromoPanier {

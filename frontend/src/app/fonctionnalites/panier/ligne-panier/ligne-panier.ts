@@ -67,6 +67,23 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
         </p>
       }
 
+      @if (l.installation?.prixModifie && l.installation?.prixUnitairePrecedent != null) {
+        <p class="ligne__alerte" role="status">
+          <bi-icone nom="alerte" taille="1rem" />
+          <span>
+            Le prix de l'installation est passé de
+            <strong>{{ l.installation!.prixUnitairePrecedent! | prixFcfa }}</strong> à
+            <strong>{{ l.installation!.prixUnitaire | prixFcfa }}</strong>.
+          </span>
+        </p>
+      }
+      @if (l.installationRetiree) {
+        <p class="ligne__alerte" role="status">
+          <bi-icone nom="alerte" taille="1rem" />
+          <span>L'installation n'est plus proposée en ligne pour cet article : elle sera retirée de votre commande.</span>
+        </p>
+      }
+
       @if (l.installation; as inst) {
         <label class="ligne__installation">
           <input

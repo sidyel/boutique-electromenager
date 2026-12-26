@@ -58,13 +58,17 @@ export function verifierFichierImport(fichier: Pick<File, 'name' | 'size'>): str
         <p class="colonnes">sku ; produit_slug ; nom ; marque ; categorie ; etat ; garantie_mois ; gtin ; mpn ;
           description_courte ; description_longue ; meta_titre ; meta_description ; libelle_variante ; attributs ; prix ;
           prix_barre ; poids_grammes ; quantite_max ; seuil_alerte ; variante_active ; variante_gtin ; variante_mpn ; classe_livraison ;
-          variante_classe_livraison ; car_&lt;clé de caractéristique&gt; ; var_&lt;clé de caractéristique&gt;</p>
+          variante_classe_livraison ; prestation ; variante_prestation ; car_&lt;clé de caractéristique&gt; ;
+          var_&lt;clé de caractéristique&gt;</p>
         <p>Les colonnes <strong>car_</strong> valent pour le produit ; les colonnes <strong>var_</strong>, facultatives, les
           remplacent pour la variante de la ligne (puissance, capacité…). La <strong>classe_livraison</strong> (PETIT, MOYEN, VOLUMINEUX, TRES_VOLUMINEUX) est
           exigée pour publier.</p>
         <p>Les colonnes <strong>gtin</strong> et <strong>mpn</strong> valent pour le produit ; <strong>variante_gtin</strong> et
           <strong>variante_mpn</strong>, facultatives, les remplacent pour la variante de la ligne.</p>
-        <p>Taille maximale : 5 Mo, 2 000 lignes par fichier. L'aperçu est libre ; <strong>appliquer un import qui change un prix, un prix barré ou la mise en vente d'une variante demande votre code d'authentification</strong> (pas les textes, caractéristiques, GTIN ou MPN).</p>
+        <p>Installation : <strong>prestation</strong> (le produit) prend le code d'une prestation ou AUCUNE ;
+          <strong>variante_prestation</strong> (la puissance de la ligne) prend PRODUIT (celle du produit), AUCUNE (pas
+          d'installation en ligne) ou le code d'une prestation. Vide : inchangé. Réservé à l'administration.</p>
+        <p>Taille maximale : 5 Mo, 2 000 lignes par fichier. L'aperçu est libre ; <strong>appliquer un import qui change un prix, un prix barré, la mise en vente d'une variante ou une installation demande votre code d'authentification</strong> (pas les textes, caractéristiques, GTIN ou MPN).</p>
         <label class="adm-etiquette">Fichier CSV
           <input class="adm-saisie" type="file" name="fichier" accept=".csv,.txt,text/csv" (change)="choisir($event)" />
         </label>

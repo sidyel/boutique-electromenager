@@ -41,7 +41,9 @@ public class VarianteAdminService {
     private static final long PRIX_MAX = 1_000_000_000L;
     private static final Set<String> CHAMPS_PRIX = Set.of("prix", "prixBarre", "actif");
     private static final Set<String> CHAMPS_LIBRES = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes",
-            "quantiteMax", "gtin", "mpn", "caracteristiques", "classeLivraison");
+            "quantiteMax", "gtin", "mpn", "caracteristiques", "classeLivraison",
+            // Contrôlé à part : réservé à l'administration seulement s'il change (ReglageInstallationVariante)
+            "installation");
     private static final Pattern FORME_GTIN = Pattern.compile("^[0-9]{8,14}$");
 
     private final VarianteProduitDepot varianteDepot;
@@ -50,6 +52,7 @@ public class VarianteAdminService {
     private final ApplicationEventPublisher evenements;
     private final JdbcClient jdbc;
     private final CaracteristiquesAdmin caracteristiques;
+    private final ReglageInstallationVariante installation;
 
     public ProduitAdminResumeReponse modifier(Long id, ModificationVarianteRequete requete) {
         VarianteProduit variante = varianteDepot.findById(id)
@@ -63,13 +66,13 @@ public class VarianteAdminService {
     /**
      * Crée une variante (masquée, stock à 0) : prix obligatoire, donc réservé à l'administration (règle de route).
      * Corps JSON : sku, libelle, prix obligatoires ; attributs, prixBarre, seuilAlerte, poidsGrammes, quantiteMax, gtin,
-     * mpn, actif.
+     * mpn, actif, installation (sinon celle du produit).
      */
     public ProduitAdminResumeReponse creer(Long produitId, JsonNode corps) {
         Produit produit = produitDepot.findById(produitId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Produit", String.valueOf(produitId)));
         Set<String> permis = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes", "quantiteMax", "gtin",
-                "mpn", "prix", "prixBarre", "actif", "caracteristiques", "classeLivraison");
+                "mpn", "prix", "prixBarre", "actif", "caracteristiques", "classeLivraison", "installation");
         verifierChamps(corps, permis);
         String sku = texteObligatoire(corps, "sku", 64).strip();
         verifierFormeSku(sku);
@@ -87,6 +90,11 @@ public class VarianteAdminService {
             // Une valeur propre à une variante exige la variante déjà en base
             varianteDepot.saveAndFlush(variante);
             appliquerCaracteristiques(variante, produit, corps.get("caracteristiques"));
+        }
+        if (corps.has("installation")) {
+            // Journalisée avec son identifiant : la variante d'abord en base
+            varianteDepot.saveAndFlush(variante);
+            installation.appliquer(variante, installation.depuisJson(corps.get("installation")), true, true);
         }
         return enregistrer(variante, produit);
     }
@@ -123,6 +131,9 @@ public class VarianteAdminService {
         }
         if (corps.has("caracteristiques")) {
             appliquerCaracteristiques(variante, produit, corps.get("caracteristiques"));
+        }
+        if (corps.has("installation")) {
+            installation.appliquer(variante, installation.depuisJson(corps.get("installation")), administration, true);
         }
         return enregistrer(variante, produit);
     }

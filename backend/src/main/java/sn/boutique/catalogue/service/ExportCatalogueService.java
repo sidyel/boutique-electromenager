@@ -33,7 +33,7 @@ public class ExportCatalogueService {
             "etat", "garantie_mois", "gtin", "mpn", "description_courte", "description_longue", "meta_titre",
             "meta_description", "libelle_variante", "attributs", "prix", "prix_barre", "poids_grammes", "quantite_max",
             "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn", "classe_livraison",
-            "variante_classe_livraison");
+            "variante_classe_livraison", "prestation", "variante_prestation");
 
     private final VarianteProduitDepot varianteDepot;
     private final ProprietesImportCatalogue proprietes;
@@ -105,6 +105,9 @@ public class ExportCatalogueService {
             ligne.put("variante_mpn", v.getMpn());
             ligne.put("classe_livraison", p.getClasseLivraison() == null ? "" : p.getClasseLivraison().name());
             ligne.put("variante_classe_livraison", v.getClasseLivraison() == null ? "" : v.getClasseLivraison().name());
+            // Relu tel quel par l'import : « AUCUNE », « PRODUIT » ou le code de la prestation
+            ligne.put("prestation", p.getPrestation() == null ? ReglageInstallationVariante.AUCUNE : p.getPrestation().getCode());
+            ligne.put("variante_prestation", v.reglageInstallation());
             ligne.put("stock", String.valueOf(v.getStock()));
             cles.forEach(c -> ligne.put(ImportCatalogueService.PREFIXE_CARACTERISTIQUE + c, car.get(c)));
             Map<String, String> propres = parVariante.getOrDefault(v.getId(), Map.of());

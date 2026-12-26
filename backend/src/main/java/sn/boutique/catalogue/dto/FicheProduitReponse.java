@@ -60,6 +60,8 @@ public record FicheProduitReponse(
     /**
      * @param caracteristiques valeurs propres à cette variante (la puissance, la capacité…), qui remplacent
      *                         celles du tableau quand la variante est choisie
+     * @param installation     installation proposée pour cette variante (la sienne, sinon celle du produit) ;
+     *                         {@code null} si aucune n'est proposée en ligne pour elle
      */
     public record Variante(
             Long id,
@@ -73,7 +75,8 @@ public record FicheProduitReponse(
             Integer poidsGrammes,
             List<ValeurVariante> caracteristiques,
             String gtin,
-            String mpn) {
+            String mpn,
+            Installation installation) {
     }
 
     public record ValeurVariante(String cle, String valeur, String unite) {

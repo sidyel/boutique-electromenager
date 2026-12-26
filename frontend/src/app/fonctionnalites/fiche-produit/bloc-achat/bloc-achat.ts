@@ -90,10 +90,22 @@ export class BlocAchat {
   /** Boutons principaux visibles à l'écran (sinon, barre collante sur mobile). */
   protected readonly actionsVisibles = signal(true);
   protected readonly demandesZones = signal(0);
+  /**
+   * Installation de la variante choisie : chaque puissance a la sienne (un 2,5 CV ne s'installe pas au prix d'un
+   * 1,5 CV). Réponse d'avant la V63 (sans ce champ) : celle du produit.
+   */
+  protected readonly installation = computed(() => {
+    const variante = this.variante();
+    return variante.installation !== undefined ? variante.installation : this.fiche().installation;
+  });
+  /** Aucune installation en ligne pour cette puissance alors que d'autres en ont une : on oriente vers WhatsApp. */
+  protected readonly installationNonProposee = computed(
+    () => !this.installation() && this.fiche().variantes.some((v) => !!v.installation),
+  );
   /** « Ajouter l'installation » cochée par le client ; toujours vraie si l'installation est obligatoire. */
   private readonly installationCochee = signal(false);
   protected readonly installationChoisie = computed(
-    () => this.fiche().installation?.obligatoire === true || (this.installationCochee() && !!this.fiche().installation),
+    () => this.installation()?.obligatoire === true || (this.installationCochee() && !!this.installation()),
   );
 
   /** Installation obligatoire : la case reste cochée (sans être grisée, pour garder son contraste). */

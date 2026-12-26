@@ -474,6 +474,9 @@ public class ProduitAdminService {
             n.setQuantiteMax(v.getQuantiteMax());
             n.setMpn(v.getMpn());
             n.setClasseLivraison(v.getClasseLivraison());
+            // Même installation par puissance que l'original : un brouillon masqué, réglages recopiés tels quels
+            n.setPrestation(v.getPrestation());
+            n.setSansInstallation(v.isSansInstallation());
             n.setActif(false);
             nouvelles.put(v.getId(), n);
         }
@@ -563,10 +566,7 @@ public class ProduitAdminService {
                 throw new RegleMetierException("PRESTATION_INACTIVE",
                         "La prestation « %s » est désactivée : choisissez-en une autre.".formatted(prestation.getNom()));
             }
-            if (!prestation.getCategorieIds().isEmpty() && !categorieConcernee(produit.getCategorie(), prestation)) {
-                throw new RegleMetierException("PRESTATION_HORS_CATEGORIE",
-                        "La prestation « %s » ne concerne pas la catégorie de ce produit.".formatted(prestation.getNom()));
-            }
+            ReglageInstallationVariante.verifierCategorie(prestation, produit.getCategorie());
         }
         boolean obligatoire = Boolean.TRUE.equals(requete.installationObligatoire());
         if (obligatoire && prestation == null) {
@@ -575,20 +575,18 @@ public class ProduitAdminService {
         }
         produit.setPrestation(prestation);
         produit.setInstallationObligatoire(obligatoire);
+        for (VarianteProduit variante : produit.getVariantes()) {
+            // Une prestation propre à une variante suit aussi la catégorie du produit (qui a pu changer)
+            if (variante.getPrestation() != null) {
+                ReglageInstallationVariante.verifierCategorie(variante.getPrestation(), produit.getCategorie());
+            }
+            // Obligatoire : chaque variante doit garder une installation active (jamais vendue sans par erreur)
+            ReglageInstallationVariante.verifierObligatoire(produit, variante);
+        }
         // Absent de la requête : on ne touche pas au réglage
         if (requete.surDevis() != null) {
             produit.setSurDevis(requete.surDevis());
         }
-    }
-
-    /** La catégorie du produit, ou l'une de ses parentes, figure parmi celles de la prestation. */
-    private static boolean categorieConcernee(Categorie categorie, Prestation prestation) {
-        for (Categorie c = categorie; c != null; c = c.getParent()) {
-            if (prestation.getCategorieIds().contains(c.getId())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     /** Enregistre, fait monter la version si rien n'a changé dans la ligne du produit, relit et signale. */
@@ -694,7 +692,10 @@ public class ProduitAdminService {
                             v.isActif(), raison != null, raison, v.getGtin(), v.getMpn(),
                             p.getCaracteristiques().stream().filter(c -> CaracteristiquesAdmin.estPortee(c, v))
                                     .map(c -> new ValeurDetail(c.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(c)))
-                                    .toList(), v.getClasseLivraison());
+                                    .toList(), v.getClasseLivraison(),
+                            new ProduitAdmin.InstallationVariante(v.isSansInstallation() ? ReglageInstallationVariante.AUCUNE
+                                    : v.getPrestation() == null ? ReglageInstallationVariante.PRODUIT : "PRESTATION",
+                                    v.getPrestation() == null ? null : v.getPrestation().getId(), v.prestationActive() != null));
                 }).toList();
         List<ValeurDetail> valeurs = p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .map(v -> new ValeurDetail(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v))).toList();

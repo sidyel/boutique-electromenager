@@ -52,7 +52,7 @@
     Livraison partout au Sénégal : voir les zones et tarifs
   </button>
 
-  @if (fiche().installation; as inst) {
+  @if (installation(); as inst) {
     <div class="installation">
       <label class="installation__case">
         <input
@@ -82,6 +82,13 @@
         <p class="installation__detail">Pour ce produit, l'installation par nos techniciens est obligatoire.</p>
       }
     </div>
+  } @else if (installationNonProposee()) {
+    <p class="installation installation--absente">
+      L'installation n'est pas proposée en ligne pour cette puissance.
+      <a class="installation__lien" [href]="lienWhatsApp()" target="_blank" rel="noopener" (click)="contacterWhatsApp()">
+        Demandez-nous un devis sur WhatsApp
+      </a>
+    </p>
   }
 
   <div class="achat__actions" #actions [class.achat__actions--whatsapp]="whatsappPrincipal()">

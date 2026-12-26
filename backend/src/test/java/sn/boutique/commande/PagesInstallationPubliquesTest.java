@@ -151,6 +151,6 @@ class PagesInstallationPubliquesTest extends CommandeTestBase {
         long version = jdbc.sql("select version from prestation where id = :p").param("p", prestationId).query(Long.class).single();
         String code = jdbc.sql("select code from prestation where id = :p").param("p", prestationId).query(String.class).single();
         prestations.modifier(prestationId, new sn.boutique.installation.dto.PrestationAdmin.Requete(code, nom, "Pose complète du split",
-                "3 m de liaison", 35_000, 1, 18, true, java.util.List.of(), version));
+                "3 m de liaison", 35_000, 1, 18, true, java.util.List.of(), version, null, null));
     }
 }

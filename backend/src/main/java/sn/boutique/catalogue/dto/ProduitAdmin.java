@@ -85,7 +85,18 @@ public final class ProduitAdmin {
     public record VarianteDetail(Long id, String sku, String libelle, Map<String, String> attributs, long prix,
                                  Long prixBarre, int stock, int seuilAlerte, Integer poidsGrammes, Integer quantiteMax,
                                  boolean actif, boolean skuFige, String raisonSkuFige, String gtin, String mpn,
-                                 List<ValeurDetail> caracteristiques, ClasseLivraison classeLivraison) {
+                                 List<ValeurDetail> caracteristiques, ClasseLivraison classeLivraison,
+                                 InstallationVariante installation) {
+    }
+
+    /**
+     * Réglage d'installation d'une variante (V63).
+     *
+     * @param mode         PRODUIT (celle du produit), PRESTATION (la sienne) ou AUCUNE
+     * @param prestationId la prestation propre, si mode = PRESTATION
+     * @param active       une installation active est proposée en ligne pour cette variante
+     */
+    public record InstallationVariante(String mode, Long prestationId, boolean active) {
     }
 
     public record ValeurDetail(Long definitionId, String valeur) {

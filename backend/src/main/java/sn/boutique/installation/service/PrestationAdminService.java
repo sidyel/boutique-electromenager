@@ -19,6 +19,7 @@ import sn.boutique.installation.dto.PrestationAdmin.Ligne;
 import sn.boutique.installation.dto.PrestationAdmin.Requete;
 import sn.boutique.installation.modele.Prestation;
 import sn.boutique.noyau.erreur.ConflitException;
+import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 
 /**
@@ -64,8 +65,13 @@ public class PrestationAdminService {
         }
         verifierCodeLibre(r.code(), id);
         if (!r.actif() && p.isActif()) {
-            long obligatoires = jdbc.sql("select count(*) from produit where prestation_id = :id and installation_obligatoire")
-                    .param("id", id).query(Long.class).single();
+            // Produits à installation obligatoire qui en dépendent : par le produit ou par une de leurs variantes
+            long obligatoires = jdbc.sql("""
+                            select count(distinct p.id) from produit p
+                             where p.installation_obligatoire
+                               and (p.prestation_id = :id
+                                    or exists (select 1 from variante_produit v where v.produit_id = p.id and v.prestation_id = :id))
+                            """).param("id", id).query(Long.class).single();
             if (obligatoires > 0) {
                 throw new ConflitException("PRESTATION_OBLIGATOIRE",
                         "%d produit(s) exigent cette installation : retirez d'abord l'obligation sur ces produits avant de la désactiver."
@@ -100,7 +106,7 @@ public class PrestationAdminService {
         }
         if (produits > 0) {
             throw new ConflitException("PRESTATION_UTILISEE",
-                    "%d produit(s) proposent encore cette prestation : retirez-la de ces produits, ou désactivez-la."
+                    "%d produit(s) ou variante(s) proposent encore cette prestation : retirez-la de ces produits et variantes, ou désactivez-la."
                             .formatted(produits));
         }
         long packs = jdbc.sql("select count(distinct pack_id) from element_pack where prestation_id = :id").param("id", id)
@@ -126,6 +132,11 @@ public class PrestationAdminService {
         if (r.categorieIds() != null) {
             p.getCategorieIds().addAll(new HashSet<>(r.categorieIds()));
         }
+        if (r.puissanceCvMin() != null && r.puissanceCvMax() != null && r.puissanceCvMin().compareTo(r.puissanceCvMax()) > 0) {
+            throw new RegleMetierException("PUISSANCE_INVALIDE", "La puissance minimale dépasse la puissance maximale.");
+        }
+        p.setPuissanceCvMin(r.puissanceCvMin());
+        p.setPuissanceCvMax(r.puissanceCvMax());
     }
 
     private Prestation trouver(long id) {
@@ -138,8 +149,10 @@ public class PrestationAdminService {
         });
     }
 
+    /** Produits et variantes qui proposent la prestation. */
     private long produits(long id) {
-        return jdbc.sql("select count(*) from produit where prestation_id = :id").param("id", id).query(Long.class).single();
+        return jdbc.sql("select (select count(*) from produit where prestation_id = :id) "
+                + "+ (select count(*) from variante_produit where prestation_id = :id)").param("id", id).query(Long.class).single();
     }
 
     private long commandes(long id) {
@@ -166,6 +179,8 @@ public class PrestationAdminService {
         valeurs.put("garantieMois", p.getGarantieMois());
         valeurs.put("actif", p.isActif());
         valeurs.put("categories", p.getCategorieIds().stream().sorted().toList().toString());
+        valeurs.put("puissanceCv", (p.getPuissanceCvMin() == null ? "" : p.getPuissanceCvMin().toPlainString()) + " à "
+                + (p.getPuissanceCvMax() == null ? "" : p.getPuissanceCvMax().toPlainString()));
         return valeurs;
     }
 }

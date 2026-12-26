@@ -37,6 +37,54 @@ export interface VarianteDetail {
   /** Valeurs propres à la variante (puissance, capacité…) : elles remplacent celles du produit. */
   caracteristiques: ValeurDetail[];
   classeLivraison: ClasseLivraison | null;
+  /** Installation de cette variante (sa puissance) : celle du produit, une prestation propre, ou aucune. */
+  installation?: InstallationVariante;
+}
+
+export interface InstallationVariante {
+  mode: 'PRODUIT' | 'PRESTATION' | 'AUCUNE';
+  prestationId: number | null;
+  /** Une installation active est proposée en ligne pour cette variante. */
+  active: boolean;
+}
+
+/** Prestation telle que listée par `/api/admin/prestations` (champs utiles à la fiche produit). */
+export interface PrestationProposable {
+  id: number;
+  nom: string;
+  prix: number;
+  actif: boolean;
+  puissanceCvMin: number | null;
+  puissanceCvMax: number | null;
+}
+
+/** Valeur du choix d'installation d'une variante : « PRODUIT », « AUCUNE » ou l'identifiant d'une prestation. */
+export function valeurInstallation(i: InstallationVariante | undefined): string {
+  if (!i || i.mode === 'PRODUIT') return 'PRODUIT';
+  if (i.mode === 'AUCUNE') return 'AUCUNE';
+  return String(i.prestationId);
+}
+
+/** Corps `installation` de la modification d'une variante. */
+export function corpsInstallation(valeur: string): { mode: string; prestationId?: number } {
+  if (valeur === 'PRODUIT' || valeur === 'AUCUNE') return { mode: valeur };
+  return { mode: 'PRESTATION', prestationId: Number(valeur) };
+}
+
+/**
+ * Avertissement si la puissance de la variante (en CV, « 2,5 ») sort de la plage couverte par la prestation : un
+ * 3 CV installé au tarif d'un 2,5 CV. Rien si l'une ou l'autre est inconnue.
+ */
+export function avertissementPuissance(puissance: string | undefined, prestation: PrestationProposable | undefined): string | null {
+  if (!prestation || (prestation.puissanceCvMin === null && prestation.puissanceCvMax === null)) return null;
+  const cv = Number((puissance ?? '').replace(',', '.').replace(/[^0-9.]/g, ''));
+  if (!puissance || !Number.isFinite(cv) || cv <= 0) return null;
+  const min = prestation.puissanceCvMin;
+  const max = prestation.puissanceCvMax;
+  if ((min === null || cv >= min) && (max === null || cv <= max)) return null;
+  const f = (n: number) => String(n).replace('.', ',');
+  const plage = min === null ? `jusqu'à ${f(max!)} CV` : max === null ? `à partir de ${f(min)} CV` : `de ${f(min)} à ${f(max)} CV`;
+  return `« ${prestation.nom} » couvre ${plage}, mais cette variante fait ${f(cv)} CV : vérifiez la prestation.`;
 }
 
 /** Produit publié proposé comme remplaçant lors d'un retrait. */

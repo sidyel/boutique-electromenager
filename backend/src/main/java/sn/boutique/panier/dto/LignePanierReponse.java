@@ -11,6 +11,8 @@ import sn.boutique.catalogue.dto.ImageReponse;
  * @param prixPrecedent  prix vu par le client, s'il a changé depuis (« passé de X à Y ») ; sinon null
  * @param quantiteMax    quantité commandable (0 si indisponible)
  * @param probleme       null si la ligne est commandable telle quelle
+ * @param installationRetiree le client avait choisi l'installation, qui n'est plus proposée pour cette variante : il
+ *                       doit l'accepter avant de commander
  */
 public record LignePanierReponse(
         long id,
@@ -29,17 +31,21 @@ public record LignePanierReponse(
         Disponibilite disponibilite,
         long totalLigne,
         Probleme probleme,
-        Installation installation) {
+        Installation installation,
+        boolean installationRetiree) {
 
     /**
      * Installation proposée avec ce produit (null si le produit n'en a pas). Le prix unitaire est celui de la
      * prestation aujourd'hui ; la quantité suit celle du produit.
      *
-     * @param choisie     comptée dans le total
-     * @param obligatoire cochée d'office, impossible à retirer
+     * @param choisie               comptée dans le total
+     * @param obligatoire           cochée d'office, impossible à retirer
+     * @param prixModifie           choisie à un autre prix que celui d'aujourd'hui : le client doit l'accepter
+     * @param prixUnitairePrecedent prix vu par le client s'il est connu et a changé ; sinon null
      */
     public record Installation(long prestationId, String nom, String inclus, int garantieMois, long prixUnitaire,
-                               long total, boolean choisie, boolean obligatoire) {
+                               long total, boolean choisie, boolean obligatoire, boolean prixModifie,
+                               Long prixUnitairePrecedent) {
     }
 
     public enum Probleme {

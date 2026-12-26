@@ -17,9 +17,13 @@ export interface PrestationLigne {
   garantieMois: number;
   actif: boolean;
   categorieIds: number[];
+  /** Produits et variantes qui la proposent. */
   produits: number;
   commandes: number;
   version: number;
+  /** Plage de puissance couverte, en CV (facultative). */
+  puissanceCvMin?: number | null;
+  puissanceCvMax?: number | null;
 }
 
 export interface SupplementLigne {
@@ -41,6 +45,9 @@ interface FormPrestation {
   dureeCreneaux: number;
   garantieMois: number;
   actif: boolean;
+  /** En CV, virgule ou point (« 2,5 ») ; vide = sans limite. */
+  puissanceMin: string;
+  puissanceMax: string;
 }
 
 interface FormSupplement {
@@ -91,7 +98,7 @@ const URL_SUPPLEMENTS = '/api/admin/supplements';
             <li>
               <button type="button" class="ligne" [class.ligne--inactive]="!p.actif" [attr.aria-current]="prestation()?.id === p.id" (click)="ouvrirPrestation(p)">
                 <span class="ligne__tete"><span>{{ p.nom }}@if (!p.actif) { (désactivée) }</span><span>{{ p.prix | prixFcfa }}</span></span>
-                <span class="ligne__meta">{{ p.code }} · {{ p.dureeCreneaux === 1 ? 'une demi-journée' : 'une journée' }} · garantie {{ p.garantieMois }} mois · {{ p.produits }} produit(s) · {{ p.commandes }} vente(s)</span>
+                <span class="ligne__meta">{{ p.code }} · {{ p.dureeCreneaux === 1 ? 'une demi-journée' : 'une journée' }} · garantie {{ p.garantieMois }} mois · {{ p.produits }} produit(s) ou variante(s) · {{ p.commandes }} vente(s){{ plage(p) }}</span>
               </button>
             </li>
           } @empty {
@@ -128,7 +135,14 @@ const URL_SUPPLEMENTS = '/api/admin/supplements';
             <label class="adm-etiquette">Garantie d'installation (mois)
               <input class="adm-saisie" name="garantie" type="number" inputmode="numeric" min="0" max="120" required [(ngModel)]="p.garantieMois" />
             </label>
+            <label class="adm-etiquette">Puissance minimale couverte (CV, facultatif)
+              <input class="adm-saisie mono" name="puissanceMin" inputmode="decimal" autocomplete="off" placeholder="Ex. 2" [(ngModel)]="p.puissanceMin" />
+            </label>
+            <label class="adm-etiquette">Puissance maximale couverte (CV, facultatif)
+              <input class="adm-saisie mono" name="puissanceMax" inputmode="decimal" autocomplete="off" placeholder="Ex. 2,5" [(ngModel)]="p.puissanceMax" />
+            </label>
           </div>
+          <p class="adm-info">La plage de puissance sert d'aide dans la fiche produit : un avertissement s'affiche si une variante en sort. Chaque variante choisit son installation dans la fiche produit.</p>
           <label class="case"><input type="checkbox" name="actifP" [(ngModel)]="p.actif" /> Prestation active</label>
           @if (erreurPrestation(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
           <div class="adm-actions">
@@ -142,7 +156,7 @@ const URL_SUPPLEMENTS = '/api/admin/supplements';
             @if (s.commandes > 0) {
               <p class="adm-info">Suppression impossible : cette prestation a déjà été vendue ({{ s.commandes }} ligne(s) de commande). Décochez « Prestation active » pour ne plus la proposer ; les commandes et factures gardent leur libellé et leur prix.</p>
             } @else if (s.produits > 0) {
-              <p class="adm-info">Suppression impossible : {{ s.produits }} produit(s) proposent cette prestation. Retirez-la de ces produits, ou décochez « Prestation active ».</p>
+              <p class="adm-info">Suppression impossible : {{ s.produits }} produit(s) ou variante(s) proposent cette prestation. Retirez-la de ces produits et variantes, ou décochez « Prestation active ».</p>
             }
           }
         </form>
@@ -232,9 +246,22 @@ export class InstallationAdmin implements OnInit {
     this.formPrestation.set(true);
   }
 
+  /** « · 2 à 2,5 CV » dans la liste ; rien sans plage. */
+  protected plage(l: PrestationLigne): string {
+    const min = l.puissanceCvMin ?? null;
+    const max = l.puissanceCvMax ?? null;
+    if (min === null && max === null) return '';
+    if (min === null) return ` · jusqu'à ${versSaisie(max)} CV`;
+    if (max === null) return ` · à partir de ${versSaisie(min)} CV`;
+    return ` · ${versSaisie(min)} à ${versSaisie(max)} CV`;
+  }
+
   protected ouvrirPrestation(l: PrestationLigne): void {
     this.prestation.set(l);
-    this.p = { code: l.code, nom: l.nom, inclus: l.inclus ?? '', prix: l.prix, dureeCreneaux: l.dureeCreneaux, garantieMois: l.garantieMois, actif: l.actif };
+    this.p = {
+      code: l.code, nom: l.nom, inclus: l.inclus ?? '', prix: l.prix, dureeCreneaux: l.dureeCreneaux, garantieMois: l.garantieMois,
+      actif: l.actif, puissanceMin: versSaisie(l.puissanceCvMin), puissanceMax: versSaisie(l.puissanceCvMax),
+    };
     this.erreurPrestation.set(null);
     this.info.set(null);
     this.formPrestation.set(true);
@@ -245,8 +272,11 @@ export class InstallationAdmin implements OnInit {
     this.envoi.set(true);
     this.erreurPrestation.set(null);
     const courante = this.prestation();
+    const { puissanceMin, puissanceMax, ...champs } = this.p;
     const corps = {
-      ...this.p,
+      ...champs,
+      puissanceCvMin: depuisSaisie(puissanceMin),
+      puissanceCvMax: depuisSaisie(puissanceMax),
       code: this.p.code.trim().toUpperCase(),
       nom: this.p.nom.trim(),
       inclus: this.p.inclus.trim() || null,
@@ -344,9 +374,20 @@ export class InstallationAdmin implements OnInit {
 }
 
 function videPrestation(): FormPrestation {
-  return { code: '', nom: '', inclus: '', prix: 0, dureeCreneaux: 1, garantieMois: 12, actif: true };
+  return { code: '', nom: '', inclus: '', prix: 0, dureeCreneaux: 1, garantieMois: 12, actif: true, puissanceMin: '', puissanceMax: '' };
 }
 
 function videSupplement(): FormSupplement {
   return { code: '', nom: '', unite: 'unité', prix: 0, actif: true };
+}
+
+/** « 2.5 » → « 2,5 » ; null → vide. */
+export function versSaisie(valeur: number | null | undefined): string {
+  return valeur === null || valeur === undefined ? '' : String(valeur).replace('.', ',');
+}
+
+/** « 2,5 » → 2.5 ; vide → null (le serveur valide le reste). */
+export function depuisSaisie(saisie: string): number | null {
+  const texte = (saisie ?? '').trim().replace(',', '.');
+  return texte === '' ? null : Number(texte);
 }
