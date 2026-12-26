@@ -1,9 +1,12 @@
 package sn.boutique.catalogue.service;
 
 import java.io.IOException;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -11,6 +14,7 @@ import java.util.stream.Collectors;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -52,6 +56,10 @@ import sn.boutique.noyau.erreur.RessourceIntrouvableException;
 @RequiredArgsConstructor
 public class MediaAdminService {
 
+    /** Même fichier déjà présent sur le produit, ou deux fois dans le même envoi (409). */
+    public static final String IMAGE_DEJA_PRESENTE = "IMAGE_DEJA_PRESENTE";
+    static final String INDEX_EMPREINTE = "ux_media_produit_empreinte";
+
     private final ProduitDepot produitDepot;
     private final MediaProduitDepot mediaDepot;
     private final VerificationFichiers verification;
@@ -74,12 +82,18 @@ public class MediaAdminService {
     public MediasProduitAdminReponse ajouterImages(Long produitId, List<MultipartFile> fichiers,
                                                    List<String> textesAlternatifs, Long varianteId) {
         List<String> textes = verifierTextes(fichiers, textesAlternatifs);
+        List<byte[]> contenus = new ArrayList<>();
+        for (int i = 0; i < fichiers.size(); i++) {
+            contenus.add(contenu(fichiers.get(i), i));
+        }
+        List<String> empreintes = empreintes(contenus);
 
-        // 1. Contrôles rapides avant tout travail coûteux
+        // 1. Contrôles rapides avant tout travail coûteux, dont les doublons : rien n'est envoyé au stockage pour rien
         String slug = transaction.execute(statut -> {
             Produit produit = trouverProduit(produitId);
             varianteDuProduit(produit, varianteId);
             verifierLimite(produit, fichiers.size());
+            verifierDoublons(produit, empreintes);
             return produit.getSlug();
         });
 
@@ -87,7 +101,7 @@ public class MediaAdminService {
         List<FichierVerifie> verifies = new ArrayList<>();
         for (int i = 0; i < fichiers.size(); i++) {
             try {
-                verifies.add(verification.verifierImage(contenu(fichiers.get(i), i), UsageImage.PRODUIT));
+                verifies.add(verification.verifierImage(contenus.get(i), UsageImage.PRODUIT));
             } catch (RegleMetierException e) {
                 throw new RegleMetierException(e.getCode(), "Fichier n° " + (i + 1) + " : " + e.getMessage());
             }
@@ -106,7 +120,15 @@ public class MediaAdminService {
 
         // 4. Enregistrement ; en cas d'échec, les fichiers envoyés ne doivent pas rester orphelins
         try {
-            return transaction.execute(statut -> enregistrer(produitId, envoyes, textes, varianteId));
+            return transaction.execute(statut -> enregistrer(produitId, envoyes, textes, empreintes, varianteId));
+        } catch (DataIntegrityViolationException e) {
+            compenser(envoyes, "enregistrement impossible, produit " + produitId);
+            if (String.valueOf(e.getMessage()).contains(INDEX_EMPREINTE)) {
+                // Envoi simultané du même fichier : l'index unique a tranché, l'autre envoi a gagné
+                throw new ConflitException(IMAGE_DEJA_PRESENTE, "Ce fichier vient d'être ajouté à ce produit par un "
+                        + "autre envoi.");
+            }
+            throw e;
         } catch (RuntimeException e) {
             compenser(envoyes, "enregistrement impossible, produit " + produitId);
             throw e;
@@ -114,17 +136,20 @@ public class MediaAdminService {
     }
 
     private MediasProduitAdminReponse enregistrer(Long produitId, List<MediaStocke> envoyes, List<String> textes,
-                                                  Long varianteId) {
+                                                  List<String> empreintes, Long varianteId) {
         // Verrou : deux envois simultanés ne dépassent pas la limite à eux deux
         Produit produit = produitDepot.verrouiller(produitId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Produit", String.valueOf(produitId)));
         VarianteProduit variante = varianteDuProduit(produit, varianteId);
         verifierLimite(produit, envoyes.size());
+        // Sous verrou : un envoi du même fichier validé entre-temps est vu ici
+        verifierDoublons(produit, empreintes);
         boolean sansPrincipale = produit.getMedias().stream().noneMatch(MediaProduit::isPrincipal);
         for (int i = 0; i < envoyes.size(); i++) {
             MediaStocke stocke = envoyes.get(i);
             MediaProduit media = produit.ajouterMedia(TypeMedia.IMAGE, stockage.urlImage(stocke), textes.get(i));
             media.setIdPublic(stocke.idPublic());
+            media.setEmpreinte(empreintes.get(i));
             media.setVariante(variante);
             media.setPrincipal(sansPrincipale && i == 0);
         }
@@ -238,6 +263,42 @@ public class MediaAdminService {
             nettoyes.add(texte.strip());
         }
         return nettoyes;
+    }
+
+    /** SHA-256 de chaque fichier ; deux fichiers identiques dans le même envoi sont refusés. */
+    static List<String> empreintes(List<byte[]> contenus) {
+        List<String> empreintes = new ArrayList<>();
+        for (int i = 0; i < contenus.size(); i++) {
+            String empreinte = sha256(contenus.get(i));
+            int premier = empreintes.indexOf(empreinte);
+            if (premier >= 0) {
+                throw new ConflitException(IMAGE_DEJA_PRESENTE, "Fichiers n° %d et n° %d identiques : envoyez-le une seule fois."
+                        .formatted(premier + 1, i + 1));
+            }
+            empreintes.add(empreinte);
+        }
+        return empreintes;
+    }
+
+    private static void verifierDoublons(Produit produit, List<String> empreintes) {
+        for (int i = 0; i < empreintes.size(); i++) {
+            String empreinte = empreintes.get(i);
+            int numero = i + 1;
+            produit.getMedias().stream().filter(media -> empreinte.equals(media.getEmpreinte())).findFirst()
+                    .ifPresent(media -> {
+                        throw new ConflitException(IMAGE_DEJA_PRESENTE,
+                                "Fichier n° %d : déjà présent sur ce produit (média %d, position %d)."
+                                        .formatted(numero, media.getId(), media.getPosition() + 1));
+                    });
+        }
+    }
+
+    private static String sha256(byte[] contenu) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(contenu));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 indisponible", e);
+        }
     }
 
     private void verifierLimite(Produit produit, int nouvelles) {

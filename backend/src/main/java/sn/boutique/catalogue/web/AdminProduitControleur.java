@@ -52,6 +52,7 @@ public class AdminProduitControleur {
     private final sn.boutique.catalogue.service.ImportCatalogueService importCatalogue;
     private final sn.boutique.catalogue.service.ExportCatalogueService exportCatalogue;
     private final sn.boutique.administration.securite.ReauthentificationService reauthentification;
+    private final sn.boutique.catalogue.service.ReferenceProduitAdminService references;
 
     @GetMapping
     public ResponseEntity<Page> lister(@RequestParam(required = false) String q,
@@ -61,6 +62,15 @@ public class AdminProduitControleur {
                                        @RequestParam(defaultValue = "0") int page,
                                        @RequestParam(defaultValue = "25") int taille) {
         return sansCache(produits.lister(q, categorieId, marqueId, statut, page, taille));
+    }
+
+    /**
+     * Produit désigné exactement par le SKU d'une variante ou par son slug (casse ignorée) : 404 si aucun, 409
+     * {@code REFERENCE_AMBIGUE} si la valeur désigne deux produits. Mêmes droits que l'envoi des photos.
+     */
+    @GetMapping("/par-reference")
+    public ResponseEntity<sn.boutique.catalogue.dto.ReferenceProduitAdmin> parReference(@RequestParam String valeur) {
+        return sansCache(references.trouver(valeur));
     }
 
     @GetMapping("/referentiel")

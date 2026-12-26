@@ -46,7 +46,7 @@ import sn.boutique.support.FauxStockageMedia;
  */
 class AdminMediaTest extends CatalogueTestBase {
 
-    private static final byte[] PHOTO = ImagesDeTest.image("png", 1000, 1000);
+    private static final java.util.Map<String, byte[]> PHOTOS = new java.util.concurrent.ConcurrentHashMap<>();
 
     @Autowired
     FauxStockageMedia stockage;
@@ -54,6 +54,8 @@ class AdminMediaTest extends CatalogueTestBase {
     MediaOrphelinDepot orphelinDepot;
     @Autowired
     JdbcClient jdbc;
+
+    private static final String PAR_REFERENCE = "/api/admin/produits/par-reference";
 
     private Categorie categorie;
     private Marque marque;
@@ -401,6 +403,143 @@ class AdminMediaTest extends CatalogueTestBase {
         assertThat(nombreMedias(produit)).isEqualTo(2);
     }
 
+    // --- Doublons (empreinte SHA-256) ----------------------------------------------------------------
+
+    @Test
+    void unMemeFichierNEstPasEnvoyeDeuxFoisAuMemeProduit_niAuStockage() throws Exception {
+        Produit produit = produitDemo(1);
+        Produit autre = produitDemo(0);
+
+        JsonNode reponse = corps(envoyer(envoi(produit, "Frostline 15 de face").file(fichier("face.png")), "ADMIN")
+                .andExpect(status().isCreated()));
+        assertThat(reponse.get("medias").get(0).get("empreinte").isNull()).as("image antérieure : pas d'empreinte").isTrue();
+        assertThat(reponse.get("medias").get(1).get("empreinte").asString()).isEqualTo(sha256(contenu("face.png")));
+
+        // Le moindre appel au stockage échouerait (503) : le doublon est refusé avant
+        stockage.provoquerEchecs(1_000);
+        envoyer(envoi(produit, "Frostline 15 vue de face").file(fichier("face.png")), "GESTIONNAIRE_STOCK")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IMAGE_DEJA_PRESENTE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("position 2")));
+        assertThat(nombreMedias(produit)).isEqualTo(2);
+
+        // Le même fichier reste accepté sur un autre produit
+        stockage.retirerLesEchecsProvoques();
+        envoyer(envoi(autre, "Frostline 15 de face").file(fichier("face.png")), "ADMIN").andExpect(status().isCreated());
+    }
+
+    @Test
+    void deuxFichiersIdentiquesDansLeMemeEnvoiSontRefusesSansRienEnvoyer() throws Exception {
+        Produit produit = produitDemo(0);
+        stockage.provoquerEchecs(1_000);
+
+        envoyer(envoi(produit, "Frostline 15 de face", "Frostline 15 de dos", "Frostline 15 de face encore")
+                .file(fichier("a.png")).file(fichier("b.png")).file(fichier("a.png")), "ADMIN")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IMAGE_DEJA_PRESENTE"))
+                .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.startsWith("Fichiers n° 1 et n° 3 identiques")));
+        assertThat(nombreMedias(produit)).isZero();
+    }
+
+    @Test
+    void deuxEnvoisSimultanesDuMemeFichier_unSeulEstEnregistreEtLAutreFichierEstRetireDuStockage() throws Exception {
+        Produit produit = produitDemo(0);
+        List<Integer> statutConcurrent = new ArrayList<>();
+        // Pendant l'envoi au stockage du premier, un second envoi du même fichier passe entièrement
+        stockage.executerAvantProchainEnvoi(() -> {
+            Thread concurrent = new Thread(() -> {
+                try {
+                    statutConcurrent.add(envoyer(envoi(produit, "Frostline 15 de face").file(fichier("face.png")),
+                            "ADMIN").andReturn().getResponse().getStatus());
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            concurrent.start();
+            try {
+                concurrent.join(Duration.ofSeconds(20));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+
+        envoyer(envoi(produit, "Frostline 15 vue de face").file(fichier("face.png")), "ADMIN")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("IMAGE_DEJA_PRESENTE"));
+
+        assertThat(statutConcurrent).containsExactly(201);
+        assertThat(nombreMedias(produit)).isEqualTo(1);
+        String gardee = idPublic(idsMedias(produit).getFirst());
+        assertThat(stockage.contient(gardee)).isTrue();
+        // Le fichier du perdant, déjà envoyé, est retiré (compensation)
+        assertThat(stockage.suppressions()).singleElement().asString().contains(produit.getSlug()).isNotEqualTo(gardee);
+    }
+
+    @Test
+    void lIndexUniqueRefuseDeuxEmpreintesEgalesSurLeMemeProduitEtLaColonneExigeUnSha256() {
+        Produit produit = produitDemo(2);
+        String empreinte = "a".repeat(64);
+
+        assertThat(jdbc.sql("update media_produit set empreinte = ? where id = ?")
+                .param(empreinte).param(idsMedias(produit).getFirst()).update()).isEqualTo(1);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("update media_produit set empreinte = ? where id = ?")
+                        .param(empreinte).param(idsMedias(produit).get(1)).update())
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class)
+                .hasMessageContaining("ux_media_produit_empreinte");
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> jdbc.sql("update media_produit set empreinte = ? where id = ?")
+                        .param("pas-une-empreinte").param(idsMedias(produit).get(1)).update())
+                .isInstanceOf(org.springframework.dao.DataIntegrityViolationException.class);
+    }
+
+    // --- Recherche exacte par SKU ou slug ------------------------------------------------------------
+
+    @Test
+    void laRechercheParReferenceTrouveUnProduitParSonSkuOuSonSlugExact() throws Exception {
+        Produit produit = produitDemo(0);
+        String sku = variante(produit, "8 L").getSku();
+
+        envoyer(get(PAR_REFERENCE).param("valeur", " " + sku.toLowerCase() + " "), "GESTIONNAIRE_STOCK")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(produit.getId()))
+                .andExpect(jsonPath("$.slug").value(produit.getSlug()))
+                .andExpect(jsonPath("$.trouvePar").value("SKU"))
+                .andExpect(jsonPath("$.skus.length()").value(2));
+        envoyer(get(PAR_REFERENCE).param("valeur", produit.getSlug().toUpperCase()), "ADMIN")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(produit.getId()))
+                .andExpect(jsonPath("$.trouvePar").value("SLUG"));
+        // Pas de correspondance partielle
+        envoyer(get(PAR_REFERENCE).param("valeur", sku.substring(0, sku.length() - 1)), "ADMIN")
+                .andExpect(status().isNotFound());
+        envoyer(get(PAR_REFERENCE).param("valeur", "  "), "ADMIN").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void uneReferenceQuiDesigneDeuxProduitsEstAmbigue() throws Exception {
+        Produit produit = produitDemo(0);
+        Produit autre = produitDemo(0);
+        String sku = variante(produit, "8 L").getSku().toLowerCase();
+        jdbc.sql("update produit set slug = ? where id = ?").param(sku).param(autre.getId()).update();
+
+        envoyer(get(PAR_REFERENCE).param("valeur", sku), "ADMIN")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("REFERENCE_AMBIGUE"));
+    }
+
+    @Test
+    void laRechercheParReferenceALesMemesDroitsQueLEnvoiDesPhotos() throws Exception {
+        Produit produit = produitDemo(0);
+
+        mockMvc.perform(get(PAR_REFERENCE).param("valeur", produit.getSlug())).andExpect(status().isUnauthorized());
+        envoyer(get(PAR_REFERENCE).param("valeur", produit.getSlug()), "CLIENT").andExpect(status().isForbidden());
+        envoyer(get(PAR_REFERENCE).param("valeur", produit.getSlug()), "SERVICE_CLIENT").andExpect(status().isForbidden());
+        for (String role : List.of("GESTIONNAIRE_STOCK", "ADMIN", "SUPER_ADMIN")) {
+            envoyer(get(PAR_REFERENCE).param("valeur", produit.getSlug()), role).andExpect(status().isOk());
+            envoyer(envoi(produit, "Frostline 15 vue " + role).file(fichier(role + ".png")), role)
+                    .andExpect(status().isCreated());
+        }
+    }
+
     // --- Rôles ---------------------------------------------------------------------------------------
 
     @Test
@@ -441,8 +580,18 @@ class AdminMediaTest extends CatalogueTestBase {
         return requete;
     }
 
+    /** Un contenu distinct par nom : deux fichiers de noms différents ne sont pas des doublons. */
     private static MockMultipartFile fichier(String nomOrigine) {
-        return new MockMultipartFile("fichiers", nomOrigine, "image/png", PHOTO);
+        return new MockMultipartFile("fichiers", nomOrigine, "image/png", contenu(nomOrigine));
+    }
+
+    private static byte[] contenu(String nomOrigine) {
+        return PHOTOS.computeIfAbsent(nomOrigine,
+                nom -> ImagesDeTest.image("png", 1000 + Math.floorMod(nom.hashCode(), 400), 1000));
+    }
+
+    private static String sha256(byte[] contenu) throws Exception {
+        return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(contenu));
     }
 
     private ResultActions envoyer(AbstractMockHttpServletRequestBuilder<?> requete, String role) throws Exception {

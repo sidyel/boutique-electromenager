@@ -28,9 +28,20 @@ public class FauxStockageMedia implements StockageMedia {
     private final AtomicLong version = new AtomicLong(1_700_000_000L);
     private volatile int echecsAProvoquer;
     private volatile int reussitesAvantEchecs;
+    private volatile Runnable avantProchainEnvoi;
+
+    /** Exécute {@code action} au début du prochain envoi d'image (pour simuler un envoi concurrent). */
+    public void executerAvantProchainEnvoi(Runnable action) {
+        avantProchainEnvoi = action;
+    }
 
     @Override
     public MediaStocke envoyerImage(FichierVerifie fichier, String idPublic) {
+        Runnable action = avantProchainEnvoi;
+        avantProchainEnvoi = null;
+        if (action != null) {
+            action.run();
+        }
         echouerSiDemande();
         if (fichiers.putIfAbsent(idPublic, fichier) != null) {
             throw new IllegalStateException("idPublic déjà utilisé : " + idPublic);
@@ -182,6 +193,7 @@ public class FauxStockageMedia implements StockageMedia {
         videos.clear();
         signatures.clear();
         suppressions.clear();
+        avantProchainEnvoi = null;
         retirerLesEchecsProvoques();
     }
 

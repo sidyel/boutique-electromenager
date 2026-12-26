@@ -56,6 +56,13 @@ public class MediaProduit extends EntiteAuditee {
     @Column(nullable = false)
     private boolean principal;
 
+    /**
+     * SHA-256 du fichier reçu (64 caractères hexadécimaux), calculé par le serveur : refuse un second envoi du même
+     * fichier au même produit. Vide pour les médias antérieurs, les images de démonstration et les vidéos.
+     */
+    @Column(length = 64)
+    private String empreinte;
+
     MediaProduit(Produit produit, TypeMedia type, String url, String texteAlternatif, int position) {
         this.produit = produit;
         this.type = type;
