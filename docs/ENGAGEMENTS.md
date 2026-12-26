@@ -1151,3 +1151,17 @@ réelles le justifient.
 - [ ] Essayer la réduction sur de **vrais téléphones** (Android modeste : mémoire ; iPhone : Safari). Un HEIC que le
   navigateur ne sait pas lire part tel quel : au-delà de 8000 px ou 5 Mo, il reste refusé.
 - [ ] Phase 8 : réutiliser `reduirePhoto` pour les photos envoyées par les clients.
+
+### Envoi des photos par script (2026-12-26)
+
+- [x] Empreinte SHA-256 des photos produit (V64, ajout seul) : doublon refusé avant Cloudinary, contrôle sous verrou,
+  index unique en dernier recours avec compensation (ADR 0005 § 3 bis). — *décision (validation du plan A)*
+- [x] `GET /api/admin/produits/par-reference` : SKU ou slug exact, mêmes droits que l'envoi des photos.
+- [x] `infra/scripts/envoyer_photos.py` : simulation par défaut, OUI et adresse retapée pour un site distant,
+  identifiants saisis au clavier et jamais écrits, une connexion par lancement, 429 respectés, relance sans doublon,
+  remplacement des photos provisoires vérifié avant suppression, rapport sans secret ; testé contre un faux serveur
+  en CI (`test_envoyer_photos.py`).
+- [ ] Premier envoi réel (local, puis production) fait **par l'utilisateur** avec son compte : le script n'a jamais
+  été lancé contre un vrai site.
+- [ ] Les photos envoyées à la main avant V64 n'ont pas d'empreinte : le script ignore ces produits (option
+  `--ajouter-malgre-anciennes`). Les remplacer, si besoin, depuis l'écran des photos.

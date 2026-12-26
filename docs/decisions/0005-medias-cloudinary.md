@@ -191,6 +191,15 @@ ou des données personnelles (« photo-awa-diop.jpg ») qui finiraient dans une 
 publicitaires : il n'est ni utilisé ni transmis (`use_filename: false`, envoi des octets seuls). Le suffixe
 aléatoire (`SecureRandom`) évite les collisions et empêche de deviner les autres adresses.
 
+## 3 bis. Empreinte des photos produit (V64, 2026-12-26)
+
+`media_produit.empreinte` : SHA-256 des octets reçus, calculé par le serveur ; vide pour les médias antérieurs, les
+images de démonstration et les vidéos. Un fichier déjà présent sur le produit, ou deux fois dans le même envoi, est
+refusé (409 `IMAGE_DEJA_PRESENTE`) **avant** l'envoi à Cloudinary, puis contrôlé de nouveau sous le verrou du produit ;
+l'index unique partiel `(produit_id, empreinte)` tranche en dernier recours, et le fichier déjà envoyé par le perdant
+est retiré (compensation). Le nom d'origine n'est toujours pas conservé (§ 3) : pour reconnaître une photo à remplacer,
+le script d'envoi (`infra/scripts/envoyer_photos.py`) compare l'empreinte du fichier local à celle du serveur.
+
 ## 4. Toute image diffusée passe par une URL transformée
 
 Les originaux peuvent contenir des métadonnées EXIF (coordonnées GPS du téléphone qui a pris la photo,

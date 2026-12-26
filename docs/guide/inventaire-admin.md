@@ -200,6 +200,30 @@ Effet sur la publicité : le SKU est l'identifiant des flux Google et Meta et du
 - « Ajouter des images » : JPEG, PNG, WebP, HEIC ; 5 Mo au plus par fichier envoyé ; texte alternatif obligatoire ; « Envoyer ».
 - « Ajouter une vidéo YouTube » : « Lien de la vidéo », « Texte alternatif », « Ajouter la vidéo ».
 - « Image de démonstration (non stockée sur Cloudinary). » pour les données de démonstration.
+- Un même fichier ne peut pas être ajouté deux fois au même produit : « déjà présent sur ce produit » (409
+  `IMAGE_DEJA_PRESENTE`), sans rien envoyer à Cloudinary.
+
+#### Envoi de nombreuses photos par script (`infra/scripts/envoyer_photos.py`, GS, AD, SA)
+
+Pour un lot de photos préparées hors du site (dossier par produit) et un fichier `photos-lotN.csv`
+(`dossier;sku;fichier;ordre;texte_alternatif;remplace`). Python 3.10 ou plus, rien à installer.
+
+- Lancé sur son propre ordinateur ; e-mail, mot de passe et code à 6 chiffres saisis au clavier (rien ne s'affiche
+  pour les deux derniers), jamais écrits. Une connexion par lancement ; la session est fermée à la fin.
+- **Simulation par défaut** : produit trouvé, photos, ordre, textes alternatifs, erreurs. `--envoyer` pour envoyer,
+  puis taper `OUI` ; pour un site autre que localhost, retaper son adresse complète. `--produit <SKU ou dossier>`
+  pour un essai sur un seul produit.
+- Une photo à la fois, avec une pause (`--pause`, 2 s) ; 429 : attente du délai indiqué par le site.
+- Relancer ne crée pas de doublon (empreinte SHA-256 calculée par le serveur). Ordre du fichier et photo principale
+  (n° 1) appliqués puis vérifiés.
+- Remplacement : colonne `remplace` = nom de la photo provisoire du même dossier ; l'originale est envoyée, mise à la
+  même place (principale si l'ancienne l'était), vérifiée, puis seule la photo nommée est supprimée (Cloudinary
+  compris). En cas d'échec, la photo provisoire reste.
+- Un produit qui a déjà des photos envoyées sans le script (sans empreinte) est ignoré et signalé ;
+  `--ajouter-malgre-anciennes` propose de les compléter, produit par produit, après confirmation.
+- Rapport `rapport-<mode>-<lot>-<date>.md` à côté du fichier du lot : envoyées, remplacées, ignorées, refusées avec
+  la raison ; aucun secret.
+- Recherche exacte utilisée : `GET /api/admin/produits/par-reference?valeur=<SKU ou slug>` (mêmes droits que les photos).
 
 ### 3.4 Import et export CSV — /admin/produits/import (GS, AD, SA)
 
