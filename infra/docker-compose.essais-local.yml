@@ -1,0 +1,20 @@
+# ======================================================================================================
+#  ESSAIS SUR SON PROPRE POSTE UNIQUEMENT. JAMAIS SUR UN SERVEUR (NI PRÉPRODUCTION, NI PRODUCTION).
+#  Ce fichier COUPE les contrôles de connexion de l'équipe (code à 6 chiffres, enrôlement, code pour les actions
+#  sensibles) et la limitation du débit. Le mot de passe, les rôles et le journal des actions restent exigés.
+# ======================================================================================================
+# À ajouter APRÈS docker-compose.yml et docker-compose.dev.yml, avec DEMO=1 (profils prod,demo) :
+#   $env:DEMO = '1'; docker compose -f infra/docker-compose.yml -f infra/docker-compose.dev.yml `
+#     -f infra/docker-compose.essais-local.yml up -d --build --force-recreate
+# Pour remettre les contrôles : relancer la commande habituelle SANS ce fichier. Les clés TOTP et les codes de
+# secours n'ont pas été touchés et remarchent tout de suite ; les sessions ouvertes sans code sont refusées.
+#
+# Garde-fous (ADR 0009 § 9) : le backend REFUSE DE DÉMARRER si les contrôles sont coupés avec l'indexation autorisée,
+# le profil prod sans demo, ou une URL du site (URL_SITE) dont l'hôte n'est pas localhost, 127.0.0.1 ou ::1.
+# L'administration affiche « Contrôles de connexion désactivés : essais en local seulement ».
+services:
+  backend:
+    environment:
+      BOUTIQUE_SECONDFACTEUR_ACTIF: "false"
+      BOUTIQUE_LIMITATION_ACTIF: "false"
+      INDEXATION_AUTORISEE: "false"
