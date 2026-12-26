@@ -223,6 +223,9 @@ jobs:
       - name: Registre des images (versions conservées)
         run: python3 infra/scripts/test_purger_images.py
 
+      - name: Envoi des photos par script (faux serveur local)
+        run: python3 -I infra/scripts/test_envoyer_photos.py
+
       - name: En-têtes de sécurité de nginx (caméra, CSP, isolation) selon l'adresse
         run: bash infra/scripts/verifier_entetes_nginx.sh
 
