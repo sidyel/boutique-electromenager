@@ -12,6 +12,8 @@ export interface Moi {
   secondFacteurActif: boolean;
   codesSecoursRestants: number;
   avertissements: { code: string; message: string }[];
+  /** Faux seulement pendant des essais en local (boutique.second-facteur.actif=false) : bandeau permanent. */
+  controlesConnexionActifs: boolean;
 }
 
 export type RoleEquipe = 'SERVICE_CLIENT' | 'GESTIONNAIRE_STOCK' | 'ADMIN' | 'SUPER_ADMIN' | 'TECHNICIEN';

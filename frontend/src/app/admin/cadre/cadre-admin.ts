@@ -30,6 +30,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
     .cadre__sortie { color: inherit; border-color: currentColor; }
     .cadre__alertes { padding-block: var(--espace-1) 0; }
     .cadre__alertes .adm-alerte { margin-block: var(--espace-2); }
+    .cadre__essais { font-weight: 700; }
     .cadre__fenetre { position: fixed; inset: 0; z-index: var(--z-modale, 100); display: grid; place-items: center; padding: var(--espace-4); background: rgb(0 0 0 / 0.5); }
     .cadre__boite { width: min(24rem, 100%); }
     @media print { .cadre__barre, .cadre__alertes { display: none; } }
@@ -84,6 +85,12 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
       </nav>
     </header>
 
+    @if (controlesCoupes()) {
+      <div class="conteneur cadre__alertes">
+        <p class="adm-alerte cadre__essais" role="status">Contrôles de connexion désactivés : essais en local seulement</p>
+      </div>
+    }
+
     @if (avertissements().length) {
       <details class="conteneur cadre__alertes">
         <summary class="cadre__resume">{{ avertissements().length }} avertissement(s) de sécurité</summary>
@@ -120,6 +127,8 @@ export class CadreAdmin implements OnInit {
 
   protected readonly moi = signal<Moi | null>(null);
   protected readonly avertissements = computed(() => this.moi()?.avertissements ?? []);
+  /** Contrôles de connexion coupés (essais en local) : bandeau sur toutes les pages de l'administration. */
+  protected readonly controlesCoupes = computed(() => this.moi()?.controlesConnexionActifs === false);
   protected readonly estSuperAdmin = computed(() => this.session.utilisateur()?.role === 'SUPER_ADMIN');
   protected readonly administration = computed(() => ['ADMIN', 'SUPER_ADMIN'].includes(this.session.utilisateur()?.role ?? ''));
   protected readonly relationClient = computed(() =>
