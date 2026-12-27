@@ -156,9 +156,40 @@ mais jamais rattachée sera repérée par la tâche de nettoyage de la phase 9 (
    - plus de **8 000 px** de côté : refus (`IMAGE_TROP_GRANDE`). Protection contre les « bombes de
      décompression » : un PNG de 9 000 × 9 000 px tout noir pèse quelques dizaines de Ko et 81 Mo décodé
      (testé : refusé en lisant l'en-tête, sans allocation notable) ;
-   - photo produit de moins de **800 px** sur le plus petit côté : refus (`IMAGE_TROP_PETITE`), pour un zoom
-     net sur la fiche et les minimums de Google Merchant. Bannières et image de partage : 600 px.
+   - photo produit de moins de **600 px** sur le plus petit côté : refus (`IMAGE_TROP_PETITE`). De **600 à
+     799 px** : acceptée avec un avertissement non bloquant, « Photo un peu petite : le zoom sera moins net. 800 px
+     conseillés. » (champ `avertissements` de la réponse d'envoi, affiché dans l'écran des photos du produit ; pas
+     pour les packs). **800 px et plus** : rien à signaler. Bannières : 600 px ; image de partage : 600 × 315.
+     *Révision du 2026-12-27* : le minimum était de 800 px ; abaissé pour accepter les photos des fournisseurs
+     (souvent 600 à 700 px) en attendant les originales. Tests : 599 refusé, 600 et 799 avertis, 800 sans
+     avertissement (`VerificationFichiersTest`, `AdminMediaTest`).
    - limites configurables : `boutique.medias.images.cote-max`, `boutique.medias.images.cote-min.<usage>`.
+
+## 2 ter. Photos de 600 à 799 px : zoom de la fiche et flux (2026-12-27)
+
+- **Zoom de la fiche produit** : le facteur ne dépasse jamais la taille réelle de la photo
+  (`facteurZoom` dans `galerie.ts`) : `min(2, max(largeur réelle / largeur du cadre, hauteur réelle / hauteur du
+  cadre))`, et pas de loupe sous 1,25. La taille réelle est lue sur la photo complète (`media.url`, déjà utilisée par
+  le plein écran), au premier survol sur ordinateur ou à son affichage en plein écran ; si elle ne se charge pas, pas
+  de loupe. Le cadre reste un bouton : clic, clavier et toucher ouvrent toujours le plein écran, où une photo trop
+  petite n'est simplement pas agrandie. Dans un cadre de 544 px : 600 px → pas de loupe, 800 px → ×1,47,
+  1088 px et plus → ×2. Aucune migration : les dimensions ne sont pas enregistrées en base.
+- **Flux Google et Meta** : les deux exigent au moins **500 × 500 px**.
+  - Google Merchant Center, [`image_link`](https://support.google.com/merchants/answer/6324350?hl=en) : « at
+    least 500 x 500 pixels for all products beginning January 31, 2027 » ; 1500 × 1500 conseillés ; pas de bordure
+    (voir aussi [Image trop petite](https://support.google.com/merchants/answer/12159030?hl=en)).
+  - Meta, [champs du catalogue](https://developers.facebook.com/docs/commerce-platform/catalog/fields/) :
+    « JPEG or PNG images that are at least 500 x 500 pixels and less than 8 MB » ; `additional_image_link` suit les
+    mêmes règles.
+  - Nos flux (`TransformationsImages.flux`) demandent `c_pad,b_white,w_1200,h_1200,f_jpg` : `c_pad` met l'image à
+    l'échelle dans les deux sens, une photo de 600 px sort donc en **1200 × 1200** (JPEG), au-dessus des deux
+    minimums (test `lImageDesFluxEstUnCarreDe1200PxMemePourUnePhotoDe600Px`). Ne jamais passer à `c_lpad` ou
+    `c_limit`, qui laisseraient la photo à 600 px. Le blanc ne complète que le côté le plus court d'une photo non
+    carrée : ce n'est pas une bordure autour du produit.
+- **Script `envoyer_photos.py`** : même règle (refus sous 600 px, avertissement sous 800) ; le fichier part tel quel,
+  jamais agrandi ni réencodé.
+- **Catalogue** : les produits dont une photo fait moins de 800 px sont listés dans le suivi du catalogue
+  (`suivi.md`, hors dépôt), pour remplacer ces photos quand les originales arriveront.
 
 ## 2 bis. HEIC et HEIF (iPhone)
 
@@ -179,7 +210,9 @@ pour obtenir un JPEG.
 ### Réduction dans le navigateur (administration)
 
 `reduire-photo.ts` ramène le plus grand côté à 2400 px (JPEG, ou WebP pour garder la transparence) avant l'envoi, sans
-descendre sous le minimum de l'usage et sans agrandir. Pour les données mobiles et pour les photos de 50 à 108
+descendre sous le plancher de l'usage et sans agrandir. Pour une photo produit, ce plancher (`COTE_MIN_PRODUIT`) reste
+**800 px**, au-dessus du minimum du serveur (600 px) : une grande photo n'est jamais réduite sous 800 px ; une photo
+déjà plus petite part telle quelle. Pour les données mobiles et pour les photos de 50 à 108
 mégapixels. C'est un confort : le serveur garde tous ses contrôles. Un fichier illisible par le navigateur (HEIC hors
 Safari) part tel quel. Logos, favicon et SVG ne sont pas touchés.
 

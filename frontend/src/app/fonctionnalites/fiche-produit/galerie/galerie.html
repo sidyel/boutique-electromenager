@@ -17,7 +17,8 @@
                 [class.diapo__cadre--loupe]="loupe()?.index === i"
                 [style.--origine-x.%]="loupe()?.index === i ? loupe()!.x : 50"
                 [style.--origine-y.%]="loupe()?.index === i ? loupe()!.y : 50"
-                [style.--zoom]="zoom"
+                [style.--zoom]="loupe()?.index === i ? loupe()!.facteur : 1"
+                (pointerenter)="survoler($event, i)"
                 (pointermove)="survoler($event, i)"
                 (pointerleave)="quitterSurvol()"
                 (click)="ouvrirPleinEcran(i)"
@@ -117,13 +118,22 @@
         @if (media.type === 'IMAGE') {
           <li class="diapo">
             <div
+              #zone
               class="zone-zoom"
               [class.zone-zoom--agrandie]="agrandie() === i"
-              [style.--zoom]="zoom"
+              [class.zone-zoom--fixe]="!agrandissable(media, zone)"
+              [style.--zoom]="facteurAgrandi()"
               (click)="basculerZoom($event, i)"
             >
-              <!-- Taille réelle en plein écran : l'URL complète, sans largeur imposée -->
-              <img [src]="media.url" [alt]="alt(media, i)" decoding="async" />
+              <!-- Taille réelle en plein écran : l'URL complète, sans largeur imposée ; sa taille borne le zoom -->
+              <img
+                #photo
+                [src]="media.url"
+                [alt]="alt(media, i)"
+                decoding="async"
+                (load)="noterTaille(media.id, photo.naturalWidth, photo.naturalHeight)"
+                (error)="noterTaille(media.id, 0, 0)"
+              />
             </div>
           </li>
         }

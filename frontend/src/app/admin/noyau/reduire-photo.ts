@@ -10,8 +10,13 @@
 export const COTE_CIBLE = 2400;
 /** Poids au-delà duquel une photo est réencodée même si elle est assez petite (limite du serveur). */
 export const POIDS_MAX = 5 * 1024 * 1024;
-/** Plus petit côté exigé par le serveur (`boutique.medias.images.cote-min`) : la réduction ne descend pas dessous. */
+/**
+ * Plancher de qualité d'une photo produit : une grande photo n'est jamais réduite sous 800 px de plus petit côté
+ * (zoom net). Ce n'est pas le minimum du serveur (`boutique.medias.images.cote-min.produit`, 600 px) : une photo
+ * déjà plus petite part telle quelle, jamais agrandie, et le serveur l'accepte dès 600 px avec un avertissement.
+ */
 export const COTE_MIN_PRODUIT = 800;
+/** Plus petit côté minimal d'une bannière (`boutique.medias.images.cote-min.banniere`). */
 export const COTE_MIN_BANNIERE = 600;
 
 const COTE_MAX_SERVEUR = 8000;

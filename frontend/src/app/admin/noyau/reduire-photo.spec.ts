@@ -29,6 +29,14 @@ describe('dimensionsReduites', () => {
   it('n’agrandit jamais', () => {
     expect(dimensionsReduites(1200, 900, COTE_MIN_PRODUIT)).toEqual({ largeur: 1200, hauteur: 900 });
     expect(dimensionsReduites(500, 400, COTE_MIN_PRODUIT)).toEqual({ largeur: 500, hauteur: 400 });
+    // Photo de 600 à 799 px (acceptée par le serveur avec un avertissement) : envoyée telle quelle
+    expect(dimensionsReduites(1067, 600, COTE_MIN_PRODUIT)).toEqual({ largeur: 1067, hauteur: 600 });
+    expect(dimensionsReduites(799, 799, COTE_MIN_PRODUIT)).toEqual({ largeur: 799, hauteur: 799 });
+  });
+
+  it('ne réduit jamais une grande photo produit sous 800 px', () => {
+    expect(dimensionsReduites(9000, 900, COTE_MIN_PRODUIT)).toEqual({ largeur: 8000, hauteur: 800 });
+    expect(dimensionsReduites(6000, 1000, COTE_MIN_PRODUIT)).toEqual({ largeur: 4800, hauteur: 800 });
   });
 
   it('garde le plus petit côté au minimum exigé pour une photo allongée', () => {

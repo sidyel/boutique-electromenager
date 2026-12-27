@@ -9,12 +9,19 @@ import sn.boutique.media.ProprietesMedias;
 
 /**
  * Médias d'un produit dans le back-office, avec ce qu'il faut pour le formulaire d'envoi : limites et textes
- * alternatifs suggérés (produit seul, puis par variante).
+ * alternatifs suggérés (produit seul, puis par variante). {@code avertissements} : remarques non bloquantes du
+ * dernier envoi (vide sinon), par exemple une photo de moins de 800 px.
  */
 public record MediasProduitAdminReponse(Long produitId, String slug, String nom, boolean actif, int nombreImages,
                                         int maxImages, int nombreVideos, int maxVideos, String texteAlternatifSuggere,
                                         List<SuggestionVariante> suggestionsParVariante,
-                                        List<MediaAdminReponse> medias) {
+                                        List<MediaAdminReponse> medias, List<String> avertissements) {
+
+    /** Même réponse, avec les avertissements non bloquants de l'envoi (photo un peu petite…). */
+    public MediasProduitAdminReponse avecAvertissements(List<String> liste) {
+        return new MediasProduitAdminReponse(produitId, slug, nom, actif, nombreImages, maxImages, nombreVideos,
+                maxVideos, texteAlternatifSuggere, suggestionsParVariante, medias, List.copyOf(liste));
+    }
 
     public record SuggestionVariante(Long varianteId, String libelle, String texteAlternatifSuggere) {
     }
@@ -29,6 +36,6 @@ public record MediasProduitAdminReponse(Long produitId, String slug, String nom,
                 .toList();
         return new MediasProduitAdminReponse(produit.getId(), produit.getSlug(), produit.getNom(), produit.isActif(),
                 images, proprietes.images().maxParProduit(), videos, proprietes.videos().maxParProduit(),
-                TexteAlternatifValidateur.suggestion(produit.getNom(), null), suggestions, medias);
+                TexteAlternatifValidateur.suggestion(produit.getNom(), null), suggestions, medias, List.of());
     }
 }

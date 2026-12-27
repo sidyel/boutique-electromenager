@@ -33,6 +33,8 @@ interface MediasProduit {
   maxVideos: number;
   texteAlternatifSuggere: string;
   medias: MediaAdmin[];
+  /** Remarques non bloquantes du dernier envoi (photo de moins de 800 px…). */
+  avertissements?: string[];
 }
 
 /** Déplace l'élément `de` à la position `vers` (ordre des photos) ; renvoie les identifiants dans le nouvel ordre. */
@@ -70,6 +72,7 @@ export function reordonner(ids: number[], de: number, vers: number): number[] {
       <h1 class="adm-titre">Photos et vidéos{{ donnees() ? ' — ' + donnees()!.nom : '' }}</h1>
       @if (message()) { <p class="adm-info" role="status">{{ message() }}</p> }
       @if (erreur()) { <p class="adm-erreur" role="alert">{{ erreur() }}</p> }
+      @for (a of avertissements(); track $index) { <p class="adm-alerte" role="status">{{ a }}</p> }
 
       @if (donnees(); as d) {
         <p>{{ d.nombreImages }} / {{ d.maxImages }} images · {{ d.nombreVideos }} / {{ d.maxVideos }} vidéos</p>
@@ -141,6 +144,8 @@ export class MediasProduitAdmin {
   protected readonly fichiers = signal<{ fichier: File; texte: string }[]>([]);
   protected readonly erreur = signal<string | null>(null);
   protected readonly message = signal<string | null>(null);
+  /** Avertissements du dernier envoi : la photo est acceptée, ce n'est pas une erreur. */
+  protected readonly avertissements = signal<string[]>([]);
   protected readonly envoi = signal(false);
   /** Textes alternatifs en cours de saisie, par identifiant de média. */
   protected readonly saisies = new Map<number, string>();
@@ -164,9 +169,12 @@ export class MediasProduitAdmin {
   private async executer(action: () => Promise<MediasProduit>, succes: string): Promise<void> {
     this.erreur.set(null);
     this.message.set(null);
+    this.avertissements.set([]);
     this.envoi.set(true);
     try {
-      this.donnees.set(await action());
+      const reponse = await action();
+      this.donnees.set(reponse);
+      this.avertissements.set(reponse.avertissements ?? []);
       this.saisies.clear();
       this.message.set(succes);
     } catch (e) {

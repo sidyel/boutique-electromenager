@@ -192,6 +192,13 @@ Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailp
 - **Avis** : trois avis sont en attente de modération. **Après-vente** : deux demandes sont ouvertes (dont une avec photos).
 - **Stock** : touchez « Variantes en rupture de stock » sur le tableau de bord ; la liste s'ouvre déjà filtrée.
 - **Pages** : les pages légales (CGV, mentions légales…) sont des modèles « à faire relire par un juriste ».
+- **Photos d'un produit** (Administration > Produits > un produit > Photos et vidéos) :
+  - une photo de **moins de 600 px** sur son plus petit côté est refusée (« au moins 600 px… 800 px conseillés ») ;
+  - une photo de **600 à 799 px** est ajoutée, avec un message jaune « Photo un peu petite : le zoom sera moins net.
+    800 px conseillés. » : ce n'est pas une erreur ;
+  - une photo de **800 px ou plus** est ajoutée sans message.
+  - Sur la fiche produit, une photo de 600 px n'a pas de loupe au survol, mais un clic (ou Entrée au clavier, ou un
+    toucher sur téléphone) ouvre toujours le plein écran ; une grande photo s'agrandit au survol et en plein écran.
 
 ---
 

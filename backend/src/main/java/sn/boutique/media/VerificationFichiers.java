@@ -31,7 +31,8 @@ import sn.boutique.noyau.erreur.RegleMetierException;
  *   <li>dimensions lues dans les en-têtes par les analyseurs de Tika ({@code SOF} JPEG, {@code IHDR} PNG,
  *       {@code VP8}/{@code VP8X} WebP, et {@link DimensionsHeif}) : l'image n'est jamais décodée dans le backend. Une image de plus de
  *       8 000 px de côté est refusée (« bombe de décompression » : quelques Ko qui occupent des gigaoctets une
- *       fois décodés par Cloudinary ou un navigateur), une photo produit de moins de 800 px aussi.</li>
+ *       fois décodés par Cloudinary ou un navigateur), une photo produit de moins de 600 px aussi
+ *       (de 600 à 799 px : acceptée, avec un avertissement, voir {@link #avertissement}).</li>
  * </ol>
  */
 @Slf4j
@@ -45,6 +46,10 @@ public class VerificationFichiers {
     public static final String SVG = "image/svg+xml";
     public static final String HEIC = "image/heic";
     public static final String HEIF = "image/heif";
+    /** Plus petit côté conseillé pour une photo produit : en dessous (mais au-dessus du minimum), avertissement. */
+    public static final int COTE_CONSEILLE_PRODUIT = 800;
+    public static final String AVERTISSEMENT_PHOTO_PETITE =
+            "Photo un peu petite : le zoom sera moins net. 800 px conseillés.";
 
     /** Dit à la personne comment obtenir un JPEG depuis son iPhone. */
     public static final String AIDE_IPHONE = "Sur l'iPhone : Réglages, Appareil photo, Formats, « Le plus compatible », "
@@ -114,7 +119,7 @@ public class VerificationFichiers {
         if (Math.min(largeur, hauteur) < coteMin) {
             throw refus("IMAGE_TROP_PETITE", "L'image mesure %d × %d px : au moins %d px sur le plus petit côté%s."
                     .formatted(largeur, hauteur, coteMin,
-                            usage == UsageImage.PRODUIT ? " pour une photo produit (zoom net, Google Merchant)" : ""));
+                            usage == UsageImage.PRODUIT ? " pour une photo produit (%d px conseillés)".formatted(COTE_CONSEILLE_PRODUIT) : ""));
         }
         if (usage == UsageImage.FAVICON && largeur != hauteur) {
             throw refus("IMAGE_NON_CARREE", "Le favicon doit être carré (%d × %d px envoyé), au moins %d × %d px."
@@ -122,6 +127,17 @@ public class VerificationFichiers {
         }
         // L'extension d'un HEIC est celle du fichier qui sera stocké : un JPEG
         return new FichierVerifie(contenu, type, heic ? "jpg" : EXTENSIONS.get(type), largeur, hauteur);
+    }
+
+    /**
+     * Avertissement non bloquant sur un fichier accepté : photo produit de moins de {@link #COTE_CONSEILLE_PRODUIT}
+     * px sur le plus petit côté (zoom moins net). {@code null} si rien à signaler.
+     */
+    public static String avertissement(FichierVerifie fichier, UsageImage usage) {
+        if (usage != UsageImage.PRODUIT || fichier.largeur() == null || fichier.hauteur() == null) {
+            return null;
+        }
+        return Math.min(fichier.largeur(), fichier.hauteur()) < COTE_CONSEILLE_PRODUIT ? AVERTISSEMENT_PHOTO_PETITE : null;
     }
 
     private FichierVerifie verifierSvg(byte[] contenu, UsageImage usage) {

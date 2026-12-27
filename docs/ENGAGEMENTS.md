@@ -1178,3 +1178,17 @@ réelles le justifient.
 - [x] Contrôles coupés : réinitialisation du second facteur refusée, régénération des codes de secours toujours
   avec mot de passe et code.
 - [ ] Ne jamais ajouter l'interrupteur à un fichier de serveur : contrôle `infra/scripts/test_essais_local.py` en CI.
+
+### Photos produit acceptées dès 600 px (2026-12-27)
+
+- [x] `boutique.medias.images.cote-min.produit` : 600 (était 800) ; autres limites inchangées. De 600 à 799 px :
+  acceptée avec l'avertissement « Photo un peu petite : le zoom sera moins net. 800 px conseillés. » (réponse
+  d'envoi, écran des photos du produit ; pas pour les packs). — *décision (validation du plan)*
+- [x] Réduction dans le navigateur : plancher maintenu à 800 px (`COTE_MIN_PRODUIT`), jamais d'agrandissement.
+- [x] Zoom de la fiche borné par la taille réelle de la photo ; sans loupe si la photo complète ne se charge pas ;
+  plein écran toujours accessible au clic, au clavier et au toucher (ADR 0005 § 2 ter).
+- [x] `envoyer_photos.py` : refus sous 600 px, avertissement sous 800, fichier envoyé tel quel.
+- [x] Flux Google et Meta : 500 × 500 px minimum (Google à partir du 31 janvier 2027) ; nos flux sortent en
+  1200 × 1200 (`c_pad`), testé.
+- [ ] Remplacer les photos de moins de 800 px quand les originales arriveront (liste tenue dans le suivi du
+  catalogue, hors dépôt).

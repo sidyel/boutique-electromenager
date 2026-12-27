@@ -283,6 +283,11 @@
   }
 }
 
+/* Photo trop petite pour être agrandie sans flou (ou pas encore chargée) : pas de curseur de zoom */
+.zone-zoom--fixe {
+  cursor: default;
+}
+
 /* Agrandie : l'image déborde et se parcourt au doigt (défilement natif) */
 .zone-zoom--agrandie {
   display: block;
