@@ -37,7 +37,10 @@ from datetime import datetime
 from pathlib import Path
 
 TAILLE_MAX = 5 * 1024 * 1024
-COTE_MIN = 800
+# Plus petit côté : refus sous COTE_MIN (minimum du serveur), avertissement sous COTE_CONSEILLE (zoom moins net).
+# Le fichier part tel quel : jamais agrandi ni réduit.
+COTE_MIN = 600
+COTE_CONSEILLE = 800
 MAX_PAR_PRODUIT = 15
 TEXTE_MIN, TEXTE_MAX = 5, 150
 COLONNES = ["dossier", "sku", "fichier", "ordre", "texte_alternatif", "remplace"]
@@ -144,6 +147,8 @@ class Groupe:
     sku: str
     lignes: list[Ligne] = field(default_factory=list)
     erreurs: list[str] = field(default_factory=list)
+    # Non bloquants : la photo est envoyée (moins de 800 px, par exemple)
+    avertissements: list[str] = field(default_factory=list)
 
 
 def lire_fichier_lot(chemin: Path, photos: Path) -> tuple[list[Groupe], list[str]]:
@@ -213,6 +218,10 @@ def controler_ligne(ligne: Ligne, groupe: Groupe, photos: Path) -> None:
     elif largeur is not None and min(largeur, hauteur) < COTE_MIN:
         groupe.erreurs.append(f"ligne {n} : {ligne.fichier} mesure {largeur} × {hauteur} px ({COTE_MIN} px au moins "
                               "sur le plus petit côté)")
+    elif largeur is not None and min(largeur, hauteur) < COTE_CONSEILLE:
+        groupe.avertissements.append(f"ligne {n} : {ligne.fichier} mesure {largeur} × {hauteur} px : photo un peu "
+                                     f"petite, le zoom sera moins net ({COTE_CONSEILLE} px conseillés) ; envoyée "
+                                     "telle quelle, jamais agrandie")
     ligne.empreinte = empreinte(ligne.chemin)
     if ligne.remplace:
         ancien = photos / ligne.dossier / ligne.remplace
@@ -494,6 +503,8 @@ def afficher_plan(plan: Plan, afficher) -> None:
         principale = " (principale)" if ligne.ordre == 1 else ""
         afficher(f"  {ligne.ordre:>2}. {ligne.fichier}{principale} : {action}")
         afficher(f"      texte : {ligne.texte}")
+    for avertissement in g.avertissements:
+        afficher(f"  ⚠ {avertissement}")
     if plan.sans_empreinte:
         afficher(f"  ⚠ {plan.sans_empreinte} photo(s) déjà sur le produit sans empreinte (envoyées avant le script)")
     if plan.hors_fichier:

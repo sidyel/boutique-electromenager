@@ -311,6 +311,15 @@ class EnvoiTest(unittest.TestCase):
         self.assertIn("Envoyées : 0", self.rapport)
         self.assertIn("ignorées : 4", self.rapport)
 
+    def test_une_photo_de_700_px_est_envoyee_telle_quelle_avec_un_avertissement(self):
+        empreinte = self.photo("B", "b-petite.jpg", 700, 700)
+        lot = self.lot("petite.csv", [("B", "SKU-B", "b-petite.jpg", 1, "Split B : unité intérieure")])
+        self.assertEqual(self.lancer("--envoyer", fichier=lot), 0)
+        # Les octets reçus sont ceux du fichier : ni agrandi, ni réencodé
+        self.assertEqual(self.site.empreintes(2), [empreinte])
+        self.assertTrue(any("800 px conseillés" in str(s) for s in self.sorties))
+        self.sans_secret()
+
     def test_sans_oui_rien_n_est_envoye(self):
         self.assertEqual(self.lancer("--envoyer", reponses=("oui",)), 2)
         self.assertEqual(self.envois(), [])
@@ -470,7 +479,7 @@ class FichierDuLotTest(unittest.TestCase):
                                              [bonne, ("b.png", png(800, 800, 2))]))
         self.assertIn("texte alternatif", self.lire(["P;SKU;a.png;1;;"], [bonne]))
         self.assertIn("texte alternatif", self.lire(["P;SKU;a.png;1;photo.png;"], [bonne]))
-        self.assertIn("800 px", self.lire(["P;SKU;p.png;1;Climatiseur vu de face;"], [("p.png", png(799, 1200, 3))]))
+        self.assertIn("600 px", self.lire(["P;SKU;p.png;1;Climatiseur vu de face;"], [("p.png", png(599, 1200, 3))]))
         self.assertIn("ni JPEG", self.lire(["P;SKU;t.png;1;Climatiseur vu de face;"], [("t.png", b"pas une image")]))
         self.assertIn("5 Mo", self.lire(["P;SKU;g.png;1;Climatiseur vu de face;"],
                                         [("g.png", png(800, 800, 4) + b"\0" * (5 * 1024 * 1024))]))
@@ -479,6 +488,26 @@ class FichierDuLotTest(unittest.TestCase):
         self.assertIn("à remplacer", self.lire(["P;SKU;a.png;1;Climatiseur vu de face;absente.png"], [bonne]))
         seize = [f"P;SKU;f{i}.png;{i};Climatiseur vue {i};" for i in range(1, 17)]
         self.assertIn("15 au plus", self.lire(seize, [(f"f{i}.png", png(800, 800, 10 + i)) for i in range(1, 17)]))
+
+    def avertissements(self, largeur, hauteur, graine):
+        (self.dossier / "P" / "p.png").write_bytes(png(largeur, hauteur, graine))
+        chemin = self.dossier / "lot.csv"
+        chemin.write_text("dossier;sku;fichier;ordre;texte_alternatif;remplace\nP;SKU;p.png;1;Climatiseur vu de face;\n",
+                          encoding="utf-8")
+        groupes, erreurs = E.lire_fichier_lot(chemin, self.dossier)
+        return erreurs + groupes[0].erreurs, groupes[0].avertissements
+
+    def test_photo_de_600_a_799_px_acceptee_avec_un_avertissement(self):
+        erreurs, avertissements = self.avertissements(599, 1200, 31)
+        self.assertIn("600 px au moins", " ".join(erreurs))
+        for largeur, hauteur, graine in ((600, 1200, 32), (1200, 799, 33)):
+            erreurs, avertissements = self.avertissements(largeur, hauteur, graine)
+            self.assertEqual(erreurs, [])
+            self.assertEqual(len(avertissements), 1)
+            self.assertIn("800 px conseillés", avertissements[0])
+            self.assertIn("jamais agrandie", avertissements[0])
+        erreurs, avertissements = self.avertissements(800, 1200, 34)
+        self.assertEqual((erreurs, avertissements), ([], []))
 
     def test_dimensions_jpeg_et_webp(self):
         jpeg = (b"\xff\xd8\xff\xe0\x00\x10JFIF\x00\x01\x01\x00\x00\x01\x00\x01\x00\x00"
