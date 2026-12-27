@@ -163,14 +163,38 @@ class VerificationFichiersTest {
     }
 
     @Test
-    void uneImageTropPetitePourUnePhotoProduitEstRefusee() {
-        byte[] image = ImagesDeTest.image("png", 1200, 700);
+    void unePhotoProduitDeMoinsDe600PxEstRefusee() {
+        byte[] image = ImagesDeTest.image("png", 1200, 599);
 
         assertThatThrownBy(() -> verification.verifierImage(image, UsageImage.PRODUIT))
                 .hasFieldOrPropertyWithValue("code", "IMAGE_TROP_PETITE")
-                .hasMessageContaining("800 px");
-        // Les bannières ont leur propre minimum (600 px)
-        assertThat(verification.verifierImage(image, UsageImage.BANNIERE).hauteur()).isEqualTo(700);
+                .hasMessageContaining("au moins 600 px")
+                .hasMessageContaining("800 px conseillés");
+    }
+
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.CsvSource({"1200, 600", "799, 1000", "700, 700"})
+    void unePhotoProduitDe600A799PxEstAccepteeAvecUnAvertissement(int largeur, int hauteur) {
+        FichierVerifie fichier = verification.verifierImage(ImagesDeTest.image("png", largeur, hauteur), UsageImage.PRODUIT);
+
+        assertThat(VerificationFichiers.avertissement(fichier, UsageImage.PRODUIT))
+                .isEqualTo("Photo un peu petite : le zoom sera moins net. 800 px conseillés.");
+    }
+
+    @Test
+    void unePhotoProduitDe800PxNAPasDAvertissement() {
+        FichierVerifie fichier = verification.verifierImage(ImagesDeTest.image("png", 800, 1200), UsageImage.PRODUIT);
+
+        assertThat(VerificationFichiers.avertissement(fichier, UsageImage.PRODUIT)).isNull();
+    }
+
+    @Test
+    void lAvertissementNeConcerneQueLesPhotosProduit() {
+        FichierVerifie banniere = verification.verifierImage(ImagesDeTest.image("png", 1200, 700), UsageImage.BANNIERE);
+
+        // Les bannières ont leur propre minimum (600 px) et aucun seuil conseillé ici
+        assertThat(banniere.hauteur()).isEqualTo(700);
+        assertThat(VerificationFichiers.avertissement(banniere, UsageImage.BANNIERE)).isNull();
     }
 
     @Test
@@ -228,7 +252,7 @@ class VerificationFichiersTest {
     static ProprietesMedias proprietes(DataSize tailleMax) {
         return new ProprietesMedias("", "dev/electromenager", Duration.ofSeconds(30),
                 new ProprietesMedias.Images(tailleMax, 8_000,
-                        Map.of(UsageImage.PRODUIT, 800, UsageImage.BANNIERE, 600, UsageImage.PARTAGE, 315,
+                        Map.of(UsageImage.PRODUIT, 600, UsageImage.BANNIERE, 600, UsageImage.PARTAGE, 315,
                                 UsageImage.FAVICON, 512, UsageImage.LOGO, 16), 15),
                 new ProprietesMedias.Svg(DataSize.ofKilobytes(512)),
                 new ProprietesMedias.Videos(DataSize.ofMegabytes(100), 1, java.util.List.of("mp4", "webm"),

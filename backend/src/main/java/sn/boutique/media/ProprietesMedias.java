@@ -40,8 +40,8 @@ public record ProprietesMedias(
      * @param tailleMax poids maximal d'une image envoyée
      * @param coteMax   plus grand côté accepté, en pixels : au-delà, refus (protection contre les « bombes de
      *                  décompression », fichiers légers qui occupent des gigaoctets une fois décodés)
-     * @param coteMin   plus petit côté minimal par usage (photo produit : 800 px, pour un zoom net et les
-     *                  minimums de Google Merchant)
+     * @param coteMin   plus petit côté minimal par usage (photo produit : 600 px ; de 600 à 799 px, accepté avec
+     *                  un avertissement, voir {@link VerificationFichiers#COTE_CONSEILLE_PRODUIT})
      * @param maxParProduit nombre maximal d'images d'un produit (au-delà : 422)
      */
     public record Images(@NotNull DataSize tailleMax, @Min(1) int coteMax, @NotNull Map<UsageImage, Integer> coteMin,

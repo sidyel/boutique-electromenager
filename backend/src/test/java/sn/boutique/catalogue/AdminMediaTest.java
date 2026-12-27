@@ -140,11 +140,29 @@ class AdminMediaTest extends CatalogueTestBase {
     }
 
     @Test
+    void unePhotoDe600A799PxEstAccepteeAvecUnAvertissementNonBloquant() throws Exception {
+        Produit produit = produitDemo(1);
+
+        JsonNode reponse = corps(envoyer(envoi(produit, "Frostline 15 de face", "Frostline 15 de dos")
+                .file(fichier("grande.png"))
+                .file(new MockMultipartFile("fichiers", "petite.png", "image/png", ImagesDeTest.image("png", 900, 600))),
+                "ADMIN")
+                .andExpect(status().isCreated()));
+
+        assertThat(nombreMedias(produit)).isEqualTo(3);
+        assertThat(reponse.get("avertissements")).extracting(JsonNode::asString).containsExactly(
+                "Fichier n° 2 (petite.png) : Photo un peu petite : le zoom sera moins net. 800 px conseillés.");
+        // La lecture suivante ne répète pas l'avertissement
+        assertThat(corps(envoyer(get(medias(produit)), "ADMIN").andExpect(status().isOk())).get("avertissements"))
+                .isEmpty();
+    }
+
+    @Test
     void unFichierRefuseEmpecheToutEnvoi() throws Exception {
         Produit produit = produitDemo(1);
 
         envoyer(envoi(produit, "Frostline 15 de face", "Frostline 15 de dos").file(fichier("a.png"))
-                .file(new MockMultipartFile("fichiers", "b.png", "image/png", ImagesDeTest.image("png", 1200, 700))),
+                .file(new MockMultipartFile("fichiers", "b.png", "image/png", ImagesDeTest.image("png", 1200, 599))),
                 "ADMIN")
                 .andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("IMAGE_TROP_PETITE"))

@@ -107,6 +107,14 @@ public class MediaAdminService {
             }
         }
 
+        List<String> avertissements = new ArrayList<>();
+        for (int i = 0; i < verifies.size(); i++) {
+            String avertissement = VerificationFichiers.avertissement(verifies.get(i), UsageImage.PRODUIT);
+            if (avertissement != null) {
+                avertissements.add("Fichier n° " + (i + 1) + nomFichier(fichiers.get(i)) + " : " + avertissement);
+            }
+        }
+
         // 3. Envoi, hors transaction
         List<MediaStocke> envoyes = new ArrayList<>();
         try {
@@ -120,7 +128,8 @@ public class MediaAdminService {
 
         // 4. Enregistrement ; en cas d'échec, les fichiers envoyés ne doivent pas rester orphelins
         try {
-            return transaction.execute(statut -> enregistrer(produitId, envoyes, textes, empreintes, varianteId));
+            return transaction.execute(statut -> enregistrer(produitId, envoyes, textes, empreintes, varianteId))
+                    .avecAvertissements(avertissements);
         } catch (DataIntegrityViolationException e) {
             compenser(envoyes, "enregistrement impossible, produit " + produitId);
             if (String.valueOf(e.getMessage()).contains(INDEX_EMPREINTE)) {
@@ -321,6 +330,12 @@ public class MediaAdminService {
         } catch (IOException e) {
             throw new ParametreInvalideException("fichiers", "Fichier n° " + (index + 1) + " illisible.");
         }
+    }
+
+    /** « (nom.jpg) » pour situer un avertissement, rien si le nom est absent. */
+    private static String nomFichier(MultipartFile fichier) {
+        String nom = fichier.getOriginalFilename();
+        return nom == null || nom.isBlank() ? "" : " (" + nom.strip() + ")";
     }
 
     void compenser(List<MediaStocke> envoyes, String raison) {

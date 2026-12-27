@@ -259,7 +259,8 @@ boutique:
       cote-max: 8000
       # Plus petit côté minimal, par usage
       cote-min:
-        produit: 800
+        # 600 px accepté ; de 600 à 799 px, avertissement « 800 px conseillés » (zoom moins net)
+        produit: 600
         banniere: 600
         partage: 315
         favicon: 512
