@@ -86,7 +86,7 @@ public final class ProduitAdmin {
                                  Long prixBarre, int stock, int seuilAlerte, Integer poidsGrammes, Integer quantiteMax,
                                  boolean actif, boolean skuFige, String raisonSkuFige, String gtin, String mpn,
                                  List<ValeurDetail> caracteristiques, ClasseLivraison classeLivraison,
-                                 InstallationVariante installation) {
+                                 InstallationVariante installation, boolean surCommande, Integer delaiSurCommandeJours) {
     }
 
     /**

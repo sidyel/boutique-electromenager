@@ -216,18 +216,18 @@ class StockAdminTest extends CommandeTestBase {
                 .param("g", gtin).param("v", faible.getId()).update();
 
         JsonNode faibles = corps(appel(get(URL).param("filtre", "faible").param("taille", "100"), null, "GESTIONNAIRE_STOCK").andExpect(status().isOk()));
-        List<Long> ids = new ArrayList<>();
-        faibles.get("lignes").forEach(l -> ids.add(l.get("varianteId").asLong()));
-        assertThat(ids).contains(rupture.getId(), faible.getId()).doesNotContain(normal.getId());
+        // Appartenance vérifiée variante par variante (recherche par SKU) : la première page peut être remplie par les
+        // ruptures laissées par d'autres tests, selon l'ordre d'exécution
+        assertThat(totalFiltre("faible", rupture)).isEqualTo(1);
+        assertThat(totalFiltre("faible", faible)).isEqualTo(1);
+        assertThat(totalFiltre("faible", normal)).isZero();
         assertThat(faibles.get("enRupture").asLong()).isGreaterThanOrEqualTo(1);
         assertThat(faibles.get("stockFaible").asLong()).isGreaterThanOrEqualTo(1);
         // Les ruptures d'abord
         assertThat(faibles.get("lignes").get(0).get("etat").asString()).isEqualTo("RUPTURE");
 
-        JsonNode ruptures = corps(appel(get(URL).param("filtre", "rupture").param("taille", "100"), null, "ADMIN"));
-        List<Long> idsRupture = new ArrayList<>();
-        ruptures.get("lignes").forEach(l -> idsRupture.add(l.get("varianteId").asLong()));
-        assertThat(idsRupture).contains(rupture.getId()).doesNotContain(faible.getId());
+        assertThat(totalFiltre("rupture", rupture)).isEqualTo(1);
+        assertThat(totalFiltre("rupture", faible)).isZero();
         appel(get(URL).param("filtre", "n_importe_quoi"), null, "ADMIN").andExpect(status().isUnprocessableContent());
 
         // Lecture d'un code-barres (GTIN) ou d'un SKU, sans tenir compte de la casse
@@ -240,6 +240,11 @@ class StockAdminTest extends CommandeTestBase {
         // Recherche texte par SKU
         JsonNode trouve = corps(appel(get(URL).param("q", faible.getSku()), null, "ADMIN"));
         assertThat(trouve.get("total").asLong()).isEqualTo(1);
+    }
+
+    private long totalFiltre(String filtre, VarianteProduit variante) throws Exception {
+        return corps(appel(get(URL).param("filtre", filtre).param("q", variante.getSku()), null, "ADMIN")
+                .andExpect(status().isOk())).get("total").asLong();
     }
 
     @Test

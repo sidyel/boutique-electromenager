@@ -71,6 +71,8 @@ interface VarianteEdition {
   classeLivraison: ClasseLivraison | '';
   /** « PRODUIT », « AUCUNE » ou l'identifiant d'une prestation. */
   installation: string;
+  surCommande: boolean;
+  delaiSurCommande: string;
   origine: VarianteDetail;
 }
 
@@ -410,6 +412,17 @@ function entierOuNull(texte: string): number | null {
                 }
               </label>
               <label class="case"><input type="checkbox" [name]="'actif' + v.id" [disabled]="!administration()" [(ngModel)]="v.actif" /> Variante en vente</label>
+              <label class="case large"><input type="checkbox" [name]="'surcommande' + v.id" [disabled]="!administration()" [(ngModel)]="v.surCommande" />
+                Vendre sur commande quand le stock manque</label>
+              @if (v.surCommande) {
+                <label class="adm-etiquette">Délai après l'acompte (jours, 1 à 90)
+                  <input class="adm-saisie mono" [name]="'delaisc' + v.id" inputmode="numeric" autocomplete="off" [disabled]="!administration()"
+                    [attr.aria-describedby]="'aide-sc' + v.id" [(ngModel)]="v.delaiSurCommande" />
+                </label>
+                <p class="adm-aide large" [id]="'aide-sc' + v.id">En stock, la variante se vend normalement. Sans stock, elle se commande
+                  sans payer, l'équipe vérifie chez le fournisseur, puis le client verse l'acompte. Rien ne change tant que la vente sur
+                  commande n'est pas activée dans les paramètres du site.</p>
+              }
             </div>
             @if (definitions().length) {
               <details class="propres">
@@ -670,6 +683,8 @@ export class FicheProduitAdmin {
       valeurs: Object.fromEntries(v.caracteristiques.map((c) => [c.definitionId, c.valeur])),
       classeLivraison: v.classeLivraison ?? '',
       installation: valeurInstallation(v.installation),
+      surCommande: v.surCommande ?? false,
+      delaiSurCommande: v.delaiSurCommandeJours == null ? '' : String(v.delaiSurCommandeJours),
       origine: v,
     };
   }
@@ -882,6 +897,11 @@ export class FicheProduitAdmin {
       corps['actif'] = v.actif;
       // Envoyée seulement si elle change : ce que paie le client, journalisé avec l'ancienne valeur
       if (v.installation !== valeurInstallation(v.origine.installation)) corps['installation'] = corpsInstallation(v.installation);
+      const delai = entierOuNull(v.delaiSurCommande);
+      if (v.surCommande !== (v.origine.surCommande ?? false) || delai !== (v.origine.delaiSurCommandeJours ?? null)) {
+        corps['surCommande'] = v.surCommande;
+        if (v.surCommande || delai !== null) corps['delaiSurCommandeJours'] = delai;
+      }
     }
     this.enregistrementVariante.set(v.id);
     this.erreur.set(null);

@@ -76,7 +76,7 @@ public class ImportCatalogueService {
             "description_courte", "description_longue", "meta_titre", "meta_description", "classe_livraison", "prestation");
     static final Set<String> COLONNES_VARIANTE = Set.of("libelle_variante", "attributs", "prix", "prix_barre",
             "poids_grammes", "quantite_max", "seuil_alerte", "variante_active", "variante_gtin", "variante_mpn",
-            "variante_classe_livraison", "variante_prestation");
+            "variante_classe_livraison", "variante_prestation", "sur_commande", "delai_sur_commande_jours");
     private static final Set<String> COLONNES_IGNOREES = Set.of("stock", "publie");
     static final String PREFIXE_CARACTERISTIQUE = "car_";
     /** Valeur propre à la variante de la ligne (puissance, capacité…) : elle remplace celle du produit. */
@@ -161,9 +161,9 @@ public class ImportCatalogueService {
                 avertissements, details);
     }
 
-    /** Ce que paie le client ou ce qui se vend : prix, activation, installation (du produit ou de la variante). */
+    /** Ce que paie le client ou ce qui se vend : prix, activation, installation, vente sur commande et son délai. */
     private static final Set<String> CHAMPS_SENSIBLES = Set.of("prix", "prix_barre", "variante_active",
-            "variante_prestation", "produit.prestation");
+            "variante_prestation", "produit.prestation", "sur_commande", "delai_sur_commande_jours");
 
     /**
      * Vrai si l'import change (ou crée avec) un prix, un prix barré, l'activation d'une variante ou une installation :
@@ -660,6 +660,9 @@ public class ImportCatalogueService {
             if (actif && produit.isActif() && classe == null && produit.getClasseLivraison() == null) {
                 throw classeRequise();
             }
+            boolean surCommande = e.champs().containsKey("sur_commande") && booleen("sur_commande", e.champs().get("sur_commande"));
+            Integer delaiSurCommande = e.champs().containsKey("delai_sur_commande_jours")
+                    ? Integer.valueOf((int) entier("delai_sur_commande_jours", e.champs().get("delai_sur_commande_jours"), 1, 90)) : null;
 
             VarianteProduit variante = produit.ajouterVariante(e.sku(), texteMax("libelle_variante", libelle, 150), prix, 0);
             variante.setPrixBarre(prixBarre);
@@ -673,7 +676,13 @@ public class ImportCatalogueService {
             variante.setGtin(gtinVariante);
             variante.setMpn(mpnVariante);
             variante.setClasseLivraison(classe);
+            variante.setSurCommande(surCommande);
+            variante.setDelaiSurCommandeJours(delaiSurCommande);
+            VarianteAdminService.verifierSurCommande(variante);
             changements.add(new Changement("variante", null, "créée (stock 0)"));
+            if (surCommande) {
+                changements.add(new Changement("sur_commande", null, "oui, " + delaiSurCommande + " jours"));
+            }
             if (classe != null) {
                 changements.add(new Changement("variante_classe_livraison", null, classe.name()));
             }
@@ -717,8 +726,19 @@ public class ImportCatalogueService {
                 throw classeRequise();
             }
 
+            boolean surCommande = c.containsKey("sur_commande") ? booleen("sur_commande", c.get("sur_commande"))
+                    : variante.isSurCommande();
+            Integer delaiSurCommande = c.containsKey("delai_sur_commande_jours")
+                    ? Integer.valueOf((int) entier("delai_sur_commande_jours", c.get("delai_sur_commande_jours"), 1, 90))
+                    : variante.getDelaiSurCommandeJours();
+            if (surCommande && delaiSurCommande == null) {
+                throw new RegleMetierException("DELAI_SUR_COMMANDE_REQUIS", "Le SKU « " + variante.getSku()
+                        + " » est vendu sur commande : renseignez delai_sur_commande_jours (1 à 90).");
+            }
+            // La vente sur commande est une décision commerciale, comme le prix : administration seulement
             boolean touchePrix = prix != variante.getPrix() || !Objects.equals(prixBarre, variante.getPrixBarre())
-                    || actif != variante.isActif();
+                    || actif != variante.isActif() || surCommande != variante.isSurCommande()
+                    || !Objects.equals(delaiSurCommande, variante.getDelaiSurCommandeJours());
             if (touchePrix && !administration) {
                 throw new org.springframework.security.access.AccessDeniedException(
                         "Le prix, le prix barré et l'activation d'une variante sont réservés à l'administration.");
@@ -757,6 +777,11 @@ public class ImportCatalogueService {
                     !Objects.equals(prixBarre, variante.getPrixBarre()), () -> variante.setPrixBarre(prixBarreFinal));
             comparer(changements, "variante_active", variante.isActif() ? "oui" : "non", actif ? "oui" : "non",
                     actif != variante.isActif(), () -> variante.setActif(actif));
+            comparer(changements, "sur_commande", variante.isSurCommande() ? "oui" : "non", surCommande ? "oui" : "non",
+                    surCommande != variante.isSurCommande(), () -> variante.setSurCommande(surCommande));
+            comparer(changements, "delai_sur_commande_jours", String.valueOf(variante.getDelaiSurCommandeJours()),
+                    String.valueOf(delaiSurCommande), !Objects.equals(delaiSurCommande, variante.getDelaiSurCommandeJours()),
+                    () -> variante.setDelaiSurCommandeJours(delaiSurCommande));
         }
 
         private Map<String, String> sansPrefixe(Map<String, String> voulues) {

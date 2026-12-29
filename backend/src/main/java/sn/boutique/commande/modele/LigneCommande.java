@@ -67,6 +67,31 @@ public class LigneCommande extends EntiteAuditee {
     @Column(name = "stock_a_reserver", nullable = false)
     private boolean stockAReserver;
 
+    /** Ligne vendue sur commande (V66) : le stock manquait à la commande ; délai promis figé à ce moment. */
+    @Column(nullable = false)
+    private boolean surCommande;
+
+    private Integer delaiSurCommandeJours;
+
+    /** Prix d'achat chez le fournisseur : administration seulement, jamais montré au client ni exporté. */
+    private Long prixAchat;
+
+    /** Fournisseur : administration seulement, jamais montré au client ni exporté. */
+    @Column(length = 120)
+    private String fournisseur;
+
+    /** Ligne vendue sur commande, avec le délai promis au client (figé). */
+    public void marquerSurCommande(int delaiJours) {
+        this.surCommande = true;
+        this.delaiSurCommandeJours = delaiJours;
+    }
+
+    /** Achat chez le fournisseur, saisi par l'administration. */
+    public void renseignerAchat(Long prixAchat, String fournisseur) {
+        this.prixAchat = prixAchat;
+        this.fournisseur = fournisseur;
+    }
+
     @Column(nullable = false, length = 200)
     private String nomProduit;
 

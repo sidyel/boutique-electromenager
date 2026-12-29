@@ -712,7 +712,8 @@ public class ProduitAdminService {
                                     .toList(), v.getClasseLivraison(),
                             new ProduitAdmin.InstallationVariante(v.isSansInstallation() ? ReglageInstallationVariante.AUCUNE
                                     : v.getPrestation() == null ? ReglageInstallationVariante.PRODUIT : "PRESTATION",
-                                    v.getPrestation() == null ? null : v.getPrestation().getId(), v.prestationActive() != null));
+                                    v.getPrestation() == null ? null : v.getPrestation().getId(), v.prestationActive() != null),
+                            v.isSurCommande(), v.getDelaiSurCommandeJours());
                 }).toList();
         List<ValeurDetail> valeurs = p.getCaracteristiques().stream().filter(v -> v.getVariante() == null)
                 .map(v -> new ValeurDetail(v.getDefinition().getId(), MiseEnFormeCatalogue.valeurBrute(v))).toList();

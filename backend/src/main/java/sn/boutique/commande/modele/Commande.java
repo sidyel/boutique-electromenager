@@ -107,6 +107,47 @@ public class Commande extends EntiteAuditee {
     @Column(name = "retard_depuis")
     private Instant retardDepuis;
 
+    /** Parcours sur commande (V66) : vide pour une commande ordinaire. */
+    @jakarta.persistence.Enumerated(jakarta.persistence.EnumType.STRING)
+    @Column(name = "sur_commande_etape", length = 20)
+    private EtapeSurCommande surCommandeEtape;
+
+    /** Le client a choisi de tout payer d'avance au lieu de l'acompte. */
+    @Column(name = "sur_commande_paiement_complet", nullable = false)
+    private boolean surCommandePaiementComplet;
+
+    /** L'équipe a été alertée d'une vérification en retard (une seule alerte). */
+    @Column(name = "sur_commande_alerte_le")
+    private Instant surCommandeAlerteLe;
+
+    @Column(name = "sur_commande_verifiee_le")
+    private Instant surCommandeVerifieeLe;
+
+    @Column(name = "acompte_demande_le")
+    private Instant acompteDemandeLe;
+
+    /** Heure limite de l'acompte annoncée au client. */
+    @Column(name = "acompte_limite_le")
+    private Instant acompteLimiteLe;
+
+    /** Le client et l'équipe ont été prévenus que l'heure limite est passée. */
+    @Column(name = "acompte_limite_prevenu_le")
+    private Instant acompteLimitePrevenuLe;
+
+    /** « Paiement à vérifier » (le client dit avoir payé, ou l'équipe) : bloque l'annulation automatique. */
+    @Column(name = "paiement_a_verifier_le")
+    private Instant paiementAVerifierLe;
+
+    @Column(name = "paiement_a_verifier_par", length = 120)
+    private String paiementAVerifierPar;
+
+    @Column(name = "paiement_declare_reference", length = 80)
+    private String paiementDeclareReference;
+
+    /** Après l'annonce d'une nouvelle date, le client a demandé l'annulation (remboursement de ce qu'il a versé). */
+    @Column(name = "annulation_demandee_le")
+    private Instant annulationDemandeeLe;
+
     /**
      * Une facture est en cours de création chez le prestataire, jusqu'à cette date : une autre requête attend ou
      * réutilise le résultat au lieu d'en créer une seconde. Null hors création.
@@ -225,6 +266,10 @@ public class Commande extends EntiteAuditee {
 
     /** Recalcule sous-total et total à partir des lignes, des frais et de la remise. */
     /** Un produit du devis attend encore son stock : la commande ne peut ni partir ni être livrée. */
+    public boolean estSurCommande() {
+        return surCommandeEtape != null;
+    }
+
     public boolean stockAReserver() {
         return lignesProduit().stream().anyMatch(LigneCommande::isStockAReserver);
     }
