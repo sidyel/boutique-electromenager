@@ -224,6 +224,16 @@ Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailp
     marque ou catégorie (son ancien nom), le message la nomme et propose « Récupérer cette adresse ». Après
     confirmation, l'ancienne redirection est supprimée et l'action est inscrite au journal (« ADRESSE_RECUPEREE »).
     L'adresse **actuelle** d'une autre marque ou catégorie ne se récupère jamais.
+- **Publier ou masquer plusieurs produits** (Administration > Produits, rôle administration) :
+  - le filtre « Statut > Brouillons publiables » ne montre que les brouillons complets (variante en vente, photo
+    principale avec texte alternatif, catégorie active, classe de livraison) ;
+  - cochez des produits (ou « Sélectionner cette page », « Sélectionner les … premiers résultats » : 200 au plus) ;
+    la sélection reste quand on change de page ;
+  - « Publier la sélection » ouvre d'abord un aperçu : ce qui sera publié, ce qui l'est déjà, et les refus avec leur
+    motif (« il manque une image principale », produit retiré…). Rien ne change avant « Publier N produit(s) » ;
+  - après publication, les refusés restent cochés pour être corrigés puis republiés ; chaque produit publié a sa
+    ligne au journal (« publication groupée ») ;
+  - la colonne `publie` de l'import CSV reste ignorée : publier se fait toujours ici, volontairement.
 
 ---
 
