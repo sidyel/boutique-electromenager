@@ -139,6 +139,13 @@ public class SecuriteConfig {
                         .requestMatchers("/api/admin/reglages-echeancier", "/api/admin/echeancier/**",
                                 "/api/admin/commandes/*/echeancier", "/api/admin/commandes/*/echeancier/**")
                         .hasAnyRole(ROLES_RELATION_CLIENT)
+                        // Vente sur commande : la relation client suit la commande ; l'argent (réouverture après un
+                        // paiement tardif, annulation avec remboursement) revient à l'administration
+                        .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/sur-commande/reouverture",
+                                "/api/admin/commandes/*/sur-commande/annulation-remboursement")
+                        .hasAnyRole(ROLES_ADMINISTRATION)
+                        .requestMatchers("/api/admin/commandes/*/sur-commande", "/api/admin/commandes/*/sur-commande/**")
+                        .hasAnyRole(ROLES_RELATION_CLIENT)
                         .requestMatchers("/api/admin/devis", "/api/admin/devis/**", "/api/admin/demandes-devis",
                                 "/api/admin/demandes-devis/**", "/api/admin/visites/**", "/api/admin/reglages-devis",
                                 "/api/admin/commandes/*/reglements", "/api/admin/commandes/*/reservation-stock")

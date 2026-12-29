@@ -1271,7 +1271,26 @@ par l'administration seulement.
   - Installation : pas de créneau dans le tunnel ; la date se choisit à l'arrivée de l'appareil (`APPAREIL_ATTENDU`).
   - Suivi publicitaire : aucun « achat » côté navigateur (mode par versements) ; la conversion part du serveur à la
     confirmation, comme pour l'acompte ordinaire.
-- [ ] C3 — Vérification, demande d'acompte, heure limite, annulation, paiement tardif, nouvelle date.
+- [x] C3 — Vérification, demande d'acompte, heure limite, annulation, paiement tardif, nouvelle date.
+  - Fiche de la commande (relation client) : « Prix et disponibilité confirmés : demander l'acompte » fixe la date
+    limite (`sur_commande_delai_acompte_heures`, 48 h) et `expire_le` = limite + `sur_commande_delai_annulation_heures`
+    (24 h) ; bouton « Envoyer la demande sur WhatsApp » avec le message déjà écrit (même texte que le SMS), envoyé par
+    l'équipe elle-même ; « Paiement à vérifier » vide `expire_le` ; « Appareil arrivé : réserver le stock » ;
+    « Annuler la commande » (indisponible, rien de versé) : motif Rupture, message au client avec proposition de devis.
+  - Administration seulement (réauthentification) : « Rouvrir » une commande annulée après un paiement tardif (stock des
+    articles en stock réservé de nouveau, versement en ligne « à rembourser » appliqué à l'échéance) ; « Annuler et
+    rembourser » sans frais, inscrit dans « Remboursements » de l'échéancier.
+  - Page de suivi : vérification en cours, acompte à verser (Wave/Orange Money avec la référence, paiement en ligne par
+    « Mes versements »), « J'ai payé » (référence, vide `expire_le`, alerte), date promise, demande d'annulation et de
+    remboursement proposée seulement si la date prévue dépasse la date promise.
+  - Aucun paiement en ligne avant la vérification (`VERIFICATION_EN_COURS`).
+  - Tâche toutes les 5 min : vérification en retard (alerte équipe, une fois) ; limite dépassée (client et équipe, une
+    fois ; rien si « paiement à vérifier »). L'annulation reste celle de l'expiration, sur `expire_le`.
+  - Date promise : jour du premier versement + délai le plus long (jours calendaires), reportée au jour de livraison
+    suivant ; annoncée par le message habituel de date de livraison. Message de report adapté (annulation possible).
+  - Tests : `SurCommandeParcoursTest` (7, `expire_le` vérifié à chaque étape), matrice des rôles, specs Angular.
+  - À savoir : les échéances d'une commande sur commande n'ont pas de date (ni rappel ni retard de l'échéancier) ; la
+    date limite est celle de la commande.
 - [ ] C4 — Liste « À acheter chez le fournisseur ».
 - [ ] C5 — Flux Google (`backorder`, `availability_date`) et Meta (`out of stock`), JSON-LD.
 - [ ] C6 — Réglages dans l'administration (interrupteur), guide de test, textes CGV et FAQ.

@@ -44,6 +44,13 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
         if (chemin.startsWith("/api/admin/utilisateurs") || chemin.startsWith("/api/admin/journal")) {
             return SUPER;
         }
+        // Vente sur commande : la relation client suit ; l'administration décide de l'argent
+        if (chemin.matches("/api/admin/commandes/[^/]+/sur-commande/(reouverture|annulation-remboursement)")) {
+            return ADMINISTRATION;
+        }
+        if (chemin.matches("/api/admin/commandes/[^/]+/sur-commande(/.*)?")) {
+            return RELATION_CLIENT;
+        }
         // Paiement en plusieurs fois : la relation client lit, l'administration écrit (versements, retards, remboursements)
         if (chemin.startsWith("/api/admin/echeancier") || chemin.equals("/api/admin/reglages-echeancier")
                 || chemin.matches("/api/admin/commandes/[^/]+/echeancier(/.*)?")) {
@@ -102,7 +109,8 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminCaisseControleur#remettre", "AdminCaisseControleur#rapprocher",
             "AdminReglagesInterventionsControleur#modifier",
             "AdminEcheancierControleur#verser", "AdminEcheancierControleur#prolonger", "AdminEcheancierControleur#annuler",
-            "AdminEcheancierControleur#rembourse", "AdminDevisControleur#encaisser", "AdminReglementControleur#enregistrer", "ControleurJournalDeTest#sensible");
+            "AdminEcheancierControleur#rembourse", "AdminSurCommandeControleur#rouvrir",
+            "AdminSurCommandeControleur#annulerEtRembourser", "AdminDevisControleur#encaisser", "AdminReglementControleur#enregistrer", "ControleurJournalDeTest#sensible");
 
     record Route(HttpMethod methode, String chemin, HandlerMethod handler) {
         String nom() {

@@ -65,7 +65,13 @@ public class NotificationsLivraison {
             livraisonPrevue.annoncer(commandeId).ifPresent(a -> {
                 String statut = a.changement() ? "désormais prévue pour le " + jour(a.date())
                         : "prévue pour le " + jour(a.date());
-                String detail = a.changement()
+                boolean surCommande = Boolean.TRUE.equals(transaction.execute(t -> commandeDepot.findById(commandeId)
+                        .map(c -> c.estSurCommande() && c.stockAReserver()).orElse(false)));
+                String detail = a.changement() && surCommande
+                        ? "Notre fournisseur a pris du retard : la date de livraison de votre commande a changé. Si ce report ne "
+                                + "vous convient pas, vous pouvez demander l'annulation et le remboursement de vos versements depuis "
+                                + "votre page de suivi."
+                        : a.changement()
                         ? "La date de livraison de votre commande a changé. Si elle ne vous convient pas, appelez-nous."
                         : "Voici la date de livraison prévue. Nous vous appelons avant de passer.";
                 notifications.informerStatut(commandeId, statut, detail, false);

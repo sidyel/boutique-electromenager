@@ -19,7 +19,8 @@ import { RouterLink } from '@angular/router';
 
 import { SuiviCommande } from '../../../noyau/api/modeles';
 import { transmettre } from '../../../noyau/api/transfert-rendu-serveur';
-import { CommandeService, ErreurCommande } from '../../../noyau/commande/commande.service';
+import { CommandeService, ErreurCommande, SuiviSurCommande } from '../../../noyau/commande/commande.service';
+import { BlocSurCommande } from './bloc-sur-commande';
 import { EcheancierService } from '../../../noyau/echeancier/echeancier.service';
 import { EtatEcheancier, estFractionne } from '../../../noyau/echeancier/modeles-echeancier';
 import { ParametresSiteService, lienWhatsApp } from '../../../noyau/donnees/parametres-site.service';
@@ -47,7 +48,7 @@ const VERIFICATIONS_MAX = 30;
  */
 @Component({
   selector: 'bi-page-suivi',
-  imports: [BlocEcheancier, BlocRendezVous, Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
+  imports: [BlocEcheancier, BlocRendezVous, BlocSurCommande, Bouton, DatePipe, Icone, PrixFcfaPipe, RouterLink, Squelette],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './page-suivi.html',
   styleUrl: './page-suivi.scss',
@@ -80,6 +81,8 @@ export class PageSuivi implements OnInit {
   protected readonly lienCopie = signal(false);
   /** Versements d'une commande payée en plusieurs fois (relus avec la commande). */
   protected readonly versements = signal<EtatEcheancier | null>(null);
+  /** Vente sur commande : étape, acompte à verser, date promise (null pour une commande ordinaire). */
+  protected readonly surCommande = signal<SuiviSurCommande | null>(null);
   protected readonly urlRecu = (recu: string): string => this.echeancier.urlRecuSuivi(this.jeton(), recu);
 
   protected readonly libelle = libelleStatut;
@@ -174,6 +177,12 @@ export class PageSuivi implements OnInit {
 
   private async chargerVersements(commande: SuiviCommande): Promise<void> {
     if (!estFractionne(commande.modePaiement)) return;
+    if (commande.modePaiement === 'ACOMPTE_SOLDE') {
+      this.commandes.surCommande(this.jeton()).then(
+        (s) => this.surCommande.set(s),
+        () => undefined,
+      );
+    }
     try {
       this.versements.set(await this.echeancier.parSuivi(this.jeton()));
     } catch {

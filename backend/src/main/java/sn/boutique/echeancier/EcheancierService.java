@@ -358,6 +358,10 @@ public class EcheancierService {
         if (commande.getRetardDepuis() != null) {
             commande.setRetardDepuis(null);
         }
+        if (commande.estSurCommande() && commande.getSurCommandeEtape() != sn.boutique.commande.modele.EtapeSurCommande.ACOMPTE_RECU) {
+            // Sur commande : la commande au fournisseur peut partir ; la date promise court à partir d'aujourd'hui
+            commande.setSurCommandeEtape(sn.boutique.commande.modele.EtapeSurCommande.ACOMPTE_RECU);
+        }
         if (commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT
                 || commande.getStatut() == StatutCommande.EN_ATTENTE_CONFIRMATION) {
             commande.changerStatut(StatutCommande.CONFIRMEE, auteur, "Premier versement reçu : %d FCFA".formatted(montant));
