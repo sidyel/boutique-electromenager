@@ -154,6 +154,11 @@ public class PaiementService {
         if (!reprenable) {
             throw new ConflitException("PAIEMENT_NON_REPRENABLE", "Cette commande n'attend plus de paiement en ligne.");
         }
+        if (commande.getSurCommandeEtape() == sn.boutique.commande.modele.EtapeSurCommande.A_VERIFIER) {
+            // Sur commande : rien ne se paie avant la vérification chez le fournisseur
+            throw new ConflitException("VERIFICATION_EN_COURS",
+                    "Nous vérifions encore votre commande chez notre fournisseur : le paiement s'ouvre avec notre demande d'acompte.");
+        }
         if (commande.getStatut() == StatutCommande.EN_ATTENTE_PAIEMENT && commande.getExpireLe() != null
                 && !commande.getExpireLe().isAfter(maintenant)) {
             throw new ConflitException("COMMANDE_EXPIREE",

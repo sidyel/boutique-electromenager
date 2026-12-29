@@ -32,7 +32,8 @@ public class PriseDeCommandeService {
         CommandeCreeeReponse creee = commandeService.creer(demandeur, cle, requete, contexte);
         boolean enLigne = creee.modePaiement().enLigne()
                 || (creee.modePaiement().avecEcheancier() && paiementService.enLigneDisponible());
-        if (creee.statut() != StatutCommande.EN_ATTENTE_PAIEMENT || !enLigne) {
+        // Sur commande : rien ne se paie avant la vérification chez le fournisseur (demande d'acompte)
+        if (creee.statut() != StatutCommande.EN_ATTENTE_PAIEMENT || !enLigne || creee.surCommande()) {
             return creee;
         }
         try {

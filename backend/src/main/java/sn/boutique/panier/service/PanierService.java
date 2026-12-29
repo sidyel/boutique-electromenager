@@ -88,6 +88,7 @@ public class PanierService {
     private final ParametresSiteDepot parametresDepot;
     private final PackDepot packDepot;
     private final Clock horloge;
+    private final sn.boutique.surcommande.RegleSurCommande regleSurCommande;
 
     /** Qui demande : client connecté (identifiant du JWT) et/ou jeton du cookie invité (tel que reçu). */
     public record Demandeur(Long utilisateurId, String jetonInvite) {
@@ -133,7 +134,7 @@ public class PanierService {
             throw installationIndisponible(variante);
         }
         Courant courant = resoudre(demandeur, true);
-        int max = quantiteCommandable(variante, limiteParLigne(variante));
+        int max = quantiteCommandable(variante, limiteParLigne(variante), regleSurCommande.lire());
         int deja = courant.panier().ligne(variante).map(LignePanier::getQuantite).orElse(0);
         if (max == 0 || deja >= max) {
             throw refusQuantite(variante, deja + quantite);
@@ -257,7 +258,7 @@ public class PanierService {
         Courant courant = resoudre(demandeur, false);
         LignePanier ligne = ligneDuPanier(courant, ligneId);
         VarianteProduit variante = ligne.getVariante();
-        int max = publiee(variante) ? quantiteCommandable(variante, limiteParLigne(variante)) : 0;
+        int max = publiee(variante) ? quantiteCommandable(variante, limiteParLigne(variante), regleSurCommande.lire()) : 0;
         if (max == 0) {
             throw refusQuantite(variante, quantite);
         }
@@ -400,7 +401,7 @@ public class PanierService {
     private void fusionner(Panier invite, Panier compte, List<String> avertissements) {
         for (LignePanier ligne : invite.getLignes()) {
             VarianteProduit variante = ligne.getVariante();
-            int max = publiee(variante) ? quantiteCommandable(variante, limiteParLigne(variante)) : 0;
+            int max = publiee(variante) ? quantiteCommandable(variante, limiteParLigne(variante), regleSurCommande.lire()) : 0;
             int deja = compte.ligne(variante).map(LignePanier::getQuantite).orElse(0);
             int ajout = Math.min(ligne.getQuantite(), max - deja);
             if (ajout > 0) {
@@ -477,15 +478,23 @@ public class PanierService {
         long installation = 0;
         boolean installationChoisie = false;
         int limiteSite = limiteDuSite();
+        sn.boutique.surcommande.RegleSurCommande.Reglage surCommande = regleSurCommande.lire();
+        Integer delaiSurCommande = null;
         for (LignePanier ligne : panier.getLignes()) {
             VarianteProduit variante = ligne.getVariante();
             Produit produit = variante.getProduit();
             int limite = variante.getQuantiteMax() != null ? variante.getQuantiteMax() : limiteSite;
             Prestation prestation = prestationActive(variante);
             // Installation obligatoire sans prestation active : invendable (jamais sans installation par erreur)
-            boolean disponible = publiee(variante) && variante.getStock() > 0
+            boolean vendueSurCommande = surCommande.vendable(variante);
+            boolean disponible = publiee(variante) && (variante.getStock() > 0 || vendueSurCommande)
                     && !(produit.isInstallationObligatoire() && prestation == null);
-            int max = disponible ? quantiteCommandable(variante, limite) : 0;
+            int max = disponible ? quantiteCommandable(variante, limite, surCommande) : 0;
+            boolean ligneSurCommande = disponible && ligneSurCommande(variante, ligne.getQuantite(), surCommande);
+            if (ligneSurCommande && ligne.getQuantite() <= max) {
+                delaiSurCommande = Math.max(delaiSurCommande == null ? 0 : delaiSurCommande,
+                        variante.getDelaiSurCommandeJours());
+            }
             Probleme probleme = !disponible ? Probleme.INDISPONIBLE
                     : ligne.getQuantite() > max ? Probleme.QUANTITE_TROP_ELEVEE
                     : null;
@@ -515,15 +524,18 @@ public class PanierService {
                     produit.getSlug(), produit.getMarque().getNom(), produit.getCategorie().getNom(),
                     variante.getLibelle(), image(produit), variante.getPrix(), prixPrecedent, ligne.getQuantite(),
                     quantiteAffichee(limite, max),
-                    disponible ? Disponibilite.depuisStock(variante.getStock(), variante.getSeuilAlerte())
+                    disponible ? Disponibilite.depuisStock(variante.getStock(), variante.getSeuilAlerte(), vendueSurCommande)
                             : Disponibilite.RUPTURE,
-                    totalLigne, probleme, offre, installationRetiree));
+                    totalLigne, probleme, offre, installationRetiree, ligneSurCommande,
+                    ligneSurCommande ? variante.getDelaiSurCommandeJours() : null));
         }
 
         List<LignePackReponse> packs = new ArrayList<>();
         // Demande totale par variante (articles seuls et packs) : une même variante ne se vend pas deux fois
         Map<VarianteProduit, Integer> demandes = new HashMap<>();
+        // Une ligne sur commande ne prend rien au stock : elle attend l'arrivée de l'appareil
         panier.getLignes().stream().filter(l -> publiee(l.getVariante()))
+                .filter(l -> !ligneSurCommande(l.getVariante(), l.getQuantite(), surCommande))
                 .forEach(l -> demandes.merge(l.getVariante(), l.getQuantite(), Integer::sum));
         panier.getPacks().forEach(l -> EtatPack.besoins(l.getPack())
                 .forEach((variante, q) -> demandes.merge(variante, q * l.getQuantite(), Integer::sum)));
@@ -575,7 +587,8 @@ public class PanierService {
                 + (frais == null ? 0 : frais));
         return new PanierReponse(lignes, packs, nombreArticles, sousTotal, code, remise, frais, livraisonOfferte, installation,
                 deplacement, installationIndisponible, total, prixModifies,
-                toutCommandable && !prixModifies && !installationIndisponible, List.of());
+                toutCommandable && !prixModifies && !installationIndisponible, List.of(), delaiSurCommande != null,
+                delaiSurCommande);
     }
 
     private EvaluationCodePromo.Resultat evaluer(CodePromo code, Panier panier) {
@@ -637,8 +650,21 @@ public class PanierService {
                 .orElse(QUANTITE_MAX_PAR_DEFAUT);
     }
 
-    private static int quantiteCommandable(VarianteProduit variante, int limite) {
-        return Math.clamp(variante.getStock(), 0, limite);
+    /**
+     * Ce qui est commandable sur une ligne : le stock, plafonné par la limite de la ligne. Vendue sur commande, une ligne
+     * peut dépasser le stock jusqu'à la quantité sur commande du site (2 par défaut, et jamais plus que la limite) : toute
+     * la ligne passe alors sur commande.
+     */
+    private static int quantiteCommandable(VarianteProduit variante, int limite,
+                                           sn.boutique.surcommande.RegleSurCommande.Reglage surCommande) {
+        int enStock = Math.clamp(variante.getStock(), 0, limite);
+        return surCommande.vendable(variante) ? Math.max(enStock, Math.min(surCommande.quantiteMax(), limite)) : enStock;
+    }
+
+    /** La ligne dépasse le stock d'une variante vendue sur commande : elle est entièrement sur commande. */
+    public static boolean ligneSurCommande(VarianteProduit variante, int quantite,
+                                           sn.boutique.surcommande.RegleSurCommande.Reglage surCommande) {
+        return surCommande.vendable(variante) && quantite > variante.getStock();
     }
 
     /**

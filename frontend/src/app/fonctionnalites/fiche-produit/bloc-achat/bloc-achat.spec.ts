@@ -67,3 +67,39 @@ describe('BlocAchat : installation de la puissance choisie', () => {
     expect(await afficher([ancienne], ancienne)).toContain('(+ 45 000 FCFA)');
   });
 });
+
+describe('BlocAchat : vente sur commande', () => {
+  async function afficher(v: VarianteFiche): Promise<HTMLElement> {
+    TestBed.configureTestingModule({
+      imports: [BlocAchat],
+      providers: [provideRouter([]), provideHttpClient(), provideHttpClientTesting()],
+    });
+    await TestBed.compileComponents();
+    const fixture = TestBed.createComponent(BlocAchat);
+    fixture.componentRef.setInput('fiche', fiche([v]));
+    fixture.componentRef.setInput('variante', v);
+    fixture.componentRef.setInput('nom', 'Marque Split test');
+    fixture.detectChanges();
+    return fixture.nativeElement as HTMLElement;
+  }
+
+  it('sur commande : annonce le délai après l’acompte et laisse ajouter au panier', async () => {
+    const v = { ...variante(1, '1,5 CV', POSE_15), disponibilite: 'SUR_COMMANDE' as const, delaiSurCommandeJours: 21 };
+    const element = await afficher(v);
+    const texte = element.textContent!.replace(/\s+/g, ' ');
+    expect(texte).toContain('Sur commande, livré en 21 jours après l’acompte');
+    expect(texte).toContain('Rien à payer à la commande');
+    expect(texte).not.toContain('Rupture de stock');
+    const bouton = [...element.querySelectorAll('button')].find((b) => b.textContent!.includes('Ajouter au panier'))!;
+    expect(bouton.disabled).toBe(false);
+  });
+
+  it('cochée sans moyen d’encaisser l’acompte : rupture, avec un lien « Demander un devis »', async () => {
+    const v = { ...variante(1, '1,5 CV', POSE_15), disponibilite: 'RUPTURE' as const, surCommandeSurDevis: true };
+    const element = await afficher(v);
+    const lien = [...element.querySelectorAll('a')].find((a) => a.textContent!.includes('Demander un devis'));
+    expect(lien?.getAttribute('href')).toContain('/demande-de-devis');
+    const bouton = [...element.querySelectorAll('button')].find((b) => b.textContent!.includes('Ajouter au panier'))!;
+    expect(bouton.disabled).toBe(true);
+  });
+});

@@ -39,6 +39,16 @@ public interface CommandeDepot extends JpaRepository<Commande, Long> {
     /** Commandes à la livraison encore à confirmer pour ce numéro (plafond configurable). */
     long countByTelephoneClientAndStatutAndModePaiement(String telephoneClient, StatutCommande statut, ModePaiement modePaiement);
 
+    /** Commandes sur commande encore sans acompte pour ce numéro (limite des commandes en attente). */
+    @org.springframework.data.jpa.repository.Query("""
+            select count(c) from Commande c where c.telephoneClient = :telephone
+               and c.surCommandeEtape in (sn.boutique.commande.modele.EtapeSurCommande.A_VERIFIER,
+                                          sn.boutique.commande.modele.EtapeSurCommande.ACOMPTE_DEMANDE)
+               and c.statut not in (sn.boutique.commande.modele.StatutCommande.ANNULEE,
+                                    sn.boutique.commande.modele.StatutCommande.REMBOURSEE)
+            """)
+    long compterSurCommandeSansAcompte(@org.springframework.data.repository.query.Param("telephone") String telephone);
+
     /** Utilisations d'un code promo par un invité, identifié par son numéro de téléphone. */
     long countByTelephoneClientAndCodePromoAndStatutNot(String telephoneClient, String codePromo,
                                                         StatutCommande statut);

@@ -45,6 +45,14 @@ describe('variantes de la fiche produit', () => {
     expect(axesVariantes([variante(9, { volume: '8 L' }, 1), variante(10, { volume: '8 L' }, 2)])).toEqual([]);
   });
 
+  it('préfère une variante en stock à une variante sur commande moins chère', () => {
+    const surCommande = variante(20, { puissance: '1 CV' }, 200_000, { disponibilite: 'SUR_COMMANDE' });
+    const enStock = variante(21, { puissance: '1,5 CV' }, 300_000);
+    const rupture = variante(22, { puissance: '2 CV' }, 100_000, { disponibilite: 'RUPTURE' });
+    expect(varianteInitiale([rupture, surCommande, enStock], null)).toBe(enStock);
+    expect(varianteInitiale([rupture, surCommande], null)).toBe(surCommande);
+  });
+
   it('ouvre la variante de l’URL, sinon la moins chère en stock', () => {
     expect(varianteInitiale(FRESHAIR, 3)).toBe(MINUIT_16);
     expect(varianteInitiale(FRESHAIR, 999)).toBe(MINUIT_8);

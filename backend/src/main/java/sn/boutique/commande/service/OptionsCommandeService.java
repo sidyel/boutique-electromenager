@@ -15,6 +15,7 @@ public class OptionsCommandeService {
 
     private final ParametresSiteDepot parametresDepot;
     private final PaiementService paiementService;
+    private final sn.boutique.surcommande.RegleSurCommande regleSurCommande;
 
     @Transactional(readOnly = true)
     public OptionsCommandeReponse options() {
@@ -25,6 +26,13 @@ public class OptionsCommandeService {
                 : null;
         return new OptionsCommandeReponse(paiementService.enLigneDisponible(), parametres.isPaiementLivraisonActif(),
                 parametres.getPaiementLivraisonMontantMax(), parametres.isBoutiquePhysique(), adresse,
-                parametres.getDelaiPaiementMobileMinutes());
+                parametres.getDelaiPaiementMobileMinutes(), surCommande());
+    }
+
+    private OptionsCommandeReponse.SurCommande surCommande() {
+        sn.boutique.surcommande.RegleSurCommande.Reglage r = regleSurCommande.lire();
+        return r.active() && r.encaissementPossible()
+                ? new OptionsCommandeReponse.SurCommande(r.acomptePourcent(), r.delaiVerificationHeures(), r.delaiAcompteHeures())
+                : null;
     }
 }

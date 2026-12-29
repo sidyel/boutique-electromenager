@@ -19,6 +19,8 @@ export interface BrouillonCommande {
   nombreEcheances: number | null;
   /** Créneau d'installation choisi ; null = « je choisirai plus tard ». */
   rendezVous: ChoixCreneau | null;
+  /** Commande sur commande : tout payer après vérification au lieu de l'acompte. */
+  paiementComplet: boolean;
 }
 
 export const CLE_BROUILLON = 'commande_brouillon';
@@ -38,6 +40,7 @@ export function brouillonVide(): BrouillonCommande {
     modePaiement: null,
     nombreEcheances: null,
     rendezVous: null,
+    paiementComplet: false,
   };
 }
 
@@ -78,6 +81,7 @@ export function lireBrouillon(brut: string | null): BrouillonCommande {
       nombreEcheances: Number.isInteger(v['nombreEcheances']) && (v['nombreEcheances'] as number) >= 2 && (v['nombreEcheances'] as number) <= 4
         ? (v['nombreEcheances'] as number) : null,
       rendezVous: lireChoix(v['rendezVous']),
+      paiementComplet: v['paiementComplet'] === true,
     };
   } catch {
     return base;

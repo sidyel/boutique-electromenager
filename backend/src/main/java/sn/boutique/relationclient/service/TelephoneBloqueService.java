@@ -27,6 +27,10 @@ import sn.boutique.relationclient.dto.RelationClient.Blocage;
 public class TelephoneBloqueService {
 
     /** Ce que voit le client : aucune mention du blocage ni de son motif. */
+    /** Commande sur commande refusée pour un numéro bloqué : message neutre, sans motif. */
+    public static final String MESSAGE_CLIENT_SUR_COMMANDE =
+            "Cette commande ne peut pas être passée en ligne : contactez-nous pour trouver une solution.";
+
     public static final String MESSAGE_CLIENT =
             "Le paiement à la livraison n'est pas disponible pour cette commande. Vous pouvez payer par mobile money, "
                     + "ou nous contacter pour trouver une solution.";

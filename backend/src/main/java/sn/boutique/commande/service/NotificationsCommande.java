@@ -52,13 +52,19 @@ public class NotificationsCommande {
     private final RendezVousService rendezVous;
     private final LienRendezVous liensRendezVous;
     private final sn.boutique.installation.service.LivraisonPrevueService livraisonPrevue;
+    private final org.springframework.jdbc.core.simple.JdbcClient jdbc;
+    private final sn.boutique.surcommande.RegleSurCommande regleSurCommande;
 
     public NotificationsCommande(CommandeDepot commandeDepot, ParametresSiteDepot parametresDepot, EmailService emailService,
                                  NotificationClient notificationClient, ProprietesBoutique proprietesBoutique,
                                  ProprietesEmail proprietesEmail, PlatformTransactionManager gestionnaireTransactions,
                                  RendezVousService rendezVous, LienRendezVous liensRendezVous,
-                                 sn.boutique.installation.service.LivraisonPrevueService livraisonPrevue) {
+                                 sn.boutique.installation.service.LivraisonPrevueService livraisonPrevue,
+                                 org.springframework.jdbc.core.simple.JdbcClient jdbc,
+                                 sn.boutique.surcommande.RegleSurCommande regleSurCommande) {
         this.livraisonPrevue = livraisonPrevue;
+        this.jdbc = jdbc;
+        this.regleSurCommande = regleSurCommande;
         this.rendezVous = rendezVous;
         this.liensRendezVous = liensRendezVous;
         this.commandeDepot = commandeDepot;
@@ -253,7 +259,10 @@ public class NotificationsCommande {
                 log.error("E-mail de la commande {} non envoyé", m.numero(), e);
             }
             try {
-                notificationClient.envoyer(m.telephone(), "%s : commande %s reçue (%s). Suivi : %s".formatted(
+                notificationClient.envoyer(m.telephone(), Boolean.TRUE.equals(m.variables().get("surCommande"))
+                        ? "%s : commande %s reçue (%s), sur commande : rien à payer maintenant. Nous vérifions chez le fournisseur et vous envoyons la demande d'acompte. Suivi : %s"
+                                .formatted(m.nomSite(), m.numero(), m.totalTexte(), m.lienSuivi())
+                        : "%s : commande %s reçue (%s). Suivi : %s".formatted(
                         m.nomSite(), m.numero(), m.totalTexte(), m.lienSuivi()));
             } catch (RuntimeException e) {
                 log.error("Notification de la commande {} non envoyée", m.numero(), e);
@@ -274,7 +283,9 @@ public class NotificationsCommande {
             String entete = pack != null && !pack.equals(groupe) ? pack : "";
             groupe = pack;
             lignes.add(Map.of("nom", l.getNomProduit(), "variante", l.getLibelleVariante(), "quantite", l.getQuantite(),
-                    "total", FormatFcfa.formater(l.getTotalLigne()), "pack", entete));
+                    "total", FormatFcfa.formater(l.getTotalLigne()), "pack", entete,
+                    "surCommande", l.isSurCommande() ? "Sur commande : livré %d jours après l'acompte"
+                            .formatted(l.getDelaiSurCommandeJours()) : ""));
         }
         Map<String, Object> variables = new java.util.HashMap<>();
         variables.put("prenom", SuiviCommandeService.prenom(commande.getNomClient()) == null ? ""
@@ -286,14 +297,37 @@ public class NotificationsCommande {
         variables.put("aLaLivraison", aLaLivraison);
         variables.put("surDevis", surDevis);
         variables.put("lienSuivi", lien);
+        variables.put("surCommande", commande.estSurCommande());
+        if (commande.estSurCommande()) {
+            SurCommandeTextes textes = surCommandeTextes(commande);
+            variables.put("premierVersement", textes.premierVersement());
+            variables.put("delaiSurCommande", textes.delaiJours());
+            variables.put("delaiVerification", textes.delaiVerificationHeures());
+            variables.put("melange", textes.melange());
+        }
         // Installation : le créneau choisi, sinon le lien pour le choisir
         rendezVous.trouver(commande.getId()).filter(r -> r.statut() != sn.boutique.installation.modele.StatutRendezVous.ANNULE).ifPresent(r -> {
             variables.put("lienRendezVous", liensRendezVous.url(commande.getId()));
             variables.put("rendezVous", r.date() == null ? null : NotificationsRendezVous.texte(r.date(), r.creneau(), r.duree()));
             variables.put("dateApresAcompte", rendezVous.attendLAcompte(commande.getId()));
+            variables.put("dateApresArrivee", rendezVous.attendLAppareil(commande.getId()));
         });
         return new Message(commande.getNumero(), commande.getEmailClient(), commande.getTelephoneClient(), lien,
                 FormatFcfa.formater(commande.getTotal()), proprietesEmail.nomSite(), variables);
+    }
+
+    /** Ce que l'e-mail annonce d'une commande sur commande : premier versement, délai, livraison en une fois. */
+    private record SurCommandeTextes(String premierVersement, int delaiJours, int delaiVerificationHeures, boolean melange) {
+    }
+
+    private SurCommandeTextes surCommandeTextes(Commande commande) {
+        Long premier = jdbc.sql("select montant from echeance_commande where commande_id = :c and rang = 1")
+                .param("c", commande.getId()).query(Long.class).optional().orElse(commande.getTotal());
+        int delai = commande.lignesProduit().stream().filter(sn.boutique.commande.modele.LigneCommande::isSurCommande)
+                .mapToInt(sn.boutique.commande.modele.LigneCommande::getDelaiSurCommandeJours).max().orElse(0);
+        boolean melange = commande.lignesProduit().stream().anyMatch(l -> !l.isSurCommande());
+        return new SurCommandeTextes(FormatFcfa.formater(premier), delai, regleSurCommande.lire().delaiVerificationHeures(),
+                melange);
     }
 
     private record Message(String numero, String email, String telephone, String lienSuivi, String totalTexte,

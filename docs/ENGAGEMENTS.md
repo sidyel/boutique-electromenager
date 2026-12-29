@@ -1253,7 +1253,24 @@ par l'administration seulement.
   (`sur_commande_etape` et ses dates), ligne (sur commande, délai promis, prix d'achat, fournisseur).
 - [x] C1 — Fiche produit et CSV (`sur_commande`, `delai_sur_commande_jours`) : administration seulement, code exigé à
   l'import comme pour un prix ; l'export les redonne.
-- [ ] C2 — Fiche, panier, tunnel, création de la commande sans paiement (étape « à vérifier »).
+- [x] C2 — Fiche, panier, tunnel, création de la commande sans paiement (étape « à vérifier »).
+  - Disponibilité `SUR_COMMANDE` (fiche, cartes, panier, JSON-LD `BackOrder`) seulement si l'interrupteur est allumé
+    **et** qu'un moyen d'encaisser l'acompte existe (paiement en ligne, numéro Wave ou Orange Money) ; sinon rupture,
+    avec « Demander un devis » sur la fiche. Interrupteur coupé : rien ne change (testé).
+  - Panier : au-delà du stock, toute la ligne passe sur commande, plafonnée à `sur_commande_quantite_max` (2) ;
+    message du panier mixte (une seule livraison, quand tout est arrivé). Les lignes sur commande ne comptent pas
+    dans le partage du stock avec les packs. Packs jamais sur commande (v1).
+  - Commande : mode `ACOMPTE_SOLDE` obligatoire (ni paiement à la livraison, ni paiement immédiat), statut
+    `EN_ATTENTE_PAIEMENT`, étape `A_VERIFIER`, `expire_le` vide (l'expiration ne la voit pas, testé à + 10 jours).
+    Stock réservé pour les lignes en stock ; lignes sur commande « à réserver », délai figé sur la ligne.
+  - Échéancier : acompte = pourcentage du total (livraison et installation comprises) **arrondi au franc
+    supérieur**, solde = le reste exact (testé : 1, 2, 3 FCFA, montants impairs, 100 %) ; ou paiement complet au
+    choix du client ; aucune date avant la demande d'acompte.
+  - Abus : numéro bloqué refusé ; au plus `paiement_livraison_max_non_confirmees` commandes sur commande sans acompte
+    par numéro.
+  - Installation : pas de créneau dans le tunnel ; la date se choisit à l'arrivée de l'appareil (`APPAREIL_ATTENDU`).
+  - Suivi publicitaire : aucun « achat » côté navigateur (mode par versements) ; la conversion part du serveur à la
+    confirmation, comme pour l'acompte ordinaire.
 - [ ] C3 — Vérification, demande d'acompte, heure limite, annulation, paiement tardif, nouvelle date.
 - [ ] C4 — Liste « À acheter chez le fournisseur ».
 - [ ] C5 — Flux Google (`backorder`, `availability_date`) et Meta (`out of stock`), JSON-LD.

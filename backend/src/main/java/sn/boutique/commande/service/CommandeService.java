@@ -104,6 +104,7 @@ public class CommandeService {
     private final FabriqueAttribution attributions;
     private final ApplicationEventPublisher evenements;
     private final Clock horloge;
+    private final sn.boutique.surcommande.RegleSurCommande regleSurCommande;
 
     /**
      * Origine technique de la requête, enregistrée avec la commande (lutte contre la fraude).
@@ -158,7 +159,13 @@ public class CommandeService {
         PanierReponse montants = panierService.calculer(panier, zone);
         controlerInstallation(montants, zone);
         controlerPanier(montants, requete);
-        controlerPaiement(requete.modePaiement(), montants.total(), requete.telephone(), parametres);
+        sn.boutique.surcommande.RegleSurCommande.Reglage surCommande = regleSurCommande.lire();
+        boolean commandeSurCommande = montants.surCommande();
+        if (commandeSurCommande) {
+            controlerSurCommande(requete, surCommande, parametres);
+        } else {
+            controlerPaiement(requete.modePaiement(), montants.total(), requete.telephone(), parametres);
+        }
 
         Utilisateur utilisateur = demandeur.utilisateurId() == null ? null
                 : utilisateurDepot.getReferenceById(demandeur.utilisateurId());
@@ -186,6 +193,10 @@ public class CommandeService {
             LigneCommande produit = commande.ajouterLigne(ligne.getVariante(),
                     imagePrincipale(ligne.getVariante().getProduit()), ligne.getQuantite());
             produit.figerTauxTva(tauxTvaBp);
+            if (commandeSurCommande && PanierService.ligneSurCommande(ligne.getVariante(), ligne.getQuantite(), surCommande)) {
+                // Délai promis figé : un changement de réglage ensuite ne touche pas cette commande
+                produit.marquerSurCommande(ligne.getVariante().getDelaiSurCommandeJours());
+            }
             Prestation prestation = PanierService.prestationActive(ligne.getVariante());
             if (ligne.isAvecInstallation() && prestation != null) {
                 // Ligne de service liée au produit installé : libellé, prix et quantité figés à la commande
@@ -212,7 +223,15 @@ public class CommandeService {
             throw new IllegalStateException("Total de la commande %s (%d) différent du panier (%d)"
                     .formatted(commande.getNumero(), commande.getTotal(), montants.total()));
         }
-        if (requete.modePaiement().avecEcheancier()) {
+        if (commandeSurCommande) {
+            // Rien à payer avant la vérification chez le fournisseur : pas d'heure limite tant que l'acompte n'est pas
+            // demandé (expire_le vide, l'expiration automatique ne la voit pas)
+            commande.initialiserStatut(StatutCommande.EN_ATTENTE_PAIEMENT, AUTEUR_CLIENT,
+                    "Commande sur commande : vérification chez le fournisseur avant la demande d'acompte");
+            commande.setExpireLe(null);
+            commande.setSurCommandeEtape(sn.boutique.commande.modele.EtapeSurCommande.A_VERIFIER);
+            commande.setSurCommandePaiementComplet(Boolean.TRUE.equals(requete.paiementComplet()));
+        } else if (requete.modePaiement().avecEcheancier()) {
             // Le premier versement confirme la commande ; sans lui, le stock n'est gardé que 24 h
             commande.initialiserStatut(StatutCommande.EN_ATTENTE_PAIEMENT, AUTEUR_CLIENT,
                     "Commande créée, paiement en plusieurs fois : en attente du premier versement");
@@ -229,11 +248,17 @@ public class CommandeService {
         }
         commandeDepot.saveAndFlush(commande);
 
-        stockService.reserver(commande);
-        if (requete.modePaiement().avecEcheancier()) {
-            echeancier.creerPlan(commande, requete.nombreEcheances(), echeancier.produitsDeLaCommande(commande.getId()));
+        if (commandeSurCommande) {
+            stockService.reserverSaufSurCommande(commande);
+            echeancier.creerPlanSurCommande(commande, surCommande.acomptePourcent(), commande.isSurCommandePaiementComplet());
+        } else {
+            stockService.reserver(commande);
+            if (requete.modePaiement().avecEcheancier()) {
+                echeancier.creerPlan(commande, requete.nombreEcheances(), echeancier.produitsDeLaCommande(commande.getId()));
+            }
         }
-        planifierInstallation(commande, zone, requete.rendezVous());
+        // Sur commande : le jour d'arrivée n'est pas connu, le créneau se fixe plus tard (rendez-vous « à fixer »)
+        planifierInstallation(commande, zone, commandeSurCommande ? null : requete.rendezVous());
         panierService.vider(panier);
         cles.lier(portee, cle, commande.getId());
         evenements.publishEvent(new CommandeCreee(commande.getId(), jetonSuivi));
@@ -394,6 +419,34 @@ public class CommandeService {
         }
     }
 
+    /**
+     * Commande avec au moins une ligne sur commande : rien n'est payé maintenant. Seul l'acompte (ou le paiement complet)
+     * après vérification est possible, jamais le paiement à la livraison sans acompte. Mêmes protections que le paiement à
+     * la livraison contre les commandes abusives : numéro bloqué, et limite des commandes en attente par numéro.
+     */
+    private void controlerSurCommande(CreationCommandeRequete requete, sn.boutique.surcommande.RegleSurCommande.Reglage r,
+                                      ParametresSite parametres) {
+        if (!r.active() || !r.encaissementPossible()) {
+            throw new ConflitException("SUR_COMMANDE_INDISPONIBLE",
+                    "Un article de votre panier n'est plus disponible : vérifiez votre panier.");
+        }
+        if (requete.modePaiement() != ModePaiement.ACOMPTE_SOLDE) {
+            throw new RegleMetierException("MODE_PAIEMENT_SUR_COMMANDE",
+                    "Un article est sur commande : rien à payer maintenant. Choisissez l'acompte ou le paiement complet, "
+                            + "demandé après notre vérification chez le fournisseur.");
+        }
+        String telephone = TelephoneSenegal.normaliserOuEchouer(requete.telephone());
+        if (telephonesBloques.estBloque(telephone)) {
+            throw new RegleMetierException("SUR_COMMANDE_INDISPONIBLE", TelephoneBloqueService.MESSAGE_CLIENT_SUR_COMMANDE);
+        }
+        long enAttente = commandeDepot.compterSurCommandeSansAcompte(telephone);
+        if (enAttente >= parametres.getPaiementLivraisonMaxNonConfirmees()) {
+            throw new RegleMetierException("SUR_COMMANDE_LIMITE",
+                    "Vous avez déjà %d commande(s) sur commande en attente d'acompte : notre équipe vous contacte avant "
+                            .formatted(enAttente) + "toute nouvelle commande de ce type.");
+        }
+    }
+
     private void controlerPaiement(ModePaiement mode, long total, String telephone, ParametresSite parametres) {
         if (mode.avecEcheancier()) {
             return; // règles contrôlées par l'échéancier, avec le total de la commande (EcheancierService.creerPlan)
@@ -498,7 +551,8 @@ public class CommandeService {
 
     private static CommandeCreeeReponse reponse(Commande commande, boolean rejouee, String jetonSuivi) {
         return new CommandeCreeeReponse(commande.getNumero(), jetonSuivi, commande.getStatut(),
-                commande.getModePaiement(), commande.getTotal(), commande.getExpireLe(), null, false, rejouee);
+                commande.getModePaiement(), commande.getTotal(), commande.getExpireLe(), null, false, rejouee,
+                commande.estSurCommande());
     }
 
     /**

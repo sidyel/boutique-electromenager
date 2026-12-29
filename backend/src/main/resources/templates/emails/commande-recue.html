@@ -15,6 +15,7 @@
             <td style="padding:8px 0;border-bottom:1px solid #E4E7EB;font-size:14px;">
                 <span th:text="${ligne.nom}">Produit</span><br>
                 <span style="color:#5B6573;font-size:13px;"><span th:text="${ligne.variante}">Variante</span> × <span th:text="${ligne.quantite}">1</span></span>
+                <th:block th:if="${ligne.surCommande != ''}"><br><span style="font-size:13px;font-weight:bold;" th:text="${ligne.surCommande}">Sur commande : livré 21 jours après l'acompte</span></th:block>
             </td>
             <td align="right" style="padding:8px 0;border-bottom:1px solid #E4E7EB;font-size:14px;white-space:nowrap;" th:text="${ligne.total}">450 000 FCFA</td>
         </tr>
@@ -29,13 +30,22 @@
        <span th:text="${retrait} ? 'remise en boutique' : 'livraison'">livraison</span>. Merci de décrocher : sans confirmation, la
        commande est annulée au bout de 24 heures.</p>
     <p th:if="${surDevis}">Votre devis est accepté. Nous vous contactons pour l'acompte : les travaux sont programmés dès sa réception.</p>
-    <p th:unless="${aLaLivraison or surDevis}">Votre commande est réservée pendant le délai de paiement. Elle sera préparée dès la
+    <th:block th:if="${surCommande == true}">
+        <p><strong>Rien à payer maintenant.</strong> Un article est sur commande : nous vérifions son prix et sa disponibilité
+           chez notre fournisseur sous <span th:text="${delaiVerification}">24</span> heures. Ensuite, nous vous envoyons la
+           demande de <span th:text="${premierVersement}">225 000 FCFA</span> à verser (acompte ou paiement complet, selon votre choix).</p>
+        <p>Livraison <strong>en une fois</strong>, environ <span th:text="${delaiSurCommande}">21</span> jours après le versement,
+           quand tout est arrivé.<th:block th:if="${melange == true}"> Les articles en stock vous sont réservés jusque-là.</th:block></p>
+    </th:block>
+    <p th:unless="${aLaLivraison or surDevis or surCommande == true}">Votre commande est réservée pendant le délai de paiement. Elle sera préparée dès la
        réception de votre paiement.</p>
 
     <p th:if="${rendezVous != null}">Installation prévue : <strong th:text="${rendezVous}">lundi 14 décembre 2026, matin, de 8 h à 13 h</strong>.</p>
     <p th:if="${dateApresAcompte == true and rendezVous == null}"><strong>Installation :</strong> vous pourrez choisir votre
        date dès réception de l'acompte.</p>
-    <th:block th:if="${lienRendezVous != null and rendezVous == null and dateApresAcompte != true}">
+    <p th:if="${dateApresArrivee == true and rendezVous == null}"><strong>Installation :</strong> vous pourrez choisir votre
+       date dès l'arrivée de votre appareil : nous vous prévenons.</p>
+    <th:block th:if="${lienRendezVous != null and rendezVous == null and dateApresAcompte != true and dateApresArrivee != true}">
         <p><strong>Installation :</strong> il vous reste à choisir la date de passage de nos techniciens.</p>
         <th:block th:replace="~{emails/bouton :: bouton(${lienRendezVous}, 'Choisir mon créneau')}"></th:block>
     </th:block>

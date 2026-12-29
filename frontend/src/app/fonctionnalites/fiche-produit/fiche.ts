@@ -79,6 +79,8 @@ export function varianteInitiale(
 ): VarianteFiche | undefined {
   return (
     variantes.find((v) => v.id === idDemande) ??
+    // En stock d'abord, puis sur commande : une variante livrable tout de suite passe devant
+    variantes.find((v) => v.disponibilite === 'EN_STOCK' || v.disponibilite === 'STOCK_FAIBLE') ??
     variantes.find((v) => v.disponibilite !== 'RUPTURE') ??
     variantes[0]
   );
@@ -103,7 +105,7 @@ export function plusProche(
     Object.entries(courante.attributs ?? {}).filter(([c, val]) => c !== cle && v.attributs?.[c] === val).length;
   return variantes
     .filter((v) => v.attributs?.[cle] === valeur)
-    .map((v) => ({ v, communs: communs(v), enStock: v.disponibilite !== 'RUPTURE' ? 1 : 0 }))
+    .map((v) => ({ v, communs: communs(v), enStock: v.disponibilite === 'RUPTURE' ? 0 : v.disponibilite === 'SUR_COMMANDE' ? 1 : 2 }))
     .sort(
       (a, b) =>
         b.communs - a.communs ||
