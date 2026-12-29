@@ -1209,3 +1209,16 @@ réelles le justifient.
 - [x] Écran : « Supprimer cette variante » par variante, « Supprimer tout le produit » pour le produit.
 - [ ] Un SKU supprimé encore présent dans un fichier CSV est recréé au prochain import de ce fichier (signalé dans le
   guide de test) : pas de liste noire des SKU supprimés pour l'instant.
+
+### Écrans du catalogue : créations, renommages et erreurs (2026-12-29)
+
+- [x] Marques, catégories, collections : formulaire vidé après une création (cause du renommage « Elactron » →
+  « Roch »). Caractéristiques : la fiche se fermait déjà. — *décision (validation du plan)*
+- [x] Renommer un élément utilisé (nom, libellé ou unité, adresse) : 409 `RENOMMAGE_A_CONFIRMER` sans
+  `?confirmerRenommage=true`, contrôlé par le serveur (écran, script ou appel direct) ; adresse inchangée par défaut ;
+  adresse prise signalée avant la demande de confirmation.
+- [x] Erreurs sous le champ concerné (`ProblemDetail.erreurs` et codes propres à un champ), bordure rouge, curseur placé.
+- [ ] Une valeur de liste déjà utilisée reste **interdite** de retrait (`OPTION_UTILISEE`), pas seulement confirmée :
+  règle plus stricte gardée.
+- [ ] Collections : pas de redirection 301 de l'ancienne adresse (annoncé dans la confirmation).
+
