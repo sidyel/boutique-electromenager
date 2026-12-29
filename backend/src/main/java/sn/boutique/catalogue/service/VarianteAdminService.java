@@ -46,7 +46,8 @@ public class VarianteAdminService {
 
     private static final Pattern FORME_SKU = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$");
     private static final long PRIX_MAX = 1_000_000_000L;
-    private static final Set<String> CHAMPS_PRIX = Set.of("prix", "prixBarre", "actif");
+    /** Prix, publication et vente sur commande (décision commerciale) : administration seulement. */
+    private static final Set<String> CHAMPS_PRIX = Set.of("prix", "prixBarre", "actif", "surCommande", "delaiSurCommandeJours");
     private static final Set<String> CHAMPS_LIBRES = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes",
             "quantiteMax", "gtin", "mpn", "caracteristiques", "classeLivraison",
             // Contrôlé à part : réservé à l'administration seulement s'il change (ReglageInstallationVariante)
@@ -85,7 +86,8 @@ public class VarianteAdminService {
         Produit produit = produitDepot.findById(produitId)
                 .orElseThrow(() -> new RessourceIntrouvableException("Produit", String.valueOf(produitId)));
         Set<String> permis = Set.of("sku", "libelle", "attributs", "seuilAlerte", "poidsGrammes", "quantiteMax", "gtin",
-                "mpn", "prix", "prixBarre", "actif", "caracteristiques", "classeLivraison", "installation");
+                "mpn", "prix", "prixBarre", "actif", "caracteristiques", "classeLivraison", "installation", "surCommande",
+                "delaiSurCommandeJours");
         verifierChamps(corps, permis);
         String sku = texteObligatoire(corps, "sku", 64).strip();
         verifierFormeSku(sku);
@@ -96,6 +98,7 @@ public class VarianteAdminService {
         VarianteProduit variante = produit.ajouterVariante(sku, texteObligatoire(corps, "libelle", 150).strip(), prix, 0);
         variante.setActif(false);
         appliquerAutresChamps(variante, corps, false);
+        appliquerSurCommande(variante, corps);
         appliquerPrixEtEtat(variante, produit, null, corps.has("prixBarre") && !corps.get("prixBarre").isNull()
                         ? entier(corps, "prixBarre", false, 1, PRIX_MAX) : null,
                 corps.has("prixBarre"), corps.has("actif") ? corps.get("actif").asBoolean() : null);
@@ -136,7 +139,8 @@ public class VarianteAdminService {
             changerSku(variante, texteObligatoire(corps, "sku", 64).strip());
         }
         appliquerAutresChamps(variante, corps, true);
-        if (touchePrix) {
+        appliquerSurCommande(variante, corps);
+        if (corps.has("prix") || corps.has("prixBarre") || corps.has("actif")) {
             appliquerPrixEtEtat(variante, produit, corps.has("prix") ? entier(corps, "prix", true, 1, PRIX_MAX) : null,
                     corps.has("prixBarre") && !corps.get("prixBarre").isNull()
                             ? entier(corps, "prixBarre", false, 1, PRIX_MAX) : null,
@@ -423,6 +427,30 @@ public class VarianteAdminService {
             String classe = texteFacultatif(corps, "classeLivraison", 20);
             variante.setClasseLivraison(classe == null ? null : ClasseLivraison.depuis(classe).orElseThrow(
                     () -> new RegleMetierException("CLASSE_LIVRAISON_INVALIDE", "Classe de livraison inconnue : « " + classe + " ».")));
+        }
+    }
+
+    /**
+     * {@code surCommande} (oui/non) et {@code delaiSurCommandeJours} (1 à 90) : le délai est obligatoire quand la vente sur
+     * commande est cochée ; décochée, le délai est gardé pour la prochaine fois.
+     */
+    private static void appliquerSurCommande(VarianteProduit variante, JsonNode corps) {
+        if (corps.has("delaiSurCommandeJours")) {
+            variante.setDelaiSurCommandeJours(corps.get("delaiSurCommandeJours").isNull() ? null
+                    : (int) entier(corps, "delaiSurCommandeJours", false, 1, 90));
+        }
+        if (corps.has("surCommande")) {
+            variante.setSurCommande(booleen(corps, "surCommande"));
+        }
+        verifierSurCommande(variante);
+    }
+
+    /** Sur commande exige un délai de 1 à 90 jours (aussi contrôlé par la base). */
+    public static void verifierSurCommande(VarianteProduit variante) {
+        if (variante.isSurCommande() && variante.getDelaiSurCommandeJours() == null) {
+            throw new RegleMetierException("DELAI_SUR_COMMANDE_REQUIS",
+                    "Indiquez le délai d'approvisionnement (1 à 90 jours) de la variante « " + variante.getLibelle()
+                            + " » vendue sur commande.");
         }
     }
 

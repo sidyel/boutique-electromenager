@@ -39,6 +39,10 @@ export interface VarianteDetail {
   classeLivraison: ClasseLivraison | null;
   /** Installation de cette variante (sa puissance) : celle du produit, une prestation propre, ou aucune. */
   installation?: InstallationVariante;
+  /** Vendue sur commande quand le stock manque (si la vente sur commande est activée sur le site). */
+  surCommande?: boolean;
+  /** Délai d'approvisionnement en jours calendaires après l'acompte (1 à 90). */
+  delaiSurCommandeJours?: number | null;
 }
 
 export interface InstallationVariante {

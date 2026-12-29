@@ -62,6 +62,16 @@ public class VarianteProduit extends EntiteAuditee {
     /** Quantité maximale par commande pour cette variante (V16) ; absente : réglage du site. */
     private Integer quantiteMax;
 
+    /**
+     * Vendue « sur commande » quand le stock ne suffit pas (V66) : seulement si la vente sur commande est activée sur le
+     * site. En stock, la variante se vend toujours normalement.
+     */
+    @Column(nullable = false)
+    private boolean surCommande;
+
+    /** Délai d'approvisionnement annoncé, en jours calendaires après l'acompte (1 à 90) ; obligatoire si sur commande. */
+    private Integer delaiSurCommandeJours;
+
     /** Code-barres propre à cette configuration (V39) ; absent : celui du produit. */
     @Column(length = 14)
     private String gtin;

@@ -1235,3 +1235,26 @@ réelles le justifient.
 - [x] Filtre « Brouillons publiables » (`statut=PUBLIABLE`) : traduction SQL de `manques`, un test vérifie qu'ils
   disent la même chose. Toute nouvelle condition de publication doit être ajoutée aux deux.
 - [x] La colonne `publie` du CSV reste ignorée : publier reste un geste volontaire dans l'administration.
+
+### Vente sur commande (2026-12-29, en cours : C1 à C6)
+
+Décisions validées : interrupteur général coupé par défaut (activé seulement après C6) ; une seule commande et une seule
+livraison pour un panier mélangé ; délai en jours calendaires après l'acompte, reporté au jour de livraison suivant ;
+acompte de 50 % du total (livraison et installation comprises) arrondi au franc supérieur, le solde est exactement le
+reste ; prix figé à la commande ; flux Meta « out of stock », jamais « in stock » ; prix d'achat et fournisseur visibles
+par l'administration seulement.
+
+- [x] C1 — Constats : la facture d'une commande acompte + solde est émise **à la livraison** (`EncaissementService`), ou
+  au paiement en ligne complet (`ReceptionPaiementService`) ; un acompte n'émet pas de facture, donc une annulation
+  avant livraison n'a pas besoin d'avoir. Les remboursements existent : `remboursement_echeancier` (à rembourser, puis
+  « fait » avec référence, journal, alerte) et `StatutPaiement.A_REMBOURSER` pour un paiement en ligne sur commande annulée.
+- [x] C1 — Migration V66 (ajouts seulement) : variante (`sur_commande`, `delai_sur_commande_jours` 1 à 90, délai
+  obligatoire si coché), réglages du site (interrupteur, acompte 50 %, délais 24 h / 48 h / 24 h, quantité 2), commande
+  (`sur_commande_etape` et ses dates), ligne (sur commande, délai promis, prix d'achat, fournisseur).
+- [x] C1 — Fiche produit et CSV (`sur_commande`, `delai_sur_commande_jours`) : administration seulement, code exigé à
+  l'import comme pour un prix ; l'export les redonne.
+- [ ] C2 — Fiche, panier, tunnel, création de la commande sans paiement (étape « à vérifier »).
+- [ ] C3 — Vérification, demande d'acompte, heure limite, annulation, paiement tardif, nouvelle date.
+- [ ] C4 — Liste « À acheter chez le fournisseur ».
+- [ ] C5 — Flux Google (`backorder`, `availability_date`) et Meta (`out of stock`), JSON-LD.
+- [ ] C6 — Réglages dans l'administration (interrupteur), guide de test, textes CGV et FAQ.

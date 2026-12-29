@@ -167,6 +167,30 @@ public class ParametresSite {
     @Column(nullable = false)
     private boolean avisReservesAuxAcheteurs = true;
 
+    /** Vente sur commande (V66) : interrupteur général, coupé par défaut. Coupé, rien ne change pour le client. */
+    @Column(nullable = false)
+    private boolean venteSurCommandeActive;
+
+    /** Acompte des commandes sur commande, en % du total (livraison et installation comprises), arrondi au franc supérieur. */
+    @Column(nullable = false)
+    private int surCommandeAcomptePourcent = 50;
+
+    /** Délai donné à l'équipe pour vérifier chez le fournisseur ; dépassé, l'équipe est alertée (rien n'est annulé). */
+    @Column(nullable = false)
+    private int surCommandeDelaiVerificationHeures = 24;
+
+    /** Délai donné au client pour verser l'acompte, à partir de la demande. */
+    @Column(nullable = false)
+    private int surCommandeDelaiAcompteHeures = 48;
+
+    /** Paiement manuel : délai après l'heure limite avant l'annulation automatique, si personne n'a mis « Paiement à vérifier ». */
+    @Column(nullable = false)
+    private int surCommandeDelaiAnnulationHeures = 24;
+
+    /** Quantité maximale d'une ligne sur commande. */
+    @Column(nullable = false)
+    private int surCommandeQuantiteMax = 2;
+
     /** Quantité maximale d'une ligne de panier, sauf exception sur la variante (V16). */
     @Column(nullable = false)
     private int quantiteMaxParLigne = 5;

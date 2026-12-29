@@ -163,3 +163,62 @@ describe('fiche produit du back-office : suppression d\'une seule variante', () 
     expect(boutons(el, 'Désactiver cette variante').length).toBe(0);
   });
 });
+
+describe('fiche produit du back-office : vente sur commande', () => {
+  async function monter(role: string) {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: SessionService, useValue: { utilisateur: () => ({ role }) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(FicheProduitAdmin);
+    fixture.componentRef.setInput('id', '7');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/admin/produits/referentiel').flush({ categories: [], marques: [] });
+    await stabiliser(fixture);
+    http.match('/api/admin/prestations').forEach((r) => r.flush([]));
+    http.expectOne('/api/admin/produits/7').flush(PRODUIT);
+    await stabiliser(fixture);
+    http.expectOne((r) => r.url === '/api/admin/produits/definitions').flush([PUISSANCE]);
+    await stabiliser(fixture);
+    return { fixture, http, el: fixture.nativeElement as HTMLElement };
+  }
+
+  const caseSurCommande = (el: HTMLElement) => [...el.querySelectorAll('label.case')]
+    .find((l) => l.textContent?.includes('Vendre sur commande'))!.querySelector<HTMLInputElement>('input')!;
+  const champDelai = (el: HTMLElement) => [...el.querySelectorAll('label')]
+    .find((l) => l.textContent?.includes("Délai après l'acompte"))?.querySelector<HTMLInputElement>('input') ?? null;
+
+  it("coche la vente sur commande avec son délai et l'envoie (administration)", async () => {
+    const { fixture, http, el } = await monter('ADMIN');
+    await stabiliser(fixture);
+    const caseSc = caseSurCommande(el);
+    expect(caseSc.checked).toBe(false);
+    expect(champDelai(el)).toBeNull();
+    caseSc.click();
+    await stabiliser(fixture);
+    const delai = champDelai(el)!;
+    delai.value = '21';
+    delai.dispatchEvent(new Event('input'));
+    await stabiliser(fixture);
+    expect(el.textContent).toContain('En stock, la variante se vend normalement.');
+
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Enregistrer cette variante'))!.click();
+    await stabiliser(fixture);
+    const requete = http.expectOne('/api/admin/produits/7/variantes/5');
+    expect(requete.request.body.surCommande).toBe(true);
+    expect(requete.request.body.delaiSurCommandeJours).toBe(21);
+  });
+
+  it("ne laisse pas la gestion du stock la changer et n'envoie rien", async () => {
+    const { fixture, http, el } = await monter('GESTIONNAIRE_STOCK');
+    await stabiliser(fixture);
+    expect(caseSurCommande(el).disabled).toBe(true);
+    [...el.querySelectorAll('button')].find((b) => b.textContent?.includes('Enregistrer cette variante'))!.click();
+    await stabiliser(fixture);
+    const requete = http.expectOne('/api/admin/produits/7/variantes/5');
+    expect('surCommande' in requete.request.body).toBe(false);
+  });
+});
