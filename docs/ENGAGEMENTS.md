@@ -508,8 +508,8 @@ dans ce dépôt.
 - [x] Supprimer un produit déjà commandé : **refusé** (409 `PRODUIT_DEJA_COMMANDE`, on le retire à la place) ; un produit jamais
   commandé se supprime définitivement (médias Cloudinary compris, code TOTP). — *ADR 0004 §1* — **fait en 6c** (décision : refus
   plutôt que désactivation silencieuse).
-- [ ] Supprimer une **variante** (même règle : refus si commandée, sinon suppression) : pas d'écran ni de route en 6c ; on désactive
-  la variante. — *ADR 0004 §1*
+- [x] Supprimer une **variante** (même règle : refus si commandée, sinon suppression) : pas d'écran ni de route en 6c ; on désactive
+  la variante. — *ADR 0004 §1* — **fait le 2026-12-29** (voir « Suppression d'une seule variante »).
 - [x] « Retirer un produit » (`Produit.retirer`, choix du remplaçant) distinct de « masquer » (`actif=false`) :
   retiré = 301 vers le successeur ou 410, masqué = 404. — *ADR 0007 §4, bilan 3* — **fait en 6c** (API et bouton ; le choix du
   remplaçant par l'écran reste à ajouter, l'API l'accepte déjà).
@@ -1192,3 +1192,20 @@ réelles le justifient.
   1200 × 1200 (`c_pad`), testé.
 - [ ] Remplacer les photos de moins de 800 px quand les originales arriveront (liste tenue dans le suivi du
   catalogue, hors dépôt).
+
+### Suppression d'une seule variante (2026-12-29)
+
+- [x] `DELETE /api/admin/variantes/{id}`, administration seulement, code d'authentification (sauf contrôles de
+  connexion coupés en local) ; journal `VARIANTE_SUPPRIMEE` (SKU, produit, libellé, prix, photos gardées, lignes de
+  paniers abandonnés, listes de souhaits, alertes). — *décision (validation du plan)*
+- [x] Refus 409 `VARIANTE_NON_SUPPRIMABLE` avec tous les motifs à la fois : déjà commandée, stock > 0, mouvements de
+  stock, devis (tous statuts), panier utilisé ces 30 derniers jours (option A), élément d'un pack (nom donné),
+  dernière variante du produit, dernière variante en vente d'un produit publié (même règle que la désactivation,
+  `VarianteAdminService.derniereEnVente` ; désactivation alors non proposée).
+- [x] Paniers plus anciens que 30 jours : leurs lignes partent avec la variante. Photos gardées sur le produit
+  (`media_produit.variante_id` en SET NULL). Valeurs propres, listes de souhaits et alertes supprimées en cascade.
+- [x] Accès simultanés : verrou de la variante puis du produit, attente bornée à 3 s (409 `VARIANTE_OCCUPEE`) ; une
+  écriture vers une variante supprimée entre-temps (devis, pack…) renvoie 409 `ARTICLE_RETIRE`, jamais une 500.
+- [x] Écran : « Supprimer cette variante » par variante, « Supprimer tout le produit » pour le produit.
+- [ ] Un SKU supprimé encore présent dans un fichier CSV est recréé au prochain import de ce fichier (signalé dans le
+  guide de test) : pas de liste noire des SKU supprimés pour l'instant.

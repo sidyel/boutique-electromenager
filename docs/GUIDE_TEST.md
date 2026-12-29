@@ -199,6 +199,18 @@ Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailp
   - une photo de **800 px ou plus** est ajoutée sans message.
   - Sur la fiche produit, une photo de 600 px n'a pas de loupe au survol, mais un clic (ou Entrée au clavier, ou un
     toucher sur téléphone) ouvre toujours le plein écran ; une grande photo s'agrandit au survol et en plein écran.
+- **Supprimer une seule variante** (Administration > Produits > un produit > Variantes et prix, réservé à
+  l'administration) : « Supprimer cette variante » affiche son SKU, puis demande un code (sauf contrôles de connexion
+  coupés en local). « Supprimer tout le produit », en bas de la fiche, est un autre bouton.
+  - Refusée, avec tous les motifs à la fois, si la variante est déjà commandée, encore en stock, a des mouvements de
+    stock, figure dans un devis, un pack ou un panier utilisé ces 30 derniers jours, ou si c'est la dernière variante
+    du produit. Le bouton « Désactiver cette variante » est alors proposé.
+  - Refusée **sans** proposer de la désactiver si c'est la dernière variante en vente d'un produit publié : « masquez
+    d'abord le produit ».
+  - Acceptée : ses photos restent sur le produit, les paniers abandonnés depuis plus de 30 jours la perdent, le
+    journal garde la trace (« VARIANTE_SUPPRIMEE »).
+  - **Attention aux fichiers d'import** : si le SKU supprimé figure encore dans un fichier CSV, un nouvel import de ce
+    fichier recrée la variante. Retirez sa ligne du fichier avant de le réimporter.
 
 ---
 
