@@ -38,6 +38,7 @@ public record ParametresSiteAdmin(
         Promesses promesses,
         FicheProduit ficheProduit,
         Suivi suivi,
+        SurCommande surCommande,
         ModesPaiementActifs modesPaiement,
         List<Point> preparation) {
 
@@ -80,6 +81,17 @@ public record ParametresSiteAdmin(
                                     @Min(1) @Max(20) int maxNonConfirmees,
                                     @Min(1) @Max(168) int delaiAnnulationHeures,
                                     @Min(5) @Max(1440) int delaiPaiementMobileMinutes) {
+    }
+
+    /**
+     * Vente sur commande (sensible : réauthentification). Coupée, rien ne change sur le site.
+     *
+     * @param acompteEncaissable lecture seule : paiement en ligne configuré, ou un numéro marchand Wave ou Orange Money
+     *                           (section « Interventions ») ; sans lui, les produits cochés proposent un devis
+     */
+    public record SurCommande(boolean active, @Min(1) @Max(100) int acomptePourcent, @Min(1) @Max(99) int quantiteMax,
+                              @Min(1) @Max(168) int delaiVerificationHeures, @Min(1) @Max(240) int delaiAcompteHeures,
+                              @Min(1) @Max(168) int delaiAnnulationHeures, boolean acompteEncaissable) {
     }
 
     public record Promesses(@Size(max = 120) String messageBarreSuperieure,

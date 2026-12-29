@@ -18,6 +18,7 @@ function parametres(version: number, surcharge: Partial<ParametresSiteAdmin> = {
     retours: { acceptes: true, delaiJours: 7, frais: 'GRATUIT', enBoutique: true, parLivreur: false },
     livraison: { delaiAffiche: null },
     paiementLivraison: { actif: true, montantMax: 500000, maxNonConfirmees: 2, delaiAnnulationHeures: 24, delaiPaiementMobileMinutes: 30 },
+    surCommande: { active: false, acomptePourcent: 50, quantiteMax: 2, delaiVerificationHeures: 24, delaiAcompteHeures: 48, delaiAnnulationHeures: 24, acompteEncaissable: true },
     promesses: { messageBarreSuperieure: null, elementsConfiance: [] },
     ficheProduit: { boutonPrincipal: 'PANIER', quantiteMaxParLigne: 5, avisReservesAuxAcheteurs: true, seuilMeilleuresVentes: null, seuilParDefaut: 8 },
     suivi: { idGoogleTagManager: null, idGa4: null, idGoogleAds: null, libelleConversionAchat: null, idPixelMeta: null, codeVerificationGoogle: null, codeVerificationMeta: null, nomConversionHorsLigne: null, deviseMeta: 'XOF', deviseGoogle: 'XOF', delaiAlerteConversionsHeures: 6 },
