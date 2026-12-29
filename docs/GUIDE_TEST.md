@@ -220,6 +220,10 @@ Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailp
   - changer le nom ne change pas l'adresse ; si vous changez l'adresse, l'ancienne redirige en 301 (marques,
     catégories) ou ne répond plus (collections : c'est annoncé) ;
   - une erreur s'affiche sous le champ concerné, en rouge, avec le curseur dessus (par exemple une adresse déjà prise).
+  - **Récupérer une ancienne adresse** (marques et catégories) : si l'adresse voulue est l'ancienne adresse d'une autre
+    marque ou catégorie (son ancien nom), le message la nomme et propose « Récupérer cette adresse ». Après
+    confirmation, l'ancienne redirection est supprimée et l'action est inscrite au journal (« ADRESSE_RECUPEREE »).
+    L'adresse **actuelle** d'une autre marque ou catégorie ne se récupère jamais.
 
 ---
 

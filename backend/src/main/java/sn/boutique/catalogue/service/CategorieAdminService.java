@@ -94,13 +94,18 @@ public class CategorieAdminService {
 
     @Transactional
     public Detail creer(Requete requete) {
+        return creer(requete, false);
+    }
+
+    /** {@code recupererAdresse} : l'adresse demandée peut être reprise à l'ancien nom d'une autre catégorie (redirection supprimée). */
+    @Transactional
+    public Detail creer(Requete requete, boolean recupererAdresse) {
         Categorie parent = requete.parentId() == null ? null : parent(requete.parentId());
         if (parent != null && profondeur(parent) + 1 > PROFONDEUR_MAX) {
             throw profondeurDepassee();
         }
         String slug = slugDemande(requete);
-        slugs.verifierLibre(TypeEntiteSlug.CATEGORIE, slug, null, depot.findBySlug(slug).map(Categorie::getId),
-                "une autre catégorie");
+        verifierAdresse(slug, null, recupererAdresse);
         boolean actif = requete.actif() == null || requete.actif();
         if (actif && parent != null && !parent.isActif()) {
             throw new RegleMetierException("CATEGORIE_PARENT_INACTIF",
@@ -119,11 +124,11 @@ public class CategorieAdminService {
     /** Modification sans confirmation de renommage : refusée si la catégorie, qui contient des produits, change de nom ou d'adresse. */
     @Transactional
     public Resultat modifier(Long id, Requete requete) {
-        return modifier(id, requete, false);
+        return modifier(id, requete, false, false);
     }
 
     @Transactional
-    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme) {
+    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme, boolean recupererAdresse) {
         Categorie categorie = trouver(id);
         if (requete.version() == null || requete.version() != categorie.getVersion()) {
             throw conflitConcurrent();
@@ -131,9 +136,8 @@ public class CategorieAdminService {
         String nomDemande = requete.nom().strip();
         String slugDemande = requete.slug() == null || requete.slug().isBlank() ? categorie.getSlug() : requete.slug();
         if (!slugDemande.equals(categorie.getSlug())) {
-            // Adresse prise : signalée avant de demander la confirmation
-            slugs.verifierLibre(TypeEntiteSlug.CATEGORIE, slugDemande, id, depot.findBySlug(slugDemande).map(Categorie::getId),
-                    "une autre catégorie");
+            // Adresse prise : signalée (ou récupérée) avant de demander la confirmation du renommage
+            verifierAdresse(slugDemande, id, recupererAdresse);
         }
         // Produits de la catégorie et de ses sous-catégories (brouillons compris) : leur fil d'Ariane change aussi
         int produits = jdbc.sql("""
@@ -342,6 +346,12 @@ public class CategorieAdminService {
     }
 
     // ---------------------------------------------------------------------------------------------- aides
+
+    private void verifierAdresse(String slug, Long id, boolean recuperer) {
+        slugs.verifierLibreOuRecuperer(TypeEntiteSlug.CATEGORIE, slug, id, depot.findBySlug(slug).map(Categorie::getId),
+                "une autre catégorie", recuperer,
+                autre -> "la catégorie « " + depot.findById(autre).map(Categorie::getNom).orElse("n° " + autre) + " »", "/categorie/");
+    }
 
     private Categorie trouver(Long id) {
         return depot.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Catégorie", String.valueOf(id)));

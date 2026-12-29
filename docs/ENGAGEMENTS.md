@@ -1221,4 +1221,5 @@ réelles le justifient.
 - [ ] Une valeur de liste déjà utilisée reste **interdite** de retrait (`OPTION_UTILISEE`), pas seulement confirmée :
   règle plus stricte gardée.
 - [ ] Collections : pas de redirection 301 de l'ancienne adresse (annoncé dans la confirmation).
-
+- [x] Récupérer l'ancienne adresse d'une autre marque ou catégorie (`?recupererAdresse=true`, après confirmation) :
+  redirection 301 supprimée, journal `ADRESSE_RECUPEREE` ; refus pour l'adresse actuelle d'une autre (2026-12-29).

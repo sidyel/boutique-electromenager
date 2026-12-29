@@ -48,8 +48,9 @@ public class AdminCategorieControleur {
 
     @Transactional
     @PostMapping
-    public ResponseEntity<Detail> creer(@Valid @RequestBody Requete requete) {
-        Detail detail = categories.creer(requete);
+    public ResponseEntity<Detail> creer(@Valid @RequestBody Requete requete,
+                                        @RequestParam(defaultValue = "false") boolean recupererAdresse) {
+        Detail detail = categories.creer(requete, recupererAdresse);
         journal.enregistrer("CATEGORIE_CREEE", "Categorie", detail.id(), null,
                 Map.of("nom", detail.nom(), "slug", detail.slug(), "actif", detail.actif()));
         return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(detail);
@@ -58,8 +59,9 @@ public class AdminCategorieControleur {
     @Transactional
     @PutMapping("/{id}")
     public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete,
-                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage) {
-        Resultat resultat = categories.modifier(id, requete, confirmerRenommage);
+                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage,
+                                           @RequestParam(defaultValue = "false") boolean recupererAdresse) {
+        Resultat resultat = categories.modifier(id, requete, confirmerRenommage, recupererAdresse);
         journal.enregistrer("CATEGORIE_MODIFIEE", "Categorie", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.detail());
     }

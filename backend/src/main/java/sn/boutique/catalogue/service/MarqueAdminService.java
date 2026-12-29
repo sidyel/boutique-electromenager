@@ -72,12 +72,18 @@ public class MarqueAdminService {
 
     @Transactional
     public Detail creer(Requete requete) {
+        return creer(requete, false);
+    }
+
+    /** {@code recupererAdresse} : l'adresse demandée peut être reprise à l'ancien nom d'une autre marque (redirection supprimée). */
+    @Transactional
+    public Detail creer(Requete requete, boolean recupererAdresse) {
         String slug = requete.slug() == null || requete.slug().isBlank()
                 ? Slugs.depuis(requete.nom(), LONGUEUR_SLUG) : requete.slug();
         if (slug.isBlank()) {
             throw new RegleMetierException("SLUG_INVALIDE", "Le nom ne permet pas de fabriquer une adresse : saisissez-en une.");
         }
-        slugs.verifierLibre(TypeEntiteSlug.MARQUE, slug, null, depot.findBySlug(slug).map(Marque::getId), "une autre marque");
+        verifierAdresse(slug, null, recupererAdresse);
         Marque marque = new Marque(requete.nom().strip(), slug);
         marque.setDescription(vide(requete.description()));
         marque.setMetaTitre(vide(requete.metaTitre()));
@@ -90,11 +96,11 @@ public class MarqueAdminService {
     /** Modification sans confirmation de renommage : refusée si la marque, portée par des produits, change de nom ou d'adresse. */
     @Transactional
     public Resultat modifier(Long id, Requete requete) {
-        return modifier(id, requete, false);
+        return modifier(id, requete, false, false);
     }
 
     @Transactional
-    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme) {
+    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme, boolean recupererAdresse) {
         Marque marque = trouver(id);
         if (requete.version() == null || requete.version() != marque.getVersion()) {
             throw conflitConcurrent();
@@ -102,9 +108,8 @@ public class MarqueAdminService {
         String nomDemande = requete.nom().strip();
         String slugDemande = requete.slug() == null || requete.slug().isBlank() ? marque.getSlug() : requete.slug();
         if (!slugDemande.equals(marque.getSlug())) {
-            // Adresse prise : signalée avant de demander la confirmation
-            slugs.verifierLibre(TypeEntiteSlug.MARQUE, slugDemande, id, depot.findBySlug(slugDemande).map(Marque::getId),
-                    "une autre marque");
+            // Adresse prise : signalée (ou récupérée) avant de demander la confirmation du renommage
+            verifierAdresse(slugDemande, id, recupererAdresse);
         }
         int produits = nombreProduits(id);
         ConfirmationRenommage.verifier(renommageConfirme, marque.getNom(), nomDemande, marque.getSlug(), slugDemande, produits,
@@ -187,6 +192,11 @@ public class MarqueAdminService {
     }
 
     // ---------------------------------------------------------------------------------------------- aides
+
+    private void verifierAdresse(String slug, Long id, boolean recuperer) {
+        slugs.verifierLibreOuRecuperer(TypeEntiteSlug.MARQUE, slug, id, depot.findBySlug(slug).map(Marque::getId), "une autre marque",
+                recuperer, autre -> "la marque « " + depot.findById(autre).map(Marque::getNom).orElse("n° " + autre) + " »", "/marque/");
+    }
 
     private Marque trouver(Long id) {
         return depot.findById(id).orElseThrow(() -> new RessourceIntrouvableException("Marque", String.valueOf(id)));
