@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, effect, inject, input, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
@@ -124,12 +125,14 @@ function entierOuNull(texte: string): number | null {
     .variante { display: flex; flex-direction: column; gap: var(--espace-3); }
     .variante__grille { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--espace-3); }
     .variante__grille .large { grid-column: 1 / -1; }
+    .variante__actions { display: flex; flex-wrap: wrap; gap: var(--espace-3); justify-content: space-between; }
     .propres summary { display: flex; align-items: center; min-height: 2.75rem; cursor: pointer; font-weight: 600; }
     .fige { color: var(--couleur-texte-secondaire); font-size: var(--taille-petite, 0.875rem); }
     .mono { font-family: var(--police-mono); }
     .barre-actions { position: sticky; bottom: 0; z-index: 5; display: flex; flex-wrap: wrap; gap: var(--espace-2); padding: var(--espace-3); background: var(--couleur-surface); border-top: 1px solid var(--couleur-bordure); margin-inline: calc(var(--espace-3) * -1); }
     .modale { position: fixed; inset: 0; z-index: var(--z-modale, 100); display: grid; place-items: center; padding: var(--espace-4); background: rgb(0 0 0 / 0.5); }
     .modale__boite { width: min(32rem, 100%); max-height: 90dvh; overflow: auto; }
+    .modale__boite h2 { overflow-wrap: anywhere; }
     .liste-manques { margin: 0; padding-inline-start: var(--espace-5); }
     @media (min-width: 48rem) {
       .grille--2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -331,7 +334,7 @@ function entierOuNull(texte: string): number | null {
             <button biBouton type="button" variante="contour" (click)="ouvrirDuplication()">Dupliquer</button>
             @if (administration()) {
               @if (!p.retire) { <button biBouton type="button" variante="contour" (click)="confirmation.set('retirer')">Retirer du catalogue</button> }
-              @if (!p.dejaCommande) { <button biBouton type="button" variante="danger" (click)="confirmation.set('supprimer')">Supprimer</button> }
+              @if (!p.dejaCommande) { <button biBouton type="button" variante="danger" (click)="confirmation.set('supprimer')">Supprimer tout le produit</button> }
             }
           }
         </div>
@@ -434,7 +437,22 @@ function entierOuNull(texte: string): number | null {
                 </div>
               </details>
             }
-            <div><button biBouton type="button" variante="secondaire" [chargement]="enregistrementVariante() === v.id" (click)="enregistrerVariante(v)">Enregistrer cette variante</button></div>
+            @if (refusVariante(); as r) {
+              @if (r.varianteId === v.id) {
+                <div class="adm-alerte" role="alert">
+                  <p>{{ r.message }}</p>
+                  @if (r.desactivable) {
+                    <button biBouton type="button" variante="contour" [chargement]="enregistrementVariante() === v.id" (click)="desactiverVariante(v)">Désactiver cette variante</button>
+                  }
+                </div>
+              }
+            }
+            <div class="variante__actions">
+              <button biBouton type="button" variante="secondaire" [chargement]="enregistrementVariante() === v.id" (click)="enregistrerVariante(v)">Enregistrer cette variante</button>
+              @if (administration()) {
+                <button biBouton type="button" variante="danger" (click)="demanderSuppressionVariante(v)">Supprimer cette variante</button>
+              }
+            </div>
           </article>
         }
         @if (administration()) {
@@ -463,6 +481,20 @@ function entierOuNull(texte: string): number | null {
             <div class="adm-actions">
               <button biBouton type="button" variante="danger" [chargement]="envoi()" (click)="confirmer('supprimer')">Confirmer</button>
               <button biBouton type="button" variante="fantome" (click)="confirmation.set(null)">Annuler</button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (suppressionVariante(); as v) {
+        <div class="modale" role="dialog" aria-modal="true" aria-labelledby="titre-suppression-variante">
+          <div class="adm-carte modale__boite">
+            <h2 id="titre-suppression-variante">Supprimer la variante <span class="mono">{{ v.origine.sku }}</span> ?</h2>
+            <p>Seule cette variante (« {{ v.origine.libelle }} ») est effacée ; le produit et ses autres variantes restent. Ses photos restent sur le produit. Un code d'authentification vous sera demandé. Cette action est irréversible.</p>
+            <p class="fige">Elle est refusée si la variante a déjà servi (commande, stock, devis, pack, panier récent) : vous pourrez alors la désactiver.</p>
+            <div class="adm-actions">
+              <button biBouton type="button" variante="danger" [chargement]="envoi()" (click)="supprimerVariante(v)">Supprimer {{ v.origine.sku }}</button>
+              <button biBouton type="button" variante="fantome" (click)="suppressionVariante.set(null)">Annuler</button>
             </div>
           </div>
         </div>
@@ -525,6 +557,10 @@ export class FicheProduitAdmin {
   protected readonly envoi = signal(false);
   protected readonly enregistrementVariante = signal<number | null>(null);
   protected readonly confirmation = signal<'retirer' | 'supprimer' | null>(null);
+  /** Variante dont la suppression attend confirmation. */
+  protected readonly suppressionVariante = signal<VarianteEdition | null>(null);
+  /** Suppression refusée : motifs du serveur, et désactivation proposée sauf pour la dernière variante en vente. */
+  protected readonly refusVariante = signal<{ varianteId: number; message: string; desactivable: boolean } | null>(null);
   protected readonly duplication = signal<{ nom: string; skus: { varianteId: number; libelle: string; sku: string }[] } | null>(null);
   protected nouvelle = { sku: '', libelle: '', prix: '' };
   protected readonly classes = (Object.keys(LIBELLES_CLASSES_LIVRAISON) as ClasseLivraison[]).map((code) => ({
@@ -854,6 +890,54 @@ export class FicheProduitAdmin {
       await this.api.patch(`/api/admin/produits/${p.id}/variantes/${v.id}`, corps);
       await this.charger(p.id);
       this.message.set(`Variante « ${v.libelle} » enregistrée.`);
+    } catch (e) {
+      this.signalerErreur(e);
+    } finally {
+      this.enregistrementVariante.set(null);
+    }
+  }
+
+  protected demanderSuppressionVariante(v: VarianteEdition): void {
+    this.refusVariante.set(null);
+    this.suppressionVariante.set(v);
+  }
+
+  protected async supprimerVariante(v: VarianteEdition): Promise<void> {
+    const p = this.produit();
+    if (!p || this.envoi()) return;
+    this.envoi.set(true);
+    this.erreur.set(null);
+    this.message.set(null);
+    try {
+      await this.api.supprimer(`/api/admin/variantes/${v.id}`);
+      this.suppressionVariante.set(null);
+      await this.charger(p.id);
+      this.message.set(`Variante « ${v.origine.sku} » supprimée.`);
+    } catch (e) {
+      this.suppressionVariante.set(null);
+      const err = lireErreur(e);
+      if (err.code === 'VARIANTE_NON_SUPPRIMABLE') {
+        const corps = (e instanceof HttpErrorResponse ? e.error : null) as { desactivable?: unknown } | null;
+        this.refusVariante.set({ varianteId: v.id, message: err.message, desactivable: corps?.desactivable === true });
+      } else {
+        this.signalerErreur(e);
+      }
+    } finally {
+      this.envoi.set(false);
+    }
+  }
+
+  /** Proposée après un refus de suppression : la variante n'est plus vendue, son historique reste. */
+  protected async desactiverVariante(v: VarianteEdition): Promise<void> {
+    const p = this.produit();
+    if (!p || this.enregistrementVariante() !== null) return;
+    this.enregistrementVariante.set(v.id);
+    this.erreur.set(null);
+    try {
+      await this.api.patch(`/api/admin/variantes/${v.id}`, { actif: false });
+      this.refusVariante.set(null);
+      await this.charger(p.id);
+      this.message.set(`Variante « ${v.origine.sku} » désactivée : elle n'est plus vendue.`);
     } catch (e) {
       this.signalerErreur(e);
     } finally {
