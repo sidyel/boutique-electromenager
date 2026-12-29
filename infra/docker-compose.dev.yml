@@ -45,6 +45,11 @@ services:
     depends_on:
       mailpit:
         condition: service_started
+    # Démarrage lent sur un poste modeste (profil demo, migrations, premier remplissage des caches) : les échecs du
+    # contrôle de santé ne comptent qu'après 10 minutes. Le conteneur passe « healthy » dès le premier contrôle réussi,
+    # donc un démarrage rapide n'attend pas plus. La production garde 60 s (infra/docker-compose.yml).
+    healthcheck:
+      start_period: 600s
 
   # HTTP simple sur http://localhost:8088 par défaut : aucun certificat pour développer (ADR 0006).
   # NGINX_MODE=https (avec un certificat dans infra/certificats/) sert le site comme en production :
