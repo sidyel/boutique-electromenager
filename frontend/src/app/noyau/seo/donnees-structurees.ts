@@ -51,6 +51,7 @@ export function serialiserLd(objet: ObjetLd): string {
 const DISPONIBILITES: Record<Disponibilite, string> = {
   EN_STOCK: `${SCHEMA}/InStock`,
   STOCK_FAIBLE: `${SCHEMA}/LimitedAvailability`,
+  SUR_COMMANDE: `${SCHEMA}/BackOrder`,
   RUPTURE: `${SCHEMA}/OutOfStock`,
 };
 

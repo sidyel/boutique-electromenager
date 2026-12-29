@@ -32,8 +32,11 @@ public class ResumesProduits {
 
     private final JdbcClient jdbc;
     private final JsonMapper jsonMapper;
+    private final sn.boutique.surcommande.RegleSurCommande regleSurCommande;
 
     public List<ProduitResumeReponse> lire(List<Selection> selections) {
+        // Carte « Sur commande » au lieu de « Rupture » : seulement si la vente sur commande est possible sur le site
+        var reglage = regleSurCommande.paresseux();
         if (selections.isEmpty()) {
             return List.of();
         }
@@ -44,6 +47,7 @@ public class ResumesProduits {
                         select p.id, p.slug, p.nom, p.etat, p.note_moyenne, p.nombre_avis, p.sur_devis,
                                m.nom as marque_nom, m.slug as marque_slug, c.nom as categorie_nom, c.slug as categorie_slug,
                                v.id as variante_id, v.sku, v.prix, v.prix_barre, v.stock, v.seuil_alerte,
+                               (v.sur_commande and v.delai_sur_commande_jours is not null) as sur_commande,
                                img.url as image_url, img.texte_alternatif as image_texte,
                                (select count(*) from variante_produit vv where vv.produit_id = p.id and vv.actif)
                                    as nombre_variantes,
@@ -82,7 +86,9 @@ public class ResumesProduits {
                             ligne.getLong("variante_id"), ligne.getString("sku"), prix, prixBarre,
                             MiseEnFormeCatalogue.reduction(prix, prixBarre),
                             EtatProduit.valueOf(ligne.getString("etat")),
-                            Disponibilite.depuisStock(ligne.getInt("stock"), ligne.getInt("seuil_alerte")),
+                            Disponibilite.depuisStock(ligne.getInt("stock"), ligne.getInt("seuil_alerte"),
+                                    ligne.getBoolean("sur_commande") && reglage.get().active()
+                                            && reglage.get().encaissementPossible()),
                             ligne.getBigDecimal("note_moyenne"), ligne.getInt("nombre_avis"),
                             ligne.getInt("nombre_variantes"),
                             caracteristiques(ligne.getString("caracteristiques")),

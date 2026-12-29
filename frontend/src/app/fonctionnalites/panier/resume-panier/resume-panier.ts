@@ -70,6 +70,13 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
       </div>
     }
 
+    @if (p.surCommande) {
+      <p class="sur-commande" role="status">
+        <strong>Un article est sur commande.</strong> Rien à payer maintenant : nous vérifions chez notre fournisseur,
+        puis vous versez un acompte. Toute la commande est livrée en une fois, quand tout est arrivé (environ
+        {{ p.delaiSurCommandeJours }} jours après l’acompte).
+      </p>
+    }
     @if (p.prixModifies) {
       <div class="prix-modifies" role="alert">
         <p>
@@ -124,6 +131,14 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
       font-family: var(--police-texte);
       font-weight: var(--graisse-normale);
       color: var(--couleur-texte-secondaire);
+    }
+    .sur-commande {
+      margin-block: var(--espace-4) 0;
+      padding: var(--espace-3);
+      font-size: var(--taille-sm);
+      background: var(--couleur-info-fond);
+      border-inline-start: var(--espace-1) solid var(--couleur-info);
+      border-radius: var(--rayon-1);
     }
     .prix-modifies {
       margin-block-start: var(--espace-4);

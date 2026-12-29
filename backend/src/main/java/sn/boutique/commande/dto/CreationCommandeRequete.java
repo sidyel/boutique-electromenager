@@ -70,7 +70,10 @@ public record CreationCommandeRequete(
 
         /** Paiement échelonné : nombre de versements (2 à 4) ; ignoré pour les autres modes. */
         @jakarta.validation.constraints.Min(2) @jakarta.validation.constraints.Max(4)
-        Integer nombreEcheances) {
+        Integer nombreEcheances,
+
+        /** Commande sur commande : tout payer d'avance (après vérification) au lieu de l'acompte ; ignoré sinon. */
+        Boolean paiementComplet) {
 
     /** Origine marketing ; toutes les valeurs sont nettoyées et tronquées côté serveur. */
     public record AttributionRequete(
@@ -102,7 +105,8 @@ public record CreationCommandeRequete(
                 String.valueOf(zoneId), nullable(ville), nullable(quartier), nullable(adresse),
                 nullable(pointDeRepere), nullable(telephoneLivraison), String.valueOf(modePaiement),
                 String.valueOf(totalAttendu),
-                rendezVous == null ? "" : rendezVous.date() + " " + rendezVous.creneau(), String.valueOf(nombreEcheances)));
+                rendezVous == null ? "" : rendezVous.date() + " " + rendezVous.creneau(), String.valueOf(nombreEcheances),
+                String.valueOf(Boolean.TRUE.equals(paiementComplet))));
     }
 
     private static String nullable(String valeur) {

@@ -76,7 +76,11 @@ public record FicheProduitReponse(
             List<ValeurVariante> caracteristiques,
             String gtin,
             String mpn,
-            Installation installation) {
+            Installation installation,
+            /* Vendue sur commande quand le stock manque : délai en jours après l'acompte ; null sinon. */
+            Integer delaiSurCommandeJours,
+            /* Sans stock, sur commande, mais aucun moyen d'encaisser l'acompte : « Demander un devis ». */
+            boolean surCommandeSurDevis) {
     }
 
     public record ValeurVariante(String cle, String valeur, String unite) {

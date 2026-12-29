@@ -238,6 +238,26 @@
               <div class="etape__corps">
                 <fieldset class="choix" [attr.aria-describedby]="erreurs().paiement ? 'erreur-etape' : null">
                   <legend class="visuellement-masque">Mode de paiement</legend>
+                  @if (surCommande()) {
+                    <p class="etape__note"><strong>Rien à payer maintenant.</strong> Un article est sur commande : nous
+                      vérifions son prix et sa disponibilité chez notre fournisseur sous {{ delaiVerification() }} heures,
+                      puis nous vous envoyons la demande de paiement. Choisissez ce que vous verserez alors :</p>
+                    <label class="choix__option" [class.choix__option--active]="brouillon().modePaiement === 'ACOMPTE_SOLDE' && !brouillon().paiementComplet">
+                      <input type="radio" name="paiement" value="ACOMPTE"
+                        [checked]="brouillon().modePaiement === 'ACOMPTE_SOLDE' && !brouillon().paiementComplet"
+                        (change)="choisirSurCommande(false)" />
+                      <span class="choix__texte"><strong>Acompte de {{ acomptePourcent() }} % : {{ acompteSurCommande() | prixFcfa }}</strong>
+                        <span class="choix__detail">Le solde, {{ total() - acompteSurCommande() | prixFcfa }}, se paie à
+                          la livraison.</span></span>
+                    </label>
+                    <label class="choix__option" [class.choix__option--active]="brouillon().modePaiement === 'ACOMPTE_SOLDE' && brouillon().paiementComplet">
+                      <input type="radio" name="paiement" value="COMPLET"
+                        [checked]="brouillon().modePaiement === 'ACOMPTE_SOLDE' && brouillon().paiementComplet"
+                        (change)="choisirSurCommande(true)" />
+                      <span class="choix__texte"><strong>Paiement complet : {{ total() | prixFcfa }}</strong>
+                        <span class="choix__detail">Plus rien à payer à la livraison.</span></span>
+                    </label>
+                  } @else {
                   @if (options()?.paiementEnLigne) {
                     <label class="choix__option" [class.choix__option--active]="brouillon().modePaiement === 'MOBILE_MONEY'">
                       <input type="radio" name="paiement" value="MOBILE_MONEY"
@@ -311,6 +331,7 @@
                     <p class="etape__note">Aucun mode de paiement n’est disponible pour le moment. Contactez-nous sur
                       WhatsApp ou par téléphone pour commander.</p>
                   }
+                  }
                 </fieldset>
                 @if (erreurs().paiement) {
                   <p class="champ-natif__erreur" id="erreur-etape" tabindex="-1">{{ erreurs().paiement }}</p>
@@ -321,7 +342,10 @@
               </div>
             } @else if (jusquA() > 2) {
               <p class="etape__resume">
-                @if (brouillon().modePaiement === 'A_LA_LIVRAISON') {
+                @if (surCommande()) {
+                  Rien à payer maintenant ·
+                  {{ brouillon().paiementComplet ? 'paiement complet' : 'acompte de ' + acomptePourcent() + ' %' }} après vérification
+                } @else if (brouillon().modePaiement === 'A_LA_LIVRAISON') {
                   Payer {{ retrait() ? 'au retrait' : 'à la livraison' }}
                 } @else if (offreChoisie(); as o) {
                   {{ titre(o) }} · {{ o.versements[0].montant | prixFcfa }} {{ o.versements[0].date ? 'aujourd’hui' : '' }}

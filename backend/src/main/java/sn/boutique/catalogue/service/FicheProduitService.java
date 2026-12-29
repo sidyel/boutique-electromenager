@@ -63,6 +63,7 @@ public class FicheProduitService {
     private final CategorieService categorieService;
     private final ResumesProduits resumesProduits;
     private final JdbcClient jdbc;
+    private final sn.boutique.surcommande.RegleSurCommande regleSurCommande;
 
     @Cacheable(cacheNames = CachesPublics.FICHE_PRODUIT, key = "#slug")
     public FicheProduitReponse trouverParSlug(String slug) {
@@ -76,15 +77,20 @@ public class FicheProduitService {
 
         Disponibilite disponibilite = Disponibilite.RUPTURE;
         List<Variante> reponsesVariantes = new ArrayList<>();
+        var surCommande = regleSurCommande.paresseux();
         for (VarianteProduit variante : variantes) {
-            Disponibilite dispo = Disponibilite.depuisStock(variante.getStock(), variante.getSeuilAlerte());
+            boolean cochee = sn.boutique.surcommande.RegleSurCommande.cochee(variante);
+            boolean vendueSurCommande = cochee && surCommande.get().vendable(variante);
+            Disponibilite dispo = Disponibilite.depuisStock(variante.getStock(), variante.getSeuilAlerte(), vendueSurCommande);
             disponibilite = disponibilite.meilleure(dispo);
             reponsesVariantes.add(new Variante(variante.getId(), variante.getSku(), variante.getLibelle(),
                     Map.copyOf(variante.getAttributs()), variante.getPrix(), variante.getPrixBarre(),
                     MiseEnFormeCatalogue.reduction(variante.getPrix(), variante.getPrixBarre()), dispo,
                     variante.getPoidsGrammes(), valeursParVariante.getOrDefault(variante.getId(), List.of()),
                     variante.gtinEffectif(), variante.mpnEffectif(),
-                    installation(PanierService.prestationActive(variante), produit)));
+                    installation(PanierService.prestationActive(variante), produit),
+                    vendueSurCommande ? variante.getDelaiSurCommandeJours() : null,
+                    cochee && variante.getStock() <= 0 && surCommande.get().surDevis(variante)));
         }
 
         List<LienReponse> filAriane = new ArrayList<>();

@@ -17,7 +17,8 @@ export interface Image {
 }
 
 export type EtatProduit = 'NEUF' | 'RECONDITIONNE' | 'OCCASION';
-export type Disponibilite = 'EN_STOCK' | 'STOCK_FAIBLE' | 'RUPTURE';
+/** `SUR_COMMANDE` : stock à zéro, vendu sur commande (acompte après vérification chez le fournisseur). */
+export type Disponibilite = 'EN_STOCK' | 'STOCK_FAIBLE' | 'SUR_COMMANDE' | 'RUPTURE';
 
 export interface CaracteristiqueCarte {
   libelle: string;
@@ -219,6 +220,10 @@ export interface VarianteFiche {
    * d'une réponse d'avant la V63 : celle du produit s'applique alors.
    */
   installation?: InstallationProduit | null;
+  /** Vendue sur commande au-delà du stock : délai de livraison après l'acompte, en jours (null sinon). */
+  delaiSurCommandeJours?: number | null;
+  /** Cochée sur commande mais aucun moyen d'encaisser l'acompte : « Demander un devis » au lieu du panier. */
+  surCommandeSurDevis?: boolean;
 }
 
 export interface MediaFiche {
@@ -431,6 +436,9 @@ export interface LignePanier {
   installation: InstallationLigne | null;
   /** L'installation choisie n'est plus proposée pour cette variante : le client doit en prendre acte avant de commander. */
   installationRetiree?: boolean;
+  /** La quantité dépasse le stock d'une variante vendue sur commande : toute la ligne est sur commande. */
+  surCommande?: boolean;
+  delaiSurCommandeJours?: number | null;
 }
 
 export interface InstallationLigne {
@@ -548,6 +556,10 @@ export interface Panier {
   commandable: boolean;
   /** Messages de la dernière action (quantité ramenée au stock, panier fusionné…). */
   avertissements: string[];
+  /** Au moins une ligne sur commande : rien à payer maintenant, acompte demandé après vérification. */
+  surCommande?: boolean;
+  /** Le plus long délai des lignes sur commande : tout est livré en une fois. */
+  delaiSurCommandeJours?: number | null;
 }
 
 /** Ce que le tunnel de commande peut proposer (`/api/commandes/options`). */
@@ -559,6 +571,8 @@ export interface OptionsCommande {
   retraitMagasin: boolean;
   boutiqueAdresse: string | null;
   delaiPaiementMinutes: number;
+  /** Vente sur commande ouverte : acompte et délais annoncés dans le tunnel (null ou absent sinon). */
+  surCommande?: { acomptePourcent: number; delaiVerificationHeures: number; delaiAcompteHeures: number } | null;
 }
 
 export type ModeLivraison = 'DOMICILE' | 'RETRAIT_MAGASIN';
@@ -602,6 +616,8 @@ export interface CreationCommande {
   rendezVous?: { date: string; creneau: 'MATIN' | 'APRES_MIDI' } | null;
   /** Paiement échelonné : nombre de versements (2 à 4). */
   nombreEcheances?: number | null;
+  /** Commande sur commande : tout payer après vérification au lieu de l'acompte. */
+  paiementComplet?: boolean | null;
 }
 
 export interface AttributionCommande {

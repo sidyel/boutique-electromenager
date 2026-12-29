@@ -110,9 +110,16 @@ export class PageCommande {
   protected readonly avecInstallation = computed(
     () => {
       const panier = this.panier.panier();
-      return !this.retrait() && !!panier && comprendInstallation(panier);
+      // Sur commande : la date se choisit à l'arrivée de l'appareil, pas dans le tunnel
+      return !this.retrait() && !!panier && !panier.surCommande && comprendInstallation(panier);
     },
   );
+  /** Au moins un article sur commande : rien à payer maintenant, acompte (ou tout) demandé après vérification. */
+  protected readonly surCommande = computed(() => this.panier.panier()?.surCommande === true);
+  protected readonly acomptePourcent = computed(() => this.options()?.surCommande?.acomptePourcent ?? 50);
+  protected readonly delaiVerification = computed(() => this.options()?.surCommande?.delaiVerificationHeures ?? 24);
+  /** Montant affiché de l'acompte : le serveur le recalcule (arrondi au franc supérieur). */
+  protected readonly acompteSurCommande = computed(() => acompteSurCommande(this.total(), this.acomptePourcent()));
   protected readonly creneaux = signal<CreneauxPanier | null>(null);
   protected readonly creneauPerdu = signal(false);
   protected readonly libelleChoix = computed(() => {
@@ -145,6 +152,7 @@ export class PageCommande {
   protected readonly modesDisponibles = computed<ModePaiement[]>(() => {
     const o = this.options();
     if (!o) return [];
+    if (this.surCommande()) return ['ACOMPTE_SOLDE'];
     const modes: ModePaiement[] = [];
     if (o.paiementEnLigne) modes.push('MOBILE_MONEY');
     if (this.livraisonPossible()) modes.push('A_LA_LIVRAISON');
@@ -164,6 +172,7 @@ export class PageCommande {
   });
   protected readonly libelleAction = computed(() => {
     if (this.etape() < 3) return 'Continuer';
+    if (this.surCommande()) return 'Confirmer la commande';
     const mode = this.brouillon().modePaiement;
     if (mode === 'A_LA_LIVRAISON' || (estFractionne(mode) && this.propositions()?.paiementManuel)) return 'Confirmer la commande';
     return estFractionne(mode) ? 'Payer le premier versement' : 'Payer maintenant';
@@ -208,7 +217,7 @@ export class PageCommande {
     }
     // Un choix qui n'est plus proposé (zone changée, seuil) est oublié
     const b = this.brouillon();
-    if (estFractionne(b.modePaiement) && !this.offreChoisie()) {
+    if (estFractionne(b.modePaiement) && !this.offreChoisie() && !this.surCommande()) {
       this.maj('modePaiement', null);
       this.maj('nombreEcheances', null);
     }
@@ -224,6 +233,12 @@ export class PageCommande {
 
   protected offreActive(o: OffreEcheancier): boolean {
     return this.offreChoisie() === o;
+  }
+
+  /** Sur commande : acompte (faux) ou paiement complet (vrai), l'un comme l'autre demandé après vérification. */
+  protected choisirSurCommande(complet: boolean): void {
+    this.maj('modePaiement', 'ACOMPTE_SOLDE');
+    this.maj('paiementComplet', complet);
   }
 
   protected choisirOffre(o: OffreEcheancier): void {
@@ -362,6 +377,7 @@ export class PageCommande {
       attribution: this.attribution.lire(),
       rendezVous: this.avecInstallation() ? b.rendezVous : null,
       nombreEcheances: b.modePaiement === 'ECHELONNE' ? b.nombreEcheances : null,
+      paiementComplet: this.surCommande() ? b.paiementComplet : null,
     };
     try {
       const commande = await this.commandes.commander(demande);
@@ -399,4 +415,10 @@ export class PageCommande {
     void this.panier.charger();
     void this.router.navigate(['/panier']);
   }
+}
+
+/** Acompte d'une commande sur commande : arrondi au franc supérieur, jamais plus que le total (même règle que le serveur). */
+export function acompteSurCommande(total: number, pourcent: number): number {
+  if (total <= 0) return 0;
+  return Math.min(total, Math.max(1, Math.ceil((total * pourcent) / 100)));
 }

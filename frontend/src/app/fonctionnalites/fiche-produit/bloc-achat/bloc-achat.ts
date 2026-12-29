@@ -30,7 +30,8 @@ import { ZonesLivraison } from '../zones-livraison/zones-livraison';
  * - Ordre des boutons réglé dans les paramètres (`boutonPrincipalFiche`) : panier en principal par défaut,
  *   WhatsApp juste en dessous, bien visible (ou l'inverse).
  * - Variante en rupture : prix affiché, bouton panier désactivé, pas de délai de livraison ; WhatsApp
- *   reste proposé pour demander le retour en stock.
+ *   reste proposé pour demander le retour en stock (ou un devis, si elle peut être commandée pour le client).
+ * - Variante sur commande : panier possible, délai annoncé après l'acompte, rien à payer à la commande.
  * - Sur mobile, une barre d'achat collante (bas de l'écran, à portée du pouce) apparaît quand les boutons
  *   sortent de l'écran.
  */
@@ -55,6 +56,8 @@ export class BlocAchat {
   private readonly actions = viewChild<ElementRef<HTMLElement>>('actions');
 
   protected readonly rupture = computed(() => this.variante().disponibilite === 'RUPTURE');
+  /** Stock à zéro, vendue sur commande : ajout au panier possible, sans paiement avant la vérification. */
+  protected readonly surCommande = computed(() => this.variante().disponibilite === 'SUR_COMMANDE');
   protected readonly afficherTtc = computed(() => this.site.parametres()?.afficherTtc === true);
   protected readonly whatsappPrincipal = computed(() => this.site.parametres()?.boutonPrincipalFiche === 'WHATSAPP');
   protected readonly delai = computed(() => (this.rupture() ? null : (this.site.parametres()?.delaiLivraison ?? null)));

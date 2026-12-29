@@ -79,6 +79,39 @@ public class StockService {
     }
 
     /**
+     * Commande sur commande : réserve les lignes en stock comme {@link #reserver} ; les lignes sur commande ne prennent
+     * rien et restent « à réserver » jusqu'à l'arrivée de l'appareil ({@link #reserverLesManquants}). Le stock n'est
+     * jamais négatif, et la préparation comme la livraison restent bloquées tant qu'une ligne attend.
+     */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void reserverSaufSurCommande(Commande commande) {
+        for (LigneCommande ligne : lignesParVariante(commande)) {
+            if (ligne.isSurCommande()) {
+                ligne.marquerStockAReserver(true);
+                continue;
+            }
+            VarianteProduit variante = ligne.getVariante();
+            int stockApres = jdbc.sql("""
+                            update variante_produit
+                               set stock = stock - :quantite, version = version + 1, date_modification = :maintenant
+                             where id = :id and actif and stock >= :quantite
+                            returning stock
+                            """)
+                    .param("quantite", ligne.getQuantite())
+                    .param("maintenant", maintenant())
+                    .param("id", variante.getId())
+                    .query(Integer.class)
+                    .optional()
+                    .orElseThrow(() -> new StockInsuffisantException(ligne.getSku(), ligne.getQuantite(),
+                            stockActuel(variante.getId())));
+            mouvementDepot.save(new MouvementStock(variante, -ligne.getQuantite(), stockApres,
+                    TypeMouvementStock.SORTIE_VENTE, "Réservation de la commande " + commande.getNumero(), commande,
+                    AUTEUR_SYSTEME));
+        }
+        relire(commande);
+    }
+
+    /**
      * Libère le stock réservé (mouvement ANNULATION). Une seule fois par commande : sans effet si le
      * stock a déjà été libéré.
      *

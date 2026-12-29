@@ -17,6 +17,8 @@ import java.util.List;
  * @param prixModifies   au moins une ligne a changé de prix depuis que le client l'a vue : à accepter avant de payer
  * @param commandable    aucune ligne indisponible, en quantité excessive ou au prix non accepté
  * @param avertissements messages ponctuels de la dernière action (quantité plafonnée, lignes fusionnées…)
+ * @param surCommande    au moins une ligne est sur commande : commande sans paiement, puis acompte après vérification
+ * @param delaiSurCommandeJours le plus long délai des lignes sur commande (livraison en une fois, quand tout est arrivé)
  */
 public record PanierReponse(
         List<LignePanierReponse> lignes,
@@ -33,7 +35,9 @@ public record PanierReponse(
         long total,
         boolean prixModifies,
         boolean commandable,
-        List<String> avertissements) {
+        List<String> avertissements,
+        boolean surCommande,
+        Integer delaiSurCommandeJours) {
 
     /**
      * @param valide  le code s'applique au panier actuel (sinon {@code message} explique pourquoi)
@@ -43,12 +47,13 @@ public record PanierReponse(
     }
 
     public static PanierReponse vide() {
-        return new PanierReponse(List.of(), List.of(), 0, 0, null, 0, null, false, 0, null, false, 0, false, false, List.of());
+        return new PanierReponse(List.of(), List.of(), 0, 0, null, 0, null, false, 0, null, false, 0, false, false, List.of(),
+                false, null);
     }
 
     public PanierReponse avecAvertissements(List<String> messages) {
         return new PanierReponse(lignes, packs, nombreArticles, sousTotal, codePromo, remise, fraisLivraison,
                 livraisonOfferte, installation, deplacement, installationIndisponible, total, prixModifies, commandable,
-                List.copyOf(messages));
+                List.copyOf(messages), surCommande, delaiSurCommandeJours);
     }
 }

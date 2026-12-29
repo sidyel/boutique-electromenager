@@ -9,6 +9,7 @@ package sn.boutique.commande.dto;
  * @param retraitMagasin         boutique physique configurée : retrait possible
  * @param boutiqueAdresse        adresse de retrait affichée dans le tunnel (null sans boutique)
  * @param delaiPaiementMinutes   durée de réservation du stock pour un paiement en ligne
+ * @param surCommande            vente sur commande : acompte et délais annoncés dans le tunnel (null si coupée)
  */
 public record OptionsCommandeReponse(
         boolean paiementEnLigne,
@@ -16,5 +17,10 @@ public record OptionsCommandeReponse(
         long paiementLivraisonMax,
         boolean retraitMagasin,
         String boutiqueAdresse,
-        int delaiPaiementMinutes) {
+        int delaiPaiementMinutes,
+        SurCommande surCommande) {
+
+    /** @param acomptePourcent arrondi au franc supérieur, livraison et installation comprises */
+    public record SurCommande(int acomptePourcent, int delaiVerificationHeures, int delaiAcompteHeures) {
+    }
 }

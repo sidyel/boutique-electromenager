@@ -13,6 +13,8 @@ import sn.boutique.catalogue.dto.ImageReponse;
  * @param probleme       null si la ligne est commandable telle quelle
  * @param installationRetiree le client avait choisi l'installation, qui n'est plus proposée pour cette variante : il
  *                       doit l'accepter avant de commander
+ * @param surCommande    la quantité dépasse le stock d'une variante vendue sur commande : toute la ligne est sur commande
+ * @param delaiSurCommandeJours délai annoncé après l'acompte (lignes sur commande seulement)
  */
 public record LignePanierReponse(
         long id,
@@ -32,7 +34,9 @@ public record LignePanierReponse(
         long totalLigne,
         Probleme probleme,
         Installation installation,
-        boolean installationRetiree) {
+        boolean installationRetiree,
+        boolean surCommande,
+        Integer delaiSurCommandeJours) {
 
     /**
      * Installation proposée avec ce produit (null si le produit n'en a pas). Le prix unitaire est celui de la

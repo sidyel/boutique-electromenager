@@ -189,6 +189,33 @@ public class EcheancierService {
         return plan;
     }
 
+    /**
+     * Échéancier d'une commande sur commande (même transaction que sa création) : l'acompte (pourcentage du site,
+     * arrondi au franc supérieur) puis le solde exact, ou un seul paiement complet si le client l'a choisi. Pas de date
+     * tant que l'équipe n'a pas vérifié chez le fournisseur : la date limite est fixée à la demande d'acompte. Les
+     * réglages de l'acompte ordinaire (activation, pourcentage, produits exclus) ne s'appliquent pas ici.
+     */
+    @Transactional
+    public List<Versement> creerPlanSurCommande(Commande commande, int pourcent, boolean paiementComplet) {
+        long total = commande.getTotal();
+        long acompte = paiementComplet ? total : sn.boutique.surcommande.RegleSurCommande.acompte(total, pourcent);
+        List<Versement> plan = new java.util.ArrayList<>();
+        plan.add(new Versement(1, PlanEcheancier.Nature.ACOMPTE,
+                acompte == total ? "Paiement complet" : "Acompte (%d %%)".formatted(pourcent), acompte, null));
+        if (total - acompte > 0) {
+            plan.add(new Versement(2, PlanEcheancier.Nature.SOLDE, "Solde à la livraison", total - acompte, null));
+        }
+        for (Versement v : plan) {
+            jdbc.sql("""
+                            insert into echeance_commande (commande_id, rang, nature, libelle, montant, date_echeance, statut)
+                            values (:c, :r, :n, :l, :m, null, 'A_PAYER')
+                            """)
+                    .param("c", commande.getId()).param("r", v.rang()).param("n", v.nature().name())
+                    .param("l", v.libelle()).param("m", v.montant()).update();
+        }
+        return List.copyOf(plan);
+    }
+
     // ------------------------------------------------------------------ lecture
 
     @Transactional(readOnly = true)

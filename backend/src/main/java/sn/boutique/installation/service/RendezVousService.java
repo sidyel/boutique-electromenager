@@ -205,6 +205,9 @@ public class RendezVousService {
         if (attendLAcompte(etat.commandeId())) {
             return "ACOMPTE_ATTENDU";
         }
+        if (attendLAppareil(etat.commandeId())) {
+            return "APPAREIL_ATTENDU";
+        }
         if (interventionTerminee(etat.id())) {
             return "INTERVENTION_FAITE";
         }
@@ -224,9 +227,18 @@ public class RendezVousService {
                         """).param("c", commandeId).query(Boolean.class).single();
     }
 
+    /** Commande sur commande dont un appareil n'est pas encore arrivé : la date d'installation se choisit après. */
+    public boolean attendLAppareil(long commandeId) {
+        return jdbc.sql("""
+                        select exists (select 1 from commande c where c.id = :c and c.sur_commande_etape is not null
+                           and exists (select 1 from ligne_commande l where l.commande_id = c.id and l.stock_a_reserver))
+                        """).param("c", commandeId).query(Boolean.class).single();
+    }
+
     private static String message(String blocage) {
         return switch (blocage) {
             case "ACOMPTE_ATTENDU" -> "Vous pourrez choisir votre date dès réception de l'acompte.";
+            case "APPAREIL_ATTENDU" -> "Vous pourrez choisir votre date dès l'arrivée de votre appareil : nous vous prévenons.";
             case "RENDEZ_VOUS_TROP_PROCHE" -> "À moins de 24 heures du rendez-vous, appelez-nous pour le modifier.";
             case "REPORTS_EPUISES" -> "Ce rendez-vous a déjà été modifié deux fois : contactez notre service client.";
             default -> "Cette commande ne permet plus de prendre rendez-vous.";

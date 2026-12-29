@@ -36,13 +36,23 @@
       @case ('STOCK_FAIBLE') {
         <span class="dispo dispo--faible"><span class="dispo__point" aria-hidden="true"></span>Stock limité</span>
       }
+      @case ('SUR_COMMANDE') {
+        <span class="dispo dispo--commande"><span class="dispo__point" aria-hidden="true"></span>Sur commande,
+          livré en {{ v.delaiSurCommandeJours }} jours après l’acompte</span>
+      }
       @default {
         <span class="dispo dispo--rupture"><span class="dispo__point" aria-hidden="true"></span>Rupture de stock</span>
       }
     }
   </p>
 
-  @if (delai(); as texte) {
+  @if (surCommande()) {
+    <p class="achat__ligne">
+      <bi-icone nom="livraison" taille="1.125rem" />
+      <span>Rien à payer à la commande : nous vérifions le prix et la disponibilité chez notre fournisseur, puis vous
+        versez un acompte. Livraison en une fois, quand tout est arrivé.</span>
+    </p>
+  } @else if (delai(); as texte) {
     <p class="achat__ligne">
       <bi-icone nom="livraison" taille="1.125rem" />
       <span>{{ texte }}</span>
@@ -121,7 +131,10 @@
     }
   </div>
 
-  @if (rupture()) {
+  @if (rupture() && v.surCommandeSurDevis) {
+    <p class="achat__note">Ce produit est en rupture de stock, mais nous pouvons le commander pour vous.
+      <a routerLink="/demande-de-devis" [queryParams]="{ produit: fiche().id, nomProduit: nom() }">Demander un devis</a></p>
+  } @else if (rupture()) {
     <p class="achat__note">Ce produit est en rupture de stock : l'ajout au panier est indisponible pour le moment.</p>
   }
   <p class="achat__annonce" role="alert">{{ annonce() }}</p>

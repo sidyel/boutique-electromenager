@@ -37,7 +37,9 @@ import { PrixFcfaPipe } from '../../../partage/pipes/prix-fcfa.pipe';
             <span class="ligne__detail">× {{ l.quantite }} = {{ l.totalLigne | prixFcfa }}</span>
           }
         </p>
-        @if (l.disponibilite === 'STOCK_FAIBLE' && !l.probleme) {
+        @if (l.surCommande && !l.probleme) {
+          <p class="ligne__stock">Sur commande : livré {{ l.delaiSurCommandeJours }} jours après l’acompte</p>
+        } @else if (l.disponibilite === 'STOCK_FAIBLE' && !l.probleme) {
           <p class="ligne__stock">Plus que quelques exemplaires</p>
         }
       </div>
