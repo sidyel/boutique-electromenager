@@ -26,6 +26,7 @@ import sn.boutique.marketing.dto.CollectionAdmin.ProduitCollection;
 import sn.boutique.marketing.dto.CollectionAdmin.ProduitRecherche;
 import sn.boutique.marketing.dto.CollectionAdmin.Requete;
 import sn.boutique.marketing.modele.Collection;
+import sn.boutique.noyau.erreur.ConfirmationRenommage;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -114,8 +115,14 @@ public class CollectionAdminService {
         return detail(c);
     }
 
+    /** Modification sans confirmation de renommage : refusée si la collection, qui contient des produits, change de titre ou d'adresse. */
     @Transactional
     public Resultat modifier(Long id, Requete requete) {
+        return modifier(id, requete, false);
+    }
+
+    @Transactional
+    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme) {
         Collection c = trouver(id);
         if (requete.version() == null || requete.version() != c.getVersion()) {
             throw conflitConcurrent();
@@ -123,6 +130,12 @@ public class CollectionAdminService {
         verifierPeriode(requete);
         String slug = requete.slug() == null || requete.slug().isBlank() ? c.getSlug() : requete.slug();
         verifierSlugLibre(slug, id);
+        int produits = c.getProduits().size();
+        ConfirmationRenommage.verifier(renommageConfirme, c.getTitre(), requete.titre().strip(), c.getSlug(), slug, produits,
+                "Cette collection contient " + ConfirmationRenommage.nombre(produits, "produit", "produits")
+                        + " : son titre passera de « " + c.getTitre() + " » à « " + requete.titre().strip() + " »",
+                "L'ancienne adresse /collection/" + c.getSlug() + " ne répondra plus (pas de redirection pour les collections) :"
+                        + " pensez aux publicités et aux liens qui y mènent.");
         Map<String, Object> avant = instantane(c);
         c.setTitre(requete.titre().strip());
         c.setSlug(slug);

@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { COTE_MIN_BANNIERE, COTE_MIN_PRODUIT, reduirePhoto } from '../noyau/reduire-photo';
+import { EtatFormulaire, RENOMMAGE_A_CONFIRMER, avecConfirmation } from './etat-formulaire';
 import { DetailCategorie, LigneArbre, NoeudCategorie, construireArbre } from './modeles-catalogue';
 
 interface Formulaire {
@@ -63,7 +64,11 @@ const URL = '/api/admin/categories';
       </div>
       <div aria-live="polite">
         @if (erreur(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
-        @if (confirmation(); as c) { <p class="adm-info" role="status">{{ c }}</p> }
+        @if (confirmation(); as c) {
+          <p class="adm-info" role="status">{{ c }}
+            @if (creee(); as m) { <button biBouton type="button" variante="fantome" (click)="ouvrir(m.id)">Ouvrir « {{ m.nom }} »</button> }
+          </p>
+        }
       </div>
 
       <div class="mise-en-page">
@@ -91,19 +96,25 @@ const URL = '/api/admin/categories';
             <h2 id="titre-fiche">{{ selection() ? 'Modifier « ' + selection()!.nom + ' »' : 'Nouvelle catégorie' }}</h2>
 
             <label class="adm-etiquette">Nom
-              <input class="adm-saisie" name="nom" required maxlength="120" autocomplete="off" [(ngModel)]="f.nom" />
+              <input class="adm-saisie" name="nom" required maxlength="120" autocomplete="off" [(ngModel)]="f.nom"
+                     [attr.aria-invalid]="etat.erreur('nom') ? true : null" [attr.aria-describedby]="etat.erreur('nom') ? 'erreur-nom' : null" />
+              @if (etat.erreur('nom'); as m) { <span class="adm-erreur-champ" id="erreur-nom">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Catégorie parente
-              <select class="adm-saisie" name="parentId" [(ngModel)]="f.parentId">
+              <select class="adm-saisie" name="parentId" [(ngModel)]="f.parentId"
+                     [attr.aria-invalid]="etat.erreur('parentId') ? true : null" [attr.aria-describedby]="etat.erreur('parentId') ? 'erreur-parentId' : null" >
                 <option [ngValue]="null">Aucune (catégorie principale)</option>
                 @for (o of parentsPossibles(); track o.noeud.id) {
                   <option [ngValue]="o.noeud.id">{{ '— '.repeat(o.profondeur) }}{{ o.noeud.nom }}</option>
                 }
               </select>
+              @if (etat.erreur('parentId'); as m) { <span class="adm-erreur-champ" id="erreur-parentId">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Adresse (/categorie/…)
               <input class="adm-saisie mono" name="slug" maxlength="140" autocomplete="off" autocapitalize="none" spellcheck="false"
-                     placeholder="tirée du nom si vide" [(ngModel)]="f.slug" />
+                     [placeholder]="selection() ? 'inchangée si vide' : 'tirée du nom si vide'" [(ngModel)]="f.slug"
+                     [attr.aria-invalid]="etat.erreur('slug') ? true : null" [attr.aria-describedby]="etat.erreur('slug') ? 'erreur-slug' : null" />
+              @if (etat.erreur('slug'); as m) { <span class="adm-erreur-champ" id="erreur-slug">{{ m }}</span> }
             </label>
             @if (adresseChangee(); as a) {
               <p class="adm-info" role="status">L'ancienne adresse <span class="mono">/categorie/{{ a }}</span> redirigera définitivement (301)
@@ -114,22 +125,32 @@ const URL = '/api/admin/categories';
             @if (desactivation(); as d) { <p class="adm-info" role="status">{{ d }}</p> }
 
             <label class="adm-etiquette">Description courte
-              <textarea class="adm-saisie" name="description" maxlength="2000" [(ngModel)]="f.description"></textarea>
+              <textarea class="adm-saisie" name="description" maxlength="2000" [(ngModel)]="f.description"
+                     [attr.aria-invalid]="etat.erreur('description') ? true : null" [attr.aria-describedby]="etat.erreur('description') ? 'erreur-description' : null" ></textarea>
+              @if (etat.erreur('description'); as m) { <span class="adm-erreur-champ" id="erreur-description">{{ m }}</span> }
             </label>
             <div class="rangee">
               <label class="adm-etiquette">Titre pour Google (70 max.)
-                <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre" />
+                <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre"
+                     [attr.aria-invalid]="etat.erreur('metaTitre') ? true : null" [attr.aria-describedby]="etat.erreur('metaTitre') ? 'erreur-metaTitre' : null" />
+              @if (etat.erreur('metaTitre'); as m) { <span class="adm-erreur-champ" id="erreur-metaTitre">{{ m }}</span> }
               </label>
               <label class="adm-etiquette">Catégorie Google Merchant
                 <input class="adm-saisie" name="categorieGoogle" maxlength="255" autocomplete="off" placeholder="Numéro Google, ex. 605 (climatiseurs)"
-                       [(ngModel)]="f.categorieGoogle" />
+                       [(ngModel)]="f.categorieGoogle"
+                     [attr.aria-invalid]="etat.erreur('categorieGoogle') ? true : null" [attr.aria-describedby]="etat.erreur('categorieGoogle') ? 'erreur-categorieGoogle' : null" />
+              @if (etat.erreur('categorieGoogle'); as m) { <span class="adm-erreur-champ" id="erreur-categorieGoogle">{{ m }}</span> }
               </label>
             </div>
             <label class="adm-etiquette">Description pour Google (170 max.)
-              <textarea class="adm-saisie" name="metaDescription" maxlength="170" [(ngModel)]="f.metaDescription"></textarea>
+              <textarea class="adm-saisie" name="metaDescription" maxlength="170" [(ngModel)]="f.metaDescription"
+                     [attr.aria-invalid]="etat.erreur('metaDescription') ? true : null" [attr.aria-describedby]="etat.erreur('metaDescription') ? 'erreur-metaDescription' : null" ></textarea>
+              @if (etat.erreur('metaDescription'); as m) { <span class="adm-erreur-champ" id="erreur-metaDescription">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Texte de référencement (affiché en bas de la page catégorie)
-              <textarea class="adm-saisie" name="texteSeo" maxlength="20000" [(ngModel)]="f.texteSeo"></textarea>
+              <textarea class="adm-saisie" name="texteSeo" maxlength="20000" [(ngModel)]="f.texteSeo"
+                     [attr.aria-invalid]="etat.erreur('texteSeo') ? true : null" [attr.aria-describedby]="etat.erreur('texteSeo') ? 'erreur-texteSeo' : null" ></textarea>
+              @if (etat.erreur('texteSeo'); as m) { <span class="adm-erreur-champ" id="erreur-texteSeo">{{ m }}</span> }
             </label>
 
             @if (selection(); as s) {
@@ -152,7 +173,16 @@ const URL = '/api/admin/categories';
               </fieldset>
             }
 
-            @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+            @if (etat.aConfirmer(); as m) {
+              <div class="adm-alerte adm-confirmation" role="alert">
+                <p>{{ m }}</p>
+                <div class="adm-actions">
+                  <button biBouton type="button" variante="principal" [chargement]="envoi()" (click)="enregistrer(true)">Confirmer le renommage</button>
+                  <button biBouton type="button" variante="fantome" (click)="etat.aConfirmer.set(null)">Annuler</button>
+                </div>
+              </div>
+            }
+            @if (etat.general(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
             <div class="adm-actions">
               <button biBouton type="submit" variante="principal" [chargement]="envoi()">Enregistrer</button>
               <button biBouton type="button" variante="fantome" (click)="fermer()">Fermer</button>
@@ -180,7 +210,11 @@ export class CategoriesAdmin implements OnInit {
   protected readonly selection = signal<DetailCategorie | null>(null);
   protected readonly ouvert = signal(false);
   protected readonly erreur = signal<string | null>(null);
-  protected readonly erreurFiche = signal<string | null>(null);
+  /** Erreurs du formulaire (sous les champs) et renommage à confirmer. */
+  protected readonly etat = new EtatFormulaire();
+  /** Élément qui vient d'être créé : le formulaire est vidé, un bouton permet de l'ouvrir. */
+  protected readonly creee = signal<{ id: number; nom: string } | null>(null);
+  private readonly racine = inject(ElementRef<HTMLElement>);
   protected readonly confirmation = signal<string | null>(null);
   protected readonly envoi = signal(false);
 
@@ -224,16 +258,18 @@ export class CategoriesAdmin implements OnInit {
   // ------------------------------------------------------------------------------------------ fiche
 
   protected nouvelle(parentId: number | null): void {
+    this.creee.set(null);
     this.selection.set(null);
     this.f = vide(parentId);
     this.exclues.set(new Set());
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.ouvert.set(true);
   }
 
   protected async ouvrir(id: number): Promise<void> {
     this.erreur.set(null);
     this.confirmation.set(null);
+    this.creee.set(null);
     try {
       this.afficher(await this.api.get<DetailCategorie>(`${URL}/${id}`));
     } catch (e) {
@@ -248,7 +284,7 @@ export class CategoriesAdmin implements OnInit {
       metaDescription: d.metaDescription ?? '', texteSeo: d.texteSeo ?? '', categorieGoogle: d.categorieGoogle ?? '',
     };
     this.exclues.set(this.descendantes(d.id));
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.ouvert.set(true);
   }
 
@@ -287,11 +323,13 @@ export class CategoriesAdmin implements OnInit {
       : `Une fois désactivée, l'adresse /categorie/${s.slug} répondra « page retirée » (410) : aucune catégorie parente active vers laquelle rediriger.`;
   }
 
-  protected async enregistrer(): Promise<void> {
+  /** `confirme` : l'utilisateur a accepté le renommage d'une catégorie qui contient des produits (le serveur l'exige). */
+  protected async enregistrer(confirme = false): Promise<void> {
     if (this.envoi()) return;
     this.envoi.set(true);
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.confirmation.set(null);
+    this.creee.set(null);
     const s = this.selection();
     const corps = {
       nom: this.f.nom.trim(), slug: this.f.slug.trim(), parentId: this.f.parentId, actif: this.f.actif,
@@ -300,15 +338,23 @@ export class CategoriesAdmin implements OnInit {
       categorieGoogle: this.f.categorieGoogle.trim() || null, version: s?.version ?? null,
     };
     try {
-      const d = s ? await this.api.put<DetailCategorie>(`${URL}/${s.id}`, corps) : await this.api.post<DetailCategorie>(URL, corps);
-      this.confirmation.set(s ? 'Catégorie enregistrée.' : 'Catégorie créée.');
-      await this.charger();
-      this.afficher(d);
+      if (s) {
+        const d = await this.api.put<DetailCategorie>(avecConfirmation(`${URL}/${s.id}`, confirme), corps);
+        this.confirmation.set('Catégorie enregistrée.');
+        await this.charger();
+        this.afficher(d);
+      } else {
+        // Formulaire vidé (même parente gardée) : le nom tapé ensuite crée une autre catégorie au lieu de renommer celle-ci
+        const d = await this.api.post<DetailCategorie>(URL, corps);
+        await this.charger();
+        this.nouvelle(corps.parentId);
+        this.creee.set({ id: d.id, nom: d.nom });
+        this.confirmation.set(`Catégorie « ${d.nom} » créée.`);
+      }
     } catch (e) {
-      const lue = lireErreur(e);
-      this.erreurFiche.set(lue.message);
+      const code = this.etat.traiter(e, this.racine.nativeElement);
       // Modifiée par quelqu'un d'autre entre-temps : la fiche à jour est rechargée, la saisie n'est pas écrasée en silence
-      if (lue.code === 'MODIFICATION_CONCURRENTE') await this.charger();
+      if (code === 'MODIFICATION_CONCURRENTE' || code === RENOMMAGE_A_CONFIRMER) await this.charger();
     } finally {
       this.envoi.set(false);
     }
@@ -317,14 +363,14 @@ export class CategoriesAdmin implements OnInit {
   protected async supprimer(): Promise<void> {
     const s = this.selection();
     if (!s || !confirm(`Supprimer définitivement la catégorie « ${s.nom} » ?`)) return;
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     try {
       await this.api.supprimer(`${URL}/${s.id}`);
       this.fermer();
       this.confirmation.set('Catégorie supprimée.');
       await this.charger();
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     }
   }
 
@@ -335,13 +381,13 @@ export class CategoriesAdmin implements OnInit {
     const fichier = champ.files?.[0];
     const s = this.selection();
     if (!fichier || !s) return;
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     try {
       const corps = new FormData();
       corps.append('fichier', await reduirePhoto(fichier, quoi === 'banniere' ? COTE_MIN_BANNIERE : COTE_MIN_PRODUIT));
       this.majImages(await this.api.post<DetailCategorie>(`${URL}/${s.id}/${quoi}`, corps));
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     } finally {
       champ.value = '';
     }
@@ -353,7 +399,7 @@ export class CategoriesAdmin implements OnInit {
     try {
       this.majImages(await this.api.supprimer<DetailCategorie>(`${URL}/${s.id}/${quoi}`));
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     }
   }
 

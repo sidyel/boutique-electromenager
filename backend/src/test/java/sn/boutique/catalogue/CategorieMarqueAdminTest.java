@@ -421,4 +421,80 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
         appel(delete("/api/admin/marques/{id}", portee.getId()), null, "ADMIN").andExpect(status().isNoContent());
         assertThat(compter("marque", "id = ?", portee.getId())).isZero();
     }
+
+    // ------------------------------------------------------------------------------------------ renommage confirmé
+
+    @Test
+    void renommerUneMarquePorteeParDesProduitsExigeUneConfirmationEtGardeLAdresse() throws Exception {
+        Marque portee = marque(uniqueNom("Elactron"));
+        Categorie categorie = categorie("Rayon renommage", null, 0, true);
+        produit("Split renommage", portee, categorie, true);
+        produit("Brouillon renommage", portee, categorie, false);
+        JsonNode fiche = corps(appel(get("/api/admin/marques/{id}", portee.getId()), null, "ADMIN").andExpect(status().isOk()));
+        String nouveauNom = uniqueNom("Roch");
+        Map<String, Object> corps = requeteMarque(nouveauNom, fiche.get("version").asLong());
+
+        // Sans confirmation : refus, rien ne change (aucun écran ni import ne renomme par mégarde)
+        appel(put("/api/admin/marques/{id}", portee.getId()), corps, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RENOMMAGE_A_CONFIRMER"))
+                .andExpect(jsonPath("$.detail").value(containsString("2 produits (brouillons compris) passeront de « "
+                        + portee.getNom() + " » à « " + nouveauNom + " »")))
+                .andExpect(jsonPath("$.utilisations").value(2)).andExpect(jsonPath("$.adresseChangee").value(false));
+        assertThat(jdbc.sql("select nom from marque where id = :id").param("id", portee.getId()).query(String.class).single())
+                .isEqualTo(portee.getNom());
+
+        // Confirmé : renommée, adresse inchangée (le slug vide garde l'adresse), aucune redirection créée
+        appel(put("/api/admin/marques/{id}?confirmerRenommage=true", portee.getId()), corps, "ADMIN").andExpect(status().isOk())
+                .andExpect(jsonPath("$.nom").value(nouveauNom)).andExpect(jsonPath("$.slug").value(portee.getSlug()));
+        assertThat(compter("historique_slug", "type_entite = 'MARQUE' and entite_id = ?", portee.getId())).isZero();
+    }
+
+    @Test
+    void changerLAdresseDUneMarqueUtiliseeLAnnonceEtRedirigeApresConfirmation() throws Exception {
+        Marque portee = marque(uniqueNom("Finix"));
+        produit("Congélateur adresse", portee, categorie("Rayon adresse", null, 0, true), true);
+        JsonNode fiche = corps(appel(get("/api/admin/marques/{id}", portee.getId()), null, "ADMIN").andExpect(status().isOk()));
+        Map<String, Object> corps = requeteMarque(portee.getNom(), fiche.get("version").asLong());
+        String nouveau = "finix-" + unique("adr");
+        corps.put("slug", nouveau);
+
+        appel(put("/api/admin/marques/{id}", portee.getId()), corps, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RENOMMAGE_A_CONFIRMER")).andExpect(jsonPath("$.adresseChangee").value(true))
+                .andExpect(jsonPath("$.detail").value(containsString("/marque/" + portee.getSlug() + " redirigera définitivement (301)")));
+        appel(put("/api/admin/marques/{id}?confirmerRenommage=true", portee.getId()), corps, "ADMIN").andExpect(status().isOk());
+        redirection("/marque/" + portee.getSlug()).andExpect(jsonPath("$.statut").value(301))
+                .andExpect(jsonPath("$.destination").value("/marque/" + nouveau));
+    }
+
+    @Test
+    void uneMarqueSansProduitSeRenommeSansConfirmationEtLesAutresChampsNeLaDemandentJamais() throws Exception {
+        JsonNode creee = corps(appel(post("/api/admin/marques"), requeteMarque(uniqueNom("Libre"), null), "ADMIN")
+                .andExpect(status().isCreated()));
+        appel(put("/api/admin/marques/{id}", creee.get("id").asLong()),
+                requeteMarque(uniqueNom("Libre renommée"), creee.get("version").asLong()), "ADMIN").andExpect(status().isOk());
+
+        Marque portee = marque(uniqueNom("Portée texte"));
+        produit("Produit texte", portee, categorie("Rayon texte", null, 0, true), true);
+        JsonNode fiche = corps(appel(get("/api/admin/marques/{id}", portee.getId()), null, "ADMIN").andExpect(status().isOk()));
+        Map<String, Object> corps = requeteMarque(portee.getNom(), fiche.get("version").asLong());
+        corps.put("metaTitre", "Texte pour Google");
+        appel(put("/api/admin/marques/{id}", portee.getId()), corps, "ADMIN").andExpect(status().isOk());
+    }
+
+    @Test
+    void renommerUneCategorieQuiContientDesProduitsExigeUneConfirmation() throws Exception {
+        JsonNode parente = creerCategorie(uniqueNom("Froid"), null);
+        JsonNode enfant = creerCategorie(uniqueNom("Congélateurs"), parente.get("id").asLong());
+        Categorie entite = enTransaction(em -> em.find(Categorie.class, enfant.get("id").asLong()));
+        produit("Congélateur coffre", marque, entite, false);
+
+        // Les produits des sous-catégories comptent : le fil d'Ariane de la parente change aussi
+        Map<String, Object> corps = pourModifier(parente);
+        corps.put("nom", uniqueNom("Froid commercial"));
+        appel(put("/api/admin/categories/{id}", parente.get("id").asLong()), corps, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RENOMMAGE_A_CONFIRMER"))
+                .andExpect(jsonPath("$.detail").value(containsString("1 produit (brouillons et sous-catégories compris) sera rangé")));
+        appel(put("/api/admin/categories/{id}?confirmerRenommage=true", parente.get("id").asLong()), corps, "ADMIN")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slug").value(parente.get("slug").asString()));
+    }
 }

@@ -55,8 +55,9 @@ public class AdminMarqueControleur {
 
     @Transactional
     @PutMapping("/{id}")
-    public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete) {
-        Resultat resultat = marques.modifier(id, requete);
+    public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete,
+                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage) {
+        Resultat resultat = marques.modifier(id, requete, confirmerRenommage);
         journal.enregistrer("MARQUE_MODIFIEE", "Marque", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.detail());
     }

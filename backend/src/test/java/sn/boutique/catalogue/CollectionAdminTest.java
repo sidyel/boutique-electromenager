@@ -1,6 +1,7 @@
 package sn.boutique.catalogue;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -235,5 +236,27 @@ class CollectionAdminTest extends CatalogueTestBase {
             appel(post(URL), requete("Refusée", List.of(a)), role).andExpect(status().isForbidden());
         }
         mockMvc.perform(get(URL)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void renommerUneCollectionGarnieExigeUneConfirmationEtPreventQueLAncienneAdresseNeRepondraPlus() throws Exception {
+        JsonNode creee = creer(requete(titre("Soldes"), List.of(a, b)));
+        Map<String, Object> corps = pourModifier(creee, List.of(a, b));
+        String nouveauTitre = titre("Soldes d'hiver");
+        corps.put("titre", nouveauTitre);
+        corps.put("slug", "soldes-hiver-" + unique("s"));
+
+        appel(put(URL + "/{id}", creee.get("id").asLong()), corps, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RENOMMAGE_A_CONFIRMER"))
+                .andExpect(jsonPath("$.detail").value(containsString("Cette collection contient 2 produits")))
+                .andExpect(jsonPath("$.detail").value(containsString("ne répondra plus")));
+        appel(put(URL + "/{id}?confirmerRenommage=true", creee.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk())
+                .andExpect(jsonPath("$.titre").value(nouveauTitre));
+
+        // Une collection vide se renomme librement
+        JsonNode vide = creer(requete(titre("Vide"), List.of()));
+        Map<String, Object> libre = pourModifier(vide, List.of());
+        libre.put("titre", titre("Vide renommée"));
+        appel(put(URL + "/{id}", vide.get("id").asLong()), libre, "ADMIN").andExpect(status().isOk());
     }
 }

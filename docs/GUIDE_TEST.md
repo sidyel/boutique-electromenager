@@ -211,6 +211,15 @@ Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailp
     journal garde la trace (« VARIANTE_SUPPRIMEE »).
   - **Attention aux fichiers d'import** : si le SKU supprimé figure encore dans un fichier CSV, un nouvel import de ce
     fichier recrée la variante. Retirez sa ligne du fichier avant de le réimporter.
+- **Marques, catégories, collections, caractéristiques** (Administration > Catalogue) :
+  - après « Enregistrer » sur un nouvel élément, le formulaire se vide (message « … créée » et bouton pour l'ouvrir) :
+    le nom tapé ensuite crée un autre élément, il ne renomme plus celui qu'on vient de créer ;
+  - renommer un élément utilisé (marque portée par des produits, brouillons compris ; catégorie qui contient des
+    produits ; collection garnie ; caractéristique renseignée) affiche ce qui va changer (« 41 produits passeront de
+    « Elactron » à « Roch » ») et attend « Confirmer le renommage ». Sans cette confirmation, le serveur refuse aussi ;
+  - changer le nom ne change pas l'adresse ; si vous changez l'adresse, l'ancienne redirige en 301 (marques,
+    catégories) ou ne répond plus (collections : c'est annoncé) ;
+  - une erreur s'affiche sous le champ concerné, en rouge, avec le curseur dessus (par exemple une adresse déjà prise).
 
 ---
 

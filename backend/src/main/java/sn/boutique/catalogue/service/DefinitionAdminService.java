@@ -27,6 +27,7 @@ import sn.boutique.catalogue.evenement.DonneesPubliquesModifiees;
 import sn.boutique.catalogue.modele.Categorie;
 import sn.boutique.catalogue.modele.DefinitionCaracteristique;
 import sn.boutique.catalogue.modele.TypeCaracteristique;
+import sn.boutique.noyau.erreur.ConfirmationRenommage;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -104,13 +105,26 @@ public class DefinitionAdminService {
         return lire(d.getId());
     }
 
+    /** Modification sans confirmation de renommage : refusée si la caractéristique, déjà renseignée, change de libellé ou d'unité. */
     @Transactional
     public Resultat modifier(Long id, Requete requete) {
+        return modifier(id, requete, false);
+    }
+
+    @Transactional
+    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme) {
         DefinitionCaracteristique d = trouver(id);
         if (requete.version() == null || requete.version() != d.getVersion()) {
             throw conflitConcurrent();
         }
         int valeurs = nombreValeurs(id);
+        // Le libellé et l'unité s'affichent sur chaque fiche renseignée : « Puissance (CV) » devenu « Capacité (L) » change le sens
+        String ancien = libelleAvecUnite(d.getLibelle(), d.getUnite());
+        String demande = libelleAvecUnite(requete.libelle().strip(), vide(requete.unite()));
+        int produits = valeurs == 0 ? 0 : nombreProduits(id);
+        ConfirmationRenommage.verifier(renommageConfirme, ancien, demande, null, null, produits,
+                ConfirmationRenommage.nombre(produits, "fiche produit affichera", "fiches produit afficheront")
+                        + " « " + demande + " » au lieu de « " + ancien + " »", "");
         if (requete.type() != d.getType() && valeurs > 0) {
             throw new RegleMetierException("TYPE_FIGE", "Cette caractéristique est renseignée sur " + valeurs
                     + " valeur(s) : son type (" + d.getType() + ") ne peut plus changer. Créez une nouvelle caractéristique ou supprimez celle-ci.");
@@ -296,6 +310,10 @@ public class DefinitionAdminService {
     private int prochainOrdre(Long categorieId) {
         return jdbc.sql("select coalesce(max(ordre), 0) + 1 from definition_caracteristique where categorie_id = :c")
                 .param("c", categorieId).query(Integer.class).single();
+    }
+
+    private static String libelleAvecUnite(String libelle, String unite) {
+        return unite == null ? libelle : libelle + " (" + unite + ")";
     }
 
     private int nombreValeurs(Long id) {

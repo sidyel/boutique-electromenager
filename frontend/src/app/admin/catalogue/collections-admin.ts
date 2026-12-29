@@ -1,10 +1,11 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { EtatFormulaire, RENOMMAGE_A_CONFIRMER, avecConfirmation } from './etat-formulaire';
 import {
   DetailCollection, LIBELLES_ETATS, LigneCollection, ProduitCollection, ProduitRecherche, depuisChampDate, versChampDate,
 } from './modeles-catalogue';
@@ -68,7 +69,11 @@ const URL = '/api/admin/collections';
       <div class="adm-actions"><button biBouton type="button" variante="principal" (click)="nouvelle()">Nouvelle collection</button></div>
       <div aria-live="polite">
         @if (erreur(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
-        @if (confirmation(); as c) { <p class="adm-info" role="status">{{ c }}</p> }
+        @if (confirmation(); as c) {
+          <p class="adm-info" role="status">{{ c }}
+            @if (creee(); as m) { <button biBouton type="button" variante="fantome" (click)="ouvrir(m.id)">Ouvrir « {{ m.nom }} »</button> }
+          </p>
+        }
       </div>
 
       <div class="mise-en-page">
@@ -77,7 +82,7 @@ const URL = '/api/admin/collections';
             <li>
               <button type="button" class="coll" [attr.aria-current]="selection()?.id === c.id" (click)="ouvrir(c.id)">
                 <span class="coll__nom">{{ c.titre }}</span>
-                <span class="coll__meta"><span class="etat" [class]="'etat etat--' + c.etat">{{ etat(c.etat) }}</span>
+                <span class="coll__meta"><span class="etat" [class]="'etat etat--' + c.etat">{{ libelleEtat(c.etat) }}</span>
                   {{ c.produits }} produit(s)@if (!c.indexable) { · hors Google }</span>
               </button>
             </li>
@@ -90,32 +95,46 @@ const URL = '/api/admin/collections';
           <form class="adm-carte adm-formulaire" (ngSubmit)="enregistrer()" aria-labelledby="titre-collection">
             <h2 id="titre-collection">{{ selection() ? 'Modifier « ' + selection()!.titre + ' »' : 'Nouvelle collection' }}</h2>
             <label class="adm-etiquette">Titre
-              <input class="adm-saisie" name="titre" required maxlength="150" autocomplete="off" [(ngModel)]="f.titre" />
+              <input class="adm-saisie" name="titre" required maxlength="150" autocomplete="off" [(ngModel)]="f.titre"
+                     [attr.aria-invalid]="etat.erreur('titre') ? true : null" [attr.aria-describedby]="etat.erreur('titre') ? 'erreur-titre' : null" />
+              @if (etat.erreur('titre'); as m) { <span class="adm-erreur-champ" id="erreur-titre">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Adresse (/promo/…)
               <input class="adm-saisie mono" name="slug" maxlength="120" autocomplete="off" autocapitalize="none" spellcheck="false"
-                     placeholder="tirée du titre si vide" [(ngModel)]="f.slug" />
+                     [placeholder]="selection() ? 'inchangée si vide' : 'tirée du titre si vide'" [(ngModel)]="f.slug"
+                     [attr.aria-invalid]="etat.erreur('slug') ? true : null" [attr.aria-describedby]="etat.erreur('slug') ? 'erreur-slug' : null" />
+              @if (etat.erreur('slug'); as m) { <span class="adm-erreur-champ" id="erreur-slug">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Description
-              <textarea class="adm-saisie" name="description" maxlength="5000" [(ngModel)]="f.description"></textarea>
+              <textarea class="adm-saisie" name="description" maxlength="5000" [(ngModel)]="f.description"
+                     [attr.aria-invalid]="etat.erreur('description') ? true : null" [attr.aria-describedby]="etat.erreur('description') ? 'erreur-description' : null" ></textarea>
+              @if (etat.erreur('description'); as m) { <span class="adm-erreur-champ" id="erreur-description">{{ m }}</span> }
             </label>
 
             <div class="rangee">
               <label class="adm-etiquette">Début (facultatif)
-                <input class="adm-saisie" type="datetime-local" name="dateDebut" [(ngModel)]="f.dateDebut" />
+                <input class="adm-saisie" type="datetime-local" name="dateDebut" [(ngModel)]="f.dateDebut"
+                     [attr.aria-invalid]="etat.erreur('dateDebut') ? true : null" [attr.aria-describedby]="etat.erreur('dateDebut') ? 'erreur-dateDebut' : null" />
+              @if (etat.erreur('dateDebut'); as m) { <span class="adm-erreur-champ" id="erreur-dateDebut">{{ m }}</span> }
               </label>
               <label class="adm-etiquette">Fin (facultatif)
-                <input class="adm-saisie" type="datetime-local" name="dateFin" [(ngModel)]="f.dateFin" />
+                <input class="adm-saisie" type="datetime-local" name="dateFin" [(ngModel)]="f.dateFin"
+                     [attr.aria-invalid]="etat.erreur('dateFin') ? true : null" [attr.aria-describedby]="etat.erreur('dateFin') ? 'erreur-dateFin' : null" />
+              @if (etat.erreur('dateFin'); as m) { <span class="adm-erreur-champ" id="erreur-dateFin">{{ m }}</span> }
               </label>
             </div>
             <label class="case"><input type="checkbox" name="actif" [(ngModel)]="f.actif" /> Collection activée</label>
             <label class="case"><input type="checkbox" name="indexable" [(ngModel)]="f.indexable" /> Visible pour Google (sinon la page est en « noindex »)</label>
 
             <label class="adm-etiquette">Titre pour Google (70 max.)
-              <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre" />
+              <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre"
+                     [attr.aria-invalid]="etat.erreur('metaTitre') ? true : null" [attr.aria-describedby]="etat.erreur('metaTitre') ? 'erreur-metaTitre' : null" />
+              @if (etat.erreur('metaTitre'); as m) { <span class="adm-erreur-champ" id="erreur-metaTitre">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Description pour Google (170 max.)
-              <textarea class="adm-saisie" name="metaDescription" maxlength="170" [(ngModel)]="f.metaDescription"></textarea>
+              <textarea class="adm-saisie" name="metaDescription" maxlength="170" [(ngModel)]="f.metaDescription"
+                     [attr.aria-invalid]="etat.erreur('metaDescription') ? true : null" [attr.aria-describedby]="etat.erreur('metaDescription') ? 'erreur-metaDescription' : null" ></textarea>
+              @if (etat.erreur('metaDescription'); as m) { <span class="adm-erreur-champ" id="erreur-metaDescription">{{ m }}</span> }
             </label>
 
             <fieldset class="adm-formulaire">
@@ -162,7 +181,16 @@ const URL = '/api/admin/collections';
               }
             </fieldset>
 
-            @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+            @if (etat.aConfirmer(); as m) {
+              <div class="adm-alerte adm-confirmation" role="alert">
+                <p>{{ m }}</p>
+                <div class="adm-actions">
+                  <button biBouton type="button" variante="principal" [chargement]="envoi()" (click)="enregistrer(true)">Confirmer le renommage</button>
+                  <button biBouton type="button" variante="fantome" (click)="etat.aConfirmer.set(null)">Annuler</button>
+                </div>
+              </div>
+            }
+            @if (etat.general(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
             <div class="adm-actions">
               <button biBouton type="submit" variante="principal" [chargement]="envoi()">Enregistrer</button>
               <button biBouton type="button" variante="fantome" (click)="fermer()">Fermer</button>
@@ -182,7 +210,11 @@ export class CollectionsAdmin implements OnInit {
   protected readonly produits = signal<ProduitCollection[]>([]);
   protected readonly ouvert = signal(false);
   protected readonly erreur = signal<string | null>(null);
-  protected readonly erreurFiche = signal<string | null>(null);
+  /** Erreurs du formulaire (sous les champs) et renommage à confirmer. */
+  protected readonly etat = new EtatFormulaire();
+  /** Élément qui vient d'être créé : le formulaire est vidé, un bouton permet de l'ouvrir. */
+  protected readonly creee = signal<{ id: number; nom: string } | null>(null);
+  private readonly racine = inject(ElementRef<HTMLElement>);
   protected readonly confirmation = signal<string | null>(null);
   protected readonly envoi = signal(false);
   protected readonly saisie = signal('');
@@ -194,7 +226,7 @@ export class CollectionsAdmin implements OnInit {
     void this.charger();
   }
 
-  protected etat(e: keyof typeof LIBELLES_ETATS): string {
+  protected libelleEtat(e: keyof typeof LIBELLES_ETATS): string {
     return LIBELLES_ETATS[e];
   }
 
@@ -211,17 +243,19 @@ export class CollectionsAdmin implements OnInit {
   }
 
   protected nouvelle(): void {
+    this.creee.set(null);
     this.selection.set(null);
     this.produits.set([]);
     this.f = vide();
     this.resultats.set(null);
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.ouvert.set(true);
   }
 
   protected async ouvrir(id: number): Promise<void> {
     this.erreur.set(null);
     this.confirmation.set(null);
+    this.creee.set(null);
     try {
       this.afficher(await this.api.get<DetailCollection>(`${URL}/${id}`));
     } catch (e) {
@@ -238,7 +272,7 @@ export class CollectionsAdmin implements OnInit {
       metaDescription: d.metaDescription ?? '',
     };
     this.resultats.set(null);
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.ouvert.set(true);
   }
 
@@ -283,7 +317,7 @@ export class CollectionsAdmin implements OnInit {
     try {
       this.resultats.set(await this.api.get<ProduitRecherche[]>(`${URL}/produits`, { q }));
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     } finally {
       this.recherche.set(false);
     }
@@ -291,11 +325,13 @@ export class CollectionsAdmin implements OnInit {
 
   // ------------------------------------------------------------------------------------------ enregistrement
 
-  protected async enregistrer(): Promise<void> {
+  /** `confirme` : l'utilisateur a accepté le renommage d'une collection qui contient des produits (le serveur l'exige). */
+  protected async enregistrer(confirme = false): Promise<void> {
     if (this.envoi()) return;
     this.envoi.set(true);
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.confirmation.set(null);
+    this.creee.set(null);
     const s = this.selection();
     const corps = {
       titre: this.f.titre.trim(), slug: this.f.slug.trim(), description: this.f.description.trim() || null, actif: this.f.actif,
@@ -304,14 +340,22 @@ export class CollectionsAdmin implements OnInit {
       produitIds: this.produits().map((p) => p.id), version: s?.version ?? null,
     };
     try {
-      const d = s ? await this.api.put<DetailCollection>(`${URL}/${s.id}`, corps) : await this.api.post<DetailCollection>(URL, corps);
-      this.confirmation.set(s ? 'Collection enregistrée.' : 'Collection créée.');
-      await this.charger();
-      this.afficher(d);
+      if (s) {
+        const d = await this.api.put<DetailCollection>(avecConfirmation(`${URL}/${s.id}`, confirme), corps);
+        this.confirmation.set('Collection enregistrée.');
+        await this.charger();
+        this.afficher(d);
+      } else {
+        // Formulaire vidé : le titre tapé ensuite crée une autre collection au lieu de renommer celle-ci
+        const d = await this.api.post<DetailCollection>(URL, corps);
+        await this.charger();
+        this.nouvelle();
+        this.creee.set({ id: d.id, nom: d.titre });
+        this.confirmation.set(`Collection « ${d.titre} » créée.`);
+      }
     } catch (e) {
-      const lue = lireErreur(e);
-      this.erreurFiche.set(lue.message);
-      if (lue.code === 'MODIFICATION_CONCURRENTE') await this.charger();
+      const code = this.etat.traiter(e, this.racine.nativeElement);
+      if (code === 'MODIFICATION_CONCURRENTE' || code === RENOMMAGE_A_CONFIRMER) await this.charger();
     } finally {
       this.envoi.set(false);
     }
@@ -326,7 +370,7 @@ export class CollectionsAdmin implements OnInit {
       this.confirmation.set('Collection supprimée.');
       await this.charger();
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     }
   }
 }

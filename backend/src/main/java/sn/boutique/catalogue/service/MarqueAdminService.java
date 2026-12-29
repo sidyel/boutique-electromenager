@@ -25,6 +25,7 @@ import sn.boutique.media.EnvoiImages.ImageEnvoyee;
 import sn.boutique.media.MediaRetire;
 import sn.boutique.media.StockageMedia.TypeRessource;
 import sn.boutique.media.UsageImage;
+import sn.boutique.noyau.erreur.ConfirmationRenommage;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -86,12 +87,30 @@ public class MarqueAdminService {
         return detail(marque);
     }
 
+    /** Modification sans confirmation de renommage : refusée si la marque, portée par des produits, change de nom ou d'adresse. */
     @Transactional
     public Resultat modifier(Long id, Requete requete) {
+        return modifier(id, requete, false);
+    }
+
+    @Transactional
+    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme) {
         Marque marque = trouver(id);
         if (requete.version() == null || requete.version() != marque.getVersion()) {
             throw conflitConcurrent();
         }
+        String nomDemande = requete.nom().strip();
+        String slugDemande = requete.slug() == null || requete.slug().isBlank() ? marque.getSlug() : requete.slug();
+        if (!slugDemande.equals(marque.getSlug())) {
+            // Adresse prise : signalée avant de demander la confirmation
+            slugs.verifierLibre(TypeEntiteSlug.MARQUE, slugDemande, id, depot.findBySlug(slugDemande).map(Marque::getId),
+                    "une autre marque");
+        }
+        int produits = nombreProduits(id);
+        ConfirmationRenommage.verifier(renommageConfirme, marque.getNom(), nomDemande, marque.getSlug(), slugDemande, produits,
+                ConfirmationRenommage.nombre(produits, "produit (brouillons compris) passera", "produits (brouillons compris) passeront")
+                        + " de « " + marque.getNom() + " » à « " + nomDemande + " »",
+                "L'adresse /marque/" + marque.getSlug() + " redirigera définitivement (301) vers /marque/" + slugDemande + ".");
         Map<String, Object> avant = new LinkedHashMap<>();
         Map<String, Object> apres = new LinkedHashMap<>();
         noter(avant, apres, "nom", marque.getNom(), requete.nom().strip());
