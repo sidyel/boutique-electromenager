@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { EtatFormulaire, RENOMMAGE_A_CONFIRMER, avecConfirmation } from './etat-formulaire';
 import { DetailMarque, LigneMarque } from './modeles-catalogue';
 
 interface Formulaire {
@@ -46,7 +47,11 @@ const URL = '/api/admin/marques';
       <div class="adm-actions"><button biBouton type="button" variante="principal" (click)="nouvelle()">Nouvelle marque</button></div>
       <div aria-live="polite">
         @if (erreur(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
-        @if (confirmation(); as c) { <p class="adm-info" role="status">{{ c }}</p> }
+        @if (confirmation(); as c) {
+          <p class="adm-info" role="status">{{ c }}
+            @if (creee(); as m) { <button biBouton type="button" variante="fantome" (click)="ouvrir(m.id)">Ouvrir « {{ m.nom }} »</button> }
+          </p>
+        }
       </div>
 
       <div class="mise-en-page">
@@ -70,23 +75,36 @@ const URL = '/api/admin/marques';
           <form class="adm-carte adm-formulaire" (ngSubmit)="enregistrer()" aria-labelledby="titre-marque">
             <h2 id="titre-marque">{{ selection() ? 'Modifier « ' + selection()!.nom + ' »' : 'Nouvelle marque' }}</h2>
             <label class="adm-etiquette">Nom
-              <input class="adm-saisie" name="nom" required maxlength="80" autocomplete="off" [(ngModel)]="f.nom" />
+              <input class="adm-saisie" name="nom" required maxlength="80" autocomplete="off" [(ngModel)]="f.nom"
+                     [attr.aria-invalid]="etat.erreur('nom') ? true : null" [attr.aria-describedby]="etat.erreur('nom') ? 'erreur-nom' : null" />
+              @if (etat.erreur('nom'); as m) { <span class="adm-erreur-champ" id="erreur-nom">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Adresse (/marque/…)
               <input class="adm-saisie mono" name="slug" maxlength="100" autocomplete="off" autocapitalize="none" spellcheck="false"
-                     placeholder="tirée du nom si vide" [(ngModel)]="f.slug" />
+                     [placeholder]="selection() ? 'inchangée si vide' : 'tirée du nom si vide'" [(ngModel)]="f.slug"
+                     [attr.aria-invalid]="etat.erreur('slug') ? true : null" [attr.aria-describedby]="etat.erreur('slug') ? 'erreur-slug' : null" />
+              @if (etat.erreur('slug'); as m) { <span class="adm-erreur-champ" id="erreur-slug">{{ m }}</span> }
             </label>
+            @if (selection()?.produits) {
+              <p class="adm-aide">Changer le nom ne change pas l'adresse : modifiez-la ici seulement si c'est voulu.</p>
+            }
             @if (adresseChangee(); as a) {
               <p class="adm-info" role="status">L'ancienne adresse <span class="mono">/marque/{{ a }}</span> redirigera définitivement (301) vers la nouvelle.</p>
             }
             <label class="adm-etiquette">Description
-              <textarea class="adm-saisie" name="description" maxlength="5000" [(ngModel)]="f.description"></textarea>
+              <textarea class="adm-saisie" name="description" maxlength="5000" [(ngModel)]="f.description"
+                     [attr.aria-invalid]="etat.erreur('description') ? true : null" [attr.aria-describedby]="etat.erreur('description') ? 'erreur-description' : null" ></textarea>
+              @if (etat.erreur('description'); as m) { <span class="adm-erreur-champ" id="erreur-description">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Titre pour Google (70 max.)
-              <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre" />
+              <input class="adm-saisie" name="metaTitre" maxlength="70" autocomplete="off" [(ngModel)]="f.metaTitre"
+                     [attr.aria-invalid]="etat.erreur('metaTitre') ? true : null" [attr.aria-describedby]="etat.erreur('metaTitre') ? 'erreur-metaTitre' : null" />
+              @if (etat.erreur('metaTitre'); as m) { <span class="adm-erreur-champ" id="erreur-metaTitre">{{ m }}</span> }
             </label>
             <label class="adm-etiquette">Description pour Google (170 max.)
-              <textarea class="adm-saisie" name="metaDescription" maxlength="170" [(ngModel)]="f.metaDescription"></textarea>
+              <textarea class="adm-saisie" name="metaDescription" maxlength="170" [(ngModel)]="f.metaDescription"
+                     [attr.aria-invalid]="etat.erreur('metaDescription') ? true : null" [attr.aria-describedby]="etat.erreur('metaDescription') ? 'erreur-metaDescription' : null" ></textarea>
+              @if (etat.erreur('metaDescription'); as m) { <span class="adm-erreur-champ" id="erreur-metaDescription">{{ m }}</span> }
             </label>
 
             @if (selection(); as s) {
@@ -99,7 +117,16 @@ const URL = '/api/admin/marques';
               </div>
             }
 
-            @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+            @if (etat.aConfirmer(); as m) {
+              <div class="adm-alerte adm-confirmation" role="alert">
+                <p>{{ m }}</p>
+                <div class="adm-actions">
+                  <button biBouton type="button" variante="principal" [chargement]="envoi()" (click)="enregistrer(true)">Confirmer le renommage</button>
+                  <button biBouton type="button" variante="fantome" (click)="etat.aConfirmer.set(null)">Annuler</button>
+                </div>
+              </div>
+            }
+            @if (etat.general(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
             <div class="adm-actions">
               <button biBouton type="submit" variante="principal" [chargement]="envoi()">Enregistrer</button>
               <button biBouton type="button" variante="fantome" (click)="fermer()">Fermer</button>
@@ -125,7 +152,11 @@ export class MarquesAdmin implements OnInit {
   protected readonly selection = signal<DetailMarque | null>(null);
   protected readonly ouvert = signal(false);
   protected readonly erreur = signal<string | null>(null);
-  protected readonly erreurFiche = signal<string | null>(null);
+  /** Erreurs du formulaire (sous les champs) et renommage à confirmer. */
+  protected readonly etat = new EtatFormulaire();
+  /** Marque qui vient d'être créée : le formulaire est vidé, un bouton permet de l'ouvrir. */
+  protected readonly creee = signal<{ id: number; nom: string } | null>(null);
+  private readonly racine = inject(ElementRef<HTMLElement>);
   protected readonly confirmation = signal<string | null>(null);
   protected readonly envoi = signal(false);
   protected f: Formulaire = vide();
@@ -145,13 +176,15 @@ export class MarquesAdmin implements OnInit {
   protected nouvelle(): void {
     this.selection.set(null);
     this.f = vide();
-    this.erreurFiche.set(null);
+    this.etat.effacer();
+    this.creee.set(null);
     this.ouvert.set(true);
   }
 
   protected async ouvrir(id: number): Promise<void> {
     this.erreur.set(null);
     this.confirmation.set(null);
+    this.creee.set(null);
     try {
       this.afficher(await this.api.get<DetailMarque>(`${URL}/${id}`));
     } catch (e) {
@@ -162,7 +195,7 @@ export class MarquesAdmin implements OnInit {
   private afficher(d: DetailMarque): void {
     this.selection.set(d);
     this.f = { nom: d.nom, slug: d.slug, description: d.description ?? '', metaTitre: d.metaTitre ?? '', metaDescription: d.metaDescription ?? '' };
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.ouvert.set(true);
   }
 
@@ -176,25 +209,36 @@ export class MarquesAdmin implements OnInit {
     return s && this.f.slug.trim() && this.f.slug.trim() !== s.slug ? s.slug : null;
   }
 
-  protected async enregistrer(): Promise<void> {
+  /** `confirme` : l'utilisateur a accepté le renommage d'une marque portée par des produits (le serveur l'exige). */
+  protected async enregistrer(confirme = false): Promise<void> {
     if (this.envoi()) return;
     this.envoi.set(true);
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.confirmation.set(null);
+    this.creee.set(null);
     const s = this.selection();
     const corps = {
       nom: this.f.nom.trim(), slug: this.f.slug.trim(), description: this.f.description.trim() || null,
       metaTitre: this.f.metaTitre.trim() || null, metaDescription: this.f.metaDescription.trim() || null, version: s?.version ?? null,
     };
     try {
-      const d = s ? await this.api.put<DetailMarque>(`${URL}/${s.id}`, corps) : await this.api.post<DetailMarque>(URL, corps);
-      this.confirmation.set(s ? 'Marque enregistrée.' : 'Marque créée.');
-      await this.charger();
-      this.afficher(d);
+      if (s) {
+        const d = await this.api.put<DetailMarque>(avecConfirmation(`${URL}/${s.id}`, confirme), corps);
+        this.confirmation.set('Marque enregistrée.');
+        await this.charger();
+        this.afficher(d);
+      } else {
+        // Formulaire vidé : le nom tapé ensuite crée une autre marque au lieu de renommer celle-ci
+        const d = await this.api.post<DetailMarque>(URL, corps);
+        await this.charger();
+        this.nouvelle();
+        this.creee.set({ id: d.id, nom: d.nom });
+        this.confirmation.set(`Marque « ${d.nom} » créée.`);
+      }
     } catch (e) {
-      const lue = lireErreur(e);
-      this.erreurFiche.set(lue.message);
-      if (lue.code === 'MODIFICATION_CONCURRENTE') await this.charger();
+      const code = this.etat.traiter(e, this.racine.nativeElement);
+      if (code === 'MODIFICATION_CONCURRENTE') await this.charger();
+      if (code === RENOMMAGE_A_CONFIRMER) await this.charger();
     } finally {
       this.envoi.set(false);
     }
@@ -209,7 +253,7 @@ export class MarquesAdmin implements OnInit {
       this.confirmation.set('Marque supprimée.');
       await this.charger();
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     }
   }
 
@@ -223,7 +267,7 @@ export class MarquesAdmin implements OnInit {
     try {
       this.majLogo(await this.api.post<DetailMarque>(`${URL}/${s.id}/logo`, corps));
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     } finally {
       champ.value = '';
     }
@@ -235,7 +279,7 @@ export class MarquesAdmin implements OnInit {
     try {
       this.majLogo(await this.api.supprimer<DetailMarque>(`${URL}/${s.id}/logo`));
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     }
   }
 

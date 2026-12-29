@@ -194,3 +194,28 @@
 fieldset { min-width: 0; margin: 0; }
 .adm-etiquette { min-width: 0; }
 input[type='file'] { width: 100%; max-width: 100%; }
+
+/* Erreur propre à un champ (référentiels du catalogue) : sous le champ, bordure rouge, annoncée avec le champ. */
+.adm-saisie[aria-invalid='true'] {
+  border-color: var(--couleur-danger);
+  box-shadow: 0 0 0 1px var(--couleur-danger);
+}
+
+.adm-erreur-champ {
+  color: var(--couleur-danger-fonce);
+  font-size: var(--taille-sm);
+  font-weight: 600;
+}
+
+/* Confirmation avant de renommer un élément utilisé : dans le formulaire, boutons au pouce. */
+.adm-confirmation {
+  display: flex;
+  flex-direction: column;
+  gap: var(--espace-3);
+}
+
+.adm-aide {
+  margin: 0;
+  color: var(--couleur-texte-secondaire);
+  font-size: var(--taille-sm);
+}
