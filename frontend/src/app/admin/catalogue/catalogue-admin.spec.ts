@@ -7,7 +7,10 @@ import { pomperJusquAuRepos } from '../../test-utils/pomper-jusqu-au-repos';
 import { CategoriesAdmin } from './categories-admin';
 import { CollectionsAdmin } from './collections-admin';
 import { DefinitionsAdmin } from './definitions-admin';
-import { DetailCategorie, DetailCollection, LigneCollection, LigneDefinition, NoeudCategorie, construireArbre } from './modeles-catalogue';
+import { MarquesAdmin } from './marques-admin';
+import {
+  DetailCategorie, DetailCollection, DetailMarque, LigneCollection, LigneDefinition, LigneMarque, NoeudCategorie, construireArbre,
+} from './modeles-catalogue';
 
 type Repondeur = (r: TestRequest) => unknown;
 
@@ -29,7 +32,10 @@ async function repos(fixture: ComponentFixture<unknown>, http: HttpTestingContro
       for (const appel of appels) {
         const corps = repondeur(appel);
         if (corps === undefined) throw new Error(`Appel inattendu : ${appel.request.method} ${appel.request.urlWithParams}`);
-        if (corps instanceof Error) appel.flush((corps as Error & { corps: object }).corps, { status: 409, statusText: 'Conflict' });
+        if (corps instanceof Error) {
+          const statut = (corps as Error & { statut?: number }).statut ?? 409;
+          appel.flush((corps as Error & { corps: object }).corps, { status: statut, statusText: 'Erreur' });
+        }
         else appel.flush(corps as object);
       }
       return appels.length;
@@ -39,6 +45,10 @@ async function repos(fixture: ComponentFixture<unknown>, http: HttpTestingContro
 
 function erreur409(corps: object): Error & { corps: object } {
   return Object.assign(new Error('409'), { corps });
+}
+
+function erreur400(corps: object): Error & { corps: object; statut: number } {
+  return Object.assign(new Error('400'), { corps, statut: 400 });
 }
 
 function bouton(el: HTMLElement, texte: string): HTMLButtonElement {
@@ -236,5 +246,184 @@ describe('CollectionsAdmin', () => {
     bouton(el, 'Chercher').click();
     await repos(fixture, http, () => [{ id: 7, slug: 'alpha', nom: 'Alpha', marque: 'Haier', prixMinimum: 100000, enStock: true }]);
     expect(bouton(el, 'Ajouté').disabled).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------------------------- marques et renommages
+
+const ROCH: DetailMarque = {
+  id: 5, version: 2, nom: 'Roch', slug: 'roch', logoUrl: null, description: null, metaTitre: null, metaDescription: null, produits: 41,
+};
+
+function ligneMarque(d: DetailMarque): LigneMarque {
+  return { id: d.id, version: d.version, nom: d.nom, slug: d.slug, logoUrl: d.logoUrl, produits: d.produits };
+}
+
+describe('MarquesAdmin', () => {
+  it('deux créations à la suite donnent deux marques : le formulaire est vidé après la première', async () => {
+    const envois: { methode: string; url: string; corps: { nom: string } }[] = [];
+    const creees: DetailMarque[] = [];
+    const repondre = (r: TestRequest) => {
+      if (r.request.method === 'POST') {
+        const corps = r.request.body as { nom: string };
+        envois.push({ methode: r.request.method, url: r.request.url, corps });
+        const d = { ...ROCH, id: 100 + creees.length, nom: corps.nom, slug: corps.nom.toLowerCase(), produits: 0, version: 0 };
+        creees.push(d);
+        return d;
+      }
+      return r.request.url === '/api/admin/marques' ? creees.map(ligneMarque) : undefined;
+    };
+    const { fixture, http, el } = await monter(MarquesAdmin, repondre);
+
+    bouton(el, 'Nouvelle marque').click();
+    await repos(fixture, http, repondre);
+    saisir(el, 'nom', 'Elactron');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, repondre);
+
+    expect(el.textContent).toContain('Marque « Elactron » créée.');
+    expect(el.querySelector<HTMLInputElement>('[name=nom]')!.value).toBe('');
+    expect(el.querySelector('#titre-marque')!.textContent).toContain('Nouvelle marque');
+
+    saisir(el, 'nom', 'Roch');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, repondre);
+
+    expect(envois.map((e) => `${e.methode} ${e.url} ${e.corps.nom}`)).toEqual([
+      'POST /api/admin/marques Elactron', 'POST /api/admin/marques Roch',
+    ]);
+    expect([...el.querySelectorAll('.marque__nom')].map((n) => n.textContent)).toEqual(['Elactron', 'Roch']);
+  });
+
+  it('renommer une marque portée par des produits demande confirmation, puis renvoie avec confirmerRenommage', async () => {
+    const urls: string[] = [];
+    const { fixture, http, el } = await monter(MarquesAdmin, (r) => (r.request.url === '/api/admin/marques' ? [ligneMarque(ROCH)] : undefined));
+    el.querySelector<HTMLButtonElement>('.marque')!.click();
+    await repos(fixture, http, (r) => (r.request.url === '/api/admin/marques/5' ? ROCH : undefined));
+    await repos(fixture, http, () => undefined);
+    expect(el.querySelector<HTMLInputElement>('[name=slug]')!.value).toBe('roch');
+
+    saisir(el, 'nom', 'Elactron');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        return erreur409({ code: 'RENOMMAGE_A_CONFIRMER', detail: '41 produits (brouillons compris) passeront de « Roch » à « Elactron ». Confirmez pour continuer.' });
+      }
+      return r.request.url === '/api/admin/marques' ? [ligneMarque(ROCH)] : undefined;
+    });
+    expect(el.querySelector('.adm-confirmation')!.textContent).toContain('41 produits (brouillons compris) passeront de « Roch » à « Elactron »');
+    // Saisie conservée : rien n'est perdu en attendant la confirmation
+    expect(el.querySelector<HTMLInputElement>('[name=nom]')!.value).toBe('Elactron');
+
+    bouton(el, 'Confirmer le renommage').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        expect((r.request.body as { slug: string }).slug).toBe('roch');
+        return { ...ROCH, nom: 'Elactron', version: 3 };
+      }
+      return r.request.url === '/api/admin/marques' ? [ligneMarque({ ...ROCH, nom: 'Elactron' })] : undefined;
+    });
+    expect(urls).toEqual(['/api/admin/marques/5', '/api/admin/marques/5?confirmerRenommage=true']);
+    expect(el.querySelector('.adm-confirmation')).toBeNull();
+    expect(el.textContent).toContain('Marque enregistrée.');
+  });
+
+  it("affiche l'erreur sous le champ concerné, le marque en rouge et y place le curseur", async () => {
+    {
+      const { fixture, http, el } = await monter(MarquesAdmin, (r) => (r.request.url === '/api/admin/marques' ? [] : undefined));
+      bouton(el, 'Nouvelle marque').click();
+      await repos(fixture, http, () => undefined);
+      saisir(el, 'nom', 'Roch');
+      saisir(el, 'slug', 'roch');
+      bouton(el, 'Enregistrer').click();
+      await repos(fixture, http, () => erreur409({ code: 'SLUG_DEJA_UTILISE', detail: "L'adresse « roch » est déjà celle d'une autre marque." }));
+      // Le curseur est placé au tour suivant, après l'affichage du message
+      await new Promise((fin) => setTimeout(fin));
+
+      const slug = el.querySelector<HTMLInputElement>('[name=slug]')!;
+      expect(slug.getAttribute('aria-invalid')).toBe('true');
+      expect(el.querySelector('#erreur-slug')!.textContent).toContain("déjà celle d'une autre marque");
+      expect(slug.getAttribute('aria-describedby')).toBe('erreur-slug');
+      expect(document.activeElement).toBe(slug);
+      // Le message est sous le champ, pas répété en haut du formulaire
+      expect(el.querySelector('form .adm-erreur')).toBeNull();
+
+      bouton(el, 'Enregistrer').click();
+      await repos(fixture, http, () => erreur400({
+        code: 'VALIDATION', detail: 'Requête invalide.',
+        erreurs: [{ champ: 'nom', message: 'ne doit pas être vide' }, { champ: 'metaTitre', message: 'la taille doit être comprise entre 0 et 70' }],
+      }));
+      expect(el.querySelector('#erreur-nom')!.textContent).toContain('ne doit pas être vide');
+      expect(el.querySelector('#erreur-metaTitre')!.textContent).toContain('entre 0 et 70');
+      expect(el.querySelector('#erreur-slug')).toBeNull();
+      expect(el.querySelector('form .adm-erreur')!.textContent).toContain('Corrigez les champs signalés en rouge.');
+    }
+  });
+});
+
+describe('renommage confirmé : catégories, collections et caractéristiques', () => {
+  it('catégorie : confirmation puis envoi avec confirmerRenommage', async () => {
+    const detail: DetailCategorie = {
+      id: 2, version: 3, nom: 'Splits', slug: 'splits', parentId: 1, description: null, imageUrl: null, banniereUrl: null, actif: true,
+      position: 0, metaTitre: null, metaDescription: null, texteSeo: null, categorieGoogle: null, produits: 2, sousCategories: 0, definitions: 4,
+      adresseSiDesactivee: null,
+    };
+    const urls: string[] = [];
+    const { fixture, http, el } = await monter(CategoriesAdmin, (r) => (r.request.url === '/api/admin/categories' ? ARBRE : undefined));
+    el.querySelectorAll<HTMLButtonElement>('.noeud__ouvrir')[1].click();
+    await repos(fixture, http, (r) => (r.request.url === '/api/admin/categories/2' ? detail : undefined));
+    await repos(fixture, http, () => undefined);
+    saisir(el, 'nom', 'Splits muraux');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        return erreur409({ code: 'RENOMMAGE_A_CONFIRMER', detail: '2 produits seront rangés sous « Splits muraux » au lieu de « Splits ».' });
+      }
+      return r.request.url === '/api/admin/categories' ? ARBRE : undefined;
+    });
+    bouton(el, 'Confirmer le renommage').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        return { ...detail, nom: 'Splits muraux', version: 4 };
+      }
+      return r.request.url === '/api/admin/categories' ? ARBRE : undefined;
+    });
+    expect(urls).toEqual(['/api/admin/categories/2', '/api/admin/categories/2?confirmerRenommage=true']);
+  });
+
+  it('caractéristique : confirmation puis envoi avec confirmerRenommage', async () => {
+    const lignes = [def(11, { libelle: 'Puissance', unite: 'CV', valeurs: 6, produits: 6 })];
+    const urls: string[] = [];
+    const { fixture, http, el } = await monter(DefinitionsAdmin, (r) =>
+      r.request.url === '/api/admin/categories' ? ARBRE : r.request.url.endsWith('definitions-caracteristiques') ? lignes : undefined);
+    const select = el.querySelector<HTMLSelectElement>('select[name=categorie]')!;
+    select.value = '2';
+    select.dispatchEvent(new Event('change'));
+    await repos(fixture, http, (r) => (r.request.url.endsWith('definitions-caracteristiques') ? lignes : undefined));
+    el.querySelector<HTMLButtonElement>('.def__ouvrir')!.click();
+    await repos(fixture, http, () => undefined);
+    saisir(el, 'libelle', 'Capacité');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        return erreur409({ code: 'RENOMMAGE_A_CONFIRMER', detail: '6 fiches produit afficheront « Capacité (CV) » au lieu de « Puissance (CV) ».' });
+      }
+      return undefined;
+    });
+    expect(el.querySelector('.adm-confirmation')!.textContent).toContain('6 fiches produit afficheront');
+    bouton(el, 'Confirmer le renommage').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        return { ...lignes[0], libelle: 'Capacité' };
+      }
+      return r.request.url.endsWith('definitions-caracteristiques') ? lignes : undefined;
+    });
+    expect(urls).toEqual(['/api/admin/definitions-caracteristiques/11', '/api/admin/definitions-caracteristiques/11?confirmerRenommage=true']);
   });
 });
