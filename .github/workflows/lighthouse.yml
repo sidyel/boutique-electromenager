@@ -100,10 +100,11 @@ jobs:
         env:
           DEMO: '1'
           NGINX_MODE: https
-          URL_SITE_DOCKER: https://localhost
-          # Machine de CI neuve : ports standards, pour mesurer comme en production
-          NGINX_PORT_HOTE: '80'
-          NGINX_PORT_HTTPS_HOTE: '443'
+          URL_SITE_DOCKER: https://localhost:8443
+          # Ports non standards : depuis le 2026-12-29, le port 443 est déjà occupé sur les machines de GitHub
+          # (« address already in use »). Le numéro de port ne change rien aux mesures.
+          NGINX_PORT_HOTE: '8080'
+          NGINX_PORT_HTTPS_HOTE: '8443'
         run: >-
           docker compose -f docker-compose.yml -f docker-compose.dev.yml -f docker-compose.ci-sans-limitation-debit.yml
           up -d --build --wait --wait-timeout 900
@@ -111,7 +112,7 @@ jobs:
       - name: Attente du catalogue de démonstration
         run: |
           for i in $(seq 1 60); do
-            if curl -fsSk https://localhost/api/accueil | python3 -c 'import json,sys; sys.exit(0 if any(s["produits"] for s in json.load(sys.stdin)["sections"]) else 1)'; then
+            if curl -fsSk https://localhost:8443/api/accueil | python3 -c 'import json,sys; sys.exit(0 if any(s["produits"] for s in json.load(sys.stdin)["sections"]) else 1)'; then
               echo "Catalogue prêt"; exit 0
             fi
             sleep 5
@@ -123,7 +124,7 @@ jobs:
       - name: Retour arrière, position de défilement
         working-directory: infra/scripts/captures
         env:
-          BASE: https://localhost
+          BASE: https://localhost:8443
           CHROME: /usr/bin/google-chrome
         run: |
           npm install --no-save --no-package-lock playwright-core
@@ -141,7 +142,7 @@ jobs:
         run: |
           # Enquête sur le fil principal : trois pages seulement, pour ménager le quota de minutes partagé
           if [ "${PAGES_MESUREES}" = "principales" ]; then
-            python3 infra/scripts/lighthouse_mediane.py               --base https://localhost               --certificat-autosigne               --passages "${PASSAGES}"               --sortie rapports-lighthouse               --page accueil=/               --page categorie=/categorie/climatiseurs               --page fiche=/produit/lg-split-dual-inverter
+            python3 infra/scripts/lighthouse_mediane.py               --base https://localhost:8443               --certificat-autosigne               --passages "${PASSAGES}"               --sortie rapports-lighthouse               --page accueil=/               --page categorie=/categorie/climatiseurs               --page fiche=/produit/lg-split-dual-inverter
             exit 0
           fi
           PAGES_PRIVEES=(
@@ -159,7 +160,7 @@ jobs:
             --psql "docker compose -f infra/docker-compose.yml exec -T postgres sh -c 'exec psql -U \"\$POSTGRES_USER\" -d \"\$POSTGRES_DB\" \"\$@\"' psql"
           )
           python3 infra/scripts/lighthouse_mediane.py \
-            --base https://localhost \
+            --base https://localhost:8443 \
             --certificat-autosigne \
             --passages "${PASSAGES}" \
             --sortie rapports-lighthouse \
