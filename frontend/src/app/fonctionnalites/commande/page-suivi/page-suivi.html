@@ -15,7 +15,8 @@
         </p>
       }
       <h1 class="suivi__titre">Commande <span class="suivi__numero">{{ c.numero }}</span></h1>
-      <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ libelle(c.statut, c.modePaiement) }}</p>
+      <p class="suivi__statut suivi__statut--{{ c.statut }}">{{ surCommande()?.etape === 'A_VERIFIER' && c.statut === 'EN_ATTENTE_PAIEMENT'
+        ? 'Vérification chez notre fournisseur' : libelle(c.statut, c.modePaiement) }}</p>
     </header>
 
     @if (c.remboursementEnCours) {
@@ -30,7 +31,9 @@
     <!-- Ce qui se passe maintenant -->
     @switch (c.statut) {
       @case ('EN_ATTENTE_PAIEMENT') {
-        @if (verification()) {
+        @if (surCommande()) {
+          <!-- Sur commande : le bloc dédié (plus bas) dit quoi faire -->
+        } @else if (verification()) {
           <section class="message message--info" role="status" aria-live="polite">
             <p><strong>Nous vérifions votre paiement…</strong></p>
             <p>L’opérateur nous confirme le paiement : cela prend quelques secondes. Ne fermez pas cette page.</p>
@@ -125,6 +128,10 @@
           {{ lienCopie() ? 'Lien copié ✓' : 'Copier le lien' }}
         </button>
       </section>
+    }
+
+    @if (surCommande(); as s) {
+      <bi-bloc-sur-commande [etat]="s" [statut]="c.statut" [numero]="c.numero" [jeton]="jeton()" (modifie)="recharger()" />
     }
 
     @if (versements(); as v) {

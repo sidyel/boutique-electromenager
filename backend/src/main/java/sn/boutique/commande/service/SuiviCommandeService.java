@@ -178,6 +178,11 @@ public class SuiviCommandeService {
                 .update() == 1;
     }
 
+    /** La commande d'un lien de suivi (404 pour tout jeton inconnu ou mal formé). */
+    public Commande commandeDuJeton(String jeton) {
+        return trouver(jeton);
+    }
+
     private Commande trouver(String jeton) {
         if (jeton == null || !FORMAT_JETON.matcher(jeton).matches()) {
             throw new RessourceIntrouvableException("Commande", "suivi");

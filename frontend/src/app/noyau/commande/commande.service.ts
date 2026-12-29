@@ -16,6 +16,25 @@ const CLE_IDEMPOTENCE = 'cle_commande';
 const FORMAT_CLE = /^[A-Za-z0-9_-]{16,64}$/;
 
 /** Échec lisible d'une demande de commande ou de suivi. */
+/** Vente sur commande, vue du client (`SurCommandeService.Suivi`). */
+export interface SuiviSurCommande {
+  etape: 'A_VERIFIER' | 'ACOMPTE_DEMANDE' | 'ACOMPTE_RECU';
+  paiementComplet: boolean;
+  premierVersement: number;
+  acompteLimiteLe: string | null;
+  delaiJours: number;
+  paiementDeclare: boolean;
+  attendAppareil: boolean;
+  datePromise: string | null;
+  peutDemanderAnnulation: boolean;
+  annulationDemandee: boolean;
+  numeroWave: string | null;
+  numeroOrangeMoney: string | null;
+  paiementEnLigne: boolean;
+  /** Page « Mes versements » (paiement en ligne de l'acompte). */
+  lienVersements: string | null;
+}
+
 export interface ErreurCommande {
   /** Code stable de l'API (STOCK_INSUFFISANT, TOTAL_MODIFIE…), ou RESEAU si le serveur n'a pas répondu. */
   code: string;
@@ -117,6 +136,36 @@ export class CommandeService {
         ),
       );
       return reponse.urlPaiement;
+    } catch (e) {
+      throw traduireErreur(e);
+    }
+  }
+
+  /** Vente sur commande : où en est la commande (null si elle n'est pas sur commande). */
+  async surCommande(jeton: string): Promise<SuiviSurCommande | null> {
+    const reponse = await firstValueFrom(
+      this.http.get<SuiviSurCommande>(`/api/commandes/suivi/${encodeURIComponent(jeton)}/sur-commande`, { observe: 'response' }),
+    );
+    return reponse.status === 204 ? null : reponse.body;
+  }
+
+  /** « J'ai payé » : référence du paiement Wave ou Orange Money ; l'annulation automatique est suspendue. */
+  async declarerPaiement(jeton: string, reference: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.post(`/api/commandes/suivi/${encodeURIComponent(jeton)}/sur-commande/paiement-declare`, { texte: reference }),
+      );
+    } catch (e) {
+      throw traduireErreur(e);
+    }
+  }
+
+  /** Après un report de la livraison : demande d'annulation et de remboursement. */
+  async demanderAnnulation(jeton: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.post(`/api/commandes/suivi/${encodeURIComponent(jeton)}/sur-commande/demande-annulation`, null),
+      );
     } catch (e) {
       throw traduireErreur(e);
     }

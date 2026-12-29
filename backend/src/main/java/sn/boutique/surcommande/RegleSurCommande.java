@@ -25,7 +25,7 @@ public class RegleSurCommande {
      */
     public record Reglage(boolean active, boolean encaissementPossible, int acomptePourcent, int quantiteMax,
                           int delaiVerificationHeures, int delaiAcompteHeures, int delaiAnnulationHeures,
-                          boolean paiementManuel) {
+                          boolean paiementManuel, String numeroWave, String numeroOrangeMoney, boolean paiementEnLigne) {
 
         /** La variante se vend sur commande quand son stock ne suffit pas. */
         public boolean vendable(VarianteProduit variante) {
@@ -69,10 +69,13 @@ public class RegleSurCommande {
         ParametresSite site = parametresDepot.findById(ParametresSite.ID_UNIQUE)
                 .orElseThrow(() -> new IllegalStateException("Paramètres du site absents"));
         boolean manuel = rempli(site.getNumeroMarchandWave()) || rempli(site.getNumeroMarchandOrangeMoney());
-        return new Reglage(site.isVenteSurCommandeActive(), manuel || paiementService.enLigneDisponible(),
+        boolean enLigne = paiementService.enLigneDisponible();
+        return new Reglage(site.isVenteSurCommandeActive(), manuel || enLigne,
                 site.getSurCommandeAcomptePourcent(), site.getSurCommandeQuantiteMax(),
                 site.getSurCommandeDelaiVerificationHeures(), site.getSurCommandeDelaiAcompteHeures(),
-                site.getSurCommandeDelaiAnnulationHeures(), manuel);
+                site.getSurCommandeDelaiAnnulationHeures(), manuel,
+                rempli(site.getNumeroMarchandWave()) ? site.getNumeroMarchandWave().strip() : null,
+                rempli(site.getNumeroMarchandOrangeMoney()) ? site.getNumeroMarchandOrangeMoney().strip() : null, enLigne);
     }
 
     /**

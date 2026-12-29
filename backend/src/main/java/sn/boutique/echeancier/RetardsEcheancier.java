@@ -161,18 +161,35 @@ public class RetardsEcheancier {
     /** Annule la commande, remet le stock en vente et inscrit ce qui est à rendre (versé moins les frais de dossier). */
     @Transactional
     public Remboursement annulerEtRembourser(String numero, Annulation a, String auteur) {
-        Commande commande = verrouiller(numero);
         if (a.motif() == null || a.motif().isBlank()) {
             throw new RegleMetierException("MOTIF_REQUIS", "Indiquez le motif de l'annulation.");
         }
+        return annuler(verrouiller(numero), a.motif(), auteur, reglages.lire().fraisDossier(), "Échéance impayée : ");
+    }
+
+    /**
+     * Même annulation, avec un plafond de frais retenus et un préfixe de motif choisis par l'appelant (vente sur
+     * commande : aucun frais, « Sur commande : … »).
+     */
+    @Transactional
+    public Remboursement annulerEtRembourser(String numero, String motifSaisi, String auteur, long fraisMax, String prefixe) {
+        // Sans retard constaté : la décision vient d'ailleurs (vente sur commande : report du fournisseur)
+        Commande commande = commandeDepot.findByNumeroPourMiseAJour(numero)
+                .filter(c -> c.getModePaiement().avecEcheancier())
+                .orElseThrow(() -> new RessourceIntrouvableException("Commande", numero));
+        return annuler(commande, motifSaisi, auteur, fraisMax, prefixe);
+    }
+
+    private Remboursement annuler(Commande commande, String motifSaisi, String auteur, long fraisMax, String prefixe) {
+        String numero = commande.getNumero();
         if (commande.getStatut() != StatutCommande.CONFIRMEE && commande.getStatut() != StatutCommande.EN_ATTENTE_PAIEMENT) {
             throw new ConflitException("STATUT_INVALIDE", "Cette commande est déjà en préparation ou expédiée : elle ne s'annule plus ici, "
                     + "traitez-la par un retour client.");
         }
         long verse = echeancier.verse(commande.getId());
-        long frais = Math.min(reglages.lire().fraisDossier(), verse);
-        String motif = a.motif().strip();
-        gestion.annulerVerrouillee(commande, auteur, MotifAnnulation.AUTRE, "Échéance impayée : " + motif);
+        long frais = Math.min(fraisMax, verse);
+        String motif = motifSaisi.strip();
+        gestion.annulerVerrouillee(commande, auteur, MotifAnnulation.AUTRE, prefixe + motif);
         jdbc.sql("update echeance_commande set statut = 'ANNULEE' where commande_id = :c and statut = 'A_PAYER'")
                 .param("c", commande.getId()).update();
         commande.setRetardDepuis(null);

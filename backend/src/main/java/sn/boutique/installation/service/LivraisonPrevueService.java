@@ -43,7 +43,9 @@ public class LivraisonPrevueService {
         return jdbc.sql("""
                         select c.statut, c.date_livraison_prevue, z.delai_jours,
                                (select min(h.date_creation) from historique_statut_commande h
-                                 where h.commande_id = c.id and h.nouveau_statut in ('PAYEE', 'CONFIRMEE'))
+                                 where h.commande_id = c.id and h.nouveau_statut in ('PAYEE', 'CONFIRMEE')),
+                               (select max(l.delai_sur_commande_jours) from ligne_commande l
+                                 where l.commande_id = c.id and l.sur_commande)
                           from commande c
                           left join zone_livraison z on z.id = c.zone_livraison_id
                          where c.id = :c
@@ -61,6 +63,12 @@ public class LivraisonPrevueService {
                     }
                     int delai = rs.getObject(3) == null ? -1 : rs.getInt(3);
                     var confirmation = rs.getObject(4, java.time.OffsetDateTime.class);
+                    if (rs.getObject(5) != null && confirmation != null) {
+                        // Sur commande : jour du premier versement + délai en jours calendaires, reporté au jour de
+                        // livraison suivant (le délai de la zone est compris dans celui du fournisseur)
+                        LocalDate jour = confirmation.toInstant().atZone(DAKAR).toLocalDate().plusDays(rs.getInt(5));
+                        return Optional.of(new Livraison(disponibilites.livraisonEstimee(jour, 0), false));
+                    }
                     if (delai < 0 || confirmation == null) {
                         return Optional.<Livraison>empty();
                     }

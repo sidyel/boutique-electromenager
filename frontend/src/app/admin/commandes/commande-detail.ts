@@ -9,6 +9,7 @@ import { SeoService } from '../../noyau/seo/seo.service';
 import { ReglementsCommande } from '../devis/reglements-commande';
 import { LivraisonPrevue } from './livraison-prevue';
 import { VersementsCommande } from '../echeancier/versements-commande';
+import { SurCommandeCommande } from './sur-commande-commande';
 import { RdvCommande } from '../rendez-vous/rdv-commande';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { PrixFcfaPipe } from '../../partage/pipes/prix-fcfa.pipe';
@@ -28,7 +29,7 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
  */
 @Component({
   selector: 'bi-commande-detail',
-  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande, VersementsCommande, LivraisonPrevue],
+  imports: [FormsModule, DatePipe, RouterLink, Bouton, PrixFcfaPipe, RetourClient, RdvCommande, ReglementsCommande, VersementsCommande, LivraisonPrevue, SurCommandeCommande],
   changeDetection: ChangeDetectionStrategy.OnPush,
   styleUrl: '../admin.scss',
   styles: `
@@ -144,6 +145,9 @@ type Formulaire = 'annulation' | 'livraison' | 'retour' | 'ecart' | null;
         @if (c.modeLivraison === 'DOMICILE') { <bi-livraison-prevue [numero]="c.numero" /> }
         <bi-rdv-commande [numero]="c.numero" />
 
+        @if (c.modePaiement === 'ACOMPTE_SOLDE') {
+          <bi-sur-commande-commande [numero]="c.numero" [telephone]="c.contact.telephone" (modifie)="apresVersement()" />
+        }
         @if (c.modePaiement === 'ACOMPTE_SOLDE' || c.modePaiement === 'ECHELONNE') {
           <bi-versements-commande [numero]="c.numero" (modifie)="apresVersement()" />
         }
