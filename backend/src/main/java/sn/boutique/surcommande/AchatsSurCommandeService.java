@@ -50,6 +50,7 @@ public class AchatsSurCommandeService {
     @Transactional(readOnly = true)
     public List<LigneAAcheter> lister(boolean administration) {
         LocalDate aujourdhui = horloge.instant().atZone(SurCommandeService.DAKAR).toLocalDate();
+        // type-ligne: tous — seules les lignes d'appareil peuvent être sur commande
         return jdbc.sql("""
                         select l.id, c.numero, c.nom_client, c.telephone_client, c.statut, c.sur_commande_etape,
                                l.nom_produit || ' ' || l.libelle_variante, l.sku, l.quantite, l.delai_sur_commande_jours,
@@ -96,6 +97,7 @@ public class AchatsSurCommandeService {
         if (fournisseur != null && fournisseur.length() > 120) {
             throw new RegleMetierException("FOURNISSEUR_TROP_LONG", "Le nom du fournisseur ne doit pas dépasser 120 caractères.");
         }
+        // type-ligne: tous — seules les lignes d'appareil peuvent être sur commande
         int maj = jdbc.sql("update ligne_commande set prix_achat = :p, fournisseur = :f where id = :id and sur_commande")
                 .param("p", prix).param("f", fournisseur).param("id", ligneId).update();
         if (maj == 0) {
