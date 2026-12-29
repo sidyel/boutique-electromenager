@@ -33,6 +33,10 @@ export const adminRoutes: Routes = [
         loadComponent: () => import('./commandes/a-confirmer').then((m) => m.AConfirmer),
       },
       {
+        path: 'commandes/a-acheter',
+        loadComponent: () => import('./commandes/a-acheter').then((m) => m.AAcheter),
+      },
+      {
         path: 'commandes/:numero',
         loadComponent: () => import('./commandes/commande-detail').then((m) => m.CommandeDetail),
       },

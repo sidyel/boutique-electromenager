@@ -144,6 +144,8 @@ public class SecuriteConfig {
                         .requestMatchers(HttpMethod.POST, "/api/admin/commandes/*/sur-commande/reouverture",
                                 "/api/admin/commandes/*/sur-commande/annulation-remboursement")
                         .hasAnyRole(ROLES_ADMINISTRATION)
+                        // Prix d'achat et fournisseur : administration seulement (la liste, toute l'équipe)
+                        .requestMatchers(HttpMethod.PUT, "/api/admin/sur-commande/lignes/*/achat").hasAnyRole(ROLES_ADMINISTRATION)
                         .requestMatchers("/api/admin/commandes/*/sur-commande", "/api/admin/commandes/*/sur-commande/**")
                         .hasAnyRole(ROLES_RELATION_CLIENT)
                         .requestMatchers("/api/admin/devis", "/api/admin/devis/**", "/api/admin/demandes-devis",

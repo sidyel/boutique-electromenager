@@ -276,4 +276,62 @@ class SurCommandeParcoursTest extends CommandeTestBase {
         verserAcompte(c.numero());
         assertThat(statut(c.numero())).isEqualTo("CONFIRMEE");
     }
+
+    // ------------------------------------------------------------------ à acheter chez le fournisseur (C4)
+
+    private JsonNode aAcheter(Role role, String numero) throws Exception {
+        JsonNode liste = corps(envoyer(get("/api/admin/sur-commande/a-acheter"), null, acces(utilisateur(role)), null)
+                .andExpect(status().isOk()));
+        for (JsonNode l : liste) {
+            if (l.get("numero").asString().equals(numero)) {
+                return l;
+            }
+        }
+        return null;
+    }
+
+    @Test
+    void laListeAAcheterMontreLeRetardEtCacheLePrixDAchatHorsAdministration() throws Exception {
+        Creee c = creer();
+        JsonNode ligne = aAcheter(Role.GESTIONNAIRE_STOCK, c.numero());
+        assertThat(ligne.get("etape").asString()).isEqualTo("A_VERIFIER");
+        assertThat(ligne.get("acompteRecuLe").isNull()).isTrue();
+        long ligneId = ligne.get("ligneId").asLong();
+
+        admin(c.numero(), "demande-acompte", Role.SERVICE_CLIENT, null).andExpect(status().isOk());
+        verserAcompte(c.numero());
+        ligne = aAcheter(Role.SERVICE_CLIENT, c.numero());
+        assertThat(ligne.get("sku").asString()).isEqualTo(c.aCommander().getSku());
+        assertThat(ligne.get("delaiJours").asInt()).isEqualTo(21);
+        assertThat(ligne.get("joursRetard").asInt()).isZero();
+        LocalDate promise = LocalDate.parse(ligne.get("datePromise").asString());
+
+        // Prix d'achat et fournisseur : administration seulement, en lecture comme en écriture
+        String achat = "{\"prixAchat\":310000,\"fournisseur\":\"Grossiste Dakar\"}";
+        for (Role role : new Role[] {Role.SERVICE_CLIENT, Role.GESTIONNAIRE_STOCK}) {
+            envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                    "/api/admin/sur-commande/lignes/{id}/achat", ligneId), null, acces(utilisateur(role)), achat)
+                    .andExpect(status().isForbidden());
+        }
+        envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/admin/sur-commande/lignes/{id}/achat", ligneId), null, acces(utilisateur(Role.ADMIN)),
+                "{\"prixAchat\":-1}").andExpect(status().isUnprocessableContent());
+        envoyer(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put(
+                "/api/admin/sur-commande/lignes/{id}/achat", ligneId), null, acces(utilisateur(Role.ADMIN)), achat)
+                .andExpect(status().isOk()).andExpect(jsonPath("$.prixAchat").value(310_000));
+        assertThat(aAcheter(Role.ADMIN, c.numero()).get("fournisseur").asString()).isEqualTo("Grossiste Dakar");
+        JsonNode vueStock = aAcheter(Role.GESTIONNAIRE_STOCK, c.numero());
+        assertThat(vueStock.get("prixAchat").isNull()).isTrue();
+        assertThat(vueStock.get("fournisseur").isNull()).isTrue();
+
+        // Date promise dépassée : le retard se compte en jours
+        long jours = java.time.temporal.ChronoUnit.DAYS.between(horloge.instant().atZone(DAKAR).toLocalDate(), promise) + 3;
+        horloge.avancer(Duration.ofDays(jours));
+        assertThat(aAcheter(Role.SERVICE_CLIENT, c.numero()).get("joursRetard").asInt()).isEqualTo(3);
+
+        // Arrivé : la ligne sort de la liste
+        jdbc.sql("update variante_produit set stock = 1 where id = :v").param("v", c.aCommander().getId()).update();
+        admin(c.numero(), "arrivee", Role.SERVICE_CLIENT, null).andExpect(status().isOk());
+        assertThat(aAcheter(Role.SERVICE_CLIENT, c.numero())).isNull();
+    }
 }
