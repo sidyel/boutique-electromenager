@@ -88,7 +88,35 @@ public class GestionnaireGlobalErreurs extends ResponseEntityExceptionHandler {
 
     @ExceptionHandler(ConflitException.class)
     ProblemDetail gererConflit(ConflitException ex, HttpServletRequest requete) {
-        return construire(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), requete);
+        ProblemDetail probleme = construire(HttpStatus.CONFLICT, ex.getCode(), ex.getMessage(), requete);
+        ex.getProprietes().forEach(probleme::setProperty);
+        return probleme;
+    }
+
+    /**
+     * Clé étrangère vers une variante qui vient de disparaître (suppression d'une variante pendant un ajout à un devis,
+     * à un pack ou un mouvement de stock) : 409 clair plutôt qu'une erreur 500. Les autres violations restent des 500.
+     */
+    @ExceptionHandler(org.springframework.dao.DataIntegrityViolationException.class)
+    ProblemDetail gererIntegrite(org.springframework.dao.DataIntegrityViolationException ex, HttpServletRequest requete) {
+        if (versVarianteDisparue(ex)) {
+            log.info("Variante supprimée pendant {} {}", requete.getMethod(), MasqueJetons.adresse(requete.getRequestURI()));
+            return construire(HttpStatus.CONFLICT, "ARTICLE_RETIRE",
+                    "Cet article vient d'être retiré du catalogue. Rechargez la page.", requete);
+        }
+        return gererErreurInattendue(ex, requete);
+    }
+
+    /** Violation de clé étrangère (SQLSTATE 23503) sur une contrainte vers variante_produit (nom contenant « variante »). */
+    static boolean versVarianteDisparue(Throwable erreur) {
+        for (Throwable t = erreur; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof java.sql.SQLException sql && "23503".equals(sql.getSQLState())) {
+                String message = String.valueOf(sql.getMessage());
+                return message.contains("variante") && !message.contains("\"variante_produit\" violates")
+                        && !message.contains("table « variante_produit »");
+            }
+        }
+        return false;
     }
 
     /** Refus de rôle décidé dans un service (ex. prix d'une variante) : 403, comme les règles de route. */

@@ -3,6 +3,8 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 
+import { SessionService } from '../../noyau/auth/session.service';
+
 import { FicheProduitAdmin } from './fiche-produit-admin';
 import { DefinitionCaracteristique, ProduitDetail, VarianteDetail } from './modeles-produit';
 
@@ -60,5 +62,104 @@ describe('fiche produit du back-office : caractéristiques par variante', () => 
 
     const requete = http.expectOne('/api/admin/produits/7/variantes/5');
     expect(requete.request.body.caracteristiques).toEqual([{ definitionId: 11, valeur: '1,5' }]);
+  });
+});
+
+describe('fiche produit du back-office : suppression d\'une seule variante', () => {
+  const DEUX: ProduitDetail = {
+    ...PRODUIT,
+    actif: true,
+    variantes: [VARIANTE, { ...VARIANTE, id: 6, sku: 'CLIM-20', libelle: '2 CV', caracteristiques: [] }],
+  };
+
+  async function monter(role: string | null = 'ADMIN') {
+    TestBed.configureTestingModule({
+      providers: [
+        provideHttpClient(), provideHttpClientTesting(), provideRouter([]),
+        { provide: SessionService, useValue: { utilisateur: () => (role ? { role } : null) } },
+      ],
+    });
+    const fixture = TestBed.createComponent(FicheProduitAdmin);
+    fixture.componentRef.setInput('id', '7');
+    fixture.detectChanges();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne('/api/admin/produits/referentiel').flush({ categories: [], marques: [] });
+    await stabiliser(fixture);
+    http.match('/api/admin/prestations').forEach((r) => r.flush([]));
+    http.expectOne('/api/admin/produits/7').flush(DEUX);
+    await stabiliser(fixture);
+    http.expectOne((r) => r.url === '/api/admin/produits/definitions').flush([PUISSANCE]);
+    await stabiliser(fixture);
+    return { fixture, http, el: fixture.nativeElement as HTMLElement };
+  }
+
+  const boutons = (el: HTMLElement, texte: string) =>
+    [...el.querySelectorAll('button')].filter((b) => b.textContent?.trim().startsWith(texte));
+
+  async function demanderPuisConfirmer(fixture: ComponentFixture<FicheProduitAdmin>, el: HTMLElement) {
+    boutons(el, 'Supprimer cette variante')[0].click();
+    fixture.detectChanges();
+    const modale = el.querySelector('[aria-labelledby="titre-suppression-variante"]')!;
+    expect(modale.textContent).toContain('CLIM-15');
+    boutons(el, 'Supprimer CLIM-15')[0].click();
+    await stabiliser(fixture);
+  }
+
+  it('sépare « Supprimer cette variante » (une par variante) de « Supprimer tout le produit »', async () => {
+    const { el } = await monter();
+    expect(boutons(el, 'Supprimer cette variante').length).toBe(2);
+    expect(boutons(el, 'Supprimer tout le produit').length).toBe(1);
+    expect(boutons(el, 'Supprimer').map((b) => b.textContent?.trim())).not.toContain('Supprimer');
+  });
+
+  it('n\'affiche pas le bouton hors de l\'administration', async () => {
+    const { el } = await monter('SERVICE_CLIENT');
+    expect(boutons(el, 'Supprimer cette variante').length).toBe(0);
+  });
+
+  it('supprime la variante après confirmation du SKU, puis recharge la fiche', async () => {
+    const { fixture, http, el } = await monter();
+    await demanderPuisConfirmer(fixture, el);
+
+    const requete = http.expectOne('/api/admin/variantes/5');
+    expect(requete.request.method).toBe('DELETE');
+    requete.flush(null, { status: 204, statusText: 'No Content' });
+    await stabiliser(fixture);
+    http.expectOne('/api/admin/produits/7').flush({ ...DEUX, variantes: [DEUX.variantes[1]] });
+    await stabiliser(fixture);
+    http.expectOne((r) => r.url === '/api/admin/produits/definitions').flush([PUISSANCE]);
+    await stabiliser(fixture);
+
+    expect(el.textContent).toContain('Variante « CLIM-15 » supprimée.');
+    expect(boutons(el, 'Supprimer cette variante').length).toBe(1);
+  });
+
+  it('en cas de refus, affiche les motifs et propose de désactiver la variante', async () => {
+    const { fixture, http, el } = await monter();
+    await demanderPuisConfirmer(fixture, el);
+
+    http.expectOne('/api/admin/variantes/5').flush(
+      { code: 'VARIANTE_NON_SUPPRIMABLE', detail: 'Impossible de supprimer la variante « CLIM-15 » : déjà commandée (2 commandes).', desactivable: true },
+      { status: 409, statusText: 'Conflict' });
+    await stabiliser(fixture);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('déjà commandée (2 commandes)');
+
+    boutons(el, 'Désactiver cette variante')[0].click();
+    await stabiliser(fixture);
+    const patch = http.expectOne('/api/admin/variantes/5');
+    expect(patch.request.method).toBe('PATCH');
+    expect(patch.request.body).toEqual({ actif: false });
+  });
+
+  it('ne propose pas de désactiver la dernière variante en vente d\'un produit publié', async () => {
+    const { fixture, http, el } = await monter();
+    await demanderPuisConfirmer(fixture, el);
+
+    http.expectOne('/api/admin/variantes/5').flush(
+      { code: 'VARIANTE_NON_SUPPRIMABLE', detail: 'C\'est la dernière variante en vente d\'un produit publié : masquez d\'abord le produit.', desactivable: false },
+      { status: 409, statusText: 'Conflict' });
+    await stabiliser(fixture);
+    expect(el.querySelector('[role="alert"]')?.textContent).toContain('masquez d\'abord le produit');
+    expect(boutons(el, 'Désactiver cette variante').length).toBe(0);
   });
 });
