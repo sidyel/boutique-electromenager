@@ -187,10 +187,19 @@ class DefinitionAdminTest extends CatalogueTestBase {
         corps.put("type", "NOMBRE");
         appel(put(URL + "/{id}", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isUnprocessableContent())
                 .andExpect(jsonPath("$.code").value("TYPE_FIGE")).andExpect(jsonPath("$.detail").value(containsString("1 valeur")));
-        // Le libellé, lui, peut changer
+        // Le libellé, lui, peut changer, après confirmation : il s'affiche sur chaque fiche renseignée
         corps = pourModifier(ligne);
         corps.put("libelle", "Poids net");
-        appel(put(URL + "/{id}", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk()).andExpect(jsonPath("$.libelle").value("Poids net"));
+        appel(put(URL + "/{id}", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RENOMMAGE_A_CONFIRMER"))
+                .andExpect(jsonPath("$.detail").value(containsString("1 fiche produit affichera « Poids net » au lieu de « Poids »")));
+        appel(put(URL + "/{id}?confirmerRenommage=true", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk())
+                .andExpect(jsonPath("$.libelle").value("Poids net"));
+        // Changer l'unité aussi change le sens des valeurs affichées
+        corps = pourModifier(corps(appel(get(URL + "/{id}", ligne.get("id").asLong()), null, "ADMIN").andExpect(status().isOk())));
+        corps.put("unite", "kg");
+        appel(put(URL + "/{id}", ligne.get("id").asLong()), corps, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value(containsString("« Poids net (kg) » au lieu de « Poids net »")));
     }
 
     @Test

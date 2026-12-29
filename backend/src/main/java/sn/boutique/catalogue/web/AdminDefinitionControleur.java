@@ -58,8 +58,9 @@ public class AdminDefinitionControleur {
 
     @Transactional
     @PutMapping("/{id}")
-    public ResponseEntity<Ligne> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete) {
-        Resultat resultat = definitions.modifier(id, requete);
+    public ResponseEntity<Ligne> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete,
+                                          @RequestParam(defaultValue = "false") boolean confirmerRenommage) {
+        Resultat resultat = definitions.modifier(id, requete, confirmerRenommage);
         journal.enregistrer("DEFINITION_MODIFIEE", "DefinitionCaracteristique", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.ligne());
     }

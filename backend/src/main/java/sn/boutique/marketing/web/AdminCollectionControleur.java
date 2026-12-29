@@ -61,8 +61,9 @@ public class AdminCollectionControleur {
 
     @Transactional
     @PutMapping("/{id}")
-    public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete) {
-        Resultat resultat = collections.modifier(id, requete);
+    public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete,
+                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage) {
+        Resultat resultat = collections.modifier(id, requete, confirmerRenommage);
         journal.enregistrer("COLLECTION_MODIFIEE", "Collection", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.detail());
     }

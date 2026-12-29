@@ -30,6 +30,7 @@ import sn.boutique.media.EnvoiImages.ImageEnvoyee;
 import sn.boutique.media.MediaRetire;
 import sn.boutique.media.StockageMedia.TypeRessource;
 import sn.boutique.media.UsageImage;
+import sn.boutique.noyau.erreur.ConfirmationRenommage;
 import sn.boutique.noyau.erreur.ConflitException;
 import sn.boutique.noyau.erreur.RegleMetierException;
 import sn.boutique.noyau.erreur.RessourceIntrouvableException;
@@ -115,12 +116,37 @@ public class CategorieAdminService {
         return detail(categorie);
     }
 
+    /** Modification sans confirmation de renommage : refusée si la catégorie, qui contient des produits, change de nom ou d'adresse. */
     @Transactional
     public Resultat modifier(Long id, Requete requete) {
+        return modifier(id, requete, false);
+    }
+
+    @Transactional
+    public Resultat modifier(Long id, Requete requete, boolean renommageConfirme) {
         Categorie categorie = trouver(id);
         if (requete.version() == null || requete.version() != categorie.getVersion()) {
             throw conflitConcurrent();
         }
+        String nomDemande = requete.nom().strip();
+        String slugDemande = requete.slug() == null || requete.slug().isBlank() ? categorie.getSlug() : requete.slug();
+        if (!slugDemande.equals(categorie.getSlug())) {
+            // Adresse prise : signalée avant de demander la confirmation
+            slugs.verifierLibre(TypeEntiteSlug.CATEGORIE, slugDemande, id, depot.findBySlug(slugDemande).map(Categorie::getId),
+                    "une autre catégorie");
+        }
+        // Produits de la catégorie et de ses sous-catégories (brouillons compris) : leur fil d'Ariane change aussi
+        int produits = jdbc.sql("""
+                        with recursive bas(id) as (
+                            select id from categorie where id = :id
+                            union all select c.id from categorie c join bas b on c.parent_id = b.id)
+                        select count(*) from produit where categorie_id in (select id from bas)""")
+                .param("id", id).query(Integer.class).single();
+        ConfirmationRenommage.verifier(renommageConfirme, categorie.getNom(), nomDemande, categorie.getSlug(), slugDemande,
+                produits, ConfirmationRenommage.nombre(produits,
+                        "produit (brouillons et sous-catégories compris) sera rangé", "produits (brouillons et sous-catégories compris) seront rangés")
+                        + " sous « " + nomDemande + " » au lieu de « " + categorie.getNom() + " »",
+                "L'adresse /categorie/" + categorie.getSlug() + " redirigera définitivement (301) vers /categorie/" + slugDemande + ".");
         Map<String, Object> avant = new LinkedHashMap<>();
         Map<String, Object> apres = new LinkedHashMap<>();
 

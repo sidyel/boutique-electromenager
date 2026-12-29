@@ -57,8 +57,9 @@ public class AdminCategorieControleur {
 
     @Transactional
     @PutMapping("/{id}")
-    public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete) {
-        Resultat resultat = categories.modifier(id, requete);
+    public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete,
+                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage) {
+        Resultat resultat = categories.modifier(id, requete, confirmerRenommage);
         journal.enregistrer("CATEGORIE_MODIFIEE", "Categorie", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.detail());
     }
