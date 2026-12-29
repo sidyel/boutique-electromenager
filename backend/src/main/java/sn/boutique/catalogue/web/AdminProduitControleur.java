@@ -47,6 +47,7 @@ import tools.jackson.databind.JsonNode;
 public class AdminProduitControleur {
 
     private final ProduitAdminService produits;
+    private final sn.boutique.catalogue.service.PublicationGroupeeService publicationGroupee;
     private final VarianteAdminService variantes;
     private final JournalAdministration journal;
     private final sn.boutique.catalogue.service.ImportCatalogueService importCatalogue;
@@ -146,6 +147,20 @@ public class AdminProduitControleur {
         Resultat resultat = produits.modifier(id, requete);
         journal.enregistrer("PRODUIT_MODIFIE", "Produit", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.detail());
+    }
+
+    /** Ce que ferait la publication (ou le masquage) de la sélection : rien n'est modifié. Administration seulement. */
+    @PostMapping("/publication-groupee/apercu")
+    public ResponseEntity<sn.boutique.catalogue.dto.PublicationGroupee.Rapport> apercuPublicationGroupee(
+            @Valid @RequestBody sn.boutique.catalogue.dto.PublicationGroupee.Requete requete) {
+        return sansCache(publicationGroupee.apercu(requete));
+    }
+
+    /** Publie (ou masque) la sélection, produit par produit (200 au plus). Administration seulement. */
+    @PostMapping("/publication-groupee")
+    public ResponseEntity<sn.boutique.catalogue.dto.PublicationGroupee.Rapport> publicationGroupee(
+            @Valid @RequestBody sn.boutique.catalogue.dto.PublicationGroupee.Requete requete) {
+        return sansCache(publicationGroupee.appliquer(requete));
     }
 
     @Transactional

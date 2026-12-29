@@ -113,7 +113,10 @@ public class ProduitAdminService {
                    and (cast(:statut as varchar) is null
                         or (:statut = 'PUBLIE' and p.actif)
                         or (:statut = 'BROUILLON' and not p.actif and p.date_retrait is null)
-                        or (:statut = 'RETIRE' and p.date_retrait is not null))
+                        or (:statut = 'RETIRE' and p.date_retrait is not null)
+                        or (:statut = 'PUBLIABLE' and not p.actif and p.date_retrait is null and
+                """ + " " + CONDITION_PUBLIABLE + """
+                        ))
                 """;
         String statutUtile = statut == null || statut.isBlank() ? null : statut.strip().toUpperCase();
         long total = jdbc.sql("select count(*) from produit p" + condition)
@@ -501,6 +504,20 @@ public class ProduitAdminService {
     }
 
     // ---------------------------------------------------------------------------------------------- aides
+
+    /**
+     * Traduction SQL de {@link #manques} (filtre « Brouillons publiables ») : une variante active, une image principale avec
+     * son texte alternatif, une catégorie active, une classe de livraison pour chaque variante en vente. Un test vérifie
+     * que les deux règles disent la même chose.
+     */
+    static final String CONDITION_PUBLIABLE = """
+            exists (select 1 from variante_produit v where v.produit_id = p.id and v.actif)
+            and exists (select 1 from media_produit m where m.produit_id = p.id and m.type = 'IMAGE' and m.principal
+                        and m.texte_alternatif is not null and btrim(m.texte_alternatif) <> '')
+            and exists (select 1 from categorie c2 where c2.id = p.categorie_id and c2.actif)
+            and not exists (select 1 from variante_produit v where v.produit_id = p.id and v.actif
+                            and coalesce(v.classe_livraison, p.classe_livraison) is null)
+            """;
 
     /** Conditions de publication encore manquantes (liste vide : le produit est publiable). */
     public static List<String> manques(Produit produit) {
