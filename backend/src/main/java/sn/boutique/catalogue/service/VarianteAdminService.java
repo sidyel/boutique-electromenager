@@ -1,6 +1,11 @@
 package sn.boutique.catalogue.service;
 
+import java.sql.Timestamp;
+import java.time.Clock;
+import java.time.Duration;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
@@ -8,6 +13,8 @@ import java.util.regex.Pattern;
 import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.dao.DataAccessException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -53,6 +60,12 @@ public class VarianteAdminService {
     private final JdbcClient jdbc;
     private final CaracteristiquesAdmin caracteristiques;
     private final ReglageInstallationVariante installation;
+    private final Clock horloge;
+
+    /** Un panier qui n'a pas servi depuis ce délai est abandonné : il n'empêche pas la suppression d'une variante. */
+    static final Duration PANIER_RECENT = Duration.ofDays(30);
+    /** Attente maximale du verrou de la variante (commande, ajout au panier ou mouvement de stock en cours). */
+    static final String ATTENTE_VERROU = "3s";
 
     public ProduitAdminResumeReponse modifier(Long id, ModificationVarianteRequete requete) {
         VarianteProduit variante = varianteDepot.findById(id)
@@ -202,14 +215,177 @@ public class VarianteAdminService {
                     "Le prix barré (%d FCFA) doit être supérieur au prix (%d FCFA)."
                             .formatted(variante.getPrixBarre(), variante.getPrix()));
         }
-        if (Boolean.FALSE.equals(actif) && variante.isActif() && produit.isActif()
-                && produit.getVariantes().stream().noneMatch(autre -> autre != variante && autre.isActif())) {
+        if (Boolean.FALSE.equals(actif) && derniereEnVente(variante, produit)) {
             throw new RegleMetierException("DERNIERE_VARIANTE_ACTIVE",
                     "C'est la dernière variante active d'un produit publié : désactiver d'abord le produit.");
         }
         if (actif != null) {
             variante.setActif(actif);
         }
+    }
+
+    /**
+     * La variante est-elle la dernière en vente d'un produit publié ? Ni la désactiver ni la supprimer : le produit publié
+     * resterait sans rien à vendre. Les variantes désactivées ne comptent pas.
+     */
+    static boolean derniereEnVente(VarianteProduit variante, Produit produit) {
+        return variante.isActif() && produit.isActif()
+                && produit.getVariantes().stream().noneMatch(autre -> autre != variante && autre.isActif());
+    }
+
+    // ------------------------------------------------------------------------------------------ suppression
+
+    /**
+     * Supprime définitivement une variante jamais utilisée. Le verrou de la variante (puis celui du produit, dans l'ordre
+     * des écritures de stock et de commande) est pris d'abord : une commande, un ajout au panier ou un mouvement de stock
+     * en cours se termine avant les contrôles, qui le voient donc. Tous les motifs de refus sont donnés ensemble (409
+     * {@code VARIANTE_NON_SUPPRIMABLE}, propriétés {@code motifs} et {@code desactivable}).
+     * <p>
+     * Les photos liées restent sur le produit (clé étrangère en SET NULL) ; les valeurs propres, les lignes de paniers
+     * abandonnés, les listes de souhaits et les alertes de disponibilité partent avec la variante.
+     *
+     * @return le résumé inscrit au journal
+     */
+    public Map<String, Object> supprimer(Long id) {
+        long produitId = verrouiller(id);
+        Produit produit = produitDepot.findById(produitId)
+                .orElseThrow(() -> new RessourceIntrouvableException("Variante", String.valueOf(id)));
+        VarianteProduit variante = produit.getVariantes().stream().filter(v -> v.getId().equals(id)).findFirst()
+                .orElseThrow(() -> new RessourceIntrouvableException("Variante", String.valueOf(id)));
+        Timestamp limitePanier = Timestamp.from(horloge.instant().minus(PANIER_RECENT));
+
+        List<String> motifs = new ArrayList<>();
+        long commandes = compter("""
+                -- type-ligne: produit
+                select count(distinct commande_id) from ligne_commande where type = 'PRODUIT' and variante_id = :id""", id);
+        if (commandes > 0) {
+            motifs.add("déjà commandée (" + pluriel(commandes, "commande") + ")");
+        }
+        if (variante.getStock() > 0) {
+            motifs.add("encore en stock (" + variante.getStock() + ")");
+        }
+        long mouvements = compter("select count(*) from mouvement_stock where variante_id = :id", id);
+        if (mouvements > 0) {
+            motifs.add("a des mouvements de stock (" + mouvements + ")");
+        }
+        List<String> devis = jdbc.sql("""
+                        select distinct d.numero from ligne_devis l join devis d on d.id = l.devis_id
+                         where l.variante_id = :id order by d.numero""").param("id", id).query(String.class).list();
+        if (!devis.isEmpty()) {
+            motifs.add("présente dans " + (devis.size() == 1 ? "le devis " : "les devis ") + String.join(", ", devis));
+        }
+        long paniers = jdbc.sql("""
+                        select count(*) from ligne_panier l join panier p on p.id = l.panier_id
+                         where l.variante_id = :id and greatest(p.date_modification, l.date_modification) >= :limite""")
+                .param("id", id).param("limite", limitePanier).query(Long.class).single();
+        if (paniers > 0) {
+            motifs.add("dans " + pluriel(paniers, "panier") + " utilisé" + (paniers > 1 ? "s" : "") + " ces 30 derniers jours");
+        }
+        List<String> packs = jdbc.sql("""
+                        select distinct k.nom from element_pack e join pack k on k.id = e.pack_id
+                         where e.variante_id = :id order by k.nom""").param("id", id).query(String.class).list();
+        if (!packs.isEmpty()) {
+            motifs.add("élément " + (packs.size() == 1 ? "du pack " : "des packs ") + String.join(", ", packs));
+        }
+        boolean derniere = produit.getVariantes().size() == 1;
+        if (derniere) {
+            motifs.add("dernière variante du produit (supprimez tout le produit, ou ajoutez d'abord une autre variante)");
+        }
+        boolean derniereEnVente = derniereEnVente(variante, produit);
+        if (!motifs.isEmpty() || derniereEnVente) {
+            refuser(variante, motifs, derniereEnVente);
+        }
+
+        Map<String, Object> resume = new LinkedHashMap<>();
+        resume.put("sku", variante.getSku());
+        resume.put("libelle", variante.getLibelle());
+        resume.put("prix", variante.getPrix());
+        resume.put("actif", variante.isActif());
+        resume.put("produitId", produitId);
+        resume.put("produit", produit.getNom());
+        resume.put("photosGardeesSurLeProduit", compter("select count(*) from media_produit where variante_id = :id", id));
+        resume.put("lignesDePaniersAbandonnes", compter("select count(*) from ligne_panier where variante_id = :id", id));
+        resume.put("listesDeSouhaits", compter("select count(*) from element_liste_souhaits where variante_id = :id", id));
+        resume.put("alertesDeDisponibilite", compter("select count(*) from alerte_produit where variante_id = :id", id));
+
+        produit.getVariantes().remove(variante);
+        try {
+            produitDepot.saveAndFlush(produit);
+        } catch (DataAccessException e) {
+            // Filet : une ligne apparue malgré le verrou (clé étrangère RESTRICT) ; la transaction est annulée
+            throw new ConflitException("VARIANTE_NON_SUPPRIMABLE", "La variante « " + variante.getSku()
+                    + " » vient d'être utilisée (commande, devis ou pack) : rien n'a été supprimé. Rechargez la page.");
+        }
+        evenements.publishEvent(new DonneesPubliquesModifiees("suppression de la variante " + variante.getSku()));
+        return resume;
+    }
+
+    /** Verrou de la variante puis du produit, attente bornée ; renvoie l'identifiant du produit. */
+    private long verrouiller(Long id) {
+        try {
+            jdbc.sql("select set_config('lock_timeout', :attente, true)").param("attente", ATTENTE_VERROU)
+                    .query(String.class).single();
+            Long produitId = jdbc.sql("select produit_id from variante_produit where id = :id for update")
+                    .param("id", id).query(Long.class).optional()
+                    .orElseThrow(() -> new RessourceIntrouvableException("Variante", String.valueOf(id)));
+            jdbc.sql("select id from produit where id = :p for update").param("p", produitId).query(Long.class).single();
+            return produitId;
+        } catch (PessimisticLockingFailureException e) {
+            throw occupee();
+        } catch (DataAccessException e) {
+            if (verrouIndisponible(e)) {
+                throw occupee();
+            }
+            throw e;
+        }
+    }
+
+    /** SQLSTATE 55P03 (lock_not_available) ou 40P01 (deadlock), quelle que soit la traduction de Spring. */
+    private static boolean verrouIndisponible(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause() == t ? null : t.getCause()) {
+            if (t instanceof java.sql.SQLException sql && ("55P03".equals(sql.getSQLState()) || "40P01".equals(sql.getSQLState()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static ConflitException occupee() {
+        return new ConflitException("VARIANTE_OCCUPEE", "Une commande, un ajout au panier ou un mouvement de stock est en "
+                + "cours sur cette variante : rien n'a été supprimé. Réessayez dans un instant.");
+    }
+
+    private static void refuser(VarianteProduit variante, List<String> motifs, boolean derniereEnVente) {
+        StringBuilder message = new StringBuilder("Impossible de supprimer la variante « " + variante.getSku() + " »");
+        if (!motifs.isEmpty()) {
+            message.append(" : ").append(String.join(" ; ", motifs)).append('.');
+        } else {
+            message.append('.');
+        }
+        // Désactiver est refusé aussi pour la dernière variante en vente d'un produit publié : ne pas le proposer
+        boolean desactivable = !derniereEnVente && variante.isActif();
+        if (derniereEnVente) {
+            message.append(" C'est la dernière variante en vente d'un produit publié : masquez d'abord le produit.");
+        } else if (desactivable) {
+            message.append(" Vous pouvez la désactiver : elle ne sera plus vendue et son historique reste intact.");
+        } else {
+            message.append(" Elle est déjà désactivée : elle n'est plus vendue.");
+        }
+        List<String> tous = new ArrayList<>(motifs);
+        if (derniereEnVente) {
+            tous.add("dernière variante en vente d'un produit publié");
+        }
+        throw new ConflitException("VARIANTE_NON_SUPPRIMABLE", message.toString(),
+                Map.of("sku", variante.getSku(), "motifs", tous, "desactivable", desactivable,
+                        "derniereEnVente", derniereEnVente));
+    }
+
+    private long compter(String sql, Long id) {
+        return jdbc.sql(sql).param("id", id).query(Long.class).single();
+    }
+
+    private static String pluriel(long n, String mot) {
+        return n + " " + mot + (n > 1 ? "s" : "");
     }
 
     private void appliquerAutresChamps(VarianteProduit variante, JsonNode corps, boolean libelleAussi) {

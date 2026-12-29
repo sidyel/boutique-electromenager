@@ -97,7 +97,7 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             "AdminAvoirControleur#emettre",
             "AdminRetourClientControleur#retourner", "AdminRetourClientControleur#regulariserParAvoir",
             "AdminRetourClientControleur#encaisserComplement", "AdminRetourClientControleur#cloturerEnPerte",
-            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminClientControleur#exporter", "AdminConversionControleur#exporterGoogleAds", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
+            "AdminRemisesControleur#marquerRemis", "AdminProduitControleur#supprimer", "AdminVarianteControleur#supprimer", "AdminFacturesControleur#exporterCsv", "AdminClientControleur#exporter", "AdminConversionControleur#exporterGoogleAds", "AdminMentionsFactureControleur#modifier", "AdminParametresSiteControleur#paiementLivraison", "AdminPaiementControleur#marquerRembourse",
             "AdminCaisseControleur#remettre", "AdminCaisseControleur#rapprocher",
             "AdminReglagesInterventionsControleur#modifier",
             "AdminEcheancierControleur#verser", "AdminEcheancierControleur#prolonger", "AdminEcheancierControleur#annuler",
