@@ -497,4 +497,75 @@ class CategorieMarqueAdminTest extends CatalogueTestBase {
         appel(put("/api/admin/categories/{id}?confirmerRenommage=true", parente.get("id").asLong()), corps, "ADMIN")
                 .andExpect(status().isOk()).andExpect(jsonPath("$.slug").value(parente.get("slug").asString()));
     }
+
+    // ------------------------------------------------------------------------------------------ récupérer une ancienne adresse
+
+    @Test
+    void lAncienneAdresseDUneAutreMarqueSeRecupereApresConfirmationEtLaRedirectionDisparait() throws Exception {
+        // « Roch » a gardé l'adresse de son ancien nom (« elactron-… ») en redirection 301
+        String nomRoch = uniqueNom("Roch");
+        JsonNode roch = corps(appel(post("/api/admin/marques"), requeteMarque(nomRoch, null), "ADMIN").andExpect(status().isCreated()));
+        String ancienne = roch.get("slug").asString();
+        Map<String, Object> changement = requeteMarque(nomRoch, roch.get("version").asLong());
+        changement.put("slug", "roch-" + unique("r"));
+        appel(put("/api/admin/marques/{id}", roch.get("id").asLong()), changement, "ADMIN").andExpect(status().isOk());
+
+        JsonNode elactron = corps(appel(post("/api/admin/marques"), requeteMarque(uniqueNom("Elactron"), null), "ADMIN")
+                .andExpect(status().isCreated()));
+        Map<String, Object> reprise = requeteMarque(elactron.get("nom").asString(), elactron.get("version").asLong());
+        reprise.put("slug", ancienne);
+
+        // Sans accord : refus qui nomme la marque et propose la récupération
+        appel(put("/api/admin/marques/{id}", elactron.get("id").asLong()), reprise, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("SLUG_DEJA_UTILISE")).andExpect(jsonPath("$.recuperable").value(true))
+                .andExpect(jsonPath("$.detenteur").value("la marque « " + nomRoch + " »"))
+                .andExpect(jsonPath("$.detail").value(containsString("/marque/" + ancienne + " redirige vers elle (301)")));
+        redirection("/marque/" + ancienne).andExpect(jsonPath("$.statut").value(301));
+
+        // Avec accord : l'adresse change de marque, la redirection de « Roch » est supprimée, le journal la garde
+        appel(put("/api/admin/marques/{id}?recupererAdresse=true", elactron.get("id").asLong()), reprise, "ADMIN")
+                .andExpect(status().isOk()).andExpect(jsonPath("$.slug").value(ancienne));
+        assertThat(compter("historique_slug", "type_entite = 'MARQUE' and ancien_slug = ? and entite_id = ?", ancienne,
+                roch.get("id").asLong())).isZero();
+        redirection("/marque/" + ancienne).andExpect(status().isNotFound());
+        assertThat(compter("journal_administration", "action = 'ADRESSE_RECUPEREE' and entite_id = ?",
+                String.valueOf(elactron.get("id").asLong()))).isEqualTo(1);
+    }
+
+    @Test
+    void lAdresseActuelleDUneAutreMarqueNeSeRecuperePas() throws Exception {
+        JsonNode premiere = corps(appel(post("/api/admin/marques"), requeteMarque(uniqueNom("Sonashi"), null), "ADMIN")
+                .andExpect(status().isCreated()));
+        JsonNode seconde = corps(appel(post("/api/admin/marques"), requeteMarque(uniqueNom("Regal"), null), "ADMIN")
+                .andExpect(status().isCreated()));
+        Map<String, Object> reprise = requeteMarque(seconde.get("nom").asString(), seconde.get("version").asLong());
+        reprise.put("slug", premiere.get("slug").asString());
+        appel(put("/api/admin/marques/{id}?recupererAdresse=true", seconde.get("id").asLong()), reprise, "ADMIN")
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("SLUG_DEJA_UTILISE"))
+                .andExpect(jsonPath("$.recuperable").value(false))
+                .andExpect(jsonPath("$.detail").value(containsString("adresse actuelle de la marque « " + premiere.get("nom").asString())));
+        assertThat(compter("journal_administration", "action = 'ADRESSE_RECUPEREE' and entite_id = ?",
+                String.valueOf(seconde.get("id").asLong()))).isZero();
+    }
+
+    @Test
+    void uneNouvelleCategoriePeutRecupererLAncienneAdresseDUneAutre() throws Exception {
+        JsonNode ancienne = creerCategorie(uniqueNom("Clim"), null);
+        String slug = ancienne.get("slug").asString();
+        Map<String, Object> corps = pourModifier(ancienne);
+        corps.put("slug", "climatisation-" + unique("c"));
+        appel(put("/api/admin/categories/{id}", ancienne.get("id").asLong()), corps, "ADMIN").andExpect(status().isOk());
+
+        Map<String, Object> nouvelle = requete(uniqueNom("Climatiseurs"), null, null);
+        nouvelle.put("slug", slug);
+        appel(post("/api/admin/categories"), nouvelle, "ADMIN").andExpect(status().isConflict())
+                .andExpect(jsonPath("$.recuperable").value(true))
+                .andExpect(jsonPath("$.detenteur").value("la catégorie « " + ancienne.get("nom").asString() + " »"));
+        JsonNode creee = corps(appel(post("/api/admin/categories?recupererAdresse=true"), nouvelle, "ADMIN")
+                .andExpect(status().isCreated()));
+        assertThat(creee.get("slug").asString()).isEqualTo(slug);
+        redirection("/categorie/" + slug).andExpect(status().isNotFound());
+        assertThat(compter("journal_administration", "action = 'ADRESSE_RECUPEREE' and entite_type = 'CATEGORIE' and avant->>'slug' = ?",
+                slug)).isEqualTo(1);
+    }
 }

@@ -1,3 +1,4 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
@@ -29,6 +30,12 @@ export class EtatFormulaire {
   readonly general = signal<string | null>(null);
   /** Message du serveur à confirmer avant de renommer un élément utilisé. */
   readonly aConfirmer = signal<string | null>(null);
+  /** Adresse demandée qui est l'ancienne adresse d'un autre élément : récupérable après confirmation (marques, catégories). */
+  readonly adresseRecuperable = signal<{ slug: string; detenteur: string } | null>(null);
+  /** « Récupérer cette adresse » touché : la confirmation est affichée. */
+  readonly recuperationDemandee = signal(false);
+  /** Récupération confirmée : envoyée avec chaque enregistrement jusqu'à la réouverture du formulaire. */
+  private recuperationAcceptee = false;
 
   erreur(champ: string): string | null {
     return this.champs()[champ] ?? null;
@@ -38,6 +45,27 @@ export class EtatFormulaire {
     this.champs.set({});
     this.general.set(null);
     this.aConfirmer.set(null);
+    this.adresseRecuperable.set(null);
+    this.recuperationDemandee.set(false);
+  }
+
+  /** Formulaire ouvert, vidé ou enregistré : plus aucun accord en cours. */
+  reinitialiser(): void {
+    this.effacer();
+    this.recuperationAcceptee = false;
+  }
+
+  accepterRecuperation(): void {
+    this.recuperationAcceptee = true;
+  }
+
+  /** Adresse d'envoi avec les accords donnés (renommage confirmé, adresse récupérée). */
+  url(base: string, renommageConfirme = false): string {
+    const parametres = [
+      ...(renommageConfirme ? ['confirmerRenommage=true'] : []),
+      ...(this.recuperationAcceptee ? ['recupererAdresse=true'] : []),
+    ];
+    return parametres.length ? `${base}?${parametres.join('&')}` : base;
   }
 
   /**
@@ -52,6 +80,10 @@ export class EtatFormulaire {
       this.aConfirmer.set(lue.message);
       return lue.code;
     }
+    const corps = (e instanceof HttpErrorResponse ? e.error : null) as { recuperable?: unknown; slug?: unknown; detenteur?: unknown } | null;
+    this.adresseRecuperable.set(lue.code === 'SLUG_DEJA_UTILISE' && corps?.recuperable === true
+      ? { slug: String(corps.slug), detenteur: String(corps.detenteur) } : null);
+    this.recuperationDemandee.set(false);
     const champs = { ...lue.champs };
     const champ = lue.code ? CHAMP_PAR_CODE[lue.code] : undefined;
     if (champ && !champs[champ]) champs[champ] = lue.message;

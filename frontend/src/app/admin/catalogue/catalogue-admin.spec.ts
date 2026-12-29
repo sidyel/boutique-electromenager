@@ -427,3 +427,60 @@ describe('renommage confirmé : catégories, collections et caractéristiques', 
     expect(urls).toEqual(['/api/admin/definitions-caracteristiques/11', '/api/admin/definitions-caracteristiques/11?confirmerRenommage=true']);
   });
 });
+
+describe("récupérer l'ancienne adresse d'une autre marque", () => {
+  it('nomme la marque, demande confirmation puis renvoie avec recupererAdresse (et la garde si un renommage est à confirmer)', async () => {
+    const urls: string[] = [];
+    const { fixture, http, el } = await monter(MarquesAdmin, (r) => (r.request.url === '/api/admin/marques' ? [ligneMarque(ROCH)] : undefined));
+    el.querySelector<HTMLButtonElement>('.marque')!.click();
+    await repos(fixture, http, (r) => (r.request.url === '/api/admin/marques/5' ? ROCH : undefined));
+    await repos(fixture, http, () => undefined);
+    saisir(el, 'slug', 'elactron');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, (r) => {
+      urls.push(r.request.urlWithParams);
+      return erreur409({
+        code: 'SLUG_DEJA_UTILISE', recuperable: true, slug: 'elactron', detenteur: 'la marque « Elactron SA »',
+        detail: "L'adresse « elactron » est une ancienne adresse de la marque « Elactron SA » : /marque/elactron redirige vers elle (301).",
+      });
+    });
+    expect(el.querySelector('#erreur-slug')!.textContent).toContain('la marque « Elactron SA »');
+    // Pas de récupération sans confirmation
+    bouton(el, 'Récupérer cette adresse').click();
+    fixture.detectChanges();
+    expect(el.querySelector('.adm-confirmation')!.textContent).toContain('La redirection vers la marque « Elactron SA » sera supprimée');
+
+    bouton(el, 'Confirmer la récupération').click();
+    await repos(fixture, http, (r) => {
+      // Le renommage à confirmer relit la liste : seule la modification compte ici
+      if (r.request.method !== 'PUT') return r.request.url === '/api/admin/marques' ? [ligneMarque(ROCH)] : undefined;
+      urls.push(r.request.urlWithParams);
+      return erreur409({ code: 'RENOMMAGE_A_CONFIRMER', detail: "41 produits (brouillons compris) passeront … L'adresse /marque/roch redirigera." });
+    });
+    bouton(el, 'Confirmer le renommage').click();
+    await repos(fixture, http, (r) => {
+      if (r.request.method === 'PUT') {
+        urls.push(r.request.urlWithParams);
+        return { ...ROCH, slug: 'elactron', version: 3 };
+      }
+      return r.request.url === '/api/admin/marques' ? [ligneMarque(ROCH)] : undefined;
+    });
+    expect(urls).toEqual([
+      '/api/admin/marques/5',
+      '/api/admin/marques/5?recupererAdresse=true',
+      '/api/admin/marques/5?confirmerRenommage=true&recupererAdresse=true',
+    ]);
+  });
+
+  it("n'offre pas la récupération de l'adresse actuelle d'une autre marque", async () => {
+    const { fixture, http, el } = await monter(MarquesAdmin, (r) => (r.request.url === '/api/admin/marques' ? [] : undefined));
+    bouton(el, 'Nouvelle marque').click();
+    await repos(fixture, http, () => undefined);
+    saisir(el, 'nom', 'Roch');
+    bouton(el, 'Enregistrer').click();
+    await repos(fixture, http, () => erreur409({ code: 'SLUG_DEJA_UTILISE', recuperable: false, detail: "L'adresse « roch » est l'adresse actuelle de la marque « Roch »." }));
+    expect(el.querySelector('#erreur-slug')!.textContent).toContain('adresse actuelle');
+    expect(bouton(el, 'Récupérer cette adresse')).toBeUndefined();
+  });
+});
+

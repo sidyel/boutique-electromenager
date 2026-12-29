@@ -5,7 +5,7 @@ import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
 import { COTE_MIN_BANNIERE, COTE_MIN_PRODUIT, reduirePhoto } from '../noyau/reduire-photo';
-import { EtatFormulaire, RENOMMAGE_A_CONFIRMER, avecConfirmation } from './etat-formulaire';
+import { EtatFormulaire, RENOMMAGE_A_CONFIRMER } from './etat-formulaire';
 import { DetailCategorie, LigneArbre, NoeudCategorie, construireArbre } from './modeles-catalogue';
 
 interface Formulaire {
@@ -116,6 +116,20 @@ const URL = '/api/admin/categories';
                      [attr.aria-invalid]="etat.erreur('slug') ? true : null" [attr.aria-describedby]="etat.erreur('slug') ? 'erreur-slug' : null" />
               @if (etat.erreur('slug'); as m) { <span class="adm-erreur-champ" id="erreur-slug">{{ m }}</span> }
             </label>
+            @if (etat.adresseRecuperable(); as a) {
+              @if (!etat.recuperationDemandee()) {
+                <button biBouton type="button" variante="contour" (click)="etat.recuperationDemandee.set(true)">Récupérer cette adresse</button>
+              } @else {
+                <div class="adm-alerte adm-confirmation" role="alert">
+                  <p>Récupérer <span class="mono">/categorie/{{ a.slug }}</span> ? La redirection vers {{ a.detenteur }} sera supprimée :
+                    les liens et les résultats Google qui y menaient ouvriront cette fiche-ci. L'action est inscrite au journal.</p>
+                  <div class="adm-actions">
+                    <button biBouton type="button" variante="principal" [chargement]="envoi()" (click)="recupererAdresse()">Confirmer la récupération</button>
+                    <button biBouton type="button" variante="fantome" (click)="etat.recuperationDemandee.set(false)">Annuler</button>
+                  </div>
+                </div>
+              }
+            }
             @if (adresseChangee(); as a) {
               <p class="adm-info" role="status">L'ancienne adresse <span class="mono">/categorie/{{ a }}</span> redirigera définitivement (301)
                 vers la nouvelle : le référencement Google est conservé.</p>
@@ -262,7 +276,7 @@ export class CategoriesAdmin implements OnInit {
     this.selection.set(null);
     this.f = vide(parentId);
     this.exclues.set(new Set());
-    this.etat.effacer();
+    this.etat.reinitialiser();
     this.ouvert.set(true);
   }
 
@@ -284,7 +298,7 @@ export class CategoriesAdmin implements OnInit {
       metaDescription: d.metaDescription ?? '', texteSeo: d.texteSeo ?? '', categorieGoogle: d.categorieGoogle ?? '',
     };
     this.exclues.set(this.descendantes(d.id));
-    this.etat.effacer();
+    this.etat.reinitialiser();
     this.ouvert.set(true);
   }
 
@@ -339,13 +353,13 @@ export class CategoriesAdmin implements OnInit {
     };
     try {
       if (s) {
-        const d = await this.api.put<DetailCategorie>(avecConfirmation(`${URL}/${s.id}`, confirme), corps);
+        const d = await this.api.put<DetailCategorie>(this.etat.url(`${URL}/${s.id}`, confirme), corps);
         this.confirmation.set('Catégorie enregistrée.');
         await this.charger();
         this.afficher(d);
       } else {
         // Formulaire vidé (même parente gardée) : le nom tapé ensuite crée une autre catégorie au lieu de renommer celle-ci
-        const d = await this.api.post<DetailCategorie>(URL, corps);
+        const d = await this.api.post<DetailCategorie>(this.etat.url(URL), corps);
         await this.charger();
         this.nouvelle(corps.parentId);
         this.creee.set({ id: d.id, nom: d.nom });
@@ -360,10 +374,16 @@ export class CategoriesAdmin implements OnInit {
     }
   }
 
+  /** Récupération de l'ancienne adresse d'un autre élément, confirmée : nouvel envoi avec l'accord. */
+  protected recupererAdresse(): void {
+    this.etat.accepterRecuperation();
+    void this.enregistrer();
+  }
+
   protected async supprimer(): Promise<void> {
     const s = this.selection();
     if (!s || !confirm(`Supprimer définitivement la catégorie « ${s.nom} » ?`)) return;
-    this.etat.effacer();
+    this.etat.reinitialiser();
     try {
       await this.api.supprimer(`${URL}/${s.id}`);
       this.fermer();
@@ -381,7 +401,7 @@ export class CategoriesAdmin implements OnInit {
     const fichier = champ.files?.[0];
     const s = this.selection();
     if (!fichier || !s) return;
-    this.etat.effacer();
+    this.etat.reinitialiser();
     try {
       const corps = new FormData();
       corps.append('fichier', await reduirePhoto(fichier, quoi === 'banniere' ? COTE_MIN_BANNIERE : COTE_MIN_PRODUIT));

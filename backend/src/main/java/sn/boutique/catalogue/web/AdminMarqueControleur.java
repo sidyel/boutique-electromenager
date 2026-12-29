@@ -47,8 +47,9 @@ public class AdminMarqueControleur {
 
     @Transactional
     @PostMapping
-    public ResponseEntity<Detail> creer(@Valid @RequestBody Requete requete) {
-        Detail detail = marques.creer(requete);
+    public ResponseEntity<Detail> creer(@Valid @RequestBody Requete requete,
+                                        @RequestParam(defaultValue = "false") boolean recupererAdresse) {
+        Detail detail = marques.creer(requete, recupererAdresse);
         journal.enregistrer("MARQUE_CREEE", "Marque", detail.id(), null, Map.of("nom", detail.nom(), "slug", detail.slug()));
         return ResponseEntity.status(201).cacheControl(CacheControl.noStore()).body(detail);
     }
@@ -56,8 +57,9 @@ public class AdminMarqueControleur {
     @Transactional
     @PutMapping("/{id}")
     public ResponseEntity<Detail> modifier(@PathVariable Long id, @Valid @RequestBody Requete requete,
-                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage) {
-        Resultat resultat = marques.modifier(id, requete, confirmerRenommage);
+                                           @RequestParam(defaultValue = "false") boolean confirmerRenommage,
+                                           @RequestParam(defaultValue = "false") boolean recupererAdresse) {
+        Resultat resultat = marques.modifier(id, requete, confirmerRenommage, recupererAdresse);
         journal.enregistrer("MARQUE_MODIFIEE", "Marque", id, resultat.avant(), resultat.apres());
         return sansCache(resultat.detail());
     }

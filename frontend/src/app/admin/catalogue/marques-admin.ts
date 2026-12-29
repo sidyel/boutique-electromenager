@@ -4,7 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
-import { EtatFormulaire, RENOMMAGE_A_CONFIRMER, avecConfirmation } from './etat-formulaire';
+import { EtatFormulaire, RENOMMAGE_A_CONFIRMER } from './etat-formulaire';
 import { DetailMarque, LigneMarque } from './modeles-catalogue';
 
 interface Formulaire {
@@ -85,6 +85,20 @@ const URL = '/api/admin/marques';
                      [attr.aria-invalid]="etat.erreur('slug') ? true : null" [attr.aria-describedby]="etat.erreur('slug') ? 'erreur-slug' : null" />
               @if (etat.erreur('slug'); as m) { <span class="adm-erreur-champ" id="erreur-slug">{{ m }}</span> }
             </label>
+            @if (etat.adresseRecuperable(); as a) {
+              @if (!etat.recuperationDemandee()) {
+                <button biBouton type="button" variante="contour" (click)="etat.recuperationDemandee.set(true)">Récupérer cette adresse</button>
+              } @else {
+                <div class="adm-alerte adm-confirmation" role="alert">
+                  <p>Récupérer <span class="mono">/marque/{{ a.slug }}</span> ? La redirection vers {{ a.detenteur }} sera supprimée :
+                    les liens et les résultats Google qui y menaient ouvriront cette fiche-ci. L'action est inscrite au journal.</p>
+                  <div class="adm-actions">
+                    <button biBouton type="button" variante="principal" [chargement]="envoi()" (click)="recupererAdresse()">Confirmer la récupération</button>
+                    <button biBouton type="button" variante="fantome" (click)="etat.recuperationDemandee.set(false)">Annuler</button>
+                  </div>
+                </div>
+              }
+            }
             @if (selection()?.produits) {
               <p class="adm-aide">Changer le nom ne change pas l'adresse : modifiez-la ici seulement si c'est voulu.</p>
             }
@@ -176,7 +190,7 @@ export class MarquesAdmin implements OnInit {
   protected nouvelle(): void {
     this.selection.set(null);
     this.f = vide();
-    this.etat.effacer();
+    this.etat.reinitialiser();
     this.creee.set(null);
     this.ouvert.set(true);
   }
@@ -195,7 +209,7 @@ export class MarquesAdmin implements OnInit {
   private afficher(d: DetailMarque): void {
     this.selection.set(d);
     this.f = { nom: d.nom, slug: d.slug, description: d.description ?? '', metaTitre: d.metaTitre ?? '', metaDescription: d.metaDescription ?? '' };
-    this.etat.effacer();
+    this.etat.reinitialiser();
     this.ouvert.set(true);
   }
 
@@ -223,13 +237,13 @@ export class MarquesAdmin implements OnInit {
     };
     try {
       if (s) {
-        const d = await this.api.put<DetailMarque>(avecConfirmation(`${URL}/${s.id}`, confirme), corps);
+        const d = await this.api.put<DetailMarque>(this.etat.url(`${URL}/${s.id}`, confirme), corps);
         this.confirmation.set('Marque enregistrée.');
         await this.charger();
         this.afficher(d);
       } else {
         // Formulaire vidé : le nom tapé ensuite crée une autre marque au lieu de renommer celle-ci
-        const d = await this.api.post<DetailMarque>(URL, corps);
+        const d = await this.api.post<DetailMarque>(this.etat.url(URL), corps);
         await this.charger();
         this.nouvelle();
         this.creee.set({ id: d.id, nom: d.nom });
@@ -242,6 +256,12 @@ export class MarquesAdmin implements OnInit {
     } finally {
       this.envoi.set(false);
     }
+  }
+
+  /** Récupération de l'ancienne adresse d'un autre élément, confirmée : nouvel envoi avec l'accord. */
+  protected recupererAdresse(): void {
+    this.etat.accepterRecuperation();
+    void this.enregistrer();
   }
 
   protected async supprimer(): Promise<void> {
