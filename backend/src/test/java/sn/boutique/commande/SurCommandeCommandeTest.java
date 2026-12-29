@@ -115,9 +115,13 @@ class SurCommandeCommandeTest extends CommandeTestBase {
         commander(jeton, null, cle(), requete(telephone(), "MOBILE_MONEY", total))
                 .andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("MODE_PAIEMENT_SUR_COMMANDE"));
 
+        fournisseur.configurer(true);
         JsonNode creee = corps(commander(jeton, null, cle(), requeteSurCommande(telephone(), total, false))
                 .andExpect(status().isCreated()));
         String numero = creee.get("numero").asString();
+        assertThat(creee.get("surCommande").asBoolean()).isTrue();
+        assertThat(creee.get("urlPaiement").isNull()).as("aucun paiement avant la vérification").isTrue();
+        assertThat(fournisseur.demandes()).as("aucune demande au prestataire").isEmpty();
         var ligneCommande = jdbc.sql("""
                         select statut, expire_le is null, sur_commande_etape, sur_commande_paiement_complet from commande
                          where numero = :n""").param("n", numero)

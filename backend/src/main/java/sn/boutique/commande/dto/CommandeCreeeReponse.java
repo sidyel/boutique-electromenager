@@ -15,6 +15,8 @@ import sn.boutique.commande.modele.StatutCommande;
  *                       le client peut « Reprendre le paiement » depuis la page de suivi
  * @param expireLe       fin de la réservation tant que la commande attend un paiement ou un appel
  * @param rejouee        la même clé d'idempotence avait déjà créé cette commande : aucune nouvelle commande
+ * @param surCommande    commande sur commande : rien à payer avant la vérification chez le fournisseur (aucun paiement
+ *                       n'est démarré)
  */
 public record CommandeCreeeReponse(
         String numero,
@@ -25,10 +27,11 @@ public record CommandeCreeeReponse(
         Instant expireLe,
         String urlPaiement,
         boolean paiementAReprendre,
-        boolean rejouee) {
+        boolean rejouee,
+        boolean surCommande) {
 
     public CommandeCreeeReponse avecPaiement(String url, boolean aReprendre) {
         return new CommandeCreeeReponse(numero, jetonSuivi, statut, modePaiement, total, expireLe, url, aReprendre,
-                rejouee);
+                rejouee, surCommande);
     }
 }

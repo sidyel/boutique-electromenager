@@ -551,7 +551,8 @@ public class CommandeService {
 
     private static CommandeCreeeReponse reponse(Commande commande, boolean rejouee, String jetonSuivi) {
         return new CommandeCreeeReponse(commande.getNumero(), jetonSuivi, commande.getStatut(),
-                commande.getModePaiement(), commande.getTotal(), commande.getExpireLe(), null, false, rejouee);
+                commande.getModePaiement(), commande.getTotal(), commande.getExpireLe(), null, false, rejouee,
+                commande.estSurCommande());
     }
 
     /**

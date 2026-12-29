@@ -175,8 +175,10 @@ public class ReceptionPaiementService {
      */
     private Issue traiterEcheance(Commande commande, Paiement paiement, boolean reactivationPossible) {
         boolean annulee = commande.getStatut() == StatutCommande.ANNULEE || commande.getStatut() == StatutCommande.REMBOURSEE;
+        // Sur commande : jamais de réouverture automatique (un appareil attend son fournisseur) ; le paiement est mis « à
+        // rembourser » avec une alerte, et l'équipe choisit de rouvrir la commande ou de rembourser
         if (annulee && reactivationPossible && commande.getStatut() == StatutCommande.ANNULEE && annuleeParExpiration(commande)
-                && echeancier.verse(commande.getId()) == 0) {
+                && !commande.estSurCommande() && echeancier.verse(commande.getId()) == 0) {
             stockService.reserver(commande);
             rendezVous.reprendre(commande.getId());
             if (commande.getCodePromo() != null && !reservationCodePromo.reserver(commande.getCodePromo())) {
