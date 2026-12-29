@@ -58,7 +58,7 @@ import sn.boutique.stock.service.StockService;
 @RequiredArgsConstructor
 public class SurCommandeService {
 
-    static final ZoneId DAKAR = ZoneId.of("Africa/Dakar");
+    public static final ZoneId DAKAR = ZoneId.of("Africa/Dakar");
     public static final String AUTEUR_CLIENT = "CLIENT";
 
     private final JdbcClient jdbc;

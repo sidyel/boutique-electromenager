@@ -154,6 +154,40 @@ class FluxProduitsTest extends CommandeTestBase {
     }
 
     @Test
+    void uneVarianteSansStockVendueSurCommandeEstEnBackorderChezGoogleEtEnRuptureChezMeta() throws Exception {
+        Produit p = produit("Split sur commande", x -> { });
+        VarianteProduit enStock = p.getVariantes().get(0);
+        VarianteProduit aCommander = p.getVariantes().get(1);
+        jdbc.sql("update variante_produit set sur_commande = true, delai_sur_commande_jours = 21 where id in (:a, :b)")
+                .param("a", enStock.getId()).param("b", aCommander.getId()).update();
+
+        // Interrupteur coupé (par défaut) : rien ne change
+        jdbc.sql("update parametres_site set vente_sur_commande_active = false where id = 1").update();
+        Map<String, List<String>> coupe = articles("google-merchant.xml").get(aCommander.getSku());
+        assertThat(un(coupe, "g:availability")).isEqualTo("out_of_stock");
+        assertThat(coupe).doesNotContainKey("g:availability_date");
+
+        // Allumé, avec un moyen d'encaisser l'acompte : backorder, disponible après la vérification (1 jour) et le
+        // délai (21 jours). Sans moyen d'encaisser, la variante reste en rupture (règle testée par SurCommandeCommandeTest).
+        jdbc.sql("""
+                update parametres_site set vente_sur_commande_active = true, numero_marchand_wave = '771234567',
+                       sur_commande_delai_verification_heures = 24 where id = 1
+                """).update();
+        flux.oublier();
+        Map<String, Map<String, List<String>>> google = articles("google-merchant.xml");
+        Map<String, List<String>> g = google.get(aCommander.getSku());
+        assertThat(un(g, "g:availability")).isEqualTo("backorder");
+        java.time.LocalDate jour = horloge.instant().atZone(java.time.ZoneOffset.UTC).toLocalDate().plusDays(22);
+        assertThat(un(g, "g:availability_date")).isEqualTo(jour + "T00:00+0000");
+        assertThat(un(google.get(enStock.getSku()), "g:availability")).as("en stock : vendu tout de suite").isEqualTo("in_stock");
+        assertThat(google.get(enStock.getSku())).doesNotContainKey("g:availability_date");
+
+        Map<String, Map<String, List<String>>> meta = articles("meta-catalogue.xml");
+        assertThat(un(meta.get(aCommander.getSku()), "g:availability")).isEqualTo("out of stock");
+        assertThat(meta.get(aCommander.getSku())).doesNotContainKey("g:availability_date");
+    }
+
+    @Test
     void unPackEnVenteEstDiffuseSousSaReferenceSansPrixBarre() throws Exception {
         Produit p = produit("Composant de pack", x -> { });
         var pack = pack(700_000, (e, k) -> k.ajouter(e.getReference(VarianteProduit.class, p.getVariantes().get(0).getId()), 2));

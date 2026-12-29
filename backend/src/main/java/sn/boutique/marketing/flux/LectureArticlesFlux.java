@@ -1,6 +1,9 @@
 package sn.boutique.marketing.flux;
 
 import java.time.Clock;
+import java.time.LocalDate;
+import sn.boutique.surcommande.RegleSurCommande;
+import sn.boutique.surcommande.SurCommandeService;
 import sn.boutique.contenu.depot.ParametresSiteDepot;
 import sn.boutique.pack.depot.PackDepot;
 import sn.boutique.pack.modele.Pack;
@@ -39,6 +42,7 @@ class LectureArticlesFlux {
     private final PackDepot packDepot;
     private final ParametresSiteDepot parametresDepot;
     private final Clock horloge;
+    private final RegleSurCommande regleSurCommande;
 
     private record Categorie(Long parent, String nom, String google) {
     }
@@ -48,7 +52,7 @@ class LectureArticlesFlux {
 
     private record Variante(long id, String sku, String libelle, long prix, Long prixBarre, int stock, long produit,
                             String nom, String slug, long categorie, String marque, String etat, String courte,
-                            String longue, String gtin, String mpn, int variantesActives) {
+                            String longue, String gtin, String mpn, int variantesActives, Integer delaiSurCommande) {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -73,7 +77,8 @@ class LectureArticlesFlux {
         List<Variante> variantes = jdbc.sql("""
                         select v.id, v.sku, v.libelle, v.prix, v.prix_barre, v.stock, p.id as produit, p.nom, p.slug,
                                p.categorie_id, m.nom as marque, p.etat, p.description_courte, p.description_longue,
-                               coalesce(v.gtin, p.gtin) as gtin, coalesce(v.mpn, p.mpn) as mpn, count(*) over (partition by p.id) as variantes_actives
+                               coalesce(v.gtin, p.gtin) as gtin, coalesce(v.mpn, p.mpn) as mpn, count(*) over (partition by p.id) as variantes_actives,
+                               case when v.sur_commande then v.delai_sur_commande_jours end as delai_sur_commande
                           from variante_produit v
                           join produit p on p.id = v.produit_id
                           join marque m on m.id = p.marque_id
@@ -85,15 +90,17 @@ class LectureArticlesFlux {
                         rs.getLong("produit"), rs.getString("nom"), rs.getString("slug"), rs.getLong("categorie_id"),
                         rs.getString("marque"), rs.getString("etat"), rs.getString("description_courte"),
                         rs.getString("description_longue"), rs.getString("gtin"), rs.getString("mpn"),
-                        rs.getInt("variantes_actives")))
+                        rs.getInt("variantes_actives"), rs.getObject("delai_sur_commande", Integer.class)))
                 .list();
         List<ArticleFlux> articles = new ArrayList<>(variantes.size());
+        // Le réglage « vente sur commande » n'est lu que si une variante sans stock est cochée
+        java.util.function.Supplier<RegleSurCommande.Reglage> regle = regleSurCommande.paresseux();
         for (Variante v : variantes) {
             List<String> adresses = images(v, images.getOrDefault(v.produit(), List.of()));
             if (v.prix() <= 0 || adresses.isEmpty()) {
                 continue;
             }
-            articles.add(article(v, adresses, categories));
+            articles.add(article(v, adresses, categories, regle));
         }
         articles.addAll(packs());
         return articles;
@@ -117,7 +124,8 @@ class LectureArticlesFlux {
             articles.add(new ArticleFlux(pack.getSku(), "pack-" + pack.getId(), TexteFlux.borner(pack.getNom(), TITRE_MAX),
                     TexteFlux.borner(description.isEmpty() ? pack.getNom() : description, DESCRIPTION_MAX),
                     proprietes.urlSiteSansBarre() + "/pack/" + pack.getSlug(), images, etat.disponible() ? etat.stock() : 0,
-                    "new", pack.getPrix(), null, TexteFlux.borner(marque, MARQUE_MAX), null, null, null, "Packs", true));
+                    "new", pack.getPrix(), null, TexteFlux.borner(marque, MARQUE_MAX), null, null, null, "Packs", true,
+                    null));
         }
         return articles;
     }
@@ -133,7 +141,17 @@ class LectureArticlesFlux {
                 .limit(1 + IMAGES_SUPPLEMENTAIRES_MAX).toList();
     }
 
-    private ArticleFlux article(Variante v, List<String> images, Map<Long, Categorie> categories) {
+    private ArticleFlux article(Variante v, List<String> images, Map<Long, Categorie> categories,
+                                java.util.function.Supplier<RegleSurCommande.Reglage> regle) {
+        LocalDate disponibleLe = null;
+        if (v.stock() <= 0 && v.delaiSurCommande() != null) {
+            RegleSurCommande.Reglage r = regle.get();
+            if (r.active() && r.encaissementPossible()) {
+                // Commandé aujourd'hui : vérification chez le fournisseur, puis le délai annoncé après l'acompte
+                disponibleLe = horloge.instant().atZone(SurCommandeService.DAKAR).toLocalDate()
+                        .plusDays(Math.ceilDiv(r.delaiVerificationHeures(), 24) + v.delaiSurCommande());
+            }
+        }
         String nom = v.nom().toLowerCase(java.util.Locale.FRENCH).startsWith(v.marque().toLowerCase(java.util.Locale.FRENCH))
                 ? v.nom() : v.marque() + " " + v.nom();
         String titre = v.variantesActives() > 1 ? nom + " - " + v.libelle() : nom;
@@ -169,6 +187,6 @@ class LectureArticlesFlux {
                 promo ? v.prixBarre() : v.prix(), promo ? v.prix() : null,
                 TexteFlux.borner(v.marque(), MARQUE_MAX), TexteFlux.gtinValide(v.gtin()),
                 v.mpn() == null || v.mpn().isBlank() ? null : v.mpn().strip(), google,
-                TexteFlux.borner(String.join(" > ", chemin), TYPE_PRODUIT_MAX), false);
+                TexteFlux.borner(String.join(" > ", chemin), TYPE_PRODUIT_MAX), false, disponibleLe);
     }
 }

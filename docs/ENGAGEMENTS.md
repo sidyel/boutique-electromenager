@@ -1297,5 +1297,10 @@ par l'administration seulement.
   - Prix d'achat (l'unité) et fournisseur sur la ligne de commande : lus et saisis par l'administration seulement
     (PUT `/api/admin/sur-commande/lignes/{id}/achat`, journal d'administration ; les autres rôles reçoivent `null`).
   - La ligne sort de la liste à « Appareil arrivé : réserver le stock ». Test : `SurCommandeParcoursTest`.
-- [ ] C5 — Flux Google (`backorder`, `availability_date`) et Meta (`out of stock`), JSON-LD.
+- [x] C5 — Flux Google (`backorder`, `availability_date`) et Meta (`out of stock`), JSON-LD.
+  - Variante sans stock, cochée sur commande, interrupteur allumé et acompte encaissable : Google `backorder` avec
+    `availability_date` = aujourd'hui + délai de vérification (arrondi au jour supérieur) + délai de la variante ;
+    Meta `out of stock` (jamais `in stock`). Interrupteur coupé : `out_of_stock` comme avant. Packs jamais sur commande.
+  - Réglage lu seulement si une variante sans stock est cochée. JSON-LD `BackOrder` sur la fiche (fait en C2).
+  - Test : `FluxProduitsTest.uneVarianteSansStockVendueSurCommande…`.
 - [ ] C6 — Réglages dans l'administration (interrupteur), guide de test, textes CGV et FAQ.
