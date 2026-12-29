@@ -1,9 +1,10 @@
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 
 import { lireErreur } from '../../noyau/auth/erreurs-api';
 import { Bouton } from '../../partage/composants/bouton/bouton';
 import { ApiAdminService } from '../noyau/api-admin.service';
+import { EtatFormulaire, avecConfirmation } from './etat-formulaire';
 import { LIBELLES_TYPES, LigneDefinition, NoeudCategorie, TypeCaracteristique, construireArbre } from './modeles-catalogue';
 
 interface Formulaire {
@@ -107,49 +108,74 @@ const URL = '/api/admin/definitions-caracteristiques';
             <form class="adm-carte adm-formulaire" (ngSubmit)="enregistrer()" aria-labelledby="titre-def">
               <h2 id="titre-def">{{ selection() ? 'Modifier « ' + selection()!.libelle + ' »' : 'Nouvelle caractéristique' }}</h2>
               <label class="adm-etiquette">Libellé affiché
-                <input class="adm-saisie" name="libelle" required maxlength="100" autocomplete="off" [(ngModel)]="f.libelle" />
+                <input class="adm-saisie" name="libelle" required maxlength="100" autocomplete="off" [(ngModel)]="f.libelle"
+                     [attr.aria-invalid]="etat.erreur('libelle') ? true : null" [attr.aria-describedby]="etat.erreur('libelle') ? 'erreur-libelle' : null" />
+              @if (etat.erreur('libelle'); as m) { <span class="adm-erreur-champ" id="erreur-libelle">{{ m }}</span> }
               </label>
               <label class="adm-etiquette">Clé technique (colonne « car_… » de l'import CSV)
                 <input class="adm-saisie mono" name="cle" maxlength="60" autocomplete="off" autocapitalize="none" spellcheck="false"
-                       [readOnly]="!!selection()" [required]="!selection()" placeholder="ram_go" [(ngModel)]="f.cle" />
+                       [readOnly]="!!selection()" [required]="!selection()" placeholder="ram_go" [(ngModel)]="f.cle"
+                     [attr.aria-invalid]="etat.erreur('cle') ? true : null" [attr.aria-describedby]="etat.erreur('cle') ? 'erreur-cle' : null" />
+              @if (etat.erreur('cle'); as m) { <span class="adm-erreur-champ" id="erreur-cle">{{ m }}</span> }
               </label>
               @if (selection()) { <p class="adm-info">La clé ne change plus : l'import et les anciens fichiers s'en servent.</p> }
               <label class="adm-etiquette">Type de valeur
-                <select class="adm-saisie" name="type" [(ngModel)]="f.type" [disabled]="typeFige()">
+                <select class="adm-saisie" name="type" [(ngModel)]="f.type" [disabled]="typeFige()"
+                     [attr.aria-invalid]="etat.erreur('type') ? true : null" [attr.aria-describedby]="etat.erreur('type') ? 'erreur-type' : null" >
                   @for (t of types; track t) { <option [value]="t">{{ libelleType(t) }}</option> }
                 </select>
+              @if (etat.erreur('type'); as m) { <span class="adm-erreur-champ" id="erreur-type">{{ m }}</span> }
               </label>
               @if (typeFige()) {
                 <p class="adm-info">Le type est figé : {{ selection()!.valeurs }} valeur(s) sont déjà saisies sur des produits.</p>
               }
               @if (f.type === 'LISTE') {
                 <label class="adm-etiquette">Choix possibles (un par ligne)
-                  <textarea class="adm-saisie" name="options" [(ngModel)]="f.options"></textarea>
+                  <textarea class="adm-saisie" name="options" [(ngModel)]="f.options"
+                     [attr.aria-invalid]="etat.erreur('options') ? true : null" [attr.aria-describedby]="etat.erreur('options') ? 'erreur-options' : null" ></textarea>
+              @if (etat.erreur('options'); as m) { <span class="adm-erreur-champ" id="erreur-options">{{ m }}</span> }
                 </label>
               }
               <div class="rangee">
                 <label class="adm-etiquette">Groupe du tableau
-                  <input class="adm-saisie" name="groupe" required maxlength="60" autocomplete="off" placeholder="Puissance" [(ngModel)]="f.groupe" />
+                  <input class="adm-saisie" name="groupe" required maxlength="60" autocomplete="off" placeholder="Puissance" [(ngModel)]="f.groupe"
+                     [attr.aria-invalid]="etat.erreur('groupe') ? true : null" [attr.aria-describedby]="etat.erreur('groupe') ? 'erreur-groupe' : null" />
+              @if (etat.erreur('groupe'); as m) { <span class="adm-erreur-champ" id="erreur-groupe">{{ m }}</span> }
                 </label>
                 <label class="adm-etiquette">Unité
-                  <input class="adm-saisie" name="unite" maxlength="20" autocomplete="off" placeholder="Go, GHz, pouces…" [(ngModel)]="f.unite" />
+                  <input class="adm-saisie" name="unite" maxlength="20" autocomplete="off" placeholder="Go, GHz, pouces…" [(ngModel)]="f.unite"
+                     [attr.aria-invalid]="etat.erreur('unite') ? true : null" [attr.aria-describedby]="etat.erreur('unite') ? 'erreur-unite' : null" />
+              @if (etat.erreur('unite'); as m) { <span class="adm-erreur-champ" id="erreur-unite">{{ m }}</span> }
                 </label>
               </div>
               <label class="case"><input type="checkbox" name="filtrable" [(ngModel)]="f.filtrable" /> Proposer comme filtre dans la catégorie</label>
               <label class="case"><input type="checkbox" name="cleRecherche" [(ngModel)]="f.cleRecherche" /> Utiliser dans la recherche du site</label>
               <div class="rangee">
                 <label class="adm-etiquette">Position sur la carte produit
-                  <select class="adm-saisie" name="ordreCarte" [(ngModel)]="f.ordreCarte">
+                  <select class="adm-saisie" name="ordreCarte" [(ngModel)]="f.ordreCarte"
+                     [attr.aria-invalid]="etat.erreur('ordreCarte') ? true : null" [attr.aria-describedby]="etat.erreur('ordreCarte') ? 'erreur-ordreCarte' : null" >
                     <option [ngValue]="null">Pas sur la carte</option>
                     @for (n of [1, 2, 3, 4]; track n) { <option [ngValue]="n">{{ n }}</option> }
                   </select>
+              @if (etat.erreur('ordreCarte'); as m) { <span class="adm-erreur-champ" id="erreur-ordreCarte">{{ m }}</span> }
                 </label>
                 <label class="adm-etiquette">Libellé court sur la carte (20 max.)
-                  <input class="adm-saisie" name="libelleCourt" maxlength="20" autocomplete="off" placeholder="Volume" [(ngModel)]="f.libelleCourt" />
+                  <input class="adm-saisie" name="libelleCourt" maxlength="20" autocomplete="off" placeholder="Volume" [(ngModel)]="f.libelleCourt"
+                     [attr.aria-invalid]="etat.erreur('libelleCourt') ? true : null" [attr.aria-describedby]="etat.erreur('libelleCourt') ? 'erreur-libelleCourt' : null" />
+              @if (etat.erreur('libelleCourt'); as m) { <span class="adm-erreur-champ" id="erreur-libelleCourt">{{ m }}</span> }
                 </label>
               </div>
 
-              @if (erreurFiche(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
+              @if (etat.aConfirmer(); as m) {
+              <div class="adm-alerte adm-confirmation" role="alert">
+                <p>{{ m }}</p>
+                <div class="adm-actions">
+                  <button biBouton type="button" variante="principal" [chargement]="envoi()" (click)="enregistrer(true)">Confirmer le renommage</button>
+                  <button biBouton type="button" variante="fantome" (click)="etat.aConfirmer.set(null)">Annuler</button>
+                </div>
+              </div>
+            }
+            @if (etat.general(); as e) { <p class="adm-erreur" role="alert">{{ e }}</p> }
               <div class="adm-actions">
                 <button biBouton type="submit" variante="principal" [chargement]="envoi()">Enregistrer</button>
                 <button biBouton type="button" variante="fantome" (click)="fermer()">Fermer</button>
@@ -196,7 +222,9 @@ export class DefinitionsAdmin implements OnInit {
   protected readonly ouvert = signal(false);
   protected readonly suppression = signal<LigneDefinition | null>(null);
   protected readonly erreur = signal<string | null>(null);
-  protected readonly erreurFiche = signal<string | null>(null);
+  /** Erreurs du formulaire (sous les champs) et renommage à confirmer. */
+  protected readonly etat = new EtatFormulaire();
+  private readonly racine = inject(ElementRef<HTMLElement>);
   protected readonly erreurSuppression = signal<string | null>(null);
   protected readonly confirmation = signal<string | null>(null);
   protected readonly envoi = signal(false);
@@ -277,7 +305,7 @@ export class DefinitionsAdmin implements OnInit {
   protected nouvelle(): void {
     this.selection.set(null);
     this.f = vide();
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.ouvert.set(true);
   }
 
@@ -287,7 +315,7 @@ export class DefinitionsAdmin implements OnInit {
       cle: d.cle, libelle: d.libelle, unite: d.unite ?? '', type: d.type, groupe: d.groupe, filtrable: d.filtrable,
       cleRecherche: d.cleRecherche, ordreCarte: d.ordreCarte, libelleCourt: d.libelleCourt ?? '', options: (d.options ?? []).join('\n'),
     };
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.confirmation.set(null);
     this.ouvert.set(true);
   }
@@ -297,10 +325,11 @@ export class DefinitionsAdmin implements OnInit {
     this.selection.set(null);
   }
 
-  protected async enregistrer(): Promise<void> {
+  /** `confirme` : l'utilisateur a accepté de renommer une caractéristique déjà renseignée (le serveur l'exige). */
+  protected async enregistrer(confirme = false): Promise<void> {
     if (this.envoi()) return;
     this.envoi.set(true);
-    this.erreurFiche.set(null);
+    this.etat.effacer();
     this.confirmation.set(null);
     const s = this.selection();
     const options = this.f.type === 'LISTE' ? this.f.options.split('\n').map((o) => o.trim()).filter((o) => o) : null;
@@ -311,15 +340,13 @@ export class DefinitionsAdmin implements OnInit {
       version: s?.version ?? null,
     };
     try {
-      if (s) await this.api.put<LigneDefinition>(`${URL}/${s.id}`, corps);
+      if (s) await this.api.put<LigneDefinition>(avecConfirmation(`${URL}/${s.id}`, confirme), corps);
       else await this.api.post<LigneDefinition>(URL, corps);
       this.confirmation.set(s ? 'Caractéristique enregistrée.' : 'Caractéristique créée.');
       this.fermer();
       await this.charger();
     } catch (e) {
-      const lue = lireErreur(e);
-      this.erreurFiche.set(lue.message);
-      if (lue.code === 'MODIFICATION_CONCURRENTE') await this.charger();
+      if (this.etat.traiter(e, this.racine.nativeElement) === 'MODIFICATION_CONCURRENTE') await this.charger();
     } finally {
       this.envoi.set(false);
     }
@@ -335,7 +362,7 @@ export class DefinitionsAdmin implements OnInit {
     try {
       this.suppression.set(await this.api.get<LigneDefinition>(`${URL}/${s.id}`));
     } catch (e) {
-      this.erreurFiche.set(lireErreur(e).message);
+      this.etat.traiter(e);
     }
   }
 
