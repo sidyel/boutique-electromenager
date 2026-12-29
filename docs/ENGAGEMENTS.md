@@ -1223,3 +1223,15 @@ réelles le justifient.
 - [ ] Collections : pas de redirection 301 de l'ancienne adresse (annoncé dans la confirmation).
 - [x] Récupérer l'ancienne adresse d'une autre marque ou catégorie (`?recupererAdresse=true`, après confirmation) :
   redirection 301 supprimée, journal `ADRESSE_RECUPEREE` ; refus pour l'adresse actuelle d'une autre (2026-12-29).
+
+### Publication groupée (2026-12-29)
+
+- [x] Publier ou masquer une sélection (`POST /api/admin/produits/publication-groupee[/apercu]`, administration
+  seulement) : aperçu sans écriture, puis application produit par produit (une transaction chacun, un refus ou une
+  modification concurrente n'arrête pas le lot), refus motivés par les règles de la fiche (`manques`), 200 produits au
+  plus, doublons ignorés.
+- [x] Journal : une ligne `PRODUIT_PUBLIE` / `PRODUIT_MASQUE` par produit et une ligne récapitulative ; caches publics
+  vidés une fois à la fin du lot.
+- [x] Filtre « Brouillons publiables » (`statut=PUBLIABLE`) : traduction SQL de `manques`, un test vérifie qu'ils
+  disent la même chose. Toute nouvelle condition de publication doit être ajoutée aux deux.
+- [x] La colonne `publie` du CSV reste ignorée : publier reste un geste volontaire dans l'administration.

@@ -208,6 +208,29 @@ export function statutProduit(p: Pick<LigneProduit, 'actif' | 'retire'>): 'PUBLI
 
 export const LIBELLES_STATUTS = { PUBLIE: 'Publié', MASQUE: 'Masqué', RETIRE: 'Retiré', BROUILLON: 'Brouillon' } as const;
 
+// ------------------------------------------------------------------------------------------ publication groupée
+
+/** Nombre maximal de produits par lot (même limite côté serveur). */
+export const LOT_MAX = 200;
+
+export type ActionGroupee = 'PUBLIER' | 'MASQUER';
+
+export interface ElementGroupe {
+  id: number;
+  nom: string;
+  slug: string;
+}
+
+/** `applique` faux : aperçu (rien n'a changé) ; vrai : résultat. */
+export interface RapportGroupe {
+  action: ActionGroupee;
+  applique: boolean;
+  traites: ElementGroupe[];
+  dejaFaits: ElementGroupe[];
+  refus: { id: number; nom: string; motifs: string[] }[];
+  introuvables: number[];
+}
+
 // ------------------------------------------------------------------------------------------ aperçu Google
 
 /** Longueurs conseillées (au-delà, Google coupe le texte) et maximales acceptées par le serveur. */
