@@ -73,7 +73,9 @@ class LivraisonPrevueTest extends CommandeTestBase {
         Commandee c = commander(variante(100_000, 5));
         confirmer(c);
         String admin = acces(utilisateur(Role.ADMIN));
-        LocalDate jour = LocalDate.now(horloge.withZone(ZoneId.of("Africa/Dakar"))).plusDays(6);
+        // Une date différente de celle déjà annoncée : sans changement, aucun e-mail ne part. « Aujourd'hui + 6 » tombait
+        // certains jours (29 décembre : jours fériés et week-end) sur la date estimée elle-même.
+        LocalDate jour = LocalDate.parse(suivi(c).path("dateLivraisonPrevue").asString()).plusDays(3);
 
         envoyer(put("/api/admin/rendez-vous/{n}/livraison", c.numero()), null, admin, "{\"date\":\"" + jour + "\"}")
                 .andExpect(status().isNoContent());
