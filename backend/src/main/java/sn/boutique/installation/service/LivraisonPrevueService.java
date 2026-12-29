@@ -40,6 +40,7 @@ public class LivraisonPrevueService {
     }
 
     public Optional<Livraison> lire(long commandeId) {
+        // type-ligne: tous — seules les lignes d'appareil peuvent être sur commande
         return jdbc.sql("""
                         select c.statut, c.date_livraison_prevue, z.delai_jours,
                                (select min(h.date_creation) from historique_statut_commande h
