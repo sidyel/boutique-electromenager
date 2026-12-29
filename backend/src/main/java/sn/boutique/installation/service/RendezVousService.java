@@ -229,6 +229,7 @@ public class RendezVousService {
 
     /** Commande sur commande dont un appareil n'est pas encore arrivé : la date d'installation se choisit après. */
     public boolean attendLAppareil(long commandeId) {
+        // type-ligne: tous — seules les lignes d'appareil sur commande ont un stock à réserver
         return jdbc.sql("""
                         select exists (select 1 from commande c where c.id = :c and c.sur_commande_etape is not null
                            and exists (select 1 from ligne_commande l where l.commande_id = c.id and l.stock_a_reserver))
