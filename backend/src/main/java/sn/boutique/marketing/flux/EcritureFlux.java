@@ -59,7 +59,11 @@ final class EcritureFlux {
         for (String image : a.images().subList(1, a.images().size())) {
             g(xml, "additional_image_link", image);
         }
-        g(xml, "availability", plateforme.disponibilite(a.stock()));
+        g(xml, "availability", plateforme.disponibilite(a));
+        if (plateforme.dateDeDisponibilite() && a.stock() <= 0 && a.disponibleLe() != null) {
+            // ISO 8601 avec le fuseau : Dakar est en UTC toute l'année
+            g(xml, "availability_date", a.disponibleLe() + "T00:00+0000");
+        }
         g(xml, "condition", a.etat());
         g(xml, "price", a.prix() + " XOF");
         if (a.prixPromo() != null) {
