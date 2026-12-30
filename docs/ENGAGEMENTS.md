@@ -1291,6 +1291,11 @@ par l'administration seulement.
   - Tests : `SurCommandeParcoursTest` (7, `expire_le` vérifié à chaque étape), matrice des rôles, specs Angular.
   - À savoir : les échéances d'une commande sur commande n'ont pas de date (ni rappel ni retard de l'échéancier) ; la
     date limite est celle de la commande.
-- [ ] C4 — Liste « À acheter chez le fournisseur ».
+- [x] C4 — Liste « À acheter chez le fournisseur ».
+  - Administration > « À acheter » (`/admin/commandes/a-acheter`, toute l'équipe) : lignes sur commande d'une commande
+    ouverte dont l'appareil n'est pas arrivé ; acompte reçu d'abord, puis les plus en retard sur la date promise.
+  - Prix d'achat (l'unité) et fournisseur sur la ligne de commande : lus et saisis par l'administration seulement
+    (PUT `/api/admin/sur-commande/lignes/{id}/achat`, journal d'administration ; les autres rôles reçoivent `null`).
+  - La ligne sort de la liste à « Appareil arrivé : réserver le stock ». Test : `SurCommandeParcoursTest`.
 - [ ] C5 — Flux Google (`backorder`, `availability_date`) et Meta (`out of stock`), JSON-LD.
 - [ ] C6 — Réglages dans l'administration (interrupteur), guide de test, textes CGV et FAQ.

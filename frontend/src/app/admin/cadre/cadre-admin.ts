@@ -41,6 +41,7 @@ import { documentOuvertHorsAdmin } from '../noyau/document-admin';
         <a class="cadre__lien" routerLink="/admin" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Tableau de bord</a>
         <a class="cadre__lien" routerLink="/admin/commandes/a-confirmer" routerLinkActive="actif">À confirmer</a>
         <a class="cadre__lien" routerLink="/admin/commandes" routerLinkActive="actif" [routerLinkActiveOptions]="{ exact: true }">Commandes</a>
+        <a class="cadre__lien" routerLink="/admin/commandes/a-acheter" routerLinkActive="actif">À acheter</a>
         @if (gestionCatalogue()) {
           <a class="cadre__lien" routerLink="/admin/produits" routerLinkActive="actif">Produits</a>
           <a class="cadre__lien" routerLink="/admin/stock" routerLinkActive="actif">Stock</a>

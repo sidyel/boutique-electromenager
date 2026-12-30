@@ -61,6 +61,31 @@ public final class SurCommandeControleurs {
         }
     }
 
+    /** Liste « À acheter chez le fournisseur » : toute l'équipe ; prix d'achat et fournisseur, l'administration. */
+    @RestController
+    @RequiredArgsConstructor
+    public static class AdminAchatsSurCommandeControleur {
+
+        private final AchatsSurCommandeService achats;
+
+        @GetMapping("/api/admin/sur-commande/a-acheter")
+        ResponseEntity<java.util.List<AchatsSurCommandeService.LigneAAcheter>> lister(
+                org.springframework.security.core.Authentication authentification) {
+            return prive(achats.lister(estAdministration(authentification)));
+        }
+
+        @org.springframework.web.bind.annotation.PutMapping("/api/admin/sur-commande/lignes/{ligneId}/achat")
+        AchatsSurCommandeService.LigneAAcheter renseigner(@PathVariable long ligneId,
+                                                           @RequestBody AchatsSurCommandeService.Achat corps) {
+            return achats.renseigner(ligneId, corps);
+        }
+
+        static boolean estAdministration(org.springframework.security.core.Authentication authentification) {
+            return authentification != null && authentification.getAuthorities().stream()
+                    .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN") || a.getAuthority().equals("ROLE_SUPER_ADMIN"));
+        }
+    }
+
     /**
      * Fiche de la commande : la relation client vérifie, demande l'acompte, suspend l'annulation, constate l'arrivée ;
      * l'administration décide de l'argent (réouverture après un paiement tardif, annulation avec remboursement).

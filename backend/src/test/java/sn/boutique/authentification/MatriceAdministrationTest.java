@@ -45,7 +45,8 @@ class MatriceAdministrationTest extends AuthentificationTestBase {
             return SUPER;
         }
         // Vente sur commande : la relation client suit ; l'administration décide de l'argent
-        if (chemin.matches("/api/admin/commandes/[^/]+/sur-commande/(reouverture|annulation-remboursement)")) {
+        if (chemin.matches("/api/admin/commandes/[^/]+/sur-commande/(reouverture|annulation-remboursement)")
+                || chemin.matches("/api/admin/sur-commande/lignes/[^/]+/achat")) {
             return ADMINISTRATION;
         }
         if (chemin.matches("/api/admin/commandes/[^/]+/sur-commande(/.*)?")) {
