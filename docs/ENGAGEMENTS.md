@@ -1236,7 +1236,7 @@ réelles le justifient.
   disent la même chose. Toute nouvelle condition de publication doit être ajoutée aux deux.
 - [x] La colonne `publie` du CSV reste ignorée : publier reste un geste volontaire dans l'administration.
 
-### Vente sur commande (2026-12-29, en cours : C1 à C6)
+### Vente sur commande (2026-12-29, C1 à C6)
 
 Décisions validées : interrupteur général coupé par défaut (activé seulement après C6) ; une seule commande et une seule
 livraison pour un panier mélangé ; délai en jours calendaires après l'acompte, reporté au jour de livraison suivant ;
@@ -1303,4 +1303,15 @@ par l'administration seulement.
     Meta `out of stock` (jamais `in stock`). Interrupteur coupé : `out_of_stock` comme avant. Packs jamais sur commande.
   - Réglage lu seulement si une variante sans stock est cochée. JSON-LD `BackOrder` sur la fiche (fait en C2).
   - Test : `FluxProduitsTest.uneVarianteSansStockVendueSurCommande…`.
-- [ ] C6 — Réglages dans l'administration (interrupteur), guide de test, textes CGV et FAQ.
+- [x] C6 — Réglages dans l'administration (interrupteur), guide de test, textes CGV et FAQ.
+  - Administration > Paramètres > « Vente sur commande » (réauthentification) : interrupteur (coupé par défaut),
+    acompte en %, quantité par ligne, délais de vérification, d'acompte et d'annulation ; alerte si aucun moyen
+    d'encaisser l'acompte. Test : `ParametresSiteAdminTest`, matrice des rôles, spec Angular.
+  - FAQ : « Un appareil est indiqué « Sur commande » ». CGV de démonstration : section « Produits vendus sur
+    commande », **à recopier dans les CGV réelles et à faire relire par l'avocat** (à mettre à jour si le % change).
+  - Guide de test : parcours complet (section 5).
+- [ ] À faire par le propriétaire : activer l'interrupteur, cocher les variantes, recopier et faire relire le texte CGV.
+- [ ] À savoir (constaté pendant C3, non modifié) : une commande ordinaire en « Acompte et solde » payée par Wave ou
+  Orange Money hors du site est annulée 24 h après sa création si le versement n'est pas enregistré à temps
+  (l'expiration ordinaire). La règle « jamais annuler une commande peut-être payée » ne s'applique qu'à la vente sur
+  commande.

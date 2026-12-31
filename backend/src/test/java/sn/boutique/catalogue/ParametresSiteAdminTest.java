@@ -286,6 +286,33 @@ class ParametresSiteAdminTest extends CatalogueTestBase {
     }
 
     @Test
+    void laVenteSurCommandeEstCoupeeParDefautEtSActiveAvecLeCode() throws Exception {
+        assertThat(lire().get("surCommande").get("active").asBoolean()).isFalse();
+        String corps = """
+                {"active":true,"acomptePourcent":40,"quantiteMax":3,"delaiVerificationHeures":12,
+                 "delaiAcompteHeures":72,"delaiAnnulationHeures":24,"acompteEncaissable":false}
+                """;
+        long v = version();
+        appel(put(BASE + "/sur-commande?version=" + v), corps, "ADMIN").andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("REAUTHENTIFICATION_REQUISE"));
+        assertThat(jdbc.sql("select vente_sur_commande_active from parametres_site where id = 1")
+                .query(Boolean.class).single()).isFalse();
+
+        appel(put(BASE + "/sur-commande?version=" + v), corps, JwtEquipe.avecReauthentification(jdbc, "ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.surCommande.active").value(true))
+                .andExpect(jsonPath("$.surCommande.acomptePourcent").value(40))
+                .andExpect(jsonPath("$.surCommande.delaiAcompteHeures").value(72));
+        assertThat(jdbc.sql("select sur_commande_quantite_max from parametres_site where id = 1")
+                .query(Integer.class).single()).isEqualTo(3);
+
+        appel(put(BASE + "/sur-commande?version=" + version()), """
+                {"active":true,"acomptePourcent":0,"quantiteMax":100,"delaiVerificationHeures":0,
+                 "delaiAcompteHeures":241,"delaiAnnulationHeures":169,"acompteEncaissable":true}
+                """, JwtEquipe.avecReauthentification(jdbc, "ADMIN")).andExpect(status().isBadRequest());
+    }
+
+    @Test
     void lesBornesDuPaiementALaLivraisonSontValidees() throws Exception {
         appel(put(BASE + "/paiement-livraison?version=" + version()), """
                 {"actif":true,"montantMax":-1,"maxNonConfirmees":0,"delaiAnnulationHeures":999,"delaiPaiementMobileMinutes":1}

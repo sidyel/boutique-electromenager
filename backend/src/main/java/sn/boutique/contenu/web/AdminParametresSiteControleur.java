@@ -18,6 +18,7 @@ import sn.boutique.contenu.dto.ParametresSiteAdmin.FicheProduit;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Identite;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Livraison;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.PaiementLivraison;
+import sn.boutique.contenu.dto.ParametresSiteAdmin.SurCommande;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Promesses;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Retours;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Suivi;
@@ -74,6 +75,13 @@ public class AdminParametresSiteControleur {
     public ResponseEntity<ParametresSiteAdmin> paiementLivraison(@RequestParam long version,
                                                                  @Valid @RequestBody PaiementLivraison section) {
         return reponse(service.modifierPaiementLivraison(version, section));
+    }
+
+    @ReauthentificationRequise
+    @PutMapping("/sur-commande")
+    public ResponseEntity<ParametresSiteAdmin> surCommande(@RequestParam long version,
+                                                           @Valid @RequestBody SurCommande section) {
+        return reponse(service.modifierSurCommande(version, section));
     }
 
     @PutMapping("/promesses")

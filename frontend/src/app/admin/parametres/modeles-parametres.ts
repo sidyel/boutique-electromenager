@@ -32,8 +32,20 @@ export interface ParametresSiteAdmin {
     deviseGoogle: 'XOF' | 'EUR';
     delaiAlerteConversionsHeures: number;
   };
+  surCommande: SurCommandeParametres;
   modesPaiement: { mobileMoney: boolean; carte: boolean; livraison: boolean };
   preparation: PointPreparation[];
+}
+
+/** Vente sur commande. `acompteEncaissable` est en lecture seule (paiement en ligne ou numéro Wave/Orange Money). */
+export interface SurCommandeParametres {
+  active: boolean;
+  acomptePourcent: number;
+  quantiteMax: number;
+  delaiVerificationHeures: number;
+  delaiAcompteHeures: number;
+  delaiAnnulationHeures: number;
+  acompteEncaissable: boolean;
 }
 
 export interface HoraireOuverture {
@@ -143,6 +155,7 @@ export const SECTIONS: { cle: string; libelle: string }[] = [
   { cle: 'livraison', libelle: 'Livraison (délai affiché)' },
   { cle: 'zones', libelle: 'Zones et tarifs' },
   { cle: 'paiement-livraison', libelle: 'Paiement à la livraison' },
+  { cle: 'sur-commande', libelle: 'Vente sur commande' },
   { cle: 'promesses', libelle: 'Promesses et confiance' },
   { cle: 'fiche-produit', libelle: 'Fiche produit' },
   { cle: 'calculateur', libelle: 'Calculateur de puissance' },

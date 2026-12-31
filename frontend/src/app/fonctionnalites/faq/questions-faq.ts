@@ -29,6 +29,11 @@ export const GROUPES_FAQ: { titre: string; questions: QuestionReponse[] }[] = [
           'Le délai dépend de votre zone : il est affiché au panier selon votre quartier. Une fois la commande confirmée, une date de livraison prévue vous est communiquée par e-mail ou par message, et vous êtes prévenu si elle change.',
       },
       {
+        question: 'Un appareil est indiqué « Sur commande » : comment ça marche ?',
+        reponse:
+          'Il n’est pas en stock, mais nous pouvons le faire venir de notre fournisseur. Vous passez commande sans rien payer : nous vérifions d’abord le prix et la disponibilité, puis nous vous demandons un acompte (ou le paiement complet, à votre choix) avec une date limite. Le délai annoncé sur la fiche court à partir de ce versement. Si le fournisseur prend du retard, nous vous annonçons la nouvelle date et vous pouvez annuler : tout ce que vous avez versé vous est remboursé.',
+      },
+      {
         question: 'Comment suivre ma commande ?',
         reponse:
           'Chaque commande a un lien de suivi, envoyé après la commande, qui fonctionne sans compte. Avec un compte, toutes vos commandes sont réunies dans « Mes commandes ».',

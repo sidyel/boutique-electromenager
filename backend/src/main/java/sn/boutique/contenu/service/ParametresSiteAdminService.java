@@ -30,6 +30,7 @@ import sn.boutique.contenu.dto.ParametresSiteAdmin.Identite;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Livraison;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.ModesPaiementActifs;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.PaiementLivraison;
+import sn.boutique.contenu.dto.ParametresSiteAdmin.SurCommande;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Point;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Point.Gravite;
 import sn.boutique.contenu.dto.ParametresSiteAdmin.Promesses;
@@ -70,6 +71,8 @@ public class ParametresSiteAdminService {
     private final ApplicationEventPublisher evenements;
     private final JournalAdministration journal;
     private final RelanceConversions relanceConversions;
+    /** Paresseux : la règle dépend du paiement, qui dépend des paramètres. */
+    private final org.springframework.beans.factory.ObjectProvider<sn.boutique.surcommande.RegleSurCommande> regleSurCommande;
 
     @Transactional(readOnly = true)
     public ParametresSiteAdmin lire() {
@@ -176,6 +179,19 @@ public class ParametresSiteAdminService {
             p.setPaiementLivraisonMaxNonConfirmees(s.maxNonConfirmees());
             p.setPaiementLivraisonDelaiAnnulationHeures(s.delaiAnnulationHeures());
             p.setDelaiPaiementMobileMinutes(s.delaiPaiementMobileMinutes());
+        }, Map.of());
+    }
+
+    /** Vente sur commande : la route exige la réauthentification TOTP. */
+    @Transactional
+    public ParametresSiteAdmin modifierSurCommande(long version, SurCommande s) {
+        return appliquer("sur-commande", version, true, ParametresSiteAdmin::surCommande, p -> {
+            p.setVenteSurCommandeActive(s.active());
+            p.setSurCommandeAcomptePourcent(s.acomptePourcent());
+            p.setSurCommandeQuantiteMax(s.quantiteMax());
+            p.setSurCommandeDelaiVerificationHeures(s.delaiVerificationHeures());
+            p.setSurCommandeDelaiAcompteHeures(s.delaiAcompteHeures());
+            p.setSurCommandeDelaiAnnulationHeures(s.delaiAnnulationHeures());
         }, Map.of());
     }
 
@@ -372,6 +388,10 @@ public class ParametresSiteAdminService {
                         p.getIdPixelMeta(), p.getCodeVerificationGoogle(), p.getCodeVerificationMeta(),
                         p.getNomConversionHorsLigne(), p.getDeviseMeta(), p.getDeviseGoogle(),
                         p.getDelaiAlerteConversionsHeures()),
+                new SurCommande(p.isVenteSurCommandeActive(), p.getSurCommandeAcomptePourcent(),
+                        p.getSurCommandeQuantiteMax(), p.getSurCommandeDelaiVerificationHeures(),
+                        p.getSurCommandeDelaiAcompteHeures(), p.getSurCommandeDelaiAnnulationHeures(),
+                        regleSurCommande.getObject().lire().encaissementPossible()),
                 modes, preparation(p, modes));
     }
 

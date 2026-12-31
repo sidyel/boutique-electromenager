@@ -235,6 +235,34 @@ Pour voir ce que le client voit : ouvrez le lien de suivi de l'e-mail dans Mailp
     ligne au journal (« publication groupée ») ;
   - la colonne `publie` de l'import CSV reste ignorée : publier se fait toujours ici, volontairement.
 
+- **Vente sur commande** (coupée par défaut : tant qu'elle l'est, rien ne change sur le site) :
+  1. Administration > Paramètres > **Vente sur commande** : cochez « Activer la vente sur commande », enregistrez (code
+     demandé, sauf contrôles coupés en local). Il faut un moyen d'encaisser l'acompte : paiement en ligne, ou un numéro
+     Wave ou Orange Money (section « Interventions ») ; sinon les produits cochés proposent un devis.
+  2. Administration > Produits > un produit > Variantes et prix : sur une variante **sans stock**, cochez « Vendu sur
+     commande » et indiquez un délai (par exemple 21 jours). Publiez le produit s'il ne l'est pas.
+  3. Sur la fiche (téléphone, 360 px) : « Sur commande, livré en 21 jours après l'acompte », bouton du panier actif.
+     Avec un autre produit en stock dans le panier : message « une seule livraison, quand tout est arrivé ».
+  4. Commande : seul « Acompte et solde » est proposé, avec le choix entre l'acompte (50 %) et le paiement complet ;
+     aucun paiement n'est demandé. La page de suivi dit « Rien à payer pour le moment ».
+  5. Administration > la commande > bloc « Vente sur commande » : « Prix et disponibilité confirmés : demander
+     l'acompte ». Le client reçoit le message (Mailpit, et SMS simulé) ; « Envoyer la demande sur WhatsApp » ouvre
+     WhatsApp avec le même texte. Sur la page de suivi : montant, date limite, numéros, formulaire « J'ai payé ».
+  6. « J'ai payé » avec une référence : la commande n'est plus annulée automatiquement ; côté administration,
+     « Paiement à vérifier » fait de même. Enregistrez ensuite le versement comme d'habitude (Versements) : la commande
+     est confirmée, la date promise s'affiche.
+  7. Administration > **À acheter** : la ligne apparaît (acompte reçu d'abord, retard en jours). Prix d'achat et
+     fournisseur : visibles et modifiables par l'administration seulement.
+  8. Mettez du stock sur la variante, puis « Appareil arrivé : réserver le stock » : la ligne sort de « À acheter », le
+     client est prévenu (avec le lien pour choisir son créneau s'il a demandé l'installation).
+  9. Autres cas : « Annuler (indisponible) » (le client reçoit une proposition de devis) ; report de la date de
+     livraison au-delà de la date promise (le client peut demander l'annulation depuis son suivi) ; « Annuler et
+     rembourser » et « Rouvrir » (administration, code demandé).
+  - Les textes : une question dans la FAQ, et une section « Produits vendus sur commande » dans les CGV de
+    démonstration (`backend/src/main/resources/demo/site.json`) à recopier dans Administration > Pages > CGV et à faire
+    relire. Si vous changez le pourcentage de l'acompte, changez aussi ce texte.
+  - Flux : le flux Google indique `backorder` avec une date ; le flux Meta, `out of stock`.
+
 ---
 
 ## 6. Arrêter, relancer, remettre à zéro
